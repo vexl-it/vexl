@@ -1,7 +1,9 @@
 {
   "revision": 2,
   "prod": {
-    "relayUrls": ["https://relay.oblivious.network/classy-towel-7"],
+    "relayUrls": [
+      "https://relay.oblivious.network/classy-towel-7"
+    ],
     "gatewayKeyConfig": "AQAgH2ELm67ZQGVCPxXQ6TPg7G+qA9VWmaobmJ+s8KFqHCIABAABAAM="
   },
   "stage": {
@@ -10,5 +12,8 @@
       "https://relay.oblivious.network/gutsy-plant-31"
     ],
     "gatewayKeyConfig": "AQAg3z+pxXI3QhAhqJKOtK05saShbpus37vtO+uqWownICMABAABAAM="
+  },
+  "signatures": {
+    "main": "AbMdk0so+RXC2VoD8uQqcGPDrI0kDczubjWD4gm34nAdyKKz9E4oITlagJs3c/nXJpXpraZc2+IY4elcU3CY6UUu5zPHw9AgVFFTEQVsV7gQioa1s3YyjtaI67sEhqBgKEQBhQoe2Vigf2ZptSmsVb4wTvdf7+jyjayPNFYoBeARw7BtchL4djmYo7AcMKIFd21mS0yzOd69pfV5zLTglqBpf1vDTQR0aqTExpLB0aJXKw6lhrcNouhmXEVbImfBv6wxPB8kCmZkfOqYnWehrz2Z+S+DkuOhkJgQnmlLVmAnnl4VvLvnhMwMINBsURL4sHpCmCwS2IHqv18kKEKePg=="
   }
 }

@@ -95,7 +95,7 @@ export const ports = {
   redis: 6379,
   minioApi: 9000,
   minioConsole: 9001,
-  ohttpRelay: 3017,
+  ohttpRelay: 3019,
 
   // Observability
   grafana: 3030,

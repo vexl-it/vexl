@@ -4,7 +4,7 @@ import {
   encodeRelayedAnalyticsState,
   OHTTP_REQUEST_CONTENT_TYPE,
 } from '@vexl-next/rest-api/src/services/metrics/contracts'
-import {Effect, Option, Random, Schema} from 'effect'
+import {Cause, Duration, Effect, Option, Random, Schema} from 'effect'
 import {atom} from 'jotai'
 import {platform, sessionCountryPrefixAtom} from '../../api'
 import {version} from '../environment'
@@ -20,6 +20,8 @@ export class AnalyticsUploadError extends Schema.TaggedError<AnalyticsUploadErro
 /** The gateway will never accept this state: drop it. Anything else is retried. */
 export const isRejectedByGateway = (error: AnalyticsUploadError): boolean =>
   error.status === 400 || error.status === 413
+
+const UPLOAD_TIMEOUT = Duration.seconds(15)
 
 export type UploadAnalyticsState = (
   state: AnalyticsStateUpsert
@@ -51,13 +53,19 @@ export const uploadAnalyticsStateAtom = atom(
           const relayUrl = yield* _(Random.choice(relay.relayUrls))
           const response = yield* _(
             Effect.tryPromise({
-              try: async () =>
+              try: async (signal) =>
                 await fetch(relayUrl, {
                   method: 'POST',
                   headers: {'content-type': OHTTP_REQUEST_CONTENT_TYPE},
                   body: request,
+                  signal,
                 }),
               catch: (cause) => new AnalyticsUploadError({cause}),
+            }),
+            Effect.timeoutFail({
+              duration: UPLOAD_TIMEOUT,
+              onTimeout: () =>
+                new AnalyticsUploadError({cause: new Cause.TimeoutException()}),
             })
           )
           if (!response.ok)

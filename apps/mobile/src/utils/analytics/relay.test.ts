@@ -4,7 +4,11 @@ import {OhttpGatewaySecret} from '@vexl-next/cryptography/src/operations/ohttp.b
 import {Effect, Option, Schema} from 'effect'
 import {getDefaultStore} from 'jotai'
 import {version} from '../environment'
-import {AnalyticsUploadError, uploadAnalyticsStateAtom} from './relay'
+import {
+  AnalyticsUploadError,
+  isRejectedByGateway,
+  uploadAnalyticsStateAtom,
+} from './relay'
 
 // Test-only key pair, key id 9
 const gatewaySecret = OhttpGatewaySecret.make(
@@ -44,6 +48,9 @@ beforeEach(() => {
   fetchMock.mockReset()
   global.fetch = fetchMock
 })
+afterEach(() => {
+  jest.useRealTimers()
+})
 
 const upload = Option.getOrThrow(
   getDefaultStore().get(uploadAnalyticsStateAtom)
@@ -66,6 +73,7 @@ describe('uploadAnalyticsStateAtom', () => {
       method: 'POST',
       headers: {'content-type': 'message/ohttp-req'},
       body: expect.any(Uint8Array),
+      signal: expect.any(AbortSignal),
     })
 
     const plaintext = await Effect.runPromise(
@@ -82,5 +90,28 @@ describe('uploadAnalyticsStateAtom', () => {
 
     const error = await Effect.runPromise(Effect.flip(upload(state)))
     expect(error).toEqual(new AnalyticsUploadError({status: 400}))
+  })
+
+  it('aborts the request and stays retryable when the relay never answers', async () => {
+    jest.useFakeTimers()
+    const requested = new Promise<AbortSignal>((resolve) => {
+      fetchMock.mockImplementation(
+        async (_url, init: {signal: AbortSignal}) => {
+          resolve(init.signal)
+          return await new Promise<Response>(() => {})
+        }
+      )
+    })
+
+    const failure = Effect.runPromise(Effect.flip(upload(state)))
+    const signal = await requested
+    await jest.advanceTimersByTimeAsync(14_999)
+    expect(signal.aborted).toBe(false)
+    await jest.advanceTimersByTimeAsync(1)
+
+    const error = await failure
+    expect(error).toBeInstanceOf(AnalyticsUploadError)
+    expect(isRejectedByGateway(error)).toBe(false)
+    expect(signal.aborted).toBe(true)
   })
 })

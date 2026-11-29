@@ -1,5 +1,4 @@
-import {Effect} from 'effect'
-import type {Atom, WritableAtom} from 'jotai'
+import type {Atom} from 'jotai'
 import {atom, useAtomValue} from 'jotai'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
 import {Dimensions, Modal} from 'react-native'
@@ -14,8 +13,12 @@ import {scheduleOnRN} from 'react-native-worklets'
 import {getTokens, styled} from 'tamagui'
 
 import {SizableText, Stack, XStack, YStack} from '../primitives'
-import {Button, type ButtonVariant} from './Button'
+import {Button} from './Button'
+import type {DialogAtomInternalState} from './dialogAtoms'
 import {KeyboardAvoidingView} from './KeyboardAvoidingView'
+
+export {createChoiceDialogAtom, createDialogAtom} from './dialogAtoms'
+export type {DialogAtom, DialogAtomConfig} from './dialogAtoms'
 
 const SCREEN_HEIGHT = Dimensions.get('window').height
 const ANIMATION_DURATION = 300
@@ -80,6 +83,7 @@ const AnimatedDialogBackdrop = Animated.createAnimatedComponent(DialogBackdrop)
 export interface DialogProps {
   readonly visible: boolean
   readonly onClose?: () => void
+  readonly dismissLabel?: string
   readonly onHidden?: () => void
   readonly children: React.ReactNode
   readonly footer?: React.ReactNode
@@ -94,6 +98,7 @@ export function Dialog({
   visible,
   onClose,
   onHidden,
+  dismissLabel,
   children,
   footer,
   avoidKeyboard,
@@ -156,7 +161,12 @@ export function Dialog({
 
   const content = (
     <Stack flex={1} justifyContent="flex-end">
-      <AnimatedDialogBackdrop style={backdropAnimatedStyle} onPress={onClose} />
+      <AnimatedDialogBackdrop
+        style={backdropAnimatedStyle}
+        onPress={onClose}
+        role={dismissLabel && onClose ? 'button' : undefined}
+        aria-label={onClose ? dismissLabel : undefined}
+      />
       <Animated.View style={contentAnimatedStyle}>
         <DialogViewport paddingBottom={bottomOffset}>
           <DialogCard>{children}</DialogCard>
@@ -177,78 +187,8 @@ export function Dialog({
   )
 }
 
-export interface DialogAtomConfig {
-  readonly title?: string
-  readonly subtitle?: string
-  readonly children?: React.ReactNode
-  readonly positiveButtonText?: string
-  readonly positiveButtonDisabledAtom?: Atom<boolean>
-  readonly positiveButtonVariant?: ButtonVariant
-  readonly negativeButtonText?: string
-  readonly disableClose?: boolean
-  /**
-   * Dialogs avoid the keyboard by default. Set to false when the dialog should
-   * keep its original modal layout.
-   */
-  readonly avoidKeyboard?: boolean
-}
-
-interface DialogAtomInternalState extends DialogAtomConfig {
-  readonly closeWithResult: (confirmed: boolean) => void
-  readonly resolveAfterHidden: () => void
-  readonly createdStack?: string
-}
-
-export type DialogAtom = WritableAtom<
-  DialogAtomInternalState | null,
-  [config: DialogAtomConfig | null],
-  Effect.Effect<boolean>
->
-
-export function createDialogAtom(): DialogAtom {
-  const stateAtom = atom<DialogAtomInternalState | null>(null)
-
-  return atom(
-    (get) => get(stateAtom),
-    (get, set, config: DialogAtomConfig | null): Effect.Effect<boolean> => {
-      const existing = get(stateAtom)
-      existing?.closeWithResult(false)
-
-      if (config == null) {
-        set(stateAtom, null)
-        return Effect.succeed(false)
-      }
-
-      return Effect.async<boolean>((resolve) => {
-        let result: boolean | undefined
-        let resolved = false
-
-        function resolveAfterHidden(): void {
-          if (resolved) return
-
-          resolved = true
-          resolve(Effect.succeed(result ?? false))
-        }
-
-        function closeWithResult(confirmed: boolean): void {
-          if (result !== undefined) return
-
-          result = confirmed
-          set(stateAtom, null)
-        }
-
-        set(stateAtom, {
-          ...config,
-          closeWithResult,
-          resolveAfterHidden,
-        })
-      })
-    }
-  )
-}
-
 export interface DialogFromAtomProps {
-  readonly dialogAtom: DialogAtom
+  readonly dialogAtom: Atom<DialogAtomInternalState | null>
 }
 
 export function DialogFromAtom({
@@ -322,8 +262,9 @@ export function DialogFromAtom({
       onClose={
         displayState?.disableClose
           ? undefined
-          : () => displayState?.closeWithResult(false)
+          : () => displayState?.closeWithResult('dismissed')
       }
+      dismissLabel={displayState?.dismissLabel}
       onHidden={handleHidden}
       avoidKeyboard={displayState?.avoidKeyboard}
       footer={
@@ -331,11 +272,11 @@ export function DialogFromAtom({
           <>
             {hasNegativeButton ? (
               <Button
-                variant="secondary"
+                variant={displayState.negativeButtonVariant ?? 'secondary'}
                 size="large"
                 flex={1}
                 onPress={() => {
-                  displayState?.closeWithResult(false)
+                  displayState?.closeWithResult('negative')
                 }}
               >
                 {displayState.negativeButtonText}
@@ -348,7 +289,7 @@ export function DialogFromAtom({
                 flex={1}
                 disabled={positiveButtonDisabled}
                 onPress={() => {
-                  displayState?.closeWithResult(true)
+                  displayState?.closeWithResult('positive')
                 }}
               >
                 {displayState.positiveButtonText}

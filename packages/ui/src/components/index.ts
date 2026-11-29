@@ -47,6 +47,7 @@ export {
   DialogFromAtom,
   DialogLabel,
   DialogTitle,
+  createChoiceDialogAtom,
   createDialogAtom,
 } from './Dialog'
 export type {

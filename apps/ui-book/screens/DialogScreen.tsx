@@ -88,6 +88,25 @@ function DialogDemos({
         onPress={() => {
           void Effect.runPromise(
             showDialog({
+              title: 'Away for a while?',
+              subtitle: "Pause your offer and resume it when you're back.",
+              positiveButtonText: 'Pause offer',
+              negativeButtonText: 'Delete anyway',
+              negativeButtonVariant: 'destructive',
+              dismissLabel: 'Close',
+            })
+          )
+        }}
+      >
+        Pause or delete
+      </Button>
+
+      <Button
+        variant="secondary"
+        size="medium"
+        onPress={() => {
+          void Effect.runPromise(
+            showDialog({
               title: 'Set your own price',
               positiveButtonText: 'Save',
               children: (
@@ -119,38 +138,40 @@ export function DialogScreen(): React.JSX.Element {
   const darkDialogAtom = useMemo(() => createDialogAtom(), [])
 
   return (
-    <ScrollView contentContainerStyle={{flexGrow: 1}}>
-      <YStack
-        flex={1}
-        padding="$5"
-        gap="$4"
-        backgroundColor="$backgroundPrimary"
-      >
-        <SizableText fontFamily="$body" fontWeight="600" fontSize="$5">
-          Light mode
-        </SizableText>
-        <DialogDemos dialogAtom={dialogAtom} />
+    <Theme name="light">
+      <ScrollView contentContainerStyle={{flexGrow: 1}}>
+        <YStack
+          flex={1}
+          padding="$5"
+          gap="$4"
+          backgroundColor="$backgroundPrimary"
+        >
+          <SizableText fontFamily="$body" fontWeight="600" fontSize="$5">
+            Light mode
+          </SizableText>
+          <DialogDemos dialogAtom={dialogAtom} />
 
-        <Theme name="dark">
-          <YStack
-            gap="$4"
-            backgroundColor="$backgroundPrimary"
-            padding="$5"
-            borderRadius="$5"
-            marginTop="$4"
-          >
-            <SizableText
-              fontFamily="$body"
-              fontWeight="600"
-              fontSize="$5"
-              color="$foregroundPrimary"
+          <Theme name="dark">
+            <YStack
+              gap="$4"
+              backgroundColor="$backgroundPrimary"
+              padding="$5"
+              borderRadius="$5"
+              marginTop="$4"
             >
-              Dark mode
-            </SizableText>
-            <DialogDemos dialogAtom={darkDialogAtom} />
-          </YStack>
-        </Theme>
-      </YStack>
-    </ScrollView>
+              <SizableText
+                fontFamily="$body"
+                fontWeight="600"
+                fontSize="$5"
+                color="$foregroundPrimary"
+              >
+                Dark mode
+              </SizableText>
+              <DialogDemos dialogAtom={darkDialogAtom} />
+            </YStack>
+          </Theme>
+        </YStack>
+      </ScrollView>
+    </Theme>
   )
 }

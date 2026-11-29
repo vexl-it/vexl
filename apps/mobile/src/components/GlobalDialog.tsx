@@ -3,6 +3,7 @@ import {
   type BasicError,
 } from '@vexl-next/domain/src/utility/errors'
 import {
+  createChoiceDialogAtom,
   createDialogAtom,
   DialogFromAtom,
   Input,
@@ -15,7 +16,8 @@ import {atom, useAtom, type Atom, type WritableAtom} from 'jotai'
 import React from 'react'
 import {ImageUniversal, type ImageUniversalProps} from './Image'
 
-export const globalDialogAtom = createDialogAtom()
+export const globalChoiceDialogAtom = createChoiceDialogAtom()
+export const globalDialogAtom = createDialogAtom(globalChoiceDialogAtom)
 
 type UiInputProps = React.ComponentProps<typeof Input>
 type DialogBackgroundColor = React.ComponentProps<

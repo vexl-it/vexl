@@ -199,6 +199,7 @@ async function validatePorts(
     'redis',
     'minioApi',
     'minioConsole',
+    'ohttpRelay',
     'grafana',
     'loki',
     'tempo',

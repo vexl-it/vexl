@@ -6,7 +6,6 @@ import {upsertInboxOnBeAndLocallyActionAtom} from '../../../state/chat/hooks/use
 import {clubsWithMembersAtom} from '../../../state/clubs/atom/clubsWithMembersAtom'
 import {importedContactsCountAtom} from '../../../state/contacts/atom/contactsStore'
 import {createOfferActionAtom as createOfferFromCompleteDataActionAtom} from '../../../state/marketplace/atoms/createOfferActionAtom'
-import {deleteOffersActionAtom} from '../../../state/marketplace/atoms/deleteOffersActionAtom'
 import {singleOfferAtom} from '../../../state/marketplace/atoms/offersState'
 import {updateOfferActionAtom} from '../../../state/marketplace/atoms/updateOfferActionAtom'
 import {version} from '../../../utils/environment'
@@ -14,7 +13,6 @@ import {translationAtom} from '../../../utils/localization/I18nProvider'
 import {formatInteger} from '../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../utils/localization/formattingLocaleAtom'
 import {navigationRef} from '../../../utils/navigation'
-import notEmpty from '../../../utils/notEmpty'
 import checkNotificationPermissionsAndAskIfPossibleActionAtom from '../../../utils/notifications/checkAndAskForPermissionsActionAtom'
 import {
   lastUsedOfferSpokenLanguagesAtom,
@@ -27,11 +25,11 @@ import {
 } from '../../../utils/useCommonErrorMessages'
 import {showErrorAlert} from '../../ErrorAlert'
 import {askAreYouSureActionAtom, globalDialogAtom} from '../../GlobalDialog'
-import {loadingOverlayDisplayedAtom} from '../../LoadingOverlayProvider'
 import {
   offerProgressModalActionAtoms as progressModal,
   waitUntilProgressModalIsFullyHiddenActionAtom,
 } from '../../UploadingOfferProgressModal/atoms'
+import {createDeleteOfferWithConfirmationAtom} from './deleteOfferWithConfirmationAtom'
 import numberOfFriendsAtom, {
   numberOfFriendsLoadedEffect,
 } from './numberOfFriendsAtom'
@@ -51,10 +49,8 @@ export interface OfferFormPublishAtoms {
     [],
     Effect.Effect<boolean>
   >
-  readonly deleteOfferWithConfirmationActionAtom: WritableAtom<
-    null,
-    [],
-    Effect.Effect<boolean>
+  readonly deleteOfferWithConfirmationActionAtom: ReturnType<
+    typeof createDeleteOfferWithConfirmationAtom
   >
   readonly showUnpublishedChangesDialogActionAtom: WritableAtom<
     null,
@@ -77,6 +73,7 @@ export function createOfferFormPublishAtoms({
   committedFormAtom,
   editedOfferIdAtom,
   offerActiveAtom,
+  hasUnsavedChangesAtom,
   checkAmountExceedsLimitAndShowDialogActionAtom,
   discardChangesActionAtom,
 }: {
@@ -84,6 +81,7 @@ export function createOfferFormPublishAtoms({
   committedFormAtom: PrimitiveAtom<OfferFormState>
   editedOfferIdAtom: PrimitiveAtom<OfferId | undefined>
   offerActiveAtom: PrimitiveAtom<boolean>
+  hasUnsavedChangesAtom: Atom<boolean>
   checkAmountExceedsLimitAndShowDialogActionAtom: WritableAtom<
     null,
     [],
@@ -547,46 +545,13 @@ export function createOfferFormPublishAtoms({
     })
   })
 
-  const deleteOfferWithConfirmationActionAtom = atom(null, (get, set) => {
-    const {t} = get(translationAtom)
-    const offer = get(singleOfferAtom(get(editedOfferIdAtom)))
-
-    return Effect.gen(function* (_) {
-      const confirmed = yield* _(
-        set(globalDialogAtom, {
-          title: t('editOffer.deleteOffer'),
-          subtitle: t('editOffer.deleteOfferDescriptionShort'),
-          positiveButtonText: t('common.yesDelete'),
-          positiveButtonVariant: 'destructive',
-          negativeButtonText: t('common.cancel'),
-        })
-      )
-      if (!confirmed) return false
-
-      set(loadingOverlayDisplayedAtom, true)
-
-      yield* _(
-        set(deleteOffersActionAtom, {
-          adminIds: [offer?.ownershipInfo?.adminId].filter(notEmpty),
-        })
-      )
-
-      set(loadingOverlayDisplayedAtom, false)
-
-      return true
-    }).pipe(
-      Effect.catchAll((e) => {
-        set(loadingOverlayDisplayedAtom, false)
-        showErrorAlert({
-          title:
-            toCommonErrorMessage(e, t) ?? t('editOffer.errorDeletingOffer'),
-          error: e,
-        })
-
-        return Effect.succeed(false)
-      })
-    )
-  })
+  const deleteOfferWithConfirmationActionAtom =
+    createDeleteOfferWithConfirmationAtom({
+      editedOfferIdAtom,
+      offerActiveAtom,
+      hasUnsavedChangesAtom,
+      toggleOfferActiveAtom,
+    })
 
   const showUnpublishedChangesDialogActionAtom = atom(
     null,

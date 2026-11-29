@@ -124,6 +124,7 @@ export const offerFormMolecule = molecule(() => {
     committedFormAtom,
     editedOfferIdAtom,
     offerActiveAtom,
+    hasUnsavedChangesAtom: lifecycleAtoms.hasUnsavedChangesAtom,
     checkAmountExceedsLimitAndShowDialogActionAtom:
       priceAtoms.checkAmountExceedsLimitAndShowDialogActionAtom,
     discardChangesActionAtom: lifecycleAtoms.discardChangesActionAtom,

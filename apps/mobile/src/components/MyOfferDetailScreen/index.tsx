@@ -139,6 +139,16 @@ function MyOfferDetailScreen({
     [navigation, offerId]
   )
 
+  function showMyOffers(): void {
+    navigation.popTo('InsideTabs', {
+      screen: 'Marketplace',
+      params: {
+        initialTab: 'myOffers',
+        tabSwitchRequestId: String(Date.now()),
+      },
+    })
+  }
+
   const friendLevelLabels = useFriendLevelLabels()
   const expirationLabel = getOfferExpirationLabel({
     expirationDate,
@@ -210,15 +220,7 @@ function MyOfferDetailScreen({
               disabled: hasUnsavedChanges,
               onPress: () => {
                 void Effect.runPromise(pauseOrResumeOffer()).then((success) => {
-                  if (success) {
-                    navigation.popTo('InsideTabs', {
-                      screen: 'Marketplace',
-                      params: {
-                        initialTab: 'myOffers',
-                        tabSwitchRequestId: String(Date.now()),
-                      },
-                    })
-                  }
+                  if (success) showMyOffers()
                 })
               },
             },
@@ -227,8 +229,9 @@ function MyOfferDetailScreen({
               variant: 'destructive',
               onPress: () => {
                 void Effect.runPromise(
-                  Effect.andThen(deleteOfferWithConfirmation(), (success) => {
-                    if (success) safeGoBack()
+                  Effect.andThen(deleteOfferWithConfirmation(), (result) => {
+                    if (result === 'deleted') safeGoBack()
+                    if (result === 'paused') showMyOffers()
                   })
                 )
               },

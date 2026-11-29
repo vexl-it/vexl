@@ -28,6 +28,6 @@ service that logs client IPs (for example a CDN Vexl also uses).
 
 ## Local dev
 
-`pnpm dev:backend` starts it as the `ohttp-relay` compose service on port 3017,
+`pnpm dev:backend` starts it as the `ohttp-relay` compose service on port 3019,
 forwarding to the metrics-service on the host. `pnpm dev:mobile` points the app
 at it.

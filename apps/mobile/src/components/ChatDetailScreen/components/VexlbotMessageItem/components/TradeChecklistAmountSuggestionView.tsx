@@ -2,7 +2,7 @@ import {useNavigation} from '@react-navigation/native'
 import {useMolecule} from 'bunshi/dist/react'
 import {useAtomValue} from 'jotai'
 import React from 'react'
-import * as amount from '../../../../../state/tradeChecklist/utils/amount'
+import {getLatestAmountDataMessage} from '../../../../../state/tradeChecklist/utils/amount'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
 import {chatMolecule} from '../../../atoms'
 import VexlbotActionCard from './VexlbotActionCard'
@@ -15,9 +15,9 @@ function TradeChecklistAmountSuggestionView(): React.ReactElement | null {
   const amountData = useAtomValue(tradeChecklistAmountAtom)
   const chatId = useAtomValue(chatIdAtom)
   const inboxKey = useAtomValue(publicKeyPemBase64Atom)
-  const amountPending = amount.amountPending(amountData)
+  const latestAmount = getLatestAmountDataMessage(amountData)
 
-  if (amountPending) return null
+  if (latestAmount?.status === 'pending') return null
 
   return (
     <VexlbotActionCard
@@ -30,7 +30,7 @@ function TradeChecklistAmountSuggestionView(): React.ReactElement | null {
           chatId,
           inboxKey,
           params: {
-            amountData: undefined,
+            amountData: latestAmount?.amountData ?? amountData.sent,
           },
         })
       }}

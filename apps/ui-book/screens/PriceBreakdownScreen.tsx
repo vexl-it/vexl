@@ -21,6 +21,7 @@ function Demos(): React.JSX.Element {
           feeLabel="Premium +7%"
           oneBtcApprox="1 BTC ≈"
           pricePerBtc="107,000 EUR"
+          feeValue={{label: 'Premium on €200 – €1,500', value: '13 – 98 EUR'}}
         />
       </Card>
       <Card>

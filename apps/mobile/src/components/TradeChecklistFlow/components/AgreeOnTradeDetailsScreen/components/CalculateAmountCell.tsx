@@ -1,5 +1,4 @@
 import {useNavigation, type NavigationProp} from '@react-navigation/native'
-import {type AmountData} from '@vexl-next/domain/src/general/tradeChecklist'
 import {ChecklistCell, MoneyBankNotes} from '@vexl-next/ui'
 import {useAtomValue} from 'jotai'
 import React, {useCallback, useMemo} from 'react'
@@ -15,6 +14,7 @@ import {
   formatInteger,
 } from '../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../utils/localization/formattingLocaleAtom'
+import {getOfferFeeLabel} from '../../../../../utils/offerAmountDetails'
 import createChecklistItemStatusAtom from '../../../atoms/createChecklistItemStatusAtom'
 import {amountUpdateToBeSentAtom} from '../../../atoms/updatesToBeSentAtom'
 import mapTradeChecklistItemStatusToUiState from './mapTradeChecklistItemStatusToUiState'
@@ -76,39 +76,16 @@ function CalculateAmountCell(): React.ReactElement {
   const sideNote = useMemo(() => {
     if (subtitle) return undefined
 
-    let btcAmount, feeAmount
+    const amount =
+      amountUpdateToBeSent ??
+      tradeChecklistAmountData.sent ??
+      tradeChecklistAmountData.received
+    if (amount?.btcAmount === undefined) return undefined
 
-    if (amountUpdateToBeSent?.btcAmount) {
-      btcAmount = amountUpdateToBeSent.btcAmount
-      feeAmount = amountUpdateToBeSent.feeAmount
-    } else if (tradeChecklistAmountData.sent?.btcAmount) {
-      btcAmount = tradeChecklistAmountData.sent.btcAmount
-      feeAmount = tradeChecklistAmountData.sent.feeAmount
-    } else if (tradeChecklistAmountData.received?.btcAmount) {
-      btcAmount = tradeChecklistAmountData.received.btcAmount
-      feeAmount = tradeChecklistAmountData.received.feeAmount
-    } else {
-      return undefined
-    }
-
-    return (
-      `${btcAmount} BTC` +
-      (feeAmount !== 0
-        ? ` (${t(
-            'tradeChecklist.calculateAmount.includingAbbreviation'
-          )} ${feeAmount}% ${t('tradeChecklist.calculateAmount.fee')})`
-        : ``)
-    )
-  }, [
-    amountUpdateToBeSent?.btcAmount,
-    amountUpdateToBeSent?.feeAmount,
-    subtitle,
-    t,
-    tradeChecklistAmountData.received?.btcAmount,
-    tradeChecklistAmountData.received?.feeAmount,
-    tradeChecklistAmountData.sent?.btcAmount,
-    tradeChecklistAmountData.sent?.feeAmount,
-  ])
+    const btc = `${amount.btcAmount} BTC`
+    const fee = getOfferFeeLabel({feeAmount: amount.feeAmount, locale, t})
+    return fee ? `${btc} · ${fee}` : btc
+  }, [amountUpdateToBeSent, tradeChecklistAmountData, subtitle, locale, t])
 
   const onPress = useCallback(() => {
     if (amountUpdateToBeSent) {
@@ -132,27 +109,9 @@ function CalculateAmountCell(): React.ReactElement {
       return
     }
 
-    const initialDataToSet: AmountData | undefined =
-      (tradeChecklistAmountData.received?.timestamp ?? 0) >
-      (tradeChecklistAmountData.sent?.timestamp ?? 0)
-        ? {
-            ...tradeChecklistAmountData.received,
-            // on the side of receiver we need to map the type to custom but preserve it on side of creator (for edit trade price purposes)
-            tradePriceType:
-              tradeChecklistAmountData.received?.tradePriceType === 'your'
-                ? 'custom'
-                : tradeChecklistAmountData.received?.tradePriceType,
-          }
-        : tradeChecklistAmountData.sent
-
     navigation.navigate('CalculateAmount', {
-      amountData: {
-        btcAmount: initialDataToSet?.btcAmount,
-        fiatAmount: initialDataToSet?.fiatAmount,
-        tradePriceType: initialDataToSet?.tradePriceType,
-        feeAmount: initialDataToSet?.feeAmount,
-        btcPrice: initialDataToSet?.btcPrice,
-      },
+      amountData:
+        latestAmountDataMessage?.amountData ?? tradeChecklistAmountData.sent,
     })
   }, [amountUpdateToBeSent, navigation, tradeChecklistAmountData])
 

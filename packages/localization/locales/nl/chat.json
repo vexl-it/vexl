@@ -150,8 +150,6 @@
   "vexlbot.dontForgetToGenerateAddress": "Vergeet niet om het BTC adres te genereren voor de vergadering.",
   "vexlbot.btcAddressWillBeProvided": "Het BTC-adres zal aan u op de vergadering verstrekt worden.",
   "vexlbot.btcAddress": "BTC adres",
-  "vexlbot.higherThanLivePrice": "hoger dan de liveprijs",
-  "vexlbot.lowerThanLivePrice": "lager dan de liveprijs",
   "vexlbot.allSetForTheMeeting": "Goed gedaan! Alles ingesteld voor de vergadering 🎉",
   "vexlbot.setMeetingLocation": "Stel vergaderlocatie in.",
   "vexlbot.setDateAndTime": "Stel datum en tijd in.",

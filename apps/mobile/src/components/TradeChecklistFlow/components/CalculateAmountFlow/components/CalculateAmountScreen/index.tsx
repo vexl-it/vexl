@@ -1,17 +1,18 @@
 import {InfoBox} from '@vexl-next/ui'
+import {Effect} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback, useEffect, useMemo} from 'react'
 import {type TradeChecklistStackScreenProps} from '../../../../../../navigationTypes'
 import calculatePercentageDifference from '../../../../../../utils/calculatePercentageDifference'
 import {dismissKeyboardAndResolveOnLayoutUpdate} from '../../../../../../utils/dismissKeyboardPromise'
 import {useTranslation} from '../../../../../../utils/localization/I18nProvider'
-import {formatDecimal} from '../../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../../utils/localization/formattingLocaleAtom'
 import {
   btcPriceForOfferWithStateAtom,
   tradePriceTypeAtom,
 } from '../../../../../TradeCalculator/atoms'
 import TradeCalculator from '../../../../../TradeCalculator/components/TradeCalculator'
+import {otherPersonPriceDifferenceText} from '../../../../../TradeCalculator/helpers'
 import {useTradeChecklistExitNavigation} from '../../../../useTradeChecklistExitNavigation'
 import {TradeChecklistItemPageLayout} from '../../../TradeChecklistItemPageLayout'
 import {
@@ -69,7 +70,7 @@ function CalculateAmountScreen({
   ])
 
   useEffect(() => {
-    void syncDataWithChatState(amountData)
+    Effect.runFork(syncDataWithChatState(amountData))
   }, [amountData, syncDataWithChatState])
 
   return (
@@ -92,20 +93,11 @@ function CalculateAmountScreen({
         }}
       >
         <InfoBox variant="default">
-          {`${t(
-            'tradeChecklist.calculateAmount.choseToCalculateWithCustomPrice',
-            {
-              username: t('common.otherSide'),
-              percentage: formatDecimal(
-                Math.abs(btcPricePercentageDifference),
-                locale
-              ),
-            }
-          )} ${
-            btcPricePercentageDifference >= 0
-              ? t('vexlbot.higherThanLivePrice')
-              : t('vexlbot.lowerThanLivePrice')
-          }`}
+          {otherPersonPriceDifferenceText({
+            t,
+            locale,
+            percentageDifference: btcPricePercentageDifference,
+          })}
         </InfoBox>
       </TradeCalculator>
     </TradeChecklistItemPageLayout>

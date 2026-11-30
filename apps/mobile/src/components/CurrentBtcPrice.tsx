@@ -23,7 +23,7 @@ import {
 } from '../state/currentBtcPriceAtoms'
 import {useTranslation} from '../utils/localization/I18nProvider'
 import {currencies} from '../utils/localization/currency'
-import {formatDecimal} from '../utils/localization/formatting'
+import {formatInteger} from '../utils/localization/formatting'
 import {formattingLocaleAtom} from '../utils/localization/formattingLocaleAtom'
 import {localizedDateTimeActionAtom} from '../utils/localization/localizedNumbersAtoms'
 
@@ -35,7 +35,6 @@ interface Props extends Omit<
   currencyAtom: Atom<CurrencyCode | undefined>
   disabled?: boolean
   onPricePress?: () => void
-  postRefreshActions?: () => void
   showLastUpdatedAt?: boolean
   trailingElement?: React.ReactNode
 }
@@ -47,7 +46,6 @@ function CurrentBtcPrice({
   currencyAtom,
   disabled,
   onPricePress,
-  postRefreshActions,
   showLastUpdatedAt = true,
   trailingElement,
   ...props
@@ -83,20 +81,22 @@ function CurrentBtcPrice({
 
   useEffect(() => {
     if (!customBtcPrice && !btcPriceWithState) {
-      void refreshBtcPrice(currency)().then(postRefreshActions)
+      void refreshBtcPrice(currency)()
     }
-  }, [
-    btcPriceWithState,
-    currency,
-    customBtcPrice,
-    postRefreshActions,
-    refreshBtcPrice,
-  ])
+  }, [btcPriceWithState, currency, customBtcPrice, refreshBtcPrice])
 
+  const price = customBtcPriceAtom
+    ? customBtcPrice
+    : btcPriceWithState?.btcPrice?.BTC
+  const stalePrice =
+    !customBtcPriceAtom &&
+    btcPriceWithState?.state === 'error' &&
+    price !== undefined
   const pressDisabled = Boolean(disabled) && !onPricePress
 
   return (
     <TouchableOpacity
+      style={{flexShrink: 1}}
       disabled={pressDisabled}
       activeOpacity={pressDisabled ? 1 : 0.7}
       onPress={() => {
@@ -105,42 +105,46 @@ function CurrentBtcPrice({
           return
         }
 
-        void refreshBtcPrice(currency)().then(postRefreshActions)
+        void refreshBtcPrice(currency)()
       }}
     >
-      <XStack ai="center" gap="$2">
-        {btcPriceWithState?.state === 'loading' ? (
-          <Loader size="small" color={theme.foregroundSecondary.get()} />
-        ) : (
-          <YStack>
+      <YStack flexShrink={1}>
+        <XStack
+          ai="center"
+          jc={props.textAlign === 'right' ? 'flex-end' : 'flex-start'}
+          gap="$2"
+        >
+          {!customBtcPriceAtom &&
+          price === undefined &&
+          btcPriceWithState?.state === 'loading' ? (
+            <Loader size="small" color={theme.foregroundSecondary.get()} />
+          ) : (
             <Typography
+              flexShrink={1}
               variant="paragraphSmall"
               color="$foregroundPrimary"
               {...props}
             >
-              {`1 BTC = ${
-                customBtcPrice
-                  ? formatDecimal(customBtcPrice, currentLocale, {
-                      maximumFractionDigits: 0,
-                    })
-                  : btcPriceWithState?.state === 'error'
-                    ? '-'
-                    : formatDecimal(
-                        btcPriceWithState?.btcPrice.BTC ?? 0,
-                        currentLocale,
-                        {maximumFractionDigits: 0}
-                      )
-              } ${currency}`}
+              {`1 BTC = ${price ? formatInteger(price, currentLocale) : '-'} ${currency}`}
             </Typography>
-            {showLastUpdatedAt && lastUpdatedAtFormattedValue !== null ? (
-              <Typography variant="micro" color="$foregroundTertiary">
-                {t('common.lastUpdated')}: {lastUpdatedAtFormattedValue}
-              </Typography>
-            ) : null}
-          </YStack>
+          )}
+          {trailingElement}
+        </XStack>
+        {!!stalePrice && (
+          <Typography
+            variant="paragraphSmall"
+            color="$foregroundSecondary"
+            {...props}
+          >
+            {t('tradeCalculator.stalePrice')}
+          </Typography>
         )}
-        {trailingElement}
-      </XStack>
+        {showLastUpdatedAt && lastUpdatedAtFormattedValue !== null ? (
+          <Typography variant="micro" color="$foregroundTertiary">
+            {t('common.lastUpdated')}: {lastUpdatedAtFormattedValue}
+          </Typography>
+        ) : null}
+      </YStack>
     </TouchableOpacity>
   )
 }

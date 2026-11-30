@@ -76,10 +76,6 @@ export function amountSettled(data: AmountInState): boolean {
   return getLatestAmountDataMessage(data)?.status === 'accepted'
 }
 
-export function amountPending(data: AmountInState): boolean {
-  return getLatestAmountDataMessage(data)?.status === 'pending'
-}
-
 export function formatBtcPrice(btcPrice: number): string {
   return removeTrailingZerosFromNumberString(
     btcPrice.toFixed(DECIMALS_FOR_BTC_VALUE)

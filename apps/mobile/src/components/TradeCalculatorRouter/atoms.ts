@@ -1,55 +1,26 @@
-import {
-  type ListingType,
-  type OfferType,
-} from '@vexl-next/domain/src/general/offers'
-import * as T from 'fp-ts/Task'
-import {pipe} from 'fp-ts/lib/function'
+import {type OfferType} from '@vexl-next/domain/src/general/offers'
 import {atom} from 'jotai'
-import getDefaultCurrency from '../../utils/getDefaultCurrency'
+import {type TradeCalculatorStackParamsList} from '../../navigationTypes'
+import {defaultCurrencyAtom} from '../../utils/preferences'
 import {
-  amountInputsSwappedAtom,
-  btcInputValueAtom,
-  btcOrSatAtom,
-  btcPriceForOfferWithStateAtom,
-  feeAmountAtom,
-  fiatInputValueAtom,
-  ownPriceAtom,
-  premiumOrDiscountEnabledAtom,
+  calculatorStateAtom,
   refreshCurrentBtcPriceActionAtom,
-  selectedCurrencyCodeAtom,
-  tradeBtcPriceAtom,
-  tradePriceTypeAtom,
 } from '../TradeCalculator/atoms'
+import {initialCalculatorState} from '../TradeCalculator/helpers'
 
-export const listingTypeAtom = atom<ListingType | undefined>('BITCOIN')
-export const offerTypeAtom = atom<OfferType | undefined>('SELL')
+export const offerTypeAtom = atom<OfferType>('SELL')
 
-export const resetTradeCalculatorStateActionAtom = atom(null, (get, set) => {
-  return pipe(
-    T.Do,
-    T.map(() => {
-      const defaultCurrency = getDefaultCurrency()
-
-      set(listingTypeAtom, 'BITCOIN')
-      set(offerTypeAtom, 'SELL')
-      set(selectedCurrencyCodeAtom, defaultCurrency)
-      set(tradePriceTypeAtom, 'live')
-      set(btcInputValueAtom, '')
-      set(fiatInputValueAtom, '')
-      set(premiumOrDiscountEnabledAtom, false)
-      set(feeAmountAtom, 0)
-      set(btcOrSatAtom, 'BTC')
-      set(amountInputsSwappedAtom, false)
-      set(ownPriceAtom, undefined)
-    }),
-    T.chain(() => set(refreshCurrentBtcPriceActionAtom)),
-    T.map(() => {
-      set(
-        tradeBtcPriceAtom,
-        (prev) => get(btcPriceForOfferWithStateAtom)?.btcPrice?.BTC ?? prev
-      )
-      set(btcInputValueAtom, '')
-      set(fiatInputValueAtom, '')
+export const resetTradeCalculatorStateActionAtom = atom(
+  null,
+  (get, set, params: TradeCalculatorStackParamsList['TradeCalculator']) => {
+    const feeAmount = params?.feeAmount ?? 0
+    set(offerTypeAtom, params?.offerType ?? 'SELL')
+    set(calculatorStateAtom, {
+      ...initialCalculatorState,
+      fiatCurrency: params?.currency ?? get(defaultCurrencyAtom),
+      feeAmount,
+      premiumOrDiscountEnabled: feeAmount !== 0,
     })
-  )
-})
+    return set(refreshCurrentBtcPriceActionAtom)()
+  }
+)

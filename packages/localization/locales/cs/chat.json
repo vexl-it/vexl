@@ -152,8 +152,6 @@
   "vexlbot.dontForgetToGenerateAddress": "Nezapomeň před setkáním vygenerovat BTC adresu.",
   "vexlbot.btcAddressWillBeProvided": "BTC adresa ti bude poskytnuta na setkání.",
   "vexlbot.btcAddress": "BTC adresa",
-  "vexlbot.higherThanLivePrice": "vyšší než market cena",
-  "vexlbot.lowerThanLivePrice": "nižší než market cena",
   "vexlbot.allSetForTheMeeting": "Dobrá práce! Vše nastaveno na schůzku 🎉",
   "vexlbot.setMeetingLocation": "Nastavit lokaci setkání",
   "vexlbot.setDateAndTime": "Nastavit datum a čas",

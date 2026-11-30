@@ -149,8 +149,6 @@
   "vexlbot.dontForgetToGenerateAddress": "别忘了在会面前提前生成比特币接收地址。",
   "vexlbot.btcAddressWillBeProvided": "比特币接收地址将在会面中提供给您。",
   "vexlbot.btcAddress": "比特币地址",
-  "vexlbot.higherThanLivePrice": "高于实时价格",
-  "vexlbot.lowerThanLivePrice": "低于实时价格",
   "vexlbot.allSetForTheMeeting": "干得好！会面准备就绪 🎉",
   "vexlbot.setMeetingLocation": "设置会面地点",
   "vexlbot.setDateAndTime": "设定日期与时间",

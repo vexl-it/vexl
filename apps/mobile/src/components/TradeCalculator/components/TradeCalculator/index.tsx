@@ -1,13 +1,11 @@
-import {Button, Dialog, Exchange, InfoCircle, Typography} from '@vexl-next/ui'
+import {Exchange, InfoCircle} from '@vexl-next/ui'
 import {Effect} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
-import React, {useState} from 'react'
-import {Stack, XStack, YStack, useTheme} from 'tamagui'
+import React, {useLayoutEffect, useState} from 'react'
+import {Stack, XStack, useTheme} from 'tamagui'
 import {dismissKeyboardAndResolveOnLayoutUpdate} from '../../../../utils/dismissKeyboardPromise'
 import {useTranslation} from '../../../../utils/localization/I18nProvider'
-import {formatDecimal} from '../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../utils/localization/formattingLocaleAtom'
-import {AnimatedLiveIndicator} from '../../../AnimatedLiveIndicator'
 import {useOpenChangeCurrency} from '../../../ChangeCurrency'
 import CurrentBtcPrice from '../../../CurrentBtcPrice'
 import {globalDialogAtom} from '../../../GlobalDialog'
@@ -20,6 +18,7 @@ import {
   calculateBtcValueOnFiatAmountChangeActionAtom,
   calculateFiatValueAfterBtcPriceRefreshActionAtom,
   calculateFiatValueOnBtcAmountChangeActionAtom,
+  feeAmountAtom,
   fiatInputValueAtom,
   ownPriceAtom,
   ownPriceSaveButtonDisabledAtom,
@@ -32,6 +31,7 @@ import {
   tradePriceTypeAtom,
   updateFiatCurrencyActionAtom,
 } from '../../atoms'
+import {LivePriceDialog} from '../LivePriceDialog'
 import SetYourOwnPriceDialogContent from '../SetYourOwnPriceDialogContent'
 import PremiumOrDiscount from './components/PremiumOrDiscount'
 import SwitchTradePriceTypeButton from './components/SwitchTradePriceTypeButton'
@@ -80,14 +80,12 @@ function TradeCalculator({
   const openChangeCurrency = useOpenChangeCurrency()
   const locale = useAtomValue(formattingLocaleAtom)
   const isLivePriceType = !tradePriceType || tradePriceType === 'live'
-  const liveBtcPriceFormatted =
-    btcPriceForOfferWithState?.state === 'error'
-      ? '-'
-      : btcPriceForOfferWithState?.btcPrice?.BTC
-        ? formatDecimal(btcPriceForOfferWithState.btcPrice.BTC, locale, {
-            maximumFractionDigits: 0,
-          })
-        : '-'
+  const feeAmount = useAtomValue(feeAmountAtom)
+
+  const liveBtcPrice = btcPriceForOfferWithState?.btcPrice?.BTC
+  useLayoutEffect(() => {
+    calculateFiatValueAfterBtcPriceRefresh()
+  }, [calculateFiatValueAfterBtcPriceRefresh, liveBtcPrice])
 
   return (
     <Stack gap="$7">
@@ -141,7 +139,6 @@ function TradeCalculator({
           customBtcPriceAtom={
             tradePriceType !== 'live' ? tradeBtcPriceAtom : undefined
           }
-          postRefreshActions={calculateFiatValueAfterBtcPriceRefresh}
           showLastUpdatedAt={false}
           col="$foregroundSecondary"
           fos={12}
@@ -193,71 +190,21 @@ function TradeCalculator({
         />
       </Stack>
       <PremiumOrDiscount onPremiumOrDiscountPress={onPremiumOrDiscountPress} />
-      <Dialog
+      <LivePriceDialog
         visible={livePriceDialogVisible}
         onClose={() => {
           setLivePriceDialogVisible(false)
         }}
-        footer={
-          <>
-            <Button
-              flex={1}
-              variant="secondary"
-              onPress={() => {
-                setLivePriceDialogVisible(false)
-                void refreshCurrentBtcPrice()()
-              }}
-            >
-              {t('tradeCalculator.refreshPrice')}
-            </Button>
-            <Button
-              flex={1}
-              onPress={() => {
-                setLivePriceDialogVisible(false)
-              }}
-            >
-              {t('common.close')}
-            </Button>
-          </>
-        }
-      >
-        <XStack ai="center" jc="space-between" gap="$4">
-          <XStack
-            ai="center"
-            gap="$2"
-            backgroundColor="$navigationBackgroundHighlight"
-            br="$2"
-            p="$2"
-          >
-            <AnimatedLiveIndicator color="$accentYellowPrimary" />
-            <Typography variant="micro" color="$accentHighlightPrimary">
-              {t('tradeCalculator.liveMarketPrice')}
-            </Typography>
-          </XStack>
-          <Typography variant="micro" color="$foregroundSecondary">
-            {t('tradeChecklist.calculateAmount.sourceYadio')}
-          </Typography>
-        </XStack>
-        <YStack>
-          <Typography
-            variant="heading2"
-            color="$foregroundPrimary"
-            fontWeight="700"
-          >
-            {t('tradeCalculator.oneBtcEquals')}
-          </Typography>
-          <Typography
-            variant="heading2"
-            color="$foregroundPrimary"
-            fontWeight="700"
-          >
-            {`${liveBtcPriceFormatted} ${fiatCurrency ?? 'USD'}`}
-          </Typography>
-        </YStack>
-        <Typography variant="paragraphSmall" color="$foregroundSecondary">
-          {t('tradeCalculator.liveMarketPriceDescription')}
-        </Typography>
-      </Dialog>
+        currency={fiatCurrency}
+        price={btcPriceForOfferWithState}
+        feeAmount={feeAmount}
+        description={t('tradeCalculator.liveMarketPriceDescription')}
+        actionLabel={t('tradeCalculator.refreshPrice')}
+        onAction={() => {
+          setLivePriceDialogVisible(false)
+          void refreshCurrentBtcPrice()()
+        }}
+      />
     </Stack>
   )
 }

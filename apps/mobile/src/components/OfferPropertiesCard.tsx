@@ -1,5 +1,5 @@
 import {type OneOfferInState} from '@vexl-next/domain/src/general/offers'
-import {Typography, XStack, YStack} from '@vexl-next/ui'
+import {DetailRow, YStack} from '@vexl-next/ui'
 import {Array, pipe} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useMemo} from 'react'
@@ -16,55 +16,7 @@ import {
 } from '../utils/offerHelpers'
 import {offerLocationLabelsAtom} from '../utils/offerLocationLabelsAtom'
 
-function DetailRow({
-  label,
-  value,
-  numberOfLines,
-}: {
-  readonly label: string
-  readonly value: string | readonly string[]
-  readonly numberOfLines?: number
-}): React.ReactElement {
-  return (
-    <XStack alignItems="flex-start" gap="$5">
-      <Typography
-        variant="micro"
-        color="$foregroundSecondary"
-        flexShrink={0}
-        numberOfLines={1}
-      >
-        {label}
-      </Typography>
-      {typeof value === 'string' ? (
-        <Typography
-          variant="descriptionBold"
-          color="$foregroundPrimary"
-          textAlign="right"
-          flex={1}
-          numberOfLines={numberOfLines}
-        >
-          {value}
-        </Typography>
-      ) : (
-        <YStack flex={1} gap="$2">
-          {pipe(
-            value,
-            Array.map((line, i) => (
-              <Typography
-                key={i}
-                variant="descriptionBold"
-                color="$foregroundPrimary"
-                textAlign="right"
-              >
-                {i < value.length - 1 ? `${line},` : line}
-              </Typography>
-            ))
-          )}
-        </YStack>
-      )}
-    </XStack>
-  )
-}
+import {OfferPremiumRow} from './OfferPremiumRow'
 
 export default function OfferPropertiesCard({
   offer,
@@ -107,6 +59,7 @@ export default function OfferPropertiesCard({
           value: getAmountLabel(offer),
         },
         {
+          isPremium: true,
           label: t('offerForm.premiumOrDiscount.premiumOrDiscount'),
           value: getOfferFeeLabel({
             feeAmount,
@@ -158,14 +111,23 @@ export default function OfferPropertiesCard({
 
   const content = pipe(
     rows,
-    Array.map((row) => (
-      <DetailRow
-        key={row.label}
-        label={row.label}
-        value={row.value}
-        numberOfLines={row.numberOfLines}
-      />
-    ))
+    Array.map((row) =>
+      row.isPremium && typeof row.value === 'string' ? (
+        <OfferPremiumRow
+          key={row.label}
+          offer={offer}
+          label={row.label}
+          value={row.value}
+        />
+      ) : (
+        <DetailRow
+          key={row.label}
+          label={row.label}
+          value={row.value}
+          numberOfLines={row.numberOfLines}
+        />
+      )
+    )
   )
 
   return minimalContainer ? (

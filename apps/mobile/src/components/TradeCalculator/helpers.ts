@@ -3,6 +3,12 @@ import {
   type BtcOrSat,
   type TradePriceType,
 } from '@vexl-next/domain/src/general/tradeChecklist'
+import {Array, pipe} from 'effect'
+import {type TFunction} from '../../utils/localization/I18nProvider'
+import {
+  formatDecimal,
+  type FormattingLocale,
+} from '../../utils/localization/formatting'
 const DECIMALS_FOR_BTC_VALUE = 8
 const SATOSHIS_IN_BTC = 100_000_000
 
@@ -24,6 +30,20 @@ export interface CalculatorState {
   readonly fixedBtcPrice: number | undefined
   readonly manualPriceInput: string | undefined
   readonly lastEditedSide: CalculatorEditedSide
+}
+
+export const initialCalculatorState: CalculatorState = {
+  btcInput: '',
+  fiatInput: '',
+  btcUnit: 'BTC',
+  fiatCurrency: undefined,
+  feeAmount: 0,
+  premiumOrDiscountEnabled: false,
+  inputsSwapped: false,
+  priceSource: 'live',
+  fixedBtcPrice: undefined,
+  manualPriceInput: undefined,
+  lastEditedSide: 'btc',
 }
 
 export interface EffectiveBtcPrice {
@@ -85,8 +105,59 @@ export function applyFee(amount: number, feeAmount: number): number {
   return amount + amount * (feeAmount / 100)
 }
 
+export function calculatePriceBreakdown({
+  btcPrice,
+  feeAmount,
+  btcAmount,
+  enteredFiatAmount,
+}: {
+  readonly btcPrice: number | undefined
+  readonly feeAmount: number
+  readonly btcAmount?: number
+  readonly enteredFiatAmount?: number
+}): {
+  readonly pricePerBtc: number | undefined
+  readonly amounts?: {
+    readonly marketValue: number
+    readonly feeValue: number
+    readonly total: number
+  }
+} {
+  if (!btcPrice) return {pricePerBtc: undefined}
+
+  const pricePerBtc = applyFee(btcPrice, feeAmount)
+  if (btcAmount === undefined) return {pricePerBtc}
+
+  const marketValue = Math.round(btcAmount * btcPrice)
+  const total = Math.round(enteredFiatAmount ?? btcAmount * pricePerBtc)
+  return {
+    pricePerBtc,
+    amounts: {marketValue, total, feeValue: total - marketValue},
+  }
+}
+
 export function cancelFee(amount: number, feeAmount: number): number {
   return amount / (1 + feeAmount / 100)
+}
+
+export function calculateOfferFeeValues({
+  amountBottomLimit,
+  amountTopLimit,
+  feeAmount,
+}: {
+  readonly amountBottomLimit: number
+  readonly amountTopLimit: number
+  readonly feeAmount: number
+}): ReadonlyArray<{readonly total: number; readonly feeValue: number}> {
+  return pipe(
+    [amountBottomLimit, amountTopLimit],
+    Array.filter((total) => total > 0),
+    Array.dedupe,
+    Array.map((total) => ({
+      total,
+      feeValue: total - Math.round(cancelFee(total, feeAmount)),
+    }))
+  )
 }
 
 export function resolveEffectiveBtcPrice(
@@ -103,6 +174,23 @@ export function resolveEffectiveBtcPrice(
   return {price: state.fixedBtcPrice, source: state.priceSource}
 }
 
+export function calculateCalculatorBreakdown(
+  state: CalculatorState,
+  liveBtcPrice: number | undefined
+): ReturnType<typeof calculatePriceBreakdown> {
+  return calculatePriceBreakdown({
+    btcPrice: resolveEffectiveBtcPrice(state, liveBtcPrice).price,
+    feeAmount: state.feeAmount,
+    btcAmount: state.btcInput
+      ? amountInputToBtc(state.btcInput, state.btcUnit)
+      : undefined,
+    enteredFiatAmount:
+      state.lastEditedSide === 'fiat' && state.fiatInput
+        ? parseNormalizedInput(state.fiatInput)
+        : undefined,
+  })
+}
+
 export function calculateFiatFromBtc(
   state: CalculatorState,
   liveBtcPrice: number | undefined
@@ -112,7 +200,13 @@ export function calculateFiatFromBtc(
 
   if (!state.btcInput || !effectivePrice) return ''
 
-  return `${Math.round(applyFee(btcAmount * effectivePrice, state.feeAmount))}`
+  return String(
+    calculatePriceBreakdown({
+      btcPrice: effectivePrice,
+      feeAmount: state.feeAmount,
+      btcAmount,
+    }).amounts?.total ?? ''
+  )
 }
 
 export function calculateBtcFromFiat(
@@ -189,7 +283,6 @@ export function changeBtcUnit(
       ...state,
       btcUnit: nextBtcUnit,
       btcInput: state.btcInput ? btcToAmountInput(btcAmount, nextBtcUnit) : '',
-      lastEditedSide: 'btc',
     },
     liveBtcPrice
   )
@@ -197,8 +290,18 @@ export function changeBtcUnit(
 
 export function changeFee(
   state: CalculatorState,
-  newFee: number
+  newFee: number,
+  liveBtcPrice: number | undefined
 ): CalculatorState {
+  if (newFee === state.feeAmount) return state
+
+  if (state.btcInput && resolveEffectiveBtcPrice(state, liveBtcPrice).price) {
+    return recalculateOppositeSide(
+      {...state, feeAmount: newFee, lastEditedSide: 'btc'},
+      liveBtcPrice
+    )
+  }
+
   if (!state.fiatInput) {
     return {
       ...state,
@@ -217,12 +320,33 @@ export function changeFee(
   }
 }
 
-export function disableFee(state: CalculatorState): CalculatorState {
+export function disableFee(
+  state: CalculatorState,
+  liveBtcPrice: number | undefined
+): CalculatorState {
   return changeFee(
     {
       ...state,
       premiumOrDiscountEnabled: false,
     },
-    0
+    0,
+    liveBtcPrice
+  )
+}
+
+export function otherPersonPriceDifferenceText({
+  t,
+  locale,
+  percentageDifference,
+}: {
+  t: TFunction
+  locale: FormattingLocale
+  percentageDifference: number
+}): string {
+  return t(
+    percentageDifference < 0
+      ? 'tradeChecklist.calculateAmount.otherPersonPriceLowerThanMarket'
+      : 'tradeChecklist.calculateAmount.otherPersonPriceHigherThanMarket',
+    {percentage: formatDecimal(Math.abs(percentageDifference), locale)}
   )
 }

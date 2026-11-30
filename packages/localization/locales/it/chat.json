@@ -151,8 +151,6 @@
   "vexlbot.dontForgetToGenerateAddress": "Non dimenticare di generare l'indirizzo BTC prima dell'incontro.",
   "vexlbot.btcAddressWillBeProvided": "L'indirizzo BTC ti sarà fornito all'incontro.",
   "vexlbot.btcAddress": "Indirizzo BTC",
-  "vexlbot.higherThanLivePrice": "superiore al prezzo corrente",
-  "vexlbot.lowerThanLivePrice": "inferiore al prezzo corrente",
   "vexlbot.allSetForTheMeeting": "Ottimo lavoro! Tutto impostato per la riunione 🎉",
   "vexlbot.setMeetingLocation": "Imposta la posizione dell'incontro",
   "vexlbot.setDateAndTime": "Imposta data e ora",

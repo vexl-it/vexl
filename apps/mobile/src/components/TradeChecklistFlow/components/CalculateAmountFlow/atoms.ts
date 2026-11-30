@@ -1,12 +1,13 @@
 import {type AmountData} from '@vexl-next/domain/src/general/tradeChecklist'
 import {effectToTaskEither} from '@vexl-next/resources-utils/src/effect-helpers/TaskEitherConverter'
+import {Effect} from 'effect'
 import * as T from 'fp-ts/Task'
 import * as TE from 'fp-ts/TaskEither'
 import {pipe} from 'fp-ts/function'
 import {atom} from 'jotai'
 import {btcPriceDataAtom} from '../../../../state/currentBtcPriceAtoms'
-import * as fromChatAtoms from '../../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {
+  originOfferAtom,
   tradeChecklistAmountDataAtom,
   tradeOrOriginOfferCurrencyAtom,
 } from '../../../../state/tradeChecklist/atoms/fromChatAtoms'
@@ -18,6 +19,7 @@ import {
 } from '../../../../utils/localization/currency'
 import {formatDecimal} from '../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../utils/localization/formattingLocaleAtom'
+import {shouldShowFeeLabelForListing} from '../../../../utils/offerAmountDetails'
 import {globalDialogAtom} from '../../../GlobalDialog'
 import {
   btcPriceForOfferWithStateAtom,
@@ -39,12 +41,12 @@ import {addAmountActionAtom} from '../../atoms/updatesToBeSentAtom'
 export {applyFeeOnFeeChangeActionAtom} from '../../../TradeCalculator/atoms'
 
 export const offerTypeAtom = atom((get) => {
-  const offerForTradeChecklist = get(fromChatAtoms.originOfferAtom)
+  const offerForTradeChecklist = get(originOfferAtom)
   return offerForTradeChecklist?.offerInfo?.publicPart?.offerType
 })
 
 export const isMineOfferAtom = atom((get) => {
-  const offerForTradeChecklist = get(fromChatAtoms.originOfferAtom)
+  const offerForTradeChecklist = get(originOfferAtom)
   return !!offerForTradeChecklist?.ownershipInfo
 })
 
@@ -93,44 +95,59 @@ export const isOtherSideAmountDataNewerThanMineAtom = atom((get) => {
 
 export const syncDataWithChatStateActionAtom = atom(
   null,
-  (get, set, data: AmountData | undefined) => {
-    const tradeOrOriginOfferCurrency = get(tradeOrOriginOfferCurrencyAtom)
-    const updatesToBeSent = get(updatesToBeSentAtom)
-    const initialDataToSet = updatesToBeSent.amount ?? data
-
-    return pipe(
-      set(refreshCurrentBtcPriceActionAtom),
-      T.map(() => {
-        const tradePriceType = initialDataToSet?.tradePriceType ?? 'live'
-        const hydratedState: CalculatorState = {
-          ...get(calculatorStateAtom),
-          feeAmount: initialDataToSet?.feeAmount ?? 0,
-          priceSource: tradePriceType,
-          fiatCurrency:
-            initialDataToSet?.currency ?? tradeOrOriginOfferCurrency,
-          fixedBtcPrice:
-            tradePriceType === 'live'
-              ? undefined
-              : (initialDataToSet?.btcPrice ??
-                get(btcPriceForOfferWithStateAtom)?.btcPrice?.BTC),
-          btcInput: String(initialDataToSet?.btcAmount ?? ''),
-          fiatInput: '',
-          btcUnit: 'BTC',
-          premiumOrDiscountEnabled: initialDataToSet?.feeAmount !== 0,
-          lastEditedSide: 'btc',
-        }
-
-        set(selectedCurrencyCodeAtom, hydratedState.fiatCurrency)
-        set(
-          calculatorStateAtom,
-          recalculateOppositeSide(
-            hydratedState,
-            get(btcPriceForOfferWithStateAtom)?.btcPrice?.BTC
-          )
+  (get, set, data: AmountData | undefined) =>
+    Effect.sync(() => {
+      const amount = get(updatesToBeSentAtom).amount ?? data
+      const offer = get(originOfferAtom)?.offerInfo.publicPart
+      const offerFee = shouldShowFeeLabelForListing(offer?.listingType)
+        ? offer?.feeAmount
+        : undefined
+      const feeAmount = (amount ? amount.feeAmount : offerFee) ?? 0
+      const currency = amount?.currency ?? get(tradeOrOriginOfferCurrencyAtom)
+      const livePrice = get(btcPriceDataAtom)[currency ?? 'USD']?.btcPrice?.BTC
+      const priceSource = amount?.tradePriceType ?? 'live'
+      const hydrated: CalculatorState = {
+        ...get(calculatorStateAtom),
+        feeAmount,
+        premiumOrDiscountEnabled: feeAmount !== 0,
+        fiatCurrency: currency,
+        priceSource,
+        fixedBtcPrice:
+          priceSource === 'live' ? undefined : (amount?.btcPrice ?? livePrice),
+        btcInput: String(amount?.btcAmount ?? ''),
+        fiatInput: '',
+        btcUnit: 'BTC',
+        lastEditedSide: 'btc',
+      }
+      set(calculatorStateAtom, recalculateOppositeSide(hydrated, livePrice))
+      return hydrated
+    }).pipe(
+      Effect.tap(() => Effect.promise(set(refreshCurrentBtcPriceActionAtom))),
+      Effect.map((hydrated) => {
+        if (
+          hydrated.priceSource === 'live' ||
+          hydrated.fixedBtcPrice !== undefined
         )
+          return
+
+        const latest = get(calculatorStateAtom)
+        const refreshedPrice = get(btcPriceForOfferWithStateAtom)?.btcPrice?.BTC
+        if (
+          latest.priceSource === hydrated.priceSource &&
+          latest.fiatCurrency === hydrated.fiatCurrency &&
+          latest.fixedBtcPrice === undefined &&
+          refreshedPrice !== undefined
+        ) {
+          set(
+            calculatorStateAtom,
+            recalculateOppositeSide(
+              {...latest, fixedBtcPrice: refreshedPrice},
+              refreshedPrice
+            )
+          )
+        }
       })
-    )()
-  }
+    )
 )
 
 export const saveLocalCalculatedAmountDataStateToMainStateActionAtom = atom(

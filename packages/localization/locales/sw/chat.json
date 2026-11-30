@@ -150,8 +150,6 @@
   "vexlbot.dontForgetToGenerateAddress": "Usisahau kuunda anwani ya BTC kabla ya mkutano.",
   "vexlbot.btcAddressWillBeProvided": "Anwani ya BTC itatolewa kwako kwenye mkutano.",
   "vexlbot.btcAddress": "Anwani ya BTC",
-  "vexlbot.higherThanLivePrice": "juu kuliko bei ya moja kwa moja",
-  "vexlbot.lowerThanLivePrice": "chini kuliko bei ya moja kwa moja",
   "vexlbot.allSetForTheMeeting": "Kazi nzuri! Yote yamejengwa kwa ajili ya mkutano 🎉",
   "vexlbot.setMeetingLocation": "Weka eneo la mkutano",
   "vexlbot.setDateAndTime": "Weka tarehe na muda",

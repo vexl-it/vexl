@@ -8,6 +8,8 @@ const config: JestConfigWithTsJest = {
   extensionsToTreatAsEsm: ['.ts'],
 
   testTimeout: 60_000,
+  // noble ships ESM only
+  transformIgnorePatterns: ['/node_modules/(?!@noble/)'],
   testMatch: ['**/*.test.ts'], // This line ensures only files with .test.ts suffix are run
   transform: {
     '^.+\\.(ts|js)$': [

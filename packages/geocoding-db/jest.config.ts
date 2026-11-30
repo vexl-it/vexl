@@ -8,9 +8,9 @@ const config: JestConfigWithTsJest = {
   extensionsToTreatAsEsm: ['.ts'],
   testTimeout: 60_000,
   testMatch: ['**/*.test.ts'],
-  // "flat" (pulled in via @vexl-next/localization) ships ESM only, so it must
-  // not be excluded from the transform
-  transformIgnorePatterns: ['node_modules/(?!flat/)'],
+  // "flat" (pulled in via @vexl-next/localization) and noble ship ESM only, so
+  // they must not be excluded from the transform
+  transformIgnorePatterns: ['node_modules/(?!(flat|@noble)/)'],
   transform: {
     '^.+\\.(ts|js)$': [
       'ts-jest',

@@ -1,6 +1,7 @@
 import {hkdf} from '@noble/hashes/hkdf.js'
 import {hmac} from '@noble/hashes/hmac.js'
 import {sha256} from '@noble/hashes/sha2.js'
+import {utf8ToBytes} from '@noble/hashes/utils.js'
 import {getCrypto} from '../getCrypto'
 import {type PrivateKeyHolder} from '../KeyHolder/brands'
 import {type KeyPairV2} from '../KeyHolder/brandsV2'
@@ -23,7 +24,13 @@ export function deriveBytes(
   path: string,
   length: number
 ): Uint8Array {
-  return hkdf(sha256, masterSeed, undefined, `vexl/${path}`, length)
+  return hkdf(
+    sha256,
+    masterSeed,
+    undefined,
+    utf8ToBytes(`vexl/${path}`),
+    length
+  )
 }
 
 function isValidSecp256k1Scalar(bytes: Uint8Array): boolean {
@@ -79,7 +86,7 @@ export function deriveChatRecoveryProof(
     hmac(
       sha256,
       deriveBytes(masterSeed, 'chat-recovery/v1', 32),
-      `${myPublicKey}|${otherSidePublicKey}`
+      utf8ToBytes(`${myPublicKey}|${otherSidePublicKey}`)
     )
   ).toString('base64')
 }

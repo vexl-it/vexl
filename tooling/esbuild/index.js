@@ -14,6 +14,9 @@ const bundleWorkspaceOnly = {
       if (args.kind === 'entry-point') return null
       if (args.path.startsWith('.')) return null // relative imports -> bundle
       if (args.path.startsWith('@vexl-next/')) return null // workspace source -> bundle
+      // dist/ resolves externals from the root node_modules, where hpke's @noble v2
+      // is hoisted. Bundling takes the v1 that packages/cryptography depends on.
+      if (args.path.startsWith('@noble/')) return null
       return {path: args.path, external: true} // npm deps + node builtins -> external
     })
   },

@@ -150,7 +150,6 @@ export default function OfferOnMarketplace({
         listingType: publicPart.listingType,
         locale,
         t,
-        spaceAroundSign: true,
       }),
     [locale, publicPart.feeAmount, publicPart.listingType, t]
   )

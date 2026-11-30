@@ -3,6 +3,7 @@ import {
   formatDate,
   formatDateTime,
   formatDecimal,
+  formatSignedDecimal,
   formatTime,
   normalizeFormattingLocale,
 } from './formatting'
@@ -52,6 +53,35 @@ describe('formatting helpers', () => {
     expect(formatDecimal(1234567.89, normalizeFormattingLocale('en'))).toBe(
       '1,234,567.89'
     )
+  })
+
+  it.each(['en', 'de', 'fa'])(
+    'formats a discount rounded to negative zero as unsigned zero in %s',
+    (language) => {
+      const locale = normalizeFormattingLocale(language)
+      expect(formatSignedDecimal(Math.round(-0.25), locale, 2)).toBe(
+        formatDecimal(0, locale)
+      )
+    }
+  )
+
+  it('keeps premium and discount signs on runtimes that ignore signDisplay', () => {
+    const NumberFormat = Intl.NumberFormat
+    const formatter = jest
+      .spyOn(Intl, 'NumberFormat')
+      .mockImplementation(
+        (locales, options) =>
+          new NumberFormat(locales, {...options, signDisplay: 'auto'})
+      )
+    try {
+      const locale = normalizeFormattingLocale('de')
+      expect(formatSignedDecimal(2.5, locale, 2)).toBe('+2,5')
+      expect(formatSignedDecimal(71, locale, 0)).toBe('+71')
+      expect(formatSignedDecimal(-30, locale, 0)).toBe('-30')
+      expect(formatSignedDecimal(0, locale, 0)).toBe('0')
+    } finally {
+      formatter.mockRestore()
+    }
   })
 
   it('formats Czech decimals with locale separators', () => {

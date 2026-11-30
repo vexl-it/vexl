@@ -7,6 +7,7 @@ import {currencies} from '../../../utils/localization/currency'
 import {formatDecimal} from '../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../utils/localization/formattingLocaleAtom'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
+import {formatSignedFeePercentage} from '../../../utils/offerAmountDetails'
 import {getInfoText, SLIDER_THRESHOLD} from '../../../utils/premiumOrDiscount'
 import {offerFormMolecule} from '../atoms/offerFormStateAtoms'
 import MoreOptions from './MoreOptions'
@@ -39,7 +40,7 @@ function PremiumOptions({amountMin, amountMax}: Props): React.JSX.Element {
   const priceTagText =
     feeAmount === 0
       ? t('offerForm.premiumOrDiscount.marketPrice')
-      : `${feeAmount > 0 ? '+' : ''}${feeAmount} %`
+      : formatSignedFeePercentage(feeAmount, locale)
 
   const infoText = getInfoText(feeAmount, isBuy, t)
 

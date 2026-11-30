@@ -25,7 +25,8 @@ function valueToPosition(value: number, min: number, range: number): number {
 
 function positionToValue(position: number, min: number, range: number): number {
   'worklet'
-  return Math.round(min + clampPosition(position) * range)
+  const rounded = Math.round(min + clampPosition(position) * range)
+  return rounded === 0 ? 0 : rounded
 }
 
 const SliderTrack = styled(Stack, {

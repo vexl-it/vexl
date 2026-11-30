@@ -38,10 +38,9 @@ export function publicRawFromPrivateRaw(
   if (curve === curves.secp256k1)
     // A bigint also takes the shorter keys createECDH().getPrivateKey() returns.
     return Buffer.from(
-      secp256k1.getPublicKey(
-        BigInt(`0x${privateKeyRaw.toString('hex')}`),
-        false
-      )
+      secp256k1.Point.BASE.multiply(
+        BigInt(`0x${privateKeyRaw.toString('hex')}`)
+      ).toBytes(false)
     )
 
   const ecdh = getCrypto().createECDH(curve)

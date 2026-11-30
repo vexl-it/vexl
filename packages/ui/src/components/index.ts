@@ -41,6 +41,8 @@ export {CommonFriends} from './CommonFriends'
 export type {CommonFriend, CommonFriendsProps} from './CommonFriends'
 export {CommonFriendsSummary} from './CommonFriendsSummary'
 export type {CommonFriendsSummaryProps} from './CommonFriendsSummary'
+export {DetailRow} from './DetailRow'
+export type {DetailRowProps} from './DetailRow'
 export {
   Dialog,
   DialogDescription,
@@ -137,6 +139,8 @@ export {
   getPopoverMenuHeight,
 } from './PopoverMenu'
 export type {PopoverMenuItemProps} from './PopoverMenu'
+export {PriceBreakdown} from './PriceBreakdown'
+export type {PriceBreakdownProps} from './PriceBreakdown'
 export {PriceRangeInput, RangeSlider} from './PriceRangeInput'
 export type {PriceRangeInputProps, RangeSliderProps} from './PriceRangeInput'
 export {ProgressDialog} from './ProgressDialog'

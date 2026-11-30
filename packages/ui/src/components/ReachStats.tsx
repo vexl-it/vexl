@@ -6,7 +6,7 @@ import {InfoCircle} from '../icons'
 import type {IconProps} from '../icons/types'
 import {SizableText, Stack, XStack, YStack} from '../primitives'
 import {Button} from './Button'
-import {getReachPressProps} from './getReachPressProps'
+import {getButtonPressProps} from './getButtonPressProps'
 
 export interface ReachStatsStep {
   readonly label: string
@@ -54,7 +54,7 @@ export function ReachStats({
         <YStack
           gap="$5"
           alignSelf="stretch"
-          {...getReachPressProps(onReachPress, accessibilityLabel)}
+          {...getButtonPressProps(onReachPress, accessibilityLabel)}
         >
           <YStack gap="$3" alignSelf="stretch">
             <SizableText

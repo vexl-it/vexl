@@ -14,6 +14,7 @@ import {ClubCardScreen} from './ClubCardScreen'
 import {ClubReachCardScreen} from './ClubReachCardScreen'
 import {CommonFriendsScreen} from './CommonFriendsScreen'
 import {CommonFriendsSummaryScreen} from './CommonFriendsSummaryScreen'
+import {DetailRowScreen} from './DetailRowScreen'
 import {DialogScreen} from './DialogScreen'
 import {DisclosureScreen} from './DisclosureScreen'
 import {DismissKeyboardOnPressOutsideScreen} from './DismissKeyboardOnPressOutsideScreen'
@@ -50,6 +51,7 @@ import {OfferCardScreen} from './OfferCardScreen'
 import {OffersReencryptionStatusScreen} from './OffersReencryptionStatusScreen'
 import {PickerScreen} from './PickerScreen'
 import {PopoverMenuScreen} from './PopoverMenuScreen'
+import {PriceBreakdownScreen} from './PriceBreakdownScreen'
 import {PriceRangeInputScreen} from './PriceRangeInputScreen'
 import {RadioGroupScreen} from './RadioGroupScreen'
 import {RadiusSliderScreen} from './RadiusSliderScreen'
@@ -96,6 +98,7 @@ export const screens: readonly ScreenEntry[] = [
   {label: 'Club Reach Card', component: ClubReachCardScreen},
   {label: 'Common Friends', component: CommonFriendsScreen},
   {label: 'Common Friends Summary', component: CommonFriendsSummaryScreen},
+  {label: 'Detail Row', component: DetailRowScreen},
   {label: 'Dialog', component: DialogScreen},
   {label: 'Disclosure', component: DisclosureScreen},
   {
@@ -141,6 +144,7 @@ export const screens: readonly ScreenEntry[] = [
   },
   {label: 'Picker', component: PickerScreen},
   {label: 'Popover Menu', component: PopoverMenuScreen},
+  {label: 'Price Breakdown', component: PriceBreakdownScreen},
   {label: 'Price Range Input', component: PriceRangeInputScreen},
   {label: 'Radio Group', component: RadioGroupScreen},
   {label: 'Range Slider', component: RangeSliderScreen},

@@ -113,7 +113,6 @@ export default function OfferPropertiesCard({
             listingType,
             locale,
             t,
-            spaceAroundSign: true,
           }),
         },
         {

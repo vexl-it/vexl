@@ -3,7 +3,9 @@ import {BuySellRangeSlider, Typography, XStack, YStack} from '@vexl-next/ui'
 import {atom, useAtom, useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'
 import {iosHapticFeedback} from '../../../../../../utils/iosHapticFeedback'
+import {formattingLocaleAtom} from '../../../../../../utils/localization/formattingLocaleAtom'
 import {useTranslation} from '../../../../../../utils/localization/I18nProvider'
+import {formatSignedFeePercentage} from '../../../../../../utils/offerAmountDetails'
 import {
   getInfoText,
   SLIDER_THRESHOLD,
@@ -21,6 +23,7 @@ const tempFeeAmountAtom = atom<number>(0)
 
 function PremiumOrDiscountScreen(): React.ReactElement {
   const {t} = useTranslation()
+  const locale = useAtomValue(formattingLocaleAtom)
   const goBack = useSafeGoBack()
 
   const isMineOffer = useAtomValue(isMineOfferAtom)
@@ -42,7 +45,7 @@ function PremiumOrDiscountScreen(): React.ReactElement {
   const priceLabel =
     tempFeeAmount === 0
       ? t('offerForm.premiumOrDiscount.marketPrice')
-      : `${tempFeeAmount > 0 ? '+' : '-'} ${Math.abs(tempFeeAmount)} %`
+      : formatSignedFeePercentage(tempFeeAmount, locale)
   const leftLabel = iAmTheBuyer
     ? t('offerForm.premiumOrDiscount.buyCheaply')
     : t('offerForm.premiumOrDiscount.sellFaster')

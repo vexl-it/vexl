@@ -57,6 +57,17 @@ export function formatDecimal(
   }).format(number)
 }
 
+export function formatSignedDecimal(
+  value: number,
+  locale: FormattingLocale,
+  maximumFractionDigits: number
+): string {
+  const formatted = formatDecimal(value === 0 ? 0 : value, locale, {
+    maximumFractionDigits,
+  })
+  return value > 0 ? `+${formatted}` : formatted
+}
+
 export function formatInteger(
   number: number,
   locale: FormattingLocale

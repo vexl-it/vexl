@@ -5,17 +5,18 @@ import {isOfferExpired} from './isOfferExpired'
 import {type TFunction} from './localization/I18nProvider'
 import {
   formatDate,
-  formatDecimal,
+  formatSignedDecimal,
   type FormattingLocale,
 } from './localization/formatting'
 
-function formatFeeAmount(feeAmount: number, locale: FormattingLocale): string {
-  return formatDecimal(Math.abs(feeAmount), locale, {
-    maximumFractionDigits: 2,
-  })
+export function formatSignedFeePercentage(
+  feeAmount: number,
+  locale: FormattingLocale
+): string {
+  return `${formatSignedDecimal(feeAmount, locale, 2)}%`
 }
 
-function shouldShowFeeLabelForListing(
+export function shouldShowFeeLabelForListing(
   listingType: ListingType | undefined
 ): boolean {
   return !listingType || listingType === 'BITCOIN'
@@ -26,25 +27,20 @@ export function getOfferFeeLabel({
   listingType,
   locale,
   t,
-  spaceAroundSign = false,
 }: {
   readonly feeAmount: number | undefined
   readonly listingType?: ListingType
   readonly locale: FormattingLocale
   readonly t: TFunction
-  readonly spaceAroundSign?: boolean
 }): string {
   if (!shouldShowFeeLabelForListing(listingType)) return ''
   if (feeAmount === undefined || feeAmount === 0) return ''
 
-  const sign = feeAmount > 0 ? '+' : '-'
   const label =
     feeAmount > 0
       ? t('offerForm.premiumOrDiscount.premium')
       : t('offerForm.premiumOrDiscount.discount')
-  const separator = spaceAroundSign ? ` ${sign} ` : ` ${sign}`
-
-  return `${label}${separator}${formatFeeAmount(feeAmount, locale)}%`
+  return `${label} ${formatSignedFeePercentage(feeAmount, locale)}`
 }
 
 export function formatOfferExpirationDate(

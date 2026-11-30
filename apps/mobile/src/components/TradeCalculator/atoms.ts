@@ -30,6 +30,7 @@ import {
   changeFee,
   changeFiatInput,
   disableFee,
+  initialCalculatorState,
   normalizeInputString,
   parseNormalizedInput,
   recalculateOppositeSide,
@@ -37,19 +38,7 @@ import {
   type CalculatorState,
 } from './helpers'
 
-export const calculatorStateAtom = atom<CalculatorState>({
-  btcInput: '',
-  fiatInput: '',
-  btcUnit: 'BTC',
-  fiatCurrency: undefined,
-  feeAmount: 0,
-  premiumOrDiscountEnabled: false,
-  inputsSwapped: false,
-  priceSource: 'live',
-  fixedBtcPrice: undefined,
-  manualPriceInput: undefined,
-  lastEditedSide: 'btc',
-})
+export const calculatorStateAtom = atom(initialCalculatorState)
 
 export const selectedCurrencyCodeAtom = atom(
   (get) => get(calculatorStateAtom).fiatCurrency,
@@ -137,7 +126,7 @@ export const premiumOrDiscountEnabledAtom = atom(
       calculatorStateAtom,
       nextEnabled
         ? {...state, premiumOrDiscountEnabled: true}
-        : disableFee(state)
+        : disableFee(state, getLiveBtcPrice(get))
     )
   }
 )
@@ -180,10 +169,6 @@ export const fiatInputValueAtom = atom(
 export const tradePriceTypeDialogDraftAtom =
   atom<SelectableTradePriceType>('live')
 
-export const fiatValueNumberAtom = atom<number>((get) =>
-  parseNormalizedInput(get(calculatorStateAtom).fiatInput)
-)
-
 export const btcValueNumberAtom = atom<number>((get) =>
   parseNormalizedInput(get(calculatorStateAtom).btcInput)
 )
@@ -218,19 +203,10 @@ export const ownPriceSaveButtonDisabledAtom = atom((get) => !get(ownPriceAtom))
 export const applyFeeOnFeeChangeActionAtom = atom(
   null,
   (get, set, newFee: number) => {
-    set(calculatorStateAtom, changeFee(get(calculatorStateAtom), newFee))
-  }
-)
-
-export const premiumOrDiscountSwitchActionAtom = atom(
-  (get) => get(premiumOrDiscountEnabledAtom),
-  (get, set, nextValue: SetStateAction<boolean>) => {
-    const next = getValueFromSetStateActionOfAtom(nextValue)(() =>
-      get(premiumOrDiscountEnabledAtom)
+    set(
+      calculatorStateAtom,
+      changeFee(get(calculatorStateAtom), newFee, getLiveBtcPrice(get))
     )
-
-    set(premiumOrDiscountEnabledAtom, next)
-    set(applyFeeOnFeeChangeActionAtom, 0)
   }
 )
 
@@ -395,22 +371,10 @@ export const calculateBtcValueOnFiatAmountChangeActionAtom = atom(
 )
 
 export const refreshCurrentBtcPriceActionAtom = atom(null, (get, set) => {
-  const state = get(calculatorStateAtom)
-  const btcPriceCurrency = get(btcPriceCurrencyAtom)
-
   return pipe(
-    set(refreshBtcPriceActionAtom, btcPriceCurrency),
+    set(refreshBtcPriceActionAtom, get(btcPriceCurrencyAtom)),
     T.map(() => {
-      const latestState = get(calculatorStateAtom)
-
-      if (latestState.priceSource === 'live') {
-        set(
-          calculatorStateAtom,
-          recalculateOppositeSide(latestState, getLiveBtcPrice(get))
-        )
-      } else if (state.priceSource === 'frozen') {
-        set(calculatorStateAtom, latestState)
-      }
+      set(calculateFiatValueAfterBtcPriceRefreshActionAtom)
     })
   )
 })

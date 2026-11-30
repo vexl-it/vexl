@@ -10,17 +10,17 @@ import {SATOSHIS_IN_BTC} from '../../../../../state/currentBtcPriceAtoms'
 import * as amount from '../../../../../state/tradeChecklist/utils/amount'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
 import {currencies} from '../../../../../utils/localization/currency'
-import {
-  formatDecimal,
-  formatInteger,
-} from '../../../../../utils/localization/formatting'
+import {formatInteger} from '../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../utils/localization/formattingLocaleAtom'
 import {
   localizedDecimalNumberActionAtom,
   localizedPercentActionAtom,
 } from '../../../../../utils/localization/localizedNumbersAtoms'
 import {toastNotificationAtom} from '../../../../ToastNotification/atom'
-import {applyFee} from '../../../../TradeCalculator/helpers'
+import {
+  applyFee,
+  otherPersonPriceDifferenceText,
+} from '../../../../TradeCalculator/helpers'
 import {chatMolecule} from '../../../atoms'
 import VexlbotActionCard from './VexlbotActionCard'
 import VexlbotNextActionSuggestion from './VexlbotNextActionSuggestion'
@@ -130,20 +130,11 @@ function TradeChecklistAmountView({message}: Props): React.ReactElement | null {
       (latestAmountDataMessage.amountData.tradePriceType === 'custom' ||
         latestAmountDataMessage.amountData.tradePriceType === 'your' ||
         latestAmountDataMessage.amountData.tradePriceType === 'frozen')
-        ? `${t(
-            'tradeChecklist.calculateAmount.choseToCalculateWithCustomPrice',
-            {
-              username: t('common.otherSide'),
-              percentage: formatDecimal(
-                Math.abs(btcPricePercentageDifference),
-                currentLocale
-              ),
-            }
-          )} ${
-            btcPricePercentageDifference >= 0
-              ? t('vexlbot.higherThanLivePrice')
-              : t('vexlbot.lowerThanLivePrice')
-          }`
+        ? otherPersonPriceDifferenceText({
+            t,
+            locale: currentLocale,
+            percentageDifference: btcPricePercentageDifference,
+          })
         : undefined
     const amountQuote = `${formatInteger(roundedFiatAmount, currentLocale)} ${currencies[tradeOrOriginOfferCurrency].code} = ${btcAmount} BTC`
     const feeText = `${t('messages.fee')}${feeAmount}`

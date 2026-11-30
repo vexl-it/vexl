@@ -15,9 +15,11 @@ import {
 } from '@vexl-next/domain/src/general/messaging'
 import {type NoteId} from '@vexl-next/domain/src/general/notes'
 import {
+  type CurrencyCode,
   type FriendLevel,
   type LocationPlaceId,
   type OfferId,
+  type OfferType,
 } from '@vexl-next/domain/src/general/offers'
 import {
   type AmountData,
@@ -374,7 +376,13 @@ export type ContactsTabScreenProps<T extends keyof ContactsTabParamsList> =
 
 // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
 export type TradeCalculatorStackParamsList = {
-  TradeCalculator: undefined
+  TradeCalculator:
+    | {
+        readonly currency: CurrencyCode
+        readonly feeAmount: number
+        readonly offerType: OfferType
+      }
+    | undefined
   PremiumOrDiscount: undefined
 }
 

@@ -149,8 +149,6 @@
   "vexlbot.dontForgetToGenerateAddress": "ミーティングの前に BTC アドレスを生成することを忘れないでください。",
   "vexlbot.btcAddressWillBeProvided": "BTC アドレスはミーティングで受け取ります。",
   "vexlbot.btcAddress": "BTC アドレス",
-  "vexlbot.higherThanLivePrice": "高く設定されています",
-  "vexlbot.lowerThanLivePrice": "低く設定されています",
   "vexlbot.allSetForTheMeeting": "対面する準備が完了しました 🎉",
   "vexlbot.setMeetingLocation": "集合場所を設定する",
   "vexlbot.setDateAndTime": "日付と時刻を設定する",

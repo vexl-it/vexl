@@ -12,6 +12,10 @@ interface PerBtcProps {
   readonly feeLabel: string
   readonly oneBtcApprox: string
   readonly pricePerBtc: string
+  readonly feeValue?: {
+    readonly label: string
+    readonly value: string
+  }
 }
 
 interface MoneyProps {
@@ -57,6 +61,12 @@ export function PriceBreakdown(props: PriceBreakdownProps): React.JSX.Element {
             {props.pricePerBtc}
           </Typography>
         </YStack>
+        {props.feeValue ? (
+          <DetailRow
+            label={props.feeValue.label}
+            value={props.feeValue.value}
+          />
+        ) : null}
       </Frame>
     )
   }

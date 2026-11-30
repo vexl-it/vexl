@@ -1,4 +1,3 @@
-import {useFocusEffect} from '@react-navigation/native'
 import {type OfferType} from '@vexl-next/domain/src/general/offers'
 import {
   Button,
@@ -11,12 +10,12 @@ import {
 } from '@vexl-next/ui'
 import {XmarkCancelClose} from '@vexl-next/ui/src/icons'
 import {ScrollView, XStack, YStack} from '@vexl-next/ui/src/primitives'
-import {atom, useAtom, useAtomValue, useSetAtom} from 'jotai'
-import React, {useCallback, useMemo} from 'react'
+import {useAtom, useAtomValue, useSetAtom} from 'jotai'
+import React, {useState} from 'react'
 import {useTranslation} from '../../../../utils/localization/I18nProvider'
-import {currencies} from '../../../../utils/localization/currency'
-import {formatDecimal} from '../../../../utils/localization/formatting'
+import {formatInteger} from '../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../utils/localization/formattingLocaleAtom'
+import {formatSignedFeePercentage} from '../../../../utils/offerAmountDetails'
 import {
   getInfoText,
   SLIDER_THRESHOLD,
@@ -25,13 +24,11 @@ import useSafeGoBack from '../../../../utils/useSafeGoBack'
 import {
   applyFeeOnFeeChangeActionAtom,
   btcPriceCurrencyAtom,
-  feeAmountAtom,
-  fiatValueNumberAtom,
+  btcPriceForOfferWithStateAtom,
+  calculatorStateAtom,
 } from '../../../TradeCalculator/atoms'
-import {applyFee, cancelFee} from '../../../TradeCalculator/helpers'
+import {changeFee, parseNormalizedInput} from '../../../TradeCalculator/helpers'
 import {offerTypeAtom} from '../../atoms'
-
-const tempFeeAmountAtom = atom<number>(0)
 
 function useOfferTypeTabs(): ReadonlyArray<{
   readonly label: string
@@ -49,54 +46,33 @@ function PremiumOrDiscountScreen(): React.ReactElement {
   const locale = useAtomValue(formattingLocaleAtom)
   const goBack = useSafeGoBack()
 
-  const offerType = useAtomValue(offerTypeAtom)
-  const setOfferType = useSetAtom(offerTypeAtom)
-  const feeAmount = useAtomValue(feeAmountAtom)
-  const fiatValueNumber = useAtomValue(fiatValueNumberAtom)
+  const [offerType, setOfferType] = useAtom(offerTypeAtom)
+  const state = useAtomValue(calculatorStateAtom)
+  const liveBtcPrice = useAtomValue(btcPriceForOfferWithStateAtom)?.btcPrice
+    ?.BTC
   const fiatCurrency = useAtomValue(btcPriceCurrencyAtom)
   const applyFeeOnFeeChange = useSetAtom(applyFeeOnFeeChangeActionAtom)
-  const [tempFeeAmount, setTempFeeAmount] = useAtom(tempFeeAmountAtom)
+  const [draftFee, setDraftFee] = useState(state.feeAmount)
+  const [draftOfferType, setDraftOfferType] = useState(offerType)
   const tabs = useOfferTypeTabs()
-  const isBuy = offerType === 'BUY'
+  const isBuy = draftOfferType === 'BUY'
 
   const priceTagText =
-    tempFeeAmount === 0
+    draftFee === 0
       ? t('offerForm.premiumOrDiscount.marketPrice')
-      : `${tempFeeAmount > 0 ? '+' : ''}${tempFeeAmount} %`
-  const infoText = getInfoText(tempFeeAmount, isBuy, t)
-  const amountText = useMemo(() => {
-    if (fiatValueNumber === 0) return ''
-
-    const currency = fiatCurrency ?? 'USD'
-    const amountWithoutFee = cancelFee(fiatValueNumber, feeAmount)
-    const amountWithTempFee = applyFee(amountWithoutFee, tempFeeAmount)
-    const formattedAmount = formatDecimal(
-      Math.round(amountWithTempFee),
-      locale,
-      {
-        maximumFractionDigits: 0,
-      }
-    )
-    const amount = `${formattedAmount} ${currencies[currency].code}`
-
-    return isBuy
-      ? t('offerForm.premiumOrDiscount.youllPayAround', {amount})
-      : t('offerForm.premiumOrDiscount.youllGetAround', {amount})
-  }, [
-    feeAmount,
-    fiatCurrency,
-    fiatValueNumber,
-    isBuy,
-    locale,
-    t,
-    tempFeeAmount,
-  ])
-
-  useFocusEffect(
-    useCallback(() => {
-      setTempFeeAmount(feeAmount)
-    }, [feeAmount, setTempFeeAmount])
-  )
+      : formatSignedFeePercentage(draftFee, locale)
+  const infoText = getInfoText(draftFee, isBuy, t)
+  const {fiatInput} = changeFee(state, draftFee, liveBtcPrice)
+  const amountText = fiatInput
+    ? t(
+        isBuy
+          ? 'offerForm.premiumOrDiscount.youllPayAround'
+          : 'offerForm.premiumOrDiscount.youllGetAround',
+        {
+          amount: `${formatInteger(parseNormalizedInput(fiatInput), locale)} ${fiatCurrency}`,
+        }
+      )
+    : ''
 
   return (
     <Screen
@@ -116,7 +92,8 @@ function PremiumOrDiscountScreen(): React.ReactElement {
       footer={
         <Button
           onPress={() => {
-            applyFeeOnFeeChange(tempFeeAmount)
+            setOfferType(draftOfferType)
+            applyFeeOnFeeChange(draftFee)
             goBack()
           }}
         >
@@ -128,8 +105,8 @@ function PremiumOrDiscountScreen(): React.ReactElement {
         <YStack gap="$7">
           <SegmentedPicker
             tabs={tabs}
-            activeTab={offerType ?? 'SELL'}
-            onTabPress={setOfferType}
+            activeTab={draftOfferType}
+            onTabPress={setDraftOfferType}
           />
 
           <YStack gap="$5">
@@ -168,8 +145,8 @@ function PremiumOrDiscountScreen(): React.ReactElement {
               }
               minPercentage={-SLIDER_THRESHOLD}
               maxPercentage={SLIDER_THRESHOLD}
-              percentage={tempFeeAmount}
-              onPercentageChange={setTempFeeAmount}
+              percentage={draftFee}
+              onPercentageChange={setDraftFee}
               infoText={infoText}
               amountText={amountText}
             />

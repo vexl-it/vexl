@@ -1,7 +1,7 @@
 import type React from 'react'
 import type {XStack} from '../primitives'
 
-export function getReachPressProps(
+export function getButtonPressProps(
   onPress: (() => void) | undefined,
   label: string
 ): React.ComponentProps<typeof XStack> {

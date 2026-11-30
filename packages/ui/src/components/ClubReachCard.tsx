@@ -4,7 +4,7 @@ import {getTokens, styled, useTheme} from 'tamagui'
 import {ConferenceClub, InfoCircle} from '../icons'
 import {XStack, YStack} from '../primitives'
 import {Typography} from './Typography'
-import {getReachPressProps} from './getReachPressProps'
+import {getButtonPressProps} from './getButtonPressProps'
 
 export interface ClubReachCardProps {
   readonly title: string
@@ -48,7 +48,7 @@ export function ClubReachCard({
           {title}
         </Typography>
         <ReachPill
-          {...getReachPressProps(onReachPress, `${title}. ${reachLabel}`)}
+          {...getButtonPressProps(onReachPress, `${title}. ${reachLabel}`)}
         >
           <ConferenceClub size={16} color={iconColor} />
           <Typography

@@ -4,7 +4,8 @@ import {preferencesAtom} from '../preferences'
 import {analyticsEnabledAtom, resetAnalyticsStateActionAtom} from './atoms'
 import {fetchedRelaysAtom} from './relayConfig'
 
-export const analyticsBlogPostUrl = 'https://vexl.it/'
+export const analyticsBlogPostUrl =
+  'https://vexl.it/post/improving-vexl-keeping-it-private'
 
 /** The opt-in choice, off until answered. Opting out wipes everything recorded so far. */
 export const analyticsOptInAtom = atom(

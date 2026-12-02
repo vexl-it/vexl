@@ -135,6 +135,9 @@ export const RefreshUserRequest = Schema.Struct({
   loginSessionId: Schema.optional(LoginSessionId),
   // Required with loginSessionId
   loginSessionProof: Schema.optional(LoginSessionProof),
+  analyticsConsent: Schema.optionalWith(Schema.Boolean, {
+    default: () => false,
+  }),
 })
 export type RefreshUserRequest = Schema.Schema.Type<typeof RefreshUserRequest>
 

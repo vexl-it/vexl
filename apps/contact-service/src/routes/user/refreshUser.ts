@@ -82,7 +82,10 @@ export const refreshUser = HttpApiBuilder.handler(
       Effect.flatMap((security) =>
         Effect.gen(function* (_) {
           yield* _(
-            reportUserRefresh(commonMetricAttributesFromHeaders(req.headers))
+            reportUserRefresh({
+              ...commonMetricAttributesFromHeaders(req.headers),
+              analyticsConsent: req.payload.analyticsConsent,
+            })
           )
 
           const existingUser = yield* _(findUserOrFail(security))

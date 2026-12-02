@@ -25,6 +25,7 @@ import ToastNotification from './components/ToastNotification'
 import UploadingOfferProgressModal from './components/UploadingOfferProgressModal'
 import {UserFeedbackDialog} from './components/UserFeedback/UserFeedbackDialog'
 import {useSyncNseBridge} from './state/notifications/nseBridge/useSyncNseBridge'
+import {useRefreshUserOnAnalyticsConsentChange} from './state/refreshUserOnAnalyticsConsentChange'
 import {useSetRelativeDateFormatting} from './state/useSetRelativeDateFormatting'
 import ThemeProvider from './utils/ThemeProvider'
 import {useFlushAnalyticsOnBackground} from './utils/analytics/useFlushAnalyticsOnBackground'
@@ -45,6 +46,7 @@ function App(): React.ReactElement {
 
   useSetRelativeDateFormatting()
   useInAppLoadingTasks()
+  useRefreshUserOnAnalyticsConsentChange()
   useSyncNseBridge()
   useRegisterNseChatPreviewCategory()
 

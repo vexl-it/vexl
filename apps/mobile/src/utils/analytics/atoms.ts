@@ -25,10 +25,14 @@ export const resetAnalyticsStateActionAtom = atom(null, (get, set) => {
   set(setAnalyticsInstancesAtom, {})
 })
 
+export const analyticsConsentAtom = atom(
+  (get) => get(preferencesAtom).analyticsConsent
+)
+
 export const analyticsEnabledAtom = atom(
-  (get) => get(preferencesAtom).analyticsConsent === 'granted'
+  (get) => get(analyticsConsentAtom) === 'granted'
 )
 
 export const analyticsConsentAskedAtom = atom(
-  (get) => get(preferencesAtom).analyticsConsent !== undefined
+  (get) => get(analyticsConsentAtom) !== undefined
 )

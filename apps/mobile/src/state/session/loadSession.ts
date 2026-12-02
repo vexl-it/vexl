@@ -15,6 +15,7 @@ import {
   type SessionV1,
   type SessionV2,
 } from '../../brands/Session.brand'
+import {analyticsEnabledAtom} from '../../utils/analytics/atoms'
 import {
   appSource,
   deviceModel,
@@ -232,6 +233,7 @@ const upgradeV1SessionAndWrite = (
           upgradedSession.sessionNotificationToken
         ),
         offersAlive: true,
+        analyticsConsent: store.get(analyticsEnabledAtom),
       })
       .pipe(
         Effect.tapError((e) => reportErrorE('error', e)),

@@ -3,6 +3,7 @@ import {Effect, Exit, Fiber, Match, Option} from 'effect/index'
 import {atom, type Getter} from 'jotai'
 import {type Store} from 'jotai/vanilla/store'
 import {apiAtom} from '../api'
+import {analyticsEnabledAtom} from '../utils/analytics/atoms'
 import {
   InAppLoadingTaskError,
   registerInAppLoadingTask,
@@ -32,6 +33,7 @@ const checkAccountOnContactService = (
         store.get(apiAtom).contact.refreshUser({
           offersAlive: true,
           vexlNotificationToken: sessionNotificationToken,
+          analyticsConsent: store.get(analyticsEnabledAtom),
           ...loginSession,
         })
       ),

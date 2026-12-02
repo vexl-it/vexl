@@ -1,5 +1,5 @@
 import {type PublicHosts} from '@/src/services/publicHosts'
-import {makeDatabaseConfig} from '@vexl-next/server-utils/src/commonConfigs'
+import {makeDatabaseConfig} from '@vexl-next/server-utils/src/databaseConfig'
 import {Config, Effect} from 'effect'
 
 export const backofficeDatabaseConfig = Config.all({

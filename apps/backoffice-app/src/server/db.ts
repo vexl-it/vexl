@@ -1,5 +1,6 @@
 import {PgClient} from '@effect/sql-pg'
 import {
+  type ConfigError,
   Effect,
   Layer,
   ManagedRuntime,
@@ -11,7 +12,7 @@ import {
 import {backofficeDatabaseConfig, metricsDatabaseConfig} from './config'
 
 const makeSqlRuntime = (
-  config: typeof backofficeDatabaseConfig
+  config: Effect.Effect<PgClient.PgClientConfig, ConfigError.ConfigError>
 ): ManagedRuntime.ManagedRuntime<PgClient.PgClient, unknown> =>
   ManagedRuntime.make(
     config.pipe(

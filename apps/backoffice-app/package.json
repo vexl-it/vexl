@@ -32,6 +32,7 @@
     "@vexl-next/domain": "0.0.0",
     "@vexl-next/generic-utils": "0.0.0",
     "@vexl-next/rest-api": "0.0.0",
+    "@vexl-next/server-utils": "0.0.0",
     "awesome-phonenumber": "^7.4.0",
     "effect": "^3.22.1",
     "ioredis": "^5.4.1",

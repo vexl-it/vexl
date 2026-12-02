@@ -124,6 +124,7 @@ const refreshUser = (
       app.User.refreshUser({
         payload: {
           offersAlive: true,
+          analyticsConsent: false,
           vexlNotificationToken: Option.none(),
           loginSessionId,
           loginSessionProof,

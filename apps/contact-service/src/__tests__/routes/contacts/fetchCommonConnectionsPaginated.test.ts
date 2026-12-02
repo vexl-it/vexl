@@ -90,6 +90,7 @@ beforeAll(async () => {
               app.User.refreshUser({
                 payload: {
                   offersAlive: true,
+                  analyticsConsent: false,
                   vexlNotificationToken: Option.none(),
                 },
                 headers: commonAndSecurityHeaders,

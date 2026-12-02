@@ -21,7 +21,9 @@ const mockClearDevice = jest.fn()
 jest.mock('../api', () => {
   const {atom} = jest.requireActual('jotai')
   return {
-    apiAtom: atom({contact: {refreshUser: () => mockRefreshUser()}}),
+    apiAtom: atom({
+      contact: {refreshUser: (body: unknown) => mockRefreshUser(body)},
+    }),
   }
 })
 jest.mock('./session', () => {
@@ -66,6 +68,9 @@ jest.mock('../utils/reportError', () => {
   return {__esModule: true, default: jest.fn(), reportErrorE: () => Effect.void}
 })
 jest.mock('./ActionBenchmarks', () => ({startBenchmark: () => () => {}}))
+jest.mock('../utils/analytics/atoms', () => ({
+  analyticsEnabledAtom: jest.requireActual('jotai').atom(true),
+}))
 jest.mock('../utils/preferences', () => ({
   preferencesAtom: jest.requireActual('jotai').atom({runTasksInParallel: true}),
 }))
@@ -109,6 +114,16 @@ it('pulls messages after a successful refresh', async () => {
   await resume()
 
   expect(pullMessages).toHaveBeenCalled()
+})
+
+it('reports the analytics consent with the refresh', async () => {
+  mockRefreshUser.mockReturnValue(Effect.void)
+
+  await Effect.runPromise(refreshUserOnContactService(getDefaultStore()))
+
+  expect(mockRefreshUser).toHaveBeenCalledWith(
+    expect.objectContaining({analyticsConsent: true})
+  )
 })
 
 it('keeps the device when contact-service rejects its login session proof', async () => {

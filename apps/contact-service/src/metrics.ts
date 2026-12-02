@@ -141,7 +141,7 @@ export const reportUserLoggedIn = ({
   )
 
 export const reportUserRefresh = (
-  attributes: CommonMetricAttributes
+  attributes: CommonMetricAttributes & {analyticsConsent: boolean}
 ): Effect.Effect<void, never, MetricsClientService> =>
   reportMetricForked(
     new MetricsMessage({

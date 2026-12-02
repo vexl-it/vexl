@@ -9,7 +9,10 @@ import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.bra
 import {VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {makeCommonAndSecurityHeaders} from '@vexl-next/rest-api/src/apiSecurity'
 import {CommonHeaders} from '@vexl-next/rest-api/src/commonHeaders'
-import {UserNotFoundError} from '@vexl-next/rest-api/src/services/contact/contracts'
+import {
+  RefreshUserRequest,
+  UserNotFoundError,
+} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {hashPhoneNumber} from '@vexl-next/server-utils/src/generateUserAuthData'
 import {createDummyAuthHeadersForUser} from '@vexl-next/server-utils/src/tests/createDummyAuthHeaders'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
@@ -107,6 +110,7 @@ describe('Refresh user', () => {
           app.User.refreshUser({
             payload: {
               offersAlive: true,
+              analyticsConsent: true,
               vexlNotificationToken: Option.none(),
             },
             headers: commonAndSecurityHeaders,
@@ -134,11 +138,18 @@ describe('Refresh user', () => {
               appPlatform: 'ANDROID',
               appSource: 'Some test123',
               clientCountryPrefix: 420,
+              analyticsConsent: true,
             },
           })
         )
       })
     )
+  })
+  it('Treats analytics consent as not given for clients that do not send it', () => {
+    expect(
+      Schema.decodeUnknownSync(RefreshUserRequest)({offersAlive: true})
+        .analyticsConsent
+    ).toBe(false)
   })
   it('Updates vexlNotificationToken when provided', async () => {
     await runPromiseInMockedEnvironment(
@@ -165,6 +176,7 @@ describe('Refresh user', () => {
           app.User.refreshUser({
             payload: {
               offersAlive: true,
+              analyticsConsent: false,
               vexlNotificationToken: Option.some(
                 'vexl_nt_refreshed' as VexlNotificationToken
               ),
@@ -219,6 +231,7 @@ describe('Refresh user', () => {
           app.User.refreshUser({
             payload: {
               offersAlive: true,
+              analyticsConsent: false,
               vexlNotificationToken: Option.none(),
             },
             headers: commonAndSecurityHeaders,
@@ -329,6 +342,7 @@ describe('Refresh user', () => {
           app.User.refreshUser({
             payload: {
               offersAlive: true,
+              analyticsConsent: false,
               vexlNotificationToken: Option.none(),
             },
             headers: firstUserHeaders,
@@ -401,6 +415,7 @@ describe('Refresh user', () => {
           app.User.refreshUser({
             payload: {
               offersAlive: true,
+              analyticsConsent: false,
               vexlNotificationToken: Option.none(),
             },
             headers: commonAndSecurityHeaders,
@@ -459,6 +474,7 @@ describe('Refresh user', () => {
           app.User.refreshUser({
             payload: {
               offersAlive: true,
+              analyticsConsent: false,
               vexlNotificationToken: Option.none(),
             },
             headers: commonAndSecurityHeaders,
@@ -584,6 +600,7 @@ describe('Refresh user', () => {
                 app.User.refreshUser({
                   payload: {
                     offersAlive: true,
+                    analyticsConsent: false,
                     vexlNotificationToken: Option.none(),
                   },
                   headers: makeCommonAndSecurityHeaders(
@@ -653,7 +670,11 @@ describe('Refresh user notification token', () => {
 
         yield* _(
           app.User.refreshUser({
-            payload: {offersAlive: true, vexlNotificationToken: Option.none()},
+            payload: {
+              offersAlive: true,
+              analyticsConsent: false,
+              vexlNotificationToken: Option.none(),
+            },
             headers: makeCommonAndSecurityHeaders(
               () => ({
                 publicKey: authHeaders['public-key'],

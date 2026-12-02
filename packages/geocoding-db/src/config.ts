@@ -1,4 +1,4 @@
-import {makeDatabaseConfig} from '@vexl-next/server-utils/src/commonConfigs'
+import {makeDatabaseConfig} from '@vexl-next/server-utils/src/databaseConfig'
 
 /**
  * Connection to the standalone geocoding Postgres instance. Deliberately NOT

@@ -15,14 +15,14 @@
     "start": "node --enable-source-maps dist/index.js"
   },
   "dependencies": {
-    "@effect/platform": "^0.93.6",
+    "@effect/platform": "^0.97.1",
     "@effect/platform-node": "^0.103.0",
     "@vexl-next/domain": "0.0.0",
     "@vexl-next/rest-api": "0.0.0",
     "@vexl-next/server-utils": "0.0.0",
     "axios": "^1.15.2",
     "dotenv": "^16.4.5",
-    "effect": "^3.20.0"
+    "effect": "^3.22.1"
   },
   "devDependencies": {
     "@types/jest": "^29.4.0",

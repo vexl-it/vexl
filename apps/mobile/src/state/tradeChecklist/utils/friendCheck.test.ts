@@ -88,7 +88,6 @@ describe('friend check message', () => {
     nsSeparator: false,
     interpolation: {escapeValue: false},
     initAsync: false,
-    showSupportNotice: false,
   })
   void i18n.init()
   const t = (key: string, options?: Record<string, unknown>): string =>

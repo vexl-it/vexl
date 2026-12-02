@@ -22,7 +22,7 @@
     "@noble/hashes": "^2.4.0",
     "@panva/hpke-noble": "^1.1.7",
     "asn1.js": "^5.4.1",
-    "effect": "^3.20.0",
+    "effect": "^3.22.1",
     "hpke": "^1.1.7",
     "libsodium-wrappers": "^0.8.0",
     "react-native-get-random-values": "^1.8.0"

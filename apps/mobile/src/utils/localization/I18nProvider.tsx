@@ -36,7 +36,6 @@ function createI18nInstance(
     keySeparator: false,
     nsSeparator: false,
     returnNull: false,
-    showSupportNotice: false,
     interpolation: {escapeValue: false},
   })
 

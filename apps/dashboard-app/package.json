@@ -39,7 +39,7 @@
     "react-dom": "19.2.3",
     "react-use": "^17.5.0",
     "serve-handler": "^6.1.5",
-    "ws": "^8.20.1"
+    "ws": "^8.23.0"
   },
   "devDependencies": {
     "@formkit/auto-animate": "^0.8.2",

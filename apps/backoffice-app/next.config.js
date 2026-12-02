@@ -84,6 +84,7 @@ const nextConfig = {
     '@vexl-next/domain',
     '@vexl-next/cryptography',
     '@vexl-next/generic-utils',
+    '@vexl-next/server-utils',
   ],
 }
 

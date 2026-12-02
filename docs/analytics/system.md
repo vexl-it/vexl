@@ -248,7 +248,7 @@ Four behaviours follow from where the signals sit. They are correct, and whoever
 - **Maturity**: journey cohorts are shown only after `lifetimeDays + graceDays` since the cohort's last possible `startDay`; aggregation buckets only after `bucketEndDay + settleDays`. Immature buckets are drawn as provisional or not at all. Both derive from `analyticsStateMaxAgeDays(definition, defaultAnalyticsWindow)`, the same rule the server uses to reject stale uploads.
 - **Outcome categories**: terminal states, `open` (still within lifetime), `unknown` (lifetime elapsed without terminal step). Never label `unknown` as churn.
 - **Empty-marketplace rate**: `activityWeekly` rows with `offersVisible = 0` divided by rows with `offersVisible` present. `0` means every load of the week was empty. Rows without it never loaded the marketplace that week and are shown as their own count. When suppression pooled the `0` group, the rate is shown as `n/a`.
-- **Read path**: the admin-only `/analytics` page of `apps/backoffice-app` reads the metrics database over a separate read-only connection (`METRICS_DB_HOST`, `METRICS_DB_PORT`, `METRICS_DB_USER`, `METRICS_DB_PASSWORD`, `METRICS_DB_NAME`). Queries live in `apps/backoffice-app/src/server/analytics/`: one SQL statement per definition counts payload values per bucket and country, and the query layer applies suppression, maturity and outcome categories before anything leaves the server.
+- **Read path**: the admin-only `/analytics` page of `apps/backoffice-app` reads the metrics database over a separate read-only connection (`METRICS_DB_URL`, `METRICS_DB_USER`, `METRICS_DB_PASSWORD`). Queries live in `apps/backoffice-app/src/server/analytics/`: one SQL statement per definition counts payload values per bucket and country, and the query layer applies suppression, maturity and outcome categories before anything leaves the server.
 - **Backend metrics**: the same connection reads the `metrics` table, which sits in the same database. Counters are summed per bucket, gauges (and `MEDIAN_OFFER_VISIBILITY_PER_COUNTRY`, an Increment reported as a gauge) take the last report in the bucket, grouped by the country attribute listed per metric in `definitions.md`. A report is the rows within a minute of the bucket's newest one, so a country it leaves out is not carried over from an earlier report. Suppression applies to their country breakdowns too. Queries never group by `clubUUid`, `offerId` or `trackingId`.
 
 ## 8. Privacy analysis
@@ -341,7 +341,7 @@ In dependency order. Each item ends with the verification steps from `AGENTS.md`
 - [ ] metrics-service env: `ANALYTICS_OHTTP_GATEWAY_SECRETS`.
 - [ ] Rate limit values and body size cap in the environment.
 - [ ] feedback-service env: `METRICS_QUEUE_NAME` (it now reports `TRADE_FEEDBACK_SUBMITTED` and does not start without it).
-- [ ] Database role for the dashboard read path: a read-only role on the metrics database, wired into the backoffice deployment as `METRICS_DB_HOST`, `METRICS_DB_PORT`, `METRICS_DB_USER`, `METRICS_DB_PASSWORD`, `METRICS_DB_NAME`.
+- [ ] Database role for the dashboard read path: a read-only role on the metrics database, wired into the backoffice deployment as `METRICS_DB_URL`, `METRICS_DB_USER`, `METRICS_DB_PASSWORD`.
 
 ## 10. Decisions made in this document
 

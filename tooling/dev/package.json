@@ -9,7 +9,7 @@
     "typecheck": "tsx check-postgres-init-databases.ts && tsc --noEmit"
   },
   "devDependencies": {
-    "@effect/platform": "^0.93.6",
+    "@effect/platform": "^0.97.1",
     "@effect/sql": "^0.48.6",
     "@effect/sql-pg": "^0.49.7",
     "@vexl-next/analytics-definitions": "0.0.0",

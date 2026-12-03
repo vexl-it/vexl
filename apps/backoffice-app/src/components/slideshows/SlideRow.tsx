@@ -5,6 +5,7 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   cx,
+  FileButton,
   GripVerticalIcon,
   Input,
   SegmentedControl,
@@ -15,7 +16,6 @@ import {
 import {type SlideshowSlide} from '@/src/services/slideshows/domain'
 import {formatDuration} from '@/src/services/slideshows/format'
 import {type DragEvent, type ReactNode, useState} from 'react'
-import {FileButton} from './FileButton'
 import {SLIDE_TYPES, SlideThumbnail} from './SlideThumbnail'
 import {isUploading, type SlideError, type UploadState} from './useSlides'
 

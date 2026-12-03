@@ -121,7 +121,7 @@ Started when the user opens the app from a notification (`useHandleNotificationO
 
 ### `prompt`
 
-One per prompt, for in-app prompts that ask the user to do something. Started on the first display and kept until `outcome` or the 7-day expiry, so a banner that re-renders does not start a new one. Day precision. `promptId` is an enum (a new prompt bumps `schemaVersion`). Prompts that ship today: `importContacts`, `importNewContacts`, `missingProductCategories`, `enableNotifications`, `enableBackgroundRefresh`, `createOffer` (the marketplace banners in `MarketplaceFirstOfferBanner`). `ReencryptOffersSuggestion` and `DonationPrompt` are not tracked.
+One per prompt, for in-app prompts that ask the user to do something. Started on the first display and kept until `outcome` or the 7-day expiry, so a banner that re-renders does not start a new one. Day precision. `promptId` is an enum (a new prompt bumps `schemaVersion`). Prompts that ship today: `importContacts`, `importNewContacts`, `missingProductCategories`, `enableNotifications`, `enableBackgroundRefresh`, `createOffer` (the marketplace banners in `MarketplaceFirstOfferBanner`). `ReencryptOffersSuggestion`, `DonationPrompt` and `LegalDocumentsUpdateMarketplaceSuggestion` are not tracked; reporting the last one would tell the server when a device saw a legal documents version.
 
 | Field                 | Type                  | Set when                                                                                |
 | --------------------- | --------------------- | --------------------------------------------------------------------------------------- |

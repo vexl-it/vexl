@@ -9,7 +9,8 @@ import {useIsRetainedSceneActive} from '../../../../RetainedScene'
 const DISMISS_ANIMATION_DURATION_MS = 350
 
 interface Props extends Omit<BannerProps, 'primaryButton' | 'secondaryButton'> {
-  readonly promptId: PromptId
+  /** Omit for banners that must not be reported. */
+  readonly promptId?: PromptId
   readonly primaryButton?: BannerButton
   readonly secondaryButton: BannerButton
 }

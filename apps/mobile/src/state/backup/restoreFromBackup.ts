@@ -36,6 +36,7 @@ import {
   scanInboxes,
   type FoundClub,
 } from '../keyDerivation/scanDerivedKeys'
+import {acceptLegalDocumentsAtLoginActionAtom} from '../legalDocumentsUpdate'
 import {refreshOffersActionAtom} from '../marketplace/atoms/refreshOffersActionAtom'
 import {updateOfferNotificationTokensActionAtom} from '../marketplace/checkNotificationTokensAndVersionsAndUpdateOffersTask'
 import {refreshNotesActionAtom} from '../notes/atoms/refreshNotesActionAtom'
@@ -229,6 +230,7 @@ const commitRestoredAccountActionAtom = atom(
 
       // Already stored above, so not through sessionAtom, which stores it again.
       set(sessionHolderAtom, {state: 'loggedIn', session})
+      set(acceptLegalDocumentsAtLoginActionAtom)
       set(defaultCurrencyBaseOnCountryCodeActionAtom)
 
       // Own offers and notes come back with ownership, which links them to

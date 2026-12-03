@@ -5,6 +5,7 @@ import {
   Button,
   Card,
   cx,
+  FileButton,
   GlobeIcon,
   PlayIcon,
   UploadIcon,
@@ -16,7 +17,6 @@ import {
 } from '@/src/services/slideshows/format'
 import {Array} from 'effect'
 import {type DragEvent, useState} from 'react'
-import {FileButton} from './FileButton'
 import {SlideRow} from './SlideRow'
 import {SlideshowPreview} from './SlideshowPreview'
 import {SLIDE_TYPES} from './SlideThumbnail'

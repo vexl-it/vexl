@@ -1,10 +1,6 @@
-import {
-  buttonClassName,
-  cx,
-  type ButtonSize,
-  type ButtonVariant,
-} from '@/src/components/ui'
 import {type ReactNode} from 'react'
+import {buttonClassName, type ButtonSize, type ButtonVariant} from './Button'
+import {cx} from './cx'
 
 /** A button that opens the file picker. */
 export function FileButton({

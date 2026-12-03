@@ -14,12 +14,12 @@ import {
 } from '@/src/components/ui'
 import {useCmsImageUpload} from '@/src/hooks/useCms'
 import {useCmsItem} from '@/src/hooks/useCmsItem'
+import {useWarnBeforeLeaving} from '@/src/hooks/useWarnBeforeLeaving'
 import {isScheduled, type CmsResource} from '@/src/services/cms/resources'
 import {formatDateTime} from '@/src/services/format'
 import {type CmsStatus} from '@vexl-next/domain/src/general/cms'
 import {Either} from 'effect'
 import {
-  useEffect,
   useRef,
   useState,
   type ComponentType,
@@ -50,19 +50,6 @@ interface Props<
   readonly toInput: (draft: Draft) => Either.Either<Input, string>
   readonly Main: ComponentType<CmsFieldsProps<Item, Draft>>
   readonly Side: ComponentType<CmsFieldsProps<Item, Draft>>
-}
-
-function useWarnBeforeLeaving(enabled: boolean) {
-  useEffect(() => {
-    if (!enabled) return
-    const warn = (event: BeforeUnloadEvent) => {
-      event.preventDefault()
-    }
-    window.addEventListener('beforeunload', warn)
-    return () => {
-      window.removeEventListener('beforeunload', warn)
-    }
-  }, [enabled])
 }
 
 function CmsForm<

@@ -11,7 +11,7 @@ const numberFormat = new Intl.NumberFormat(LOCALE)
 /** Empty for a missing or partly typed value. */
 const formatWith =
   (format: Intl.DateTimeFormat) =>
-  (value: Date | string): string => {
+  (value: Date | string | number): string => {
     const date = new Date(value)
     return Number.isNaN(date.getTime()) ? '' : format.format(date)
   }

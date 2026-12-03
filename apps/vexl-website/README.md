@@ -6,8 +6,9 @@ Webflow's exported CSS (`src/styles/webflow.css`), vendored as is.
 
 ## Run
 
-Blog posts and community events come from content-service, so the site needs
-`CONTENT_SERVICE_URL` at runtime. The build doesn't call it. The site calls
+Blog posts, community events and the legal documents come from
+content-service, so the site needs `CONTENT_SERVICE_URL` at runtime. The build
+doesn't call it. The site calls
 content-service's internal server, which needs no Cloudflare headers or admin
 token.
 
@@ -33,7 +34,7 @@ website's part of the monorepo and the browser the `screenshots` script uses.
 ```sh
 pnpm --filter vexl-website build   # no content-service needed
 CONTENT_SERVICE_URL=... pnpm --filter vexl-website start
-pnpm --filter vexl-website test    # copy files and post HTML sanitizer
+pnpm --filter vexl-website test    # copy files, post HTML sanitizer, legal Markdown
 ```
 
 The Docker image (`apps/vexl-website/Dockerfile`) runs the standalone Next.js
@@ -94,8 +95,12 @@ Weglot translated.
   because anyone with an editor token can store any HTML.
 - `content/copy/<locale>/<page>.json`: every text on the pages, the FAQ
   included.
-- `content/terms-privacy/*.html`: the legal documents. They aren't in the copy
-  files; change them through an agent.
+- **Legal documents** (terms of use, privacy policy, child safety policy) come
+  from content-service's `/content/legal-documents?locale=` endpoint, edited
+  in the backoffice and shared with the app. They are Markdown, each in the
+  page's language or English when it has no translation, rendered per request
+  through `src/content/renderMarkdown.ts` and the same sanitizer as post
+  bodies. A new line inside a paragraph is a line break, as in the app.
 - `public/wf/`: every image, font and PDF from the Webflow CDN. Post and event
   images are on `https://resources.vexl.it`.
 - `public/wf/brand/`: the brand manual's (`/brand`) logos, fonts, photos and

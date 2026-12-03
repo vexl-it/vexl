@@ -27,6 +27,7 @@ import {Console, Effect, Layer, ManagedRuntime, type Scope} from 'effect'
 import {cryptoConfig} from '../../configs'
 import {BlogPostsDbService} from '../../db/BlogPostsDbService'
 import {EventsDbService} from '../../db/EventsDbService'
+import {LegalDocumentsDbService} from '../../db/LegalDocumentsDbService'
 import {VexlProductNotificationsDbService} from '../../db/VexlProductNotificationsDbService'
 import DbLayer from '../../db/layer'
 import {UpdateInvoiceStateWebhookService} from '../../handlers/donations/UpdateInvoiceStateWebhookService'
@@ -49,6 +50,7 @@ export type MockedContexts =
   | CacheService
   | BlogPostsDbService
   | EventsDbService
+  | LegalDocumentsDbService
   | MapStylesService
   | BtcPayServerService
   | HttpClient
@@ -98,6 +100,7 @@ const context = Layer.empty.pipe(
   Layer.provideMerge(VexlProductNotificationsDbService.Live),
   Layer.provideMerge(BlogPostsDbService.Live),
   Layer.provideMerge(EventsDbService.Live),
+  Layer.provideMerge(LegalDocumentsDbService.Live),
   Layer.provideMerge(mockedEnqueueVexlProductNotificationLayer),
   Layer.provideMerge(DbLayer),
   Layer.provideMerge(UpdateInvoiceStateWebhookService.Live),

@@ -23,6 +23,11 @@ import {
   updateEventHandler,
 } from '../handlers/cms/adminEvents'
 import {getPublishedEvents} from '../handlers/events'
+import {
+  getLegalDocuments,
+  listLegalDocumentsVersionsHandler,
+  publishLegalDocumentsVersionHandler,
+} from '../handlers/legalDocuments'
 import {createVexlProductNotificationHandler} from '../handlers/vexlProductNotifications/createVexlProductNotification'
 
 const CmsApiGroupLive = HttpApiBuilder.group(
@@ -54,6 +59,18 @@ const VexlProductNotificationsApiGroupLive = HttpApiBuilder.group(
     )
 )
 
+const LegalDocumentsApiGroupLive = HttpApiBuilder.group(
+  ContentInternalApiSpecification,
+  'LegalDocuments',
+  (h) =>
+    h
+      .handle('listLegalDocumentsVersions', listLegalDocumentsVersionsHandler)
+      .handle(
+        'publishLegalDocumentsVersion',
+        publishLegalDocumentsVersionHandler
+      )
+)
+
 const WebsiteApiGroupLive = HttpApiBuilder.group(
   ContentInternalApiSpecification,
   'Website',
@@ -61,6 +78,9 @@ const WebsiteApiGroupLive = HttpApiBuilder.group(
     h
       .handle('getPublishedBlogPosts', () => getPublishedBlogPosts)
       .handle('getPublishedEvents', () => getPublishedEvents)
+      .handle('getLegalDocuments', ({urlParams}) =>
+        getLegalDocuments(urlParams.locale)
+      )
 )
 
 export const ContentInternalApiLive = HttpApiBuilder.api(
@@ -68,6 +88,7 @@ export const ContentInternalApiLive = HttpApiBuilder.api(
 ).pipe(
   Layer.provide(CmsApiGroupLive),
   Layer.provide(VexlProductNotificationsApiGroupLive),
+  Layer.provide(LegalDocumentsApiGroupLive),
   Layer.provide(WebsiteApiGroupLive),
   Layer.provide(VexlProductNotificationsDbService.Live),
   Layer.provide(AdminTokenMiddlewareLive)

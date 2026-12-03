@@ -11,6 +11,10 @@ import {
   NotFoundError,
   UnexpectedServerError,
 } from '@vexl-next/domain/src/general/commonErrors'
+import {
+  LegalDocumentsVersion,
+  LegalDocumentsVersionInput,
+} from '@vexl-next/domain/src/general/legalDocuments'
 import {Schema} from 'effect'
 import {AdminTokenMiddleware} from '../../adminTokenMiddleware'
 import {NoContentResponse} from '../../NoContentResponse.brand'
@@ -20,9 +24,11 @@ import {
   CmsEventsResponse,
   CreateVexlProductNotificationRequest,
   DuplicateVexlProductNotificationUuidError,
+  LegalDocumentsVersionsResponse,
   VexlProductNotificationResponse,
 } from './contracts'
 import {
+  GetLegalDocumentsEndpoint,
   GetPublishedBlogPostsEndpoint,
   GetPublishedEventsEndpoint,
 } from './specification'
@@ -143,16 +149,35 @@ const VexlProductNotificationsApiGroup = HttpApiGroup.make(
   .add(CreateVexlProductNotificationEndpoint)
   .middleware(AdminTokenMiddleware)
 
+export const ListLegalDocumentsVersionsEndpoint = HttpApiEndpoint.get(
+  'listLegalDocumentsVersions',
+  '/content/admin/legal-documents'
+).addSuccess(LegalDocumentsVersionsResponse)
+
+export const PublishLegalDocumentsVersionEndpoint = HttpApiEndpoint.post(
+  'publishLegalDocumentsVersion',
+  '/content/admin/legal-documents'
+)
+  .setPayload(LegalDocumentsVersionInput)
+  .addSuccess(LegalDocumentsVersion)
+
+const LegalDocumentsApiGroup = HttpApiGroup.make('LegalDocuments')
+  .add(ListLegalDocumentsVersionsEndpoint)
+  .add(PublishLegalDocumentsVersionEndpoint)
+  .middleware(AdminTokenMiddleware)
+
 // Read-only published content for the websites running in the cluster
 const WebsiteApiGroup = HttpApiGroup.make('Website')
   .add(GetPublishedBlogPostsEndpoint)
   .add(GetPublishedEventsEndpoint)
+  .add(GetLegalDocumentsEndpoint)
 
 export const ContentInternalApiSpecification = HttpApi.make(
   'Content Internal API'
 )
   .add(CmsApiGroup)
   .add(VexlProductNotificationsApiGroup)
+  .add(LegalDocumentsApiGroup)
   .add(WebsiteApiGroup)
   .addError(NotFoundError, {status: 404})
   .addError(UnexpectedServerError, {status: 500})

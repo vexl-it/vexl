@@ -12,6 +12,7 @@ import {
   type CreateInvoiceRequest,
   type GetInvoiceRequest,
   type GetInvoiceStatusTypeRequest,
+  type GetLegalDocumentsRequest,
   type GetVexlProductNotificationsRequest,
 } from './contracts'
 import {ContentApiSpecification} from './specification'
@@ -81,6 +82,8 @@ export function api({
         client.NewsAndAnnouncements.getNewsAndAnnouncements({
           headers: commonHeaders,
         }),
+      getLegalDocuments: (request: GetLegalDocumentsRequest) =>
+        client.LegalDocuments.getLegalDocuments({urlParams: request}),
       getMapStyles: () => client.Map.getMapStyles({}),
       getDeviceConfig: () => client.DeviceConfig.getDeviceConfig({}),
       getVexlProductNotifications: (

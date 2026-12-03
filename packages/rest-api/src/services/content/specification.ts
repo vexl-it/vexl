@@ -25,9 +25,11 @@ import {
   GetInvoiceResponse,
   GetInvoiceStatusTypeRequest,
   GetInvoiceStatusTypeResponse,
+  GetLegalDocumentsRequest,
   GetVexlProductNotificationsRequest,
   GetVexlProductNotificationsResponse,
   InvoiceNotFoundError,
+  LegalDocumentsResponse,
   MapStylesResponse,
   NewsAndAnnouncementsResponse,
   UpdateInvoiceWebhookError,
@@ -60,6 +62,18 @@ export const GetPublishedEventsEndpoint = HttpApiEndpoint.get(
 )
   .addSuccess(CmsEventsResponse)
   .annotate(MaxExpectedDailyCall, 1000)
+
+export const GetLegalDocumentsEndpoint = HttpApiEndpoint.get(
+  'getLegalDocuments',
+  '/content/legal-documents'
+)
+  .setUrlParams(GetLegalDocumentsRequest)
+  .addSuccess(LegalDocumentsResponse)
+  .annotate(MaxExpectedDailyCall, 100)
+
+const LegalDocumentsApiGroup = HttpApiGroup.make('LegalDocuments').add(
+  GetLegalDocumentsEndpoint
+)
 
 const CmsContentApiGroup = HttpApiGroup.make('Cms')
   .add(GetEventsEndpoint)
@@ -168,5 +182,6 @@ export const ContentApiSpecification = HttpApi.make('Content API')
   .add(DeviceConfigApiGroup)
   .add(VexlProductNotificationsApiGroup)
   .add(DonationsApiGroup)
+  .add(LegalDocumentsApiGroup)
   .addError(NotFoundError, {status: 404})
   .addError(UnexpectedServerError, {status: 500})

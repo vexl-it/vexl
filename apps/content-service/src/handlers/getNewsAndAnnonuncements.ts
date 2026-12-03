@@ -8,6 +8,7 @@ import {
   appInMaintenanceModeConfig,
   forceUpdateForVersionAndLowerConfig,
 } from '../configs'
+import {getLegalDocumentsUpdateNotices} from './legalDocuments'
 
 // const data = {
 //   vexlBotNews: [
@@ -157,6 +158,7 @@ export const newsAndAnonouncementsHandler = HttpApiBuilder.handler(
               'The app is currently undergoing maintenance. Please try again later.',
           }),
           vexlBotNews: [],
+          legalDocumentsUpdates: Option.none(),
         } satisfies NewsAndAnnouncementsResponse
       }
 
@@ -179,11 +181,18 @@ export const newsAndAnonouncementsHandler = HttpApiBuilder.handler(
               'For your security and the best app experience, please update Vexl to the latest version. This update is required to continue using the app.',
           }),
           vexlBotNews: [],
+          legalDocumentsUpdates: Option.none(),
         } satisfies NewsAndAnnouncementsResponse
       }
+
+      const legalDocumentsUpdates = yield* _(
+        getLegalDocumentsUpdateNotices(headers.language)
+      )
+
       return {
         fullScreenWarning: Option.none(),
         vexlBotNews: [],
+        legalDocumentsUpdates: Option.some(legalDocumentsUpdates),
       } satisfies NewsAndAnnouncementsResponse
     }).pipe(makeEndpointEffect)
 )

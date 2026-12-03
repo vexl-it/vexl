@@ -26,7 +26,8 @@ inside `apps/<app>/`:
    page/section, what should change, and the new text. Done when you can name
    the site and every page and section that changes. Two kinds of request go
    elsewhere:
-   - **Blog posts and community events** (on `vexl.it`) are edited in the
+   - **Blog posts, community events and the legal documents** (terms of use,
+     privacy policy, child safety policy on `vexl.it`) are edited in the
      backoffice (<https://backoffice.vexl.it>). Tell them so, and stop unless
      something else on the site also changes.
    - **Changes beyond the website**: new data or features from the backend,

@@ -27,9 +27,10 @@ When the person you work with is not a developer, follow the
   always change together and keep the same keys; the copy tests check this. The
   values only take the formatting listed in the README's "Editing copy". New
   text follows the Vexl voice in `docs/brand-narrative/`.
-- **Blog posts and community events** come from content-service and are edited
-  in the backoffice (<https://backoffice.vexl.it>), not in this repo.
-- **Legal documents** are `content/terms-privacy/*.html`.
+- **Blog posts, community events and the legal documents** (terms of use,
+  privacy policy, child safety policy) come from content-service and are
+  edited in the backoffice (<https://backoffice.vexl.it>), not in this repo.
+  The app shows the same legal documents.
 - **Images, fonts and PDFs** are in `public/wf/`.
 
 ## Rules
@@ -41,7 +42,7 @@ When the person you work with is not a developer, follow the
   `proxy.ts` adds) blocks scripts, images, frames and connections from any other
   origin. The one analytics origin is Fathom's, which counts visits without
   cookies (`packages/website-utils/src/FathomAnalytics.tsx`); the privacy policy
-  describes it, so keep the two in sync. A new origin (analytics, an embed, a
+  (in the backoffice) must describe it, so keep the two in sync. A new origin (analytics, an embed, a
   hosted font) means visitors' browsers talk to a third party, which is a
   privacy decision: raise it with the developers before adding it to the policy.
 - Pages render per request because of the CSP nonce. HTML must stay uncached

@@ -1,27 +1,23 @@
 import {GlobalStyles} from '@/src/components/GlobalStyles'
-import {readContentFile} from '@/src/content/files'
+import {loadLegalDocuments} from '@/src/content/contentService'
+import {renderMarkdown} from '@/src/content/renderMarkdown'
 import {pageCopy} from '@/src/copy/pageCopy'
-import {type Locale} from '@/src/i18n/locales'
 import {pageMetadata} from '@/src/metadata'
 import {resolveLocale, type LocaleParams} from '@/src/pageParams'
 import {OldNav} from '@/src/views/oldNav/OldNav'
+import {type LegalDocumentType} from '@vexl-next/domain/src/general/legalDocuments'
 import {Array, pipe} from 'effect'
 import {type Metadata} from 'next'
 import React from 'react'
 
-/** Legal documents in `content/terms-privacy/<id>.html`, in page order. */
-const documents: Record<Locale, readonly string[]> = {
-  en: [
-    'terms',
-    'privacy-policy',
-    'child-safety-and-sex-abuse-prevention-policy',
-  ],
-  cs: ['privacy-policy'],
-}
+export const dynamic = 'force-dynamic'
 
-const legalHtml = (document: string): {__html: string} => ({
-  __html: readContentFile('terms-privacy', `${document}.html`),
-})
+/** In page order, with the element ids links point to. */
+const documents: ReadonlyArray<readonly [LegalDocumentType, string]> = [
+  ['termsOfUse', 'terms'],
+  ['privacyPolicy', 'privacy-policy'],
+  ['childSafety', 'child-safety-and-sex-abuse-prevention-policy'],
+]
 
 export async function generateMetadata(props: LocaleParams): Promise<Metadata> {
   const locale = await resolveLocale(props)
@@ -39,6 +35,7 @@ export default async function TermsPrivacy(
 ): Promise<React.JSX.Element> {
   const locale = await resolveLocale(props)
   const t = pageCopy(locale, 'terms-privacy')
+  const texts = await loadLegalDocuments(locale)
   return (
     <div className="page-wrapper">
       <GlobalStyles />
@@ -65,25 +62,17 @@ export default async function TermsPrivacy(
             </h1>
           </div>
         </div>
-        <div className="container is-terms">
-          <div
-            className="w-richtext"
-            dangerouslySetInnerHTML={legalHtml('welcome')}
-          />
-        </div>
         <div className="section is-terms">
           <div className="container is-terms">
             <div className="w-dyn-list">
               <div role="list" className="w-dyn-items">
                 {pipe(
-                  documents[locale],
-                  Array.map((document) => (
-                    <div key={document} role="listitem" className="w-dyn-item">
-                      <div
-                        id={document}
-                        className="rich-text-block-2 w-richtext"
-                        dangerouslySetInnerHTML={legalHtml(document)}
-                      />
+                  documents,
+                  Array.map(([document, id]) => (
+                    <div key={id} role="listitem" className="w-dyn-item">
+                      <div id={id} className="rich-text-block-2 w-richtext">
+                        {renderMarkdown(texts[document])}
+                      </div>
                     </div>
                   ))
                 )}

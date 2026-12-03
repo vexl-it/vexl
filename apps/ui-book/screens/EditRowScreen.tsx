@@ -109,6 +109,7 @@ function ThemeGroup({
           <EditRow
             state="editing"
             overline="Amount"
+            editedLabel="Edited"
             headline="800 – 3000 USD"
             icon={CurrencyBitcoinCircle}
             onPress={() => {

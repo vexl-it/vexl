@@ -9,6 +9,7 @@ import type {IconProps} from '../icons/types'
 import {Stack, XStack, YStack} from '../primitives'
 import type {AvatarProps} from './Avatar'
 import {Avatar} from './Avatar'
+import {TextTag} from './TextTag'
 import {Typography, type TypographyProps} from './Typography'
 
 export type EditRowState = 'initial' | 'editing' | 'completed' | 'profile'
@@ -73,6 +74,7 @@ interface EditRowBaseProps {
   readonly headline: string
   readonly headlineSuffix?: string
   readonly subheadline?: string | readonly string[]
+  readonly editedLabel?: string
   readonly overline?: string
   readonly optionalLabel?: string
   readonly headlineColor?: TypographyProps['color']
@@ -149,6 +151,7 @@ export function EditRow({
   headline,
   headlineSuffix,
   subheadline,
+  editedLabel,
   overline,
   optionalLabel,
   headlineColor = '$foregroundPrimary',
@@ -257,6 +260,7 @@ export function EditRow({
           </Typography>
         ))}
       </YStack>
+      {editedLabel ? <TextTag variant="waiting" label={editedLabel} /> : null}
       {optionalLabel ? (
         <OptionalTag>
           <Typography variant="micro" color="$foregroundPrimary">

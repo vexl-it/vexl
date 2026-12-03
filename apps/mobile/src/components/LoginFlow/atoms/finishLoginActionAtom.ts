@@ -17,6 +17,7 @@ import {contactApiForSession} from '../../../api/contactApiForSession'
 import {type Session, type SessionV2} from '../../../brands/Session.brand'
 import {defaultCurrencyBaseOnCountryCodeActionAtom} from '../../../state/defaultCurrencyBaseOnCountryCodeActionAtom'
 import {initializeKeyDerivationCountersActionAtom} from '../../../state/keyDerivation'
+import {acceptLegalDocumentsAtLoginActionAtom} from '../../../state/legalDocumentsUpdate'
 import {createVexlSecretAndSessionTokenActionAtom} from '../../../state/notifications/actions/createVexlSecretAndSessionTokenActionAtom'
 import {sessionAtom} from '../../../state/session'
 import {loginSessionWithProof} from '../../../state/session/loginSession'
@@ -85,6 +86,7 @@ const handleUserCreationActionAtom = atom(
       set(beginMarketplaceReadyNotificationFlowActionAtom)
       set(initializeKeyDerivationCountersActionAtom)
       set(sessionAtom, O.some(session))
+      set(acceptLegalDocumentsAtLoginActionAtom)
       set(reportRegisteredActionAtom, {existingAccount})
     }).pipe(
       Effect.tapError((e) => {

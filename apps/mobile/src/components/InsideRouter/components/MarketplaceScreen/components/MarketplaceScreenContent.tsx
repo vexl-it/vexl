@@ -43,6 +43,7 @@ import FewFilteredOffersNotice, {
   shouldShowFewFilteredOffersNotice,
 } from './FewFilteredOffersNotice'
 import FilteredOffersEmptyState from './FilteredOffersEmptyState'
+import LegalDocumentsUpdateMarketplaceSuggestion from './LegalDocumentsUpdateMarketplaceSuggestion'
 import MarketplaceFirstOfferBanner from './MarketplaceFirstOfferBanner'
 import MissingProductCategoriesMarketplaceSuggestion from './MissingProductCategoriesMarketplaceSuggestion'
 import MyOffersEmptyList from './MyOffersEmptyList'
@@ -87,6 +88,7 @@ function MarketplaceListHeader({
         <Stack paddingLeft="$5">
           <Tabs tabs={tabs} activeTab={activeTab} onTabPress={onTabPress} />
         </Stack>
+        <LegalDocumentsUpdateMarketplaceSuggestion />
         {children}
       </InsideScreenListHeader>
     </Stack>

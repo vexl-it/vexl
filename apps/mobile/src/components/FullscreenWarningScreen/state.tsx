@@ -7,6 +7,7 @@ import {Array, Effect, Option, Schema} from 'effect'
 import {pipe} from 'fp-ts/lib/function'
 import {atom} from 'jotai'
 import {apiAtom} from '../../api'
+import {receiveLegalDocumentsUpdateNoticesActionAtom} from '../../state/legalDocumentsUpdate'
 import {atomWithParsedMmkvStorage} from '../../utils/atomUtils/atomWithParsedMmkvStorage'
 import {ignoreReportErrors} from '../../utils/reportError'
 
@@ -43,6 +44,11 @@ export const loadNewsAndAnnouncementsActionAtom = atom(null, (get, set) => {
     Effect.tap((response) =>
       Effect.sync(() => {
         set(newsAndAnnouncementsAtom, response)
+        if (Option.isSome(response.legalDocumentsUpdates))
+          set(
+            receiveLegalDocumentsUpdateNoticesActionAtom,
+            response.legalDocumentsUpdates.value
+          )
       })
     ),
     Effect.tap((response) =>

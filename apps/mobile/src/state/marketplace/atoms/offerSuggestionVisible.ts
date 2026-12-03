@@ -11,6 +11,10 @@ import {
 } from '../../../utils/preferences'
 import {reachNumberAtom} from '../../connections/atom/connectionStateAtom'
 import {newPhoneContactsToReviewRawNumbersAtom} from '../../contacts/atom/contactsStore'
+import {
+  acknowledgeLegalDocumentsUpdateActionAtom,
+  legalDocumentsUpdateToShowAtom,
+} from '../../legalDocumentsUpdate'
 import {notificationsEnabledAtom} from '../../notifications/areNotificationsEnabledAtom'
 import {REACH_NUMBER_THRESHOLD} from '../domain'
 import {filteredOffersIncludingLocationFilterAtomsAtom} from './filteredOffers'
@@ -135,8 +139,14 @@ export const anyMarketplaceSuggestionDismissedInThisSessionAtom =
 const missingProductCategoriesSuggestionDismissedThisSessionAtom =
   atom<boolean>(false)
 
+// Shown above all other suggestions, which wait until it is acknowledged.
+export const shouldShowLegalDocumentsUpdateSuggestionAtom = atom((get) =>
+  Option.isSome(get(legalDocumentsUpdateToShowAtom))
+)
+
 export const shouldShowMissingProductCategoriesInMyOffersSuggestionAtom = atom(
   (get) =>
+    !get(shouldShowLegalDocumentsUpdateSuggestionAtom) &&
     Array.isNonEmptyArray(get(myProductOffersMissingCategoryAtom)) &&
     !get(missingProductCategoriesSuggestionDismissedThisSessionAtom)
 )
@@ -150,7 +160,10 @@ export const marketplaceFirstOfferBannerAtom = atom<
   | 'createOffer'
   | null
 >((get) => {
-  if (get(anyMarketplaceSuggestionDismissedInThisSessionAtom)) {
+  if (
+    get(anyMarketplaceSuggestionDismissedInThisSessionAtom) ||
+    get(shouldShowLegalDocumentsUpdateSuggestionAtom)
+  ) {
     return null
   }
 
@@ -231,5 +244,11 @@ export const dismissEnableBackgroundRefreshInMarketplaceSuggestionActionAtom =
 export const dismissMissingProductCategoriesInMarketplaceSuggestionActionAtom =
   atom(null, (get, set) => {
     set(missingProductCategoriesSuggestionDismissedThisSessionAtom, true)
+    set(anyMarketplaceSuggestionDismissedInThisSessionAtom, true)
+  })
+
+export const dismissLegalDocumentsUpdateInMarketplaceSuggestionActionAtom =
+  atom(null, (get, set) => {
+    set(acknowledgeLegalDocumentsUpdateActionAtom)
     set(anyMarketplaceSuggestionDismissedInThisSessionAtom, true)
   })

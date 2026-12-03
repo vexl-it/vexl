@@ -53,21 +53,24 @@ export const reportContactsImportedActionAtom = analyticsActionAtom(
   }
 )
 
-/** Reports the prompt as shown once visible, returns its outcome reporter. */
+/**
+ * Reports the prompt as shown once visible, returns its outcome reporter.
+ * Without a prompt id nothing is reported.
+ */
 export function useReportPrompt(
-  promptId: PromptId,
+  promptId: PromptId | undefined,
   isVisible: boolean
 ): (outcome: PromptOutcome) => void {
   const reportShown = useSetAtom(reportPromptShownActionAtom)
   const reportOutcome = useSetAtom(reportPromptOutcomeActionAtom)
 
   useEffect(() => {
-    if (isVisible) reportShown(promptId)
+    if (promptId !== undefined && isVisible) reportShown(promptId)
   }, [isVisible, promptId, reportShown])
 
   return useCallback(
     (outcome) => {
-      reportOutcome(promptId, outcome)
+      if (promptId !== undefined) reportOutcome(promptId, outcome)
     },
     [promptId, reportOutcome]
   )

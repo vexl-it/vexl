@@ -40,67 +40,33 @@ export const EXTRA_LOCALES = [
 
 const HEADER =
   '// GENERATED FILE — do not edit. Regenerate with `pnpm generate` in packages/localization.'
-export const DOC_FILES = [
-  'childSafetyAndSexAbusePrevention',
-  'privacyPolicy',
-  'termsOfUse',
-]
-const IGNORED_FILES = new Set([...DOC_FILES, 'infoPlist'])
+const IGNORED_FILES = new Set(['infoPlist'])
 
 function importName(locale, fileName) {
   return `${locale}${fileName[0].toUpperCase()}${fileName.slice(1)}`
 }
 
-function getResources(locale, requireAllDocs) {
-  const localeDir = path.join(localesRoot, locale)
-  const jsonFiles = fs
-    .readdirSync(localeDir)
+function getGroups(locale) {
+  return fs
+    .readdirSync(path.join(localesRoot, locale))
     .filter((fileName) => fileName.endsWith('.json'))
     .map((fileName) => path.basename(fileName, '.json'))
+    .filter((fileName) => !IGNORED_FILES.has(fileName))
     .sort((left, right) => left.localeCompare(right))
-  const groups = jsonFiles.filter((fileName) => !IGNORED_FILES.has(fileName))
-  const docs = DOC_FILES.filter((fileName) => jsonFiles.includes(fileName))
-
-  if (requireAllDocs && docs.length !== DOC_FILES.length) {
-    throw new Error(`Missing document translations for ${locale}`)
-  }
-
-  return {docs, groups}
 }
 
-function renderImports(locales, resourcesByLocale) {
+function renderImports(locales, groupsByLocale) {
   return locales
-    .flatMap(([locale]) => {
-      const {docs, groups} = resourcesByLocale.get(locale)
-      return [...groups, ...docs]
-        .sort((left, right) => left.localeCompare(right))
+    .flatMap(([locale]) =>
+      groupsByLocale
+        .get(locale)
         .map(
           (fileName) =>
             `import ${importName(locale, fileName)} from '../locales/${locale}/${fileName}.json'`
         )
-    })
+    )
     .sort((left, right) => left.localeCompare(right))
     .join('\n')
-}
-
-function renderDocumentProperties(locale, docs) {
-  const properties = []
-  if (docs.includes('termsOfUse')) {
-    properties.push(
-      `  termsOfUseMD: ${importName(locale, 'termsOfUse')}.termsOfUseText,`
-    )
-  }
-  if (docs.includes('privacyPolicy')) {
-    properties.push(
-      `  privacyPolicyMD: ${importName(locale, 'privacyPolicy')}.privacyPolicyText,`
-    )
-  }
-  if (docs.includes('childSafetyAndSexAbusePrevention')) {
-    properties.push(
-      `  childAbusePrevention:\n    ${importName(locale, 'childSafetyAndSexAbusePrevention')}.childSafetyAndSexAbusePrevention,`
-    )
-  }
-  return properties
 }
 
 function renderCatalog(name, locales) {
@@ -108,43 +74,41 @@ function renderCatalog(name, locales) {
   return `export const ${name} = {\n${entries}\n} as const`
 }
 
-function renderLocale(locale, flag, resources, includeFlag = true) {
+function renderLocale(locale, flag, groups, includeFlag = true) {
   const lines = [`export const ${locale} = {`]
   if (includeFlag) lines.push(`  flag: '${flag}',`)
   lines.push(`  localeName: '${includeFlag ? locale : 'en_dev'}',`)
-  lines.push(
-    ...resources.groups.map((group) => `  ...${importName(locale, group)},`)
-  )
-  lines.push(...renderDocumentProperties(locale, resources.docs))
+  lines.push(...groups.map((group) => `  ...${importName(locale, group)},`))
   lines.push('} as const')
   return lines.join('\n')
 }
 
 function generateAppTranslations() {
-  const resourcesByLocale = new Map(
-    APP_LOCALES.map(([locale]) => [locale, getResources(locale, true)])
+  const groupsByLocale = new Map(
+    APP_LOCALES.map(([locale]) => [locale, getGroups(locale)])
   )
   const localeExports = APP_LOCALES.map(([locale, flag]) =>
-    renderLocale(locale, flag, resourcesByLocale.get(locale))
+    renderLocale(locale, flag, groupsByLocale.get(locale))
   ).join('\n\n')
-  const enResources = resourcesByLocale.get('en')
-  const devExport = renderLocale('en', '', enResources, false).replace(
-    'export const en =',
-    'export const dev ='
-  )
+  const devExport = renderLocale(
+    'en',
+    '',
+    groupsByLocale.get('en'),
+    false
+  ).replace('export const en =', 'export const dev =')
 
-  return `${HEADER}\n\n${renderImports(APP_LOCALES, resourcesByLocale)}\n\n${localeExports}\n\n${devExport}\n\ntype PluralBaseKey<K> = K extends \`\${infer B}_one\` | \`\${infer B}_other\`\n  ? B\n  : never\nexport type TranslationKey = keyof typeof dev | PluralBaseKey<keyof typeof dev>\n${renderCatalog('appLocaleCatalogs', APP_LOCALES)}\nexport type AppLocale = keyof typeof appLocaleCatalogs\n`
+  return `${HEADER}\n\n${renderImports(APP_LOCALES, groupsByLocale)}\n\n${localeExports}\n\n${devExport}\n\ntype PluralBaseKey<K> = K extends \`\${infer B}_one\` | \`\${infer B}_other\`\n  ? B\n  : never\nexport type TranslationKey = keyof typeof dev | PluralBaseKey<keyof typeof dev>\n${renderCatalog('appLocaleCatalogs', APP_LOCALES)}\nexport type AppLocale = keyof typeof appLocaleCatalogs\n`
 }
 
 function generateExtraTranslations() {
-  const resourcesByLocale = new Map(
-    EXTRA_LOCALES.map(([locale]) => [locale, getResources(locale, false)])
+  const groupsByLocale = new Map(
+    EXTRA_LOCALES.map(([locale]) => [locale, getGroups(locale)])
   )
   const localeExports = EXTRA_LOCALES.map(([locale, flag]) =>
-    renderLocale(locale, flag, resourcesByLocale.get(locale))
+    renderLocale(locale, flag, groupsByLocale.get(locale))
   ).join('\n\n')
 
-  return `${HEADER}\n\n${renderImports(EXTRA_LOCALES, resourcesByLocale)}\n\n${localeExports}\n\n${renderCatalog('extraLocaleCatalogs', EXTRA_LOCALES)}\n`
+  return `${HEADER}\n\n${renderImports(EXTRA_LOCALES, groupsByLocale)}\n\n${localeExports}\n\n${renderCatalog('extraLocaleCatalogs', EXTRA_LOCALES)}\n`
 }
 
 export function generateTranslations(outputRoot = defaultOutputRoot) {

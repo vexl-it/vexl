@@ -23,7 +23,7 @@ Defined in `scripts/generateTranslations.mjs`:
 - **`APP_LOCALES`** (shipped, bundled in the app): en, cs, de, fr, it, pt, pl, es, sk, bg, ja, nl, sw, zh. These are fully translated and enforced by CI (missing keys, `{{placeholder}}` parity, CLDR plural completeness).
 - **`EXTRA_LOCALES`** (committed but not shipped): ar, fa, fi, id, no, pcm, sv, tr, uk. These are deliberately exempt from translation and parity checks — only basic validity and orphan-key checks apply. They exist as a starting point for a possible future rollout; expect them to lag behind English until a locale is promoted to `APP_LOCALES` (which requires bringing it to parity first).
 
-The legal document groups (`privacyPolicy.json`, `termsOfUse.json`, `childSafetyAndSexAbusePrevention.json` — one document-sized key each) are excluded from the parity gate and from agent translation; updating them per locale is a deliberate human decision. `infoPlist.json` (iOS permission strings) is in scope like any other group.
+`infoPlist.json` (iOS permission strings) is in scope like any other group. Legal documents (terms of use, privacy policy, child safety) are not part of this package: content-service serves them and the backoffice publishes them.
 
 ## Scripts
 

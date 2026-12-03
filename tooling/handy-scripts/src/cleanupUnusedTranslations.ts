@@ -28,12 +28,7 @@ const currentDirPath = path.dirname(currentFilePath)
 const REPO_ROOT = path.resolve(currentDirPath, '../../..')
 const EN_LOCALE_PATH = path.join(REPO_ROOT, 'packages/localization/locales/en')
 const MOBILE_SRC_PATH = path.join(REPO_ROOT, 'apps/mobile/src')
-const EXCLUDED_LOCALE_FILES = new Set([
-  'termsOfUse.json',
-  'privacyPolicy.json',
-  'childSafetyAndSexAbusePrevention.json',
-  'infoPlist.json',
-])
+const EXCLUDED_LOCALE_FILES = new Set(['infoPlist.json'])
 const TranslationCatalog = Schema.Record({
   key: Schema.String,
   value: Schema.String,

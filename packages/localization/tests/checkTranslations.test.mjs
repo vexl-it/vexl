@@ -227,43 +227,6 @@ describe('checkTranslations', () => {
     ])
   })
 
-  it('reports legal docs as info instead of hard errors', () => {
-    const report = run({
-      en: {
-        common: {'greeting.hello': 'Hello'},
-        privacyPolicy: {privacyPolicyText: 'Long text'},
-        termsOfUse: {termsOfUseText: 'Terms'},
-      },
-      cs: {
-        common: {'greeting.hello': 'Ahoj'},
-        termsOfUse: {},
-      },
-    })
-    expect(report.ok).toBe(true)
-    expect(report.legalDocs).toEqual(
-      expect.arrayContaining([
-        {locale: 'cs', file: 'privacyPolicy.json', status: 'missingFile'},
-        {locale: 'cs', file: 'termsOfUse.json', status: 'missingKeys'},
-      ])
-    )
-  })
-
-  it('marks complete legal docs as ok', () => {
-    const report = run({
-      en: {
-        common: {'greeting.hello': 'Hello'},
-        privacyPolicy: {privacyPolicyText: 'Long text'},
-      },
-      cs: {
-        common: {'greeting.hello': 'Ahoj'},
-        privacyPolicy: {privacyPolicyText: 'Dlouhý text'},
-      },
-    })
-    expect(report.legalDocs).toEqual([
-      {locale: 'cs', file: 'privacyPolicy.json', status: 'ok'},
-    ])
-  })
-
   it('produces the stable report shape', () => {
     const report = run({
       en: {common: {'greeting.hello': 'Hello', 'greeting.empty': ''}},
@@ -271,7 +234,6 @@ describe('checkTranslations', () => {
     })
     expect(Object.keys(report).sort()).toEqual([
       'errors',
-      'legalDocs',
       'ok',
       'stats',
       'warnings',

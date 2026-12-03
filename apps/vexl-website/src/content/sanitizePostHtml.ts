@@ -110,6 +110,11 @@ const processor = unified()
   .use(rehypeSanitize, schema)
   .use(() => harden)
 
+/** Keeps only the allowlist in a tree that didn't come from post HTML. */
+export function sanitizeTree(tree: Root): Root {
+  return processor.runSync(tree)
+}
+
 export function sanitizePostHtml(html: string): Root {
-  return processor.runSync(processor.parse(html))
+  return sanitizeTree(processor.parse(html))
 }

@@ -53,6 +53,7 @@ import {PickerScreen} from './PickerScreen'
 import {PopoverMenuScreen} from './PopoverMenuScreen'
 import {PriceBreakdownScreen} from './PriceBreakdownScreen'
 import {PriceRangeInputScreen} from './PriceRangeInputScreen'
+import {PublishChangesFooterScreen} from './PublishChangesFooterScreen'
 import {RadioGroupScreen} from './RadioGroupScreen'
 import {RadiusSliderScreen} from './RadiusSliderScreen'
 import {RangeSliderScreen} from './RangeSliderScreen'
@@ -146,6 +147,7 @@ export const screens: readonly ScreenEntry[] = [
   {label: 'Popover Menu', component: PopoverMenuScreen},
   {label: 'Price Breakdown', component: PriceBreakdownScreen},
   {label: 'Price Range Input', component: PriceRangeInputScreen},
+  {label: 'Publish changes footer', component: PublishChangesFooterScreen},
   {label: 'Radio Group', component: RadioGroupScreen},
   {label: 'Range Slider', component: RangeSliderScreen},
   {label: 'Radius Slider', component: RadiusSliderScreen},

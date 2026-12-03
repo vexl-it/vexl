@@ -26,6 +26,7 @@ interface AmountStepProps {
   readonly onComplete: () => void
   readonly ctaLabel?: string
   readonly icon?: React.ComponentType<IconProps>
+  readonly editedLabel?: string
   readonly overline?: string
   readonly showInitialIcon?: boolean
 }
@@ -36,6 +37,7 @@ function AmountStep({
   onComplete,
   ctaLabel,
   icon,
+  editedLabel,
   overline,
   showInitialIcon,
 }: AmountStepProps): React.ReactElement | null {
@@ -98,6 +100,7 @@ function AmountStep({
       <EditRow
         state="completed"
         icon={icon}
+        editedLabel={editedLabel}
         overline={overline ?? t('offerForm.selectAmount')}
         headline={amountLabel}
         subheadline={amountDetailsLabel}

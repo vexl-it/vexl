@@ -39,6 +39,7 @@ interface ProductCategoryStepProps {
   readonly icon?: React.ComponentType<IconProps>
   readonly missing?: boolean
   readonly missingHeadline?: string
+  readonly editedLabel?: string
   readonly overline?: string
   readonly showInitialIcon?: boolean
 }
@@ -51,6 +52,7 @@ function ProductCategoryStep({
   icon,
   missing = false,
   missingHeadline,
+  editedLabel,
   overline,
   showInitialIcon,
 }: ProductCategoryStepProps): React.ReactElement {
@@ -82,6 +84,7 @@ function ProductCategoryStep({
       <EditRow
         state="completed"
         icon={icon}
+        editedLabel={editedLabel}
         overline={
           overline ??
           (hasSelection ? t('offerForm.selectTypeOfProduct') : undefined)

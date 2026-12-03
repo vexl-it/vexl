@@ -1,12 +1,12 @@
 import {type OfferId} from '@vexl-next/domain/src/general/offers'
-import {Effect} from 'effect'
-import {deepEqual} from 'fast-equals'
+import {Array, Effect} from 'effect'
 import {atom, type Atom, type PrimitiveAtom, type WritableAtom} from 'jotai'
 import {singleOfferAtom} from '../../../state/marketplace/atoms/offersState'
 import {lastUsedOfferSpokenLanguagesAtom} from '../../../utils/preferences'
+import {type EditableOfferField} from '../offerSetupSteps'
+import {changedOfferFields} from './offerFormFieldGroups'
 import {
   createInitialOfferFormState,
-  mergeOfferFormStateIntoPublicPart,
   offerFormStateFromOffer,
   type OfferFormState,
 } from './offerFormState'
@@ -24,6 +24,7 @@ export interface OfferFormLifecycleAtoms {
     Effect.Effect<void>
   >
   readonly discardChangesActionAtom: WritableAtom<null, [], void>
+  readonly changedFieldsAtom: Atom<readonly EditableOfferField[]>
   readonly hasUnsavedChangesAtom: Atom<boolean>
 }
 
@@ -100,38 +101,25 @@ export function createOfferFormLifecycleAtoms({
     set(setOfferFormActionAtom, get(editedOfferIdAtom))
   })
 
-  const hasUnsavedChangesAtom = atom((get) => {
+  const changedFieldsAtom = atom((get) => {
     const original = get(singleOfferAtom(get(editedOfferIdAtom)))
-    if (!original) return false
-
-    const committed = get(committedFormAtom)
-    const originalPublicPart = original.offerInfo.publicPart
-
-    if (
-      !deepEqual(
-        mergeOfferFormStateIntoPublicPart(committed, originalPublicPart),
-        originalPublicPart
-      )
-    )
-      return true
-
-    const originalConnectionLevel =
-      original.ownershipInfo?.intendedConnectionLevel ?? 'FIRST'
-    if (committed.intendedConnectionLevel !== originalConnectionLevel)
-      return true
-
-    const committedClubs = [...committed.selectedClubsUuids].sort()
-    const originalClubs = [
-      ...(original.ownershipInfo?.intendedClubs ?? []),
-    ].sort()
-    return !deepEqual(committedClubs, originalClubs)
+    return original
+      ? changedOfferFields(
+          get(committedFormAtom),
+          offerFormStateFromOffer(original)
+        )
+      : []
   })
+  const hasUnsavedChangesAtom = atom((get) =>
+    Array.isNonEmptyArray(get(changedFieldsAtom))
+  )
 
   return {
     setOfferFormActionAtom,
     resetOfferFormActionAtom,
     initializeValuesForOfferFormActionAtom,
     discardChangesActionAtom,
+    changedFieldsAtom,
     hasUnsavedChangesAtom,
   }
 }

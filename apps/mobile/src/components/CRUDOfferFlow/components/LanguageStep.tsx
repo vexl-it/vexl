@@ -18,6 +18,7 @@ interface LanguageStepProps {
   readonly onComplete: () => void
   readonly ctaLabel?: string
   readonly icon?: React.ComponentType<IconProps>
+  readonly editedLabel?: string
   readonly overline?: string
   readonly showInitialIcon?: boolean
 }
@@ -28,6 +29,7 @@ function LanguageStep({
   onComplete,
   ctaLabel,
   icon,
+  editedLabel,
   overline,
   showInitialIcon,
 }: LanguageStepProps): React.JSX.Element {
@@ -47,6 +49,7 @@ function LanguageStep({
       <EditRow
         state="completed"
         icon={icon}
+        editedLabel={editedLabel}
         overline={overline ?? t('offerForm.chooseOfferLanguage')}
         headline={languageNames}
         onPress={onEdit}

@@ -16,6 +16,7 @@ interface DescribeStepProps {
   readonly onComplete: () => void
   readonly ctaLabel?: string
   readonly icon?: React.ComponentType<IconProps>
+  readonly editedLabel?: string
   readonly overline?: string
   readonly showInitialIcon?: boolean
 }
@@ -26,6 +27,7 @@ function DescribeStep({
   onComplete,
   ctaLabel,
   icon,
+  editedLabel,
   overline,
   showInitialIcon,
 }: DescribeStepProps): React.JSX.Element {
@@ -40,6 +42,7 @@ function DescribeStep({
       <EditRow
         state="completed"
         icon={icon}
+        editedLabel={editedLabel}
         overline={overline ?? t('offerForm.describeYourOffer')}
         headline={offerDescription}
         onPress={onEdit}

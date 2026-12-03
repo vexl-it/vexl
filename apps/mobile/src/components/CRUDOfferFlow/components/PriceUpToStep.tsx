@@ -58,6 +58,7 @@ interface PriceUpToStepProps {
   readonly onComplete: () => void
   readonly ctaLabel?: string
   readonly icon?: React.ComponentType<IconProps>
+  readonly editedLabel?: string
   readonly overline?: string
   readonly showInitialIcon?: boolean
 }
@@ -68,6 +69,7 @@ function PriceUpToStep({
   onComplete,
   ctaLabel,
   icon,
+  editedLabel,
   overline,
   showInitialIcon,
 }: PriceUpToStepProps): React.ReactElement | null {
@@ -121,6 +123,7 @@ function PriceUpToStep({
       <EditRow
         state="completed"
         icon={icon}
+        editedLabel={editedLabel}
         overline={overline ?? t('offerForm.priceUpTo')}
         headline={completedHeadline}
         onPress={onEdit}

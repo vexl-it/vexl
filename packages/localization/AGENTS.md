@@ -12,4 +12,4 @@ Gotchas:
 - Plural keys: `en` carries `_one`/`_other`; every shipped locale owes a form for each CLDR cardinal category of its language (cs/sk/pl need `_few`/`_many`). CI enforces this.
 - Never edit `src/translations.ts` or `src/extraTranslations.ts`; regenerate them with `pnpm generate`.
 - `pnpm check:translations` validates everything: locale JSON, orphan/missing keys, placeholder parity, plural completeness, codegen freshness. `--json` emits the machine-readable report, `--fix-stale` deletes orphan keys.
-- The legal document groups (`privacyPolicy`, `termsOfUse`, `childSafetyAndSexAbusePrevention`) are never auto-translated; changing them is a human decision per locale.
+- Legal documents (terms of use, privacy policy, child safety) do not live here; content-service serves them and the backoffice publishes them.

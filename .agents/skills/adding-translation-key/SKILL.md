@@ -21,4 +21,4 @@ Translations live in `packages/localization/locales/<locale>/<group>.json` — f
 
 - For countable strings, `en` gets `key_one` + `key_other` (never a bare key) with `{count: n}` at the call site; the translator subagent owes each locale its full CLDR plural set (`docs/translating.md`).
 - `src/translations.ts` and `src/extraTranslations.ts` are generated — only `pnpm generate` writes them.
-- The legal document groups (`privacyPolicy`, `termsOfUse`, `childSafetyAndSexAbusePrevention`) are exempt from agent translation. If you change one, say so in your summary — translating legal text is a human decision per locale.
+- Legal documents (terms of use, privacy policy, child safety) are not translation keys; they are published from the backoffice through content-service.

@@ -3,11 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 import {fileURLToPath} from 'node:url'
 
-import {
-  APP_LOCALES,
-  DOC_FILES,
-  generateTranslations,
-} from './generateTranslations.mjs'
+import {APP_LOCALES, generateTranslations} from './generateTranslations.mjs'
 import {
   flattenStringEntries,
   jsonFiles,
@@ -21,7 +17,6 @@ const packageRoot = path.resolve(
 const defaultLocalesRoot = path.join(packageRoot, 'locales')
 const sourceLocale = 'en'
 const pluralSuffixPattern = /_(zero|one|two|few|many|other)$/
-const docFileNames = new Set(DOC_FILES.map((name) => `${name}.json`))
 
 export const defaultShippedLocales = APP_LOCALES.map(([locale]) => locale)
   .filter((locale) => locale !== sourceLocale)
@@ -350,36 +345,14 @@ function checkShippedLocaleFile({locale, fileName, source, data, errors}) {
   }
 }
 
-function legalDocStatus({source, data}) {
-  if (data === undefined) return 'missingFile'
-  for (const key of source.keys) {
-    if (!data.entries.has(key)) return 'missingKeys'
-  }
-  return 'ok'
-}
-
 function checkShippedLocales({shippedLocales, reader, enFiles, errors}) {
-  const legalDocs = []
-
   for (const locale of shippedLocales) {
     for (const [fileName, source] of enFiles) {
       if (source === undefined) continue
       const data = reader.read(locale, fileName)
-
-      if (docFileNames.has(fileName)) {
-        legalDocs.push({
-          locale,
-          file: fileName,
-          status: legalDocStatus({source, data}),
-        })
-        continue
-      }
-
       checkShippedLocaleFile({locale, fileName, source, data, errors})
     }
   }
-
-  return legalDocs
 }
 
 function checkCodegenFreshness(errors) {
@@ -433,12 +406,7 @@ export function checkTranslations({
   if (fixStale) fixes = fixStaleFiles({localesRoot, enFiles})
 
   checkBasics({localesRoot, reader, enFiles, errors})
-  const legalDocs = checkShippedLocales({
-    shippedLocales,
-    reader,
-    enFiles,
-    errors,
-  })
+  checkShippedLocales({shippedLocales, reader, enFiles, errors})
   if (!skipCodegenCheck) checkCodegenFreshness(errors)
 
   const enKeyCount = [...enFiles.values()].reduce(
@@ -451,7 +419,6 @@ export function checkTranslations({
     ok: errors.length === 0,
     errors,
     warnings,
-    legalDocs,
     stats: {enKeyCount, checkedLocales},
   }
   if (fixes !== undefined) report.fixes = fixes
@@ -473,14 +440,6 @@ function printHumanReport(report) {
     console.warn('Translation warnings:')
     for (const warning of report.warnings) {
       console.warn(`  - ${warning.message}`)
-    }
-  }
-
-  const pendingDocs = report.legalDocs.filter(({status}) => status !== 'ok')
-  if (pendingDocs.length > 0) {
-    console.warn('Legal document parity (informational, not failing):')
-    for (const {locale, file, status} of pendingDocs) {
-      console.warn(`  - ${locale}/${file}: ${status}`)
     }
   }
 

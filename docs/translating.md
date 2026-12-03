@@ -34,7 +34,7 @@ The shipped locales are `APP_LOCALES` in `packages/localization/scripts/generate
 - Write translations directly into `packages/localization/locales/<locale>/<group>.json`, placing each key at the same position it has in the `en` file.
 - Keep `{{placeholder}}` names verbatim; a translation may drop `{{count}}` in a singular form, but must never introduce a placeholder `en` doesn't have.
 - **Plurals**: `en` carries only `_one`/`_other`. Each locale owes a form for every CLDR cardinal category of its language — look them up with `node -e "console.log(new Intl.PluralRules('cs').resolvedOptions().pluralCategories)"`. CI enforces this.
-- The legal document groups (`privacyPolicy`, `termsOfUse`, `childSafetyAndSexAbusePrevention`) are never auto-translated; `infoPlist` is in scope like any other group.
+- `infoPlist` is in scope like any other group. Legal documents (terms of use, privacy policy, child safety) are not in this package; they are published from the backoffice through content-service.
 
 ## Verify
 

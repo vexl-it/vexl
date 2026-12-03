@@ -5,7 +5,7 @@ import {cleanupLocaleTrees, makeLocaleTree} from './helpers.mjs'
 
 afterEach(cleanupLocaleTrees)
 
-const okReport = {ok: true, errors: [], warnings: [], legalDocs: [], stats: {}}
+const okReport = {ok: true, errors: [], warnings: [], stats: {}}
 const emptyDiff = {added: [], changed: [], removed: []}
 
 function failingReport(errors) {

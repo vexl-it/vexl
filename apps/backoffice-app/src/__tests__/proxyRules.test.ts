@@ -9,6 +9,7 @@ const BANNED_NUMBERS = 'contact-internal/api/v1/banned-numbers/admin'
 const BLOG_POSTS = 'content-internal/content/admin/blog-posts'
 const EVENTS = 'content-internal/content/admin/events'
 const NOTIFICATIONS = 'content/vexl-product-notifications'
+const LEGAL_DOCUMENTS = 'content-internal/content/admin/legal-documents'
 
 describe('proxy rules', () => {
   it.each([
@@ -34,6 +35,8 @@ describe('proxy rules', () => {
     ['DELETE', `${EVENTS}/7`, 'cms'],
     ['POST', `${EVENTS}/7/publish`, 'cms'],
     ['POST', `${EVENTS}/7/unpublish`, 'cms'],
+    ['GET', LEGAL_DOCUMENTS, 'legalDocuments'],
+    ['POST', LEGAL_DOCUMENTS, 'legalDocuments'],
     ['POST', `content-internal/${NOTIFICATIONS}/admin`, 'productNotifications'],
     ['GET', `content/${NOTIFICATIONS}`, 'productNotifications'],
   ])('lets %s %s through for the %s section', (method, path, section) => {
@@ -57,6 +60,11 @@ describe('proxy rules', () => {
     ['a trailing slash', 'GET', `${CLUBS}/`],
     ['an encoded slash', 'GET', `${CLUBS}%2Fstats`],
     ['an encoded id', 'DELETE', `${BLOG_POSTS}/%37`],
+    [
+      'a change to a published legal documents version',
+      'PUT',
+      `${LEGAL_DOCUMENTS}/7`,
+    ],
     [
       'a path that climbs above the backend root',
       'GET',

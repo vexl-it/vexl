@@ -1,6 +1,12 @@
 import {newOfferId, type OfferId} from '@vexl-next/domain/src/general/offers'
 import {Array, Effect, Option, pipe} from 'effect'
-import {atom, type Atom, type PrimitiveAtom, type WritableAtom} from 'jotai'
+import {
+  atom,
+  type Atom,
+  type Getter,
+  type PrimitiveAtom,
+  type WritableAtom,
+} from 'jotai'
 import {symmetricDifference} from 'set-operations'
 import {upsertInboxOnBeAndLocallyActionAtom} from '../../../state/chat/hooks/useCreateInbox'
 import {clubsWithMembersAtom} from '../../../state/clubs/atom/clubsWithMembersAtom'
@@ -24,7 +30,11 @@ import {
   type SomeError,
 } from '../../../utils/useCommonErrorMessages'
 import {showErrorAlert} from '../../ErrorAlert'
-import {askAreYouSureActionAtom, globalDialogAtom} from '../../GlobalDialog'
+import {
+  askAreYouSureActionAtom,
+  globalChoiceDialogAtom,
+  globalDialogAtom,
+} from '../../GlobalDialog'
 import {
   offerProgressModalActionAtoms as progressModal,
   waitUntilProgressModalIsFullyHiddenActionAtom,
@@ -57,10 +67,6 @@ export interface OfferFormPublishAtoms {
     [],
     Effect.Effect<boolean>
   >
-  readonly modifyOfferLoaderTitleAtom: Atom<{
-    loadingText: string
-    doneText: string
-  }>
   readonly validateOfferFormAndShowDialogActionAtom: WritableAtom<
     null,
     [],
@@ -89,15 +95,18 @@ export function createOfferFormPublishAtoms({
   >
   discardChangesActionAtom: WritableAtom<null, [], void>
 }): OfferFormPublishAtoms {
-  const modifyOfferLoaderTitleAtom = atom((get) => {
+  const getAudienceProgressTexts = (
+    get: Getter,
+    {
+      intendedConnectionLevel,
+      selectedClubsUuids,
+    }: Pick<OfferFormState, 'intendedConnectionLevel' | 'selectedClubsUuids'>
+  ): {loadingText: string; doneText: string} => {
     const {t} = get(translationAtom)
     const locale = get(formattingLocaleAtom)
     const numberOfFriends = get(numberOfFriendsAtom)
     // TODO: this value is from state and may not be 100% accurate
     // as we are fetching connections when encrypting offer once more
-    const {intendedConnectionLevel, selectedClubsUuids} = get(
-      get(editedOfferIdAtom) ? committedFormAtom : workingFormAtom
-    )
     const offerEncryptedAlsoForClubs = Array.length(selectedClubsUuids) > 0
     const clubsMembersCount = pipe(
       get(clubsWithMembersAtom),
@@ -144,7 +153,7 @@ export function createOfferFormPublishAtoms({
         }
       ),
     }
-  })
+  }
 
   const validateOfferFormAndShowDialogActionAtom = atom(
     null,
@@ -183,7 +192,7 @@ export function createOfferFormPublishAtoms({
         const form = get(workingFormAtom)
         const {goldenAvatarType} = get(preferencesAtom)
 
-        const belowProgressLeft = get(modifyOfferLoaderTitleAtom)
+        const belowProgressLeft = getAudienceProgressTexts(get, form)
 
         yield* _(set(checkNotificationPermissionsAndAskIfPossibleActionAtom))
 
@@ -377,7 +386,7 @@ export function createOfferFormPublishAtoms({
           offer.ownershipInfo.intendedClubs
         ).length > 0
 
-      const belowProgressLeft = get(modifyOfferLoaderTitleAtom)
+      const belowProgressLeft = getAudienceProgressTexts(get, committed)
 
       set(progressModal.show, {
         title: t('editOffer.editingYourOffer'),
@@ -418,8 +427,9 @@ export function createOfferFormPublishAtoms({
         set(progressModal.hideDeffered, {
           data: {
             title: t('editOffer.offerEditSuccess'),
-            bottomText: t('editOffer.youCanCheckYourOffer'),
-            belowProgressLeft: belowProgressLeft.doneText,
+            belowProgressLeft: get(offerActiveAtom)
+              ? belowProgressLeft.doneText
+              : undefined,
             indicateProgress: {type: 'done'},
           },
           delayMs: 2000,
@@ -459,7 +469,14 @@ export function createOfferFormPublishAtoms({
       const targetValue = !get(offerActiveAtom)
       set(offerActiveAtom, targetValue)
 
-      const belowProgressLeft = get(modifyOfferLoaderTitleAtom)
+      const {intendedConnectionLevel} = offer.ownershipInfo
+      const intendedClubs = offer.offerInfo.privatePart.intendedClubs
+        ? [...offer.offerInfo.privatePart.intendedClubs]
+        : offer.ownershipInfo.intendedClubs
+      const belowProgressLeft = getAudienceProgressTexts(get, {
+        intendedConnectionLevel,
+        selectedClubsUuids: intendedClubs,
+      })
 
       set(progressModal.show, {
         title: t('editOffer.editingYourOffer'),
@@ -478,11 +495,8 @@ export function createOfferFormPublishAtoms({
           },
           adminId: offer.ownershipInfo.adminId,
           symmetricKey: offer.offerInfo.privatePart.symmetricKey,
-          intendedConnectionLevel: offer.ownershipInfo.intendedConnectionLevel,
-          intendedClubs: offer.ownershipInfo.intendedClubs,
-          ...(offer.offerInfo.privatePart.intendedClubs && {
-            intendedClubs: [...offer.offerInfo.privatePart.intendedClubs],
-          }),
+          intendedConnectionLevel,
+          intendedClubs,
           updatePrivateParts: false,
         })
       )
@@ -490,13 +504,12 @@ export function createOfferFormPublishAtoms({
       yield* _(
         set(progressModal.hideDeffered, {
           data: {
-            title: !targetValue
-              ? t('editOffer.pausingOfferSuccess')
-              : t('editOffer.offerEditSuccess'),
-            bottomText: t('editOffer.youCanCheckYourOffer'),
+            title: targetValue
+              ? t('editOffer.resumingOfferSuccess')
+              : t('editOffer.pausingOfferSuccess'),
             belowProgressLeft: targetValue
               ? belowProgressLeft.doneText
-              : t('editOffer.offerEditSuccess'),
+              : undefined,
             indicateProgress: {type: 'done'},
           },
           delayMs: 1500,
@@ -556,17 +569,19 @@ export function createOfferFormPublishAtoms({
       const {t} = get(translationAtom)
 
       return Effect.gen(function* (_) {
-        const confirmed = yield* _(
-          set(globalDialogAtom, {
+        const choice = yield* _(
+          set(globalChoiceDialogAtom, {
             title: t('editOffer.unpublishedChangesTitle'),
             subtitle: t('editOffer.unpublishedChangesDescription'),
             positiveButtonText: t('editOffer.publish'),
             negativeButtonText: t('editOffer.discard'),
-            disableClose: true,
+            negativeButtonVariant: 'destructive',
+            dismissLabel: t('common.close'),
           })
         )
 
-        if (!confirmed) {
+        if (choice === 'dismissed') return false
+        if (choice === 'negative') {
           set(discardChangesActionAtom)
           return true
         }
@@ -582,7 +597,6 @@ export function createOfferFormPublishAtoms({
     pauseOrResumeOfferActionAtom,
     deleteOfferWithConfirmationActionAtom,
     showUnpublishedChangesDialogActionAtom,
-    modifyOfferLoaderTitleAtom,
     validateOfferFormAndShowDialogActionAtom,
   }
 }

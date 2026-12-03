@@ -1,4 +1,3 @@
-import {useFocusEffect} from '@react-navigation/native'
 import {
   Button,
   NavigationBar,
@@ -15,12 +14,12 @@ import {useMolecule} from 'bunshi/dist/react'
 import {Array, Effect, Option} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback, useLayoutEffect} from 'react'
-import {BackHandler} from 'react-native'
 import {XStack, YStack} from 'tamagui'
 import {type RootStackScreenProps} from '../../navigationTypes'
 import {useSingleOffer} from '../../state/marketplace'
 import {isOfferExpired} from '../../utils/isOfferExpired'
 import {useTranslation} from '../../utils/localization/I18nProvider'
+import usePreventDiscardChangesWithConfirmation from '../../utils/usePreventDiscardChangesWithConfirmation'
 import useSafeGoBack from '../../utils/useSafeGoBack'
 import {offerFormMolecule} from '../CRUDOfferFlow/atoms/offerFormStateAtoms'
 import {type EditableOfferField} from '../CRUDOfferFlow/offerSetupSteps'
@@ -69,32 +68,15 @@ function MyOfferDetailScreen({
     setOfferForm(offerId)
   }, [offerId, setOfferForm])
 
-  const handleBackPress = useCallback((): void => {
-    if (hasUnsavedChanges) {
-      void Effect.runPromise(
-        Effect.andThen(showUnpublishedChangesDialog(), (success) => {
-          if (success) safeGoBack()
-        })
-      )
-    } else {
-      safeGoBack()
-    }
-  }, [hasUnsavedChanges, safeGoBack, showUnpublishedChangesDialog])
-
-  useFocusEffect(
-    useCallback(() => {
-      const subscription = BackHandler.addEventListener(
-        'hardwareBackPress',
-        () => {
-          handleBackPress()
-          return true
-        }
-      )
-      return () => {
-        subscription.remove()
-      }
-    }, [handleBackPress])
+  const confirmLeave = useCallback(
+    () => Effect.runPromise(showUnpublishedChangesDialog()),
+    [showUnpublishedChangesDialog]
   )
+  const {leaveWithoutConfirmation} = usePreventDiscardChangesWithConfirmation({
+    enabled: hasUnsavedChanges,
+    confirmLeave,
+    fallbackLeave: safeGoBack,
+  })
 
   const navigateToEdit = useCallback(
     (field: EditableOfferField) => {
@@ -102,16 +84,6 @@ function MyOfferDetailScreen({
     },
     [navigation, offerId]
   )
-
-  function showMyOffers(): void {
-    navigation.popTo('InsideTabs', {
-      screen: 'Marketplace',
-      params: {
-        initialTab: 'myOffers',
-        tabSwitchRequestId: String(Date.now()),
-      },
-    })
-  }
 
   function confirmDiscardChanges(): void {
     void Effect.runPromise(
@@ -133,7 +105,7 @@ function MyOfferDetailScreen({
           <NavigationBar
             style="back"
             title={t('editOffer.offerDetail')}
-            leftAction={{icon: ChevronLeft, onPress: handleBackPress}}
+            leftAction={{icon: ChevronLeft, onPress: safeGoBack}}
           />
         }
       >
@@ -188,7 +160,7 @@ function MyOfferDetailScreen({
             onDiscard={confirmDiscardChanges}
             onPublish={() => {
               void Effect.runPromise(publishChanges()).then((success) => {
-                if (success) safeGoBack()
+                if (success) leaveWithoutConfirmation()
               })
             }}
           />
@@ -198,15 +170,12 @@ function MyOfferDetailScreen({
         <NavigationBar
           style="back"
           title={t('editOffer.offerDetail')}
-          leftAction={{icon: ChevronLeft, onPress: handleBackPress}}
+          leftAction={{icon: ChevronLeft, onPress: safeGoBack}}
           rightActions={[
             {
               icon: offerActive ? Pause : Play,
-              disabled: !offerActive && hasUnsavedChanges,
               onPress: () => {
-                void Effect.runPromise(pauseOrResumeOffer()).then((success) => {
-                  if (success && !hasUnsavedChanges) showMyOffers()
-                })
+                void Effect.runPromise(pauseOrResumeOffer())
               },
             },
             {
@@ -215,8 +184,7 @@ function MyOfferDetailScreen({
               onPress: () => {
                 void Effect.runPromise(
                   Effect.andThen(deleteOfferWithConfirmation(), (result) => {
-                    if (result === 'deleted') safeGoBack()
-                    if (result === 'paused') showMyOffers()
+                    if (result === 'deleted') leaveWithoutConfirmation()
                   })
                 )
               },

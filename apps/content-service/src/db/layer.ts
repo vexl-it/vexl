@@ -5,6 +5,8 @@ import {databaseConfig} from '../configs'
 import initialMigration from './migrations/0001_initial'
 import cmsMigration from './migrations/0002_cms'
 import importWebflowSnapshotMigration from './migrations/0003_importWebflowSnapshot'
+import legalDocumentsMigration from './migrations/0004_legalDocuments'
+import importLegalDocumentsSnapshotMigration from './migrations/0005_importLegalDocumentsSnapshot'
 
 const migrations = [
   {
@@ -21,6 +23,16 @@ const migrations = [
     id: 3,
     name: 'importWebflowSnapshot',
     migrationEffect: importWebflowSnapshotMigration,
+  },
+  {
+    id: 4,
+    name: 'legalDocuments',
+    migrationEffect: legalDocumentsMigration,
+  },
+  {
+    id: 5,
+    name: 'importLegalDocumentsSnapshot',
+    migrationEffect: importLegalDocumentsSnapshotMigration,
   },
 ]
 

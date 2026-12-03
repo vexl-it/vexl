@@ -7,6 +7,11 @@ import {
   Speaker,
 } from '@vexl-next/domain/src/general/cms'
 import {
+  LegalDocuments,
+  LegalDocumentsVersion,
+  LegalDocumentType,
+} from '@vexl-next/domain/src/general/legalDocuments'
+import {
   VexlProductNotification,
   VexlProductNotificationUuid,
 } from '@vexl-next/domain/src/general/vexlProductNotification'
@@ -133,9 +138,26 @@ export const FullScreenWarning = Schema.Struct({
 })
 export type FullScreenWarning = typeof FullScreenWarning.Type
 
+/** A legal documents version users should be told about. */
+export const LegalDocumentsUpdateNotice = Schema.Struct({
+  publishedAt: UnixMilliseconds,
+  documents: Schema.NonEmptyArray(LegalDocumentType),
+  /** In the language from the request headers, falling back to English. */
+  changesSummary: Schema.optionalWith(Schema.String, {as: 'Option'}),
+})
+export type LegalDocumentsUpdateNotice = typeof LegalDocumentsUpdateNotice.Type
+
 export const NewsAndAnnouncementsResponse = Schema.Struct({
   vexlBotNews: Schema.Array(VexlBotNews),
   fullScreenWarning: Schema.optionalWith(FullScreenWarning, {as: 'Option'}),
+  /**
+   * The most recent notifying versions, newest first. None when the server
+   * skipped the lookup, e.g. for maintenance or a forced update.
+   */
+  legalDocumentsUpdates: Schema.optionalWith(
+    Schema.Array(LegalDocumentsUpdateNotice),
+    {as: 'Option'}
+  ),
 })
 export type NewsAndAnnouncementsResponse =
   typeof NewsAndAnnouncementsResponse.Type
@@ -341,3 +363,22 @@ export const GetInvoiceStatusTypeResponse = Schema.Struct({
 })
 export type GetInvoiceStatusTypeResponse =
   typeof GetInvoiceStatusTypeResponse.Type
+
+export const GetLegalDocumentsRequest = Schema.Struct({
+  locale: Schema.String,
+})
+export type GetLegalDocumentsRequest = typeof GetLegalDocumentsRequest.Type
+
+export const LegalDocumentsResponse = Schema.Struct({
+  publishedAt: UnixMilliseconds,
+  /** Each document in the requested locale, or English when it is missing. */
+  documents: LegalDocuments,
+})
+export type LegalDocumentsResponse = typeof LegalDocumentsResponse.Type
+
+export const LegalDocumentsVersionsResponse = Schema.Struct({
+  /** Newest first. */
+  versions: Schema.Array(LegalDocumentsVersion),
+})
+export type LegalDocumentsVersionsResponse =
+  typeof LegalDocumentsVersionsResponse.Type

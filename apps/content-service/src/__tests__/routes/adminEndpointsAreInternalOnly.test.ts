@@ -8,6 +8,7 @@ const ADMIN_PATHS = [
   '/content/vexl-product-notifications/admin',
   '/content/admin/blog-posts',
   '/content/admin/events',
+  '/content/admin/legal-documents',
 ]
 
 describe('Internal endpoints', () => {

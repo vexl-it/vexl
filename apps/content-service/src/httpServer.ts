@@ -19,6 +19,7 @@ import {cryptoConfig, healthServerPortConfig} from './configs'
 import {BlogPostsDbService} from './db/BlogPostsDbService'
 import {EventsDbService} from './db/EventsDbService'
 import DbLayer from './db/layer'
+import {LegalDocumentsDbService} from './db/LegalDocumentsDbService'
 import {VexlProductNotificationsDbService} from './db/VexlProductNotificationsDbService'
 import {getBlogsHandler, getPublishedBlogPosts} from './handlers/blog'
 import {createInvoiceHandler} from './handlers/donations/createInvoice'
@@ -32,6 +33,7 @@ import {getEventsHandler, getPublishedEvents} from './handlers/events'
 import {getDeviceConfigHandler} from './handlers/getDeviceConfig'
 import {getMapStylesHandler} from './handlers/getMapStyles'
 import {newsAndAnonouncementsHandler} from './handlers/getNewsAndAnnonuncements'
+import {getLegalDocuments} from './handlers/legalDocuments'
 import {internalServerLive} from './internalServer'
 import {CacheService} from './utils/cache'
 import {BtcPayServerService} from './utils/donations'
@@ -84,6 +86,15 @@ const DonationsApiGroupLive = HttpApiBuilder.group(
       .handle('getInvoiceStatusType', getInvoiceStatusTypeHandler)
 )
 
+const LegalDocumentsApiGroupLive = HttpApiBuilder.group(
+  ContentApiSpecification,
+  'LegalDocuments',
+  (h) =>
+    h.handle('getLegalDocuments', ({urlParams}) =>
+      getLegalDocuments(urlParams.locale)
+    )
+)
+
 export const ContentApiLive = HttpApiBuilder.api(ContentApiSpecification).pipe(
   Layer.provide(CmsApiGroupLive),
   Layer.provide(NewsAndAnnouncementsApiGroupLive),
@@ -92,6 +103,7 @@ export const ContentApiLive = HttpApiBuilder.api(ContentApiSpecification).pipe(
   Layer.provide(VexlProductNotificationsApiGroupLive),
   Layer.provide(VexlProductNotificationsDbService.Live),
   Layer.provide(DonationsApiGroupLive),
+  Layer.provide(LegalDocumentsApiGroupLive),
   Layer.provide(rateLimitingMiddlewareLayer(ContentApiSpecification))
 )
 
@@ -111,6 +123,7 @@ export const HttpServerLive = Layer.mergeAll(
   Layer.provideMerge(RateLimitingService.Live),
   Layer.provideMerge(BlogPostsDbService.Live),
   Layer.provideMerge(EventsDbService.Live),
+  Layer.provideMerge(LegalDocumentsDbService.Live),
   Layer.provideMerge(MapStylesService.Live),
   Layer.provideMerge(CacheService.Live),
   Layer.provideMerge(DbLayer),

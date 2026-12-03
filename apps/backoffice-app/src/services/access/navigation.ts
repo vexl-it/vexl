@@ -6,6 +6,7 @@ export type NavigationItemId =
   | 'bannedNumbers'
   | 'blogPosts'
   | 'events'
+  | 'legalDocuments'
   | 'slideshows'
   | 'productNotifications'
   | 'shortLinks'
@@ -47,6 +48,12 @@ export const NAVIGATION: readonly NavigationGroup[] = [
         section: 'cms',
       },
       {id: 'events', name: 'Events', href: '/events', section: 'cms'},
+      {
+        id: 'legalDocuments',
+        name: 'Legal documents',
+        href: '/legal-documents',
+        section: 'legalDocuments',
+      },
       {
         id: 'slideshows',
         name: 'TV slideshows',

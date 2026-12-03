@@ -42,6 +42,7 @@ const cmsRules = (path: string): readonly ProxyRule[] => [
 const CLUBS_ADMIN = '/api/v1/clubs/admin'
 const BANNED_NUMBERS_ADMIN = '/api/v1/banned-numbers/admin'
 const PRODUCT_NOTIFICATIONS = '/content/vexl-product-notifications'
+const LEGAL_DOCUMENTS_ADMIN = '/content/admin/legal-documents'
 
 // Every backend route the UI calls. Anything else is refused.
 const PROXY_RULES: readonly ProxyRule[] = [
@@ -62,6 +63,8 @@ const PROXY_RULES: readonly ProxyRule[] = [
   ],
   ...cmsRules('/content/admin/blog-posts'),
   ...cmsRules('/content/admin/events'),
+  ['content-internal', 'GET', LEGAL_DOCUMENTS_ADMIN, 'legalDocuments'],
+  ['content-internal', 'POST', LEGAL_DOCUMENTS_ADMIN, 'legalDocuments'],
   [
     'content-internal',
     'POST',

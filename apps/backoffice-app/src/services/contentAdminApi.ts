@@ -10,21 +10,19 @@ import {ContentInternalApiSpecification} from '@vexl-next/rest-api/src/services/
 import {ContentApiSpecification} from '@vexl-next/rest-api/src/services/content/specification'
 import {Effect, Option, Schema} from 'effect'
 
+const contentInternalClient = HttpApiClient.make(
+  ContentInternalApiSpecification,
+  {baseUrl: '/api/proxy/content-internal'}
+).pipe(Effect.provide(FetchHttpClient.layer))
+
 export const makeContentAdminClient = () =>
-  HttpApiClient.make(ContentInternalApiSpecification, {
-    baseUrl: '/api/proxy/content-internal',
-  }).pipe(
-    Effect.map((client) => client.VexlProductNotifications),
-    Effect.provide(FetchHttpClient.layer)
-  )
+  Effect.map(contentInternalClient, (client) => client.VexlProductNotifications)
 
 export const makeCmsAdminClient = () =>
-  HttpApiClient.make(ContentInternalApiSpecification, {
-    baseUrl: '/api/proxy/content-internal',
-  }).pipe(
-    Effect.map((client) => client.Cms),
-    Effect.provide(FetchHttpClient.layer)
-  )
+  Effect.map(contentInternalClient, (client) => client.Cms)
+
+export const makeLegalDocumentsAdminClient = () =>
+  Effect.map(contentInternalClient, (client) => client.LegalDocuments)
 
 export type CmsAdminClient = Effect.Effect.Success<
   ReturnType<typeof makeCmsAdminClient>

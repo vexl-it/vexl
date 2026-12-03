@@ -8,6 +8,7 @@ export const BackofficeSection = Schema.Literal(
   'shortLinks',
   'analytics',
   'cms',
+  'legalDocuments',
   'admins'
 )
 export type BackofficeSection = typeof BackofficeSection.Type
@@ -22,6 +23,7 @@ export const SECTION_NAMES: Readonly<Record<BackofficeSection, string>> = {
   shortLinks: 'Short links',
   analytics: 'Analytics',
   cms: 'Blog posts and events',
+  legalDocuments: 'Legal documents',
   admins: 'Admins',
 }
 

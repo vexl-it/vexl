@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Huna muda? Angalia Maswali Yanayoulizwa Sana badala yake.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Angalizo: Maandishi haya yamebadilishwa kwa msaada wa mashine kwa urahisi wako. Ili kufikia toleo asilia la Kiingereza, nenda kwenye wavuti.",
   "termsOfUse.childSafety": "Usalama wa mtoto",
+  "termsOfUse.loadingError": "Imeshindwa kupakia nyaraka. Angalia muunganisho wako ujaribu tena, au uzisome kwenye tovuti yetu.",
+  "termsOfUse.readOnWeb": "Soma kwenye tovuti",
   "faqs.faqsTitle": "Maswali Yanayoulizwa Sana",
   "faqs.whatIsVexl": "Vexl ni nini?",
   "faqs.vexlIsPlatform": "Vexl ni jukwaa ambapo unaweza kubadilishana Bitcoin ndani ya mtandao wako wa kijamii halisi — marafiki zako na marafiki wa marafiki zao — huku ukibaki bila kujulikana ikiwa unataka.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Ninawezaje kuwasiliana na Vexl?",
   "faqs.youCanAlwaysReachOutToUs": "Unaweza kutufikia wakati wowote kupitia barua pepe: support@vexl.it. Kwa mawasiliano binafsi, unaweza pia kutuma barua pepe iliyosimbwa. Au unaweza kutuona wakati wa biashara yako inayofuata ya P2P! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Vilabu vya Vexl ni nini na kwa nini nijiunge?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Vilabu vinakuunganisha na mtandao mpana zaidi, unaowezesha fursa nje ya marafiki zako wa karibu. Ingawa Vilabu vinatoa anuwai zaidi, biashara ndani yao sio salama kuliko na marafiki wa Level 1 au Level 2.",
-  "privacyPolicy.whatsNew": "Ni nini kipya katika Sera ya Faragha?",
-  "privacyPolicy.analyticsAdded": "Vexl sasa inakusanya data za matumizi zisizohusishwa na utambulisho wako ili kuboresha programu. Data hizo hujumlishwa na haziwezi kukutambulisha.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Idhini ya mabadiliko ya baadaye imeondolewa: Hutaombwa ukubali tena sera ikisasishwa."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Vilabu vinakuunganisha na mtandao mpana zaidi, unaowezesha fursa nje ya marafiki zako wa karibu. Ingawa Vilabu vinatoa anuwai zaidi, biashara ndani yao sio salama kuliko na marafiki wa Level 1 au Level 2."
 }

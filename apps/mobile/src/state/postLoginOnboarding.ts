@@ -5,7 +5,6 @@ import {focusAtom} from 'jotai-optics'
 import {showErrorAlert} from '../components/ErrorAlert'
 import {atomWithParsedMmkvStorage} from '../utils/atomUtils/atomWithParsedMmkvStorage'
 import {translationAtom} from '../utils/localization/I18nProvider'
-import {showCheckUpdatedPrivacyPolicySuggestionAtom} from '../utils/preferences'
 import reportError from '../utils/reportError'
 import {upsertInboxOnBeAndLocallyActionAtom} from './chat/hooks/useCreateInbox'
 import {importedContactsCountAtom} from './contacts/atom/contactsStore'
@@ -99,7 +98,6 @@ export const finishPostLoginFlowActionAtom = atom(null, (get, set) => {
         })
       },
       onSuccess() {
-        set(showCheckUpdatedPrivacyPolicySuggestionAtom, false)
         set(postLoginFlowCompletedScreensAtom, allPostLoginFlowScreens)
       },
     })

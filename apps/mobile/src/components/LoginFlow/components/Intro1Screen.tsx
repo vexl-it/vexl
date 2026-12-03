@@ -5,13 +5,11 @@ import {
   VexlTextGraphic,
   YStack,
 } from '@vexl-next/ui'
-import {useSetAtom} from 'jotai'
-import React, {useEffect} from 'react'
+import React from 'react'
 import {useWindowDimensions} from 'react-native'
 import {type LoginFlowStackScreenProps} from '../../../navigationTypes'
 import clearMmkvStorageAndEmptyAtoms from '../../../utils/clearMmkvStorageAndEmptyAtoms'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
-import {showTosSummaryForAlreadyLoggedInUserAtom} from '../../../utils/preferences'
 import LoginFlowScreen, {
   LoginFlowCentered,
   LoginFlowText,
@@ -25,14 +23,6 @@ export default function Intro1Screen({navigation}: Props): React.ReactElement {
   const {width: windowWidth} = useWindowDimensions()
   const availableWidth = windowWidth - 40
   const faqGraphicScale = Math.min(1, availableWidth / 330)
-  const setShowTosSummaryForAlreadyLoggedInUser = useSetAtom(
-    showTosSummaryForAlreadyLoggedInUserAtom
-  )
-
-  useEffect(() => {
-    setShowTosSummaryForAlreadyLoggedInUser(false)
-  }, [setShowTosSummaryForAlreadyLoggedInUser])
-
   return (
     <LoginFlowScreen
       action={{

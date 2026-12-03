@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Pas beaucoup de temps ? Consulte plutôt les FAQ.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Avertissement : Le texte ci-dessous a été traduit automatiquement pour votre confort. Pour consulter la version originale en anglais, veuillez accéder au site web.",
   "termsOfUse.childSafety": "Protection des mineurs",
+  "termsOfUse.loadingError": "Impossible de charger les documents. Vérifie ta connexion et réessaie, ou lis-les sur notre site web.",
+  "termsOfUse.readOnWeb": "Lire sur le site web",
   "faqs.faqsTitle": "FAQ",
   "faqs.whatIsVexl": "Qu'est-ce que Vexl ?",
   "faqs.vexlIsPlatform": "Vexl est une plateforme qui vous permet d'échanger des bitcoins au sein de votre sphère sociale réelle - vos amis et les amis de leurs amis - tout en restant complètement anonyme, si vous le souhaitez.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Comment puis-je contacter Vexl ?",
   "faqs.youCanAlwaysReachOutToUs": "Vous pouvez toujours nous contacter par e-mail : support@vexl.it. Pour une communication privée, vous pouvez également nous envoyer un message E2EE. Vous pouvez également nous rencontrer lors de votre prochain échange P2P ! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Que sont les Vexl Clubs et pourquoi devrais-je rejoindre ?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Les clubs vous permettent de vous connecter à un réseau plus vaste, permettant ainsi des opportunités en dehors de vos contacts directs. Bien que les Clubs offrent plus de variété, les échanges en leur sein est moins sécurisé qu'avec les amis de niveau 1 ou de niveau 2.",
-  "privacyPolicy.whatsNew": "Quelles sont les nouveautés dans la politique de confidentialité ?",
-  "privacyPolicy.analyticsAdded": "Vexl collecte désormais des données d’utilisation anonymes afin d’améliorer l’application. Ces données sont agrégées et ne permettent pas de vous identifier.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Consentement pour les futures modifications retiré : vous n'aurez plus besoin de donner votre accord lors des prochaines mises à jour de la politique."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Les clubs vous permettent de vous connecter à un réseau plus vaste, permettant ainsi des opportunités en dehors de vos contacts directs. Bien que les Clubs offrent plus de variété, les échanges en leur sein est moins sécurisé qu'avec les amis de niveau 1 ou de niveau 2."
 }

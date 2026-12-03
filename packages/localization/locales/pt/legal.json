@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Com pouco tempo? Vê antes as FAQs.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Atençao: O texto a seguir foi submetido a tradução automática para a sua conveniência, visite a web para aceder à versão original em inglês.",
   "termsOfUse.childSafety": "Segurança infantil",
+  "termsOfUse.loadingError": "Não foi possível carregar os documentos. Verifica a tua ligação e tenta novamente, ou lê-os no nosso site.",
+  "termsOfUse.readOnWeb": "Ler no site",
   "faqs.faqsTitle": "Perguntas frequentes",
   "faqs.whatIsVexl": "O que é Vexl?",
   "faqs.vexlIsPlatform": "Vexl é uma plataforma onde pode negociar Bitcoin na sua rede social do mundo real - os seus amigos e os amigos dos seus amigos - mantendo-se completamente anónimo - se assim o desejar.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Como posso contactar a Vexl?",
   "faqs.youCanAlwaysReachOutToUs": "Pode sempre contactar-nos através do e-mail: support@vexl.it. Para uma comunicação privada, pode também enviar-nos um e2ee mail. Ou pode encontrar-nos durante a sua próxima negociação P2P! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "O que são os Vexl Clubs e porque é que devo aderir?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Os Vexl Clubs ligam-te a uma rede mais ampla e criam oportunidades para além dos teus amigos mais próximos. Embora ofereçam mais variedade, negociar neles é menos seguro do que negociar com amigos de nível 1 ou 2.",
-  "privacyPolicy.whatsNew": "O que há de novo na Política de Privacidade?",
-  "privacyPolicy.analyticsAdded": "A Vexl passou a recolher dados anónimos de utilização para melhorar a app. Estes dados são agregados e não permitem identificar-te.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Consentimento para alterações futuras removido: já não te será pedido que voltes a aceitar quando a política for atualizada."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Os Vexl Clubs ligam-te a uma rede mais ampla e criam oportunidades para além dos teus amigos mais próximos. Embora ofereçam mais variedade, negociar neles é menos seguro do que negociar com amigos de nível 1 ou 2."
 }

@@ -1,7 +1,8 @@
+import {type LegalDocumentType} from '@vexl-next/domain/src/general/legalDocuments'
 import {useMemo} from 'react'
 import {useTranslation} from '../../utils/localization/I18nProvider'
 
-export type TabType = 'termsOfUse' | 'privacyPolicy' | 'childSafety'
+export type TabType = LegalDocumentType
 
 export interface TosTab {
   readonly title: string

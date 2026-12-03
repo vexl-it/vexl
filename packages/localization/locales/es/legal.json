@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "¿Vas justo de tiempo? Echa un vistazo a las FAQs.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Aviso de precaución: El siguiente texto ha sido traducido por traducción automática para tu comodidad, para acceder a la versión original en inglés, procede a la páginas de web.",
   "termsOfUse.childSafety": "Seguridad de menores",
+  "termsOfUse.loadingError": "No se pudieron cargar los documentos. Revisa tu conexión e inténtalo de nuevo, o léelos en nuestra web.",
+  "termsOfUse.readOnWeb": "Leer en la web",
   "faqs.faqsTitle": "Preguntas frecuentes",
   "faqs.whatIsVexl": "¿Qué es Vexl?",
   "faqs.vexlIsPlatform": "Vexl es una plataforma donde puedes intercambiar Bitcoin dentro de tu red social del mundo real - tus amigos y los amigos de sus amigos - mientras permaneces completamente anónimo - si quieres.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "¿Cómo puedo ponerme en contacto con Vexl?",
   "faqs.youCanAlwaysReachOutToUs": "Siempre puede ponerse en contacto con nosotros por correo electrónico: support@vexl.it. Para una comunicación privada, también puede enviarnos un correo electrónico cifrado. ¡O puedes conocernos durante tu próxima operación P2P! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "¿Qué son los Vexl Clubs y por qué debería unirme?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Los Clubes te conectan con una red más amplia, permitiendo oportunidades fuera de tus amigos cercanos. Aunque los Clubes ofrecen más variedad, negociar dentro de ellos es menos seguro que con amigos de Nivel 1 o Nivel 2.",
-  "privacyPolicy.whatsNew": "¿Qué hay de nuevo en la Política de privacidad?",
-  "privacyPolicy.analyticsAdded": "Vexl ahora recopila datos de uso anónimos para mejorar la aplicación. Se trata de datos agregados y no permiten identificarte.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Se ha eliminado el consentimiento para cambios futuros: no se le pedirá que vuelva a dar su consentimiento cuando se actualice la política."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Los Clubes te conectan con una red más amplia, permitiendo oportunidades fuera de tus amigos cercanos. Aunque los Clubes ofrecen más variedad, negociar dentro de ellos es menos seguro que con amigos de Nivel 1 o Nivel 2."
 }

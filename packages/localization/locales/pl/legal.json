@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Masz mało czasu? Zajrzyj zamiast tego do FAQ.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Uwaga: Dla Twojej wygody poniższy tekst został poddany tłumaczeniu maszynowemu. Aby uzyskać dostęp do oryginalnej wersji angielskiej, przejdź do sieci.",
   "termsOfUse.childSafety": "Bezpieczeństwo dzieci",
+  "termsOfUse.loadingError": "Nie udało się wczytać dokumentów. Sprawdź połączenie i spróbuj ponownie albo przeczytaj je na naszej stronie.",
+  "termsOfUse.readOnWeb": "Przeczytaj na stronie",
   "faqs.faqsTitle": "FAQ",
   "faqs.whatIsVexl": "Co to jest Vexl?",
   "faqs.vexlIsPlatform": "Vexl to platforma, na której możesz handlować Bitcoinami w sieci społecznościowej — z twoimi znajomymi i ich znajomymi — pozostając całkowicie anonimowym, jeśli chcesz.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Jak skontaktować się z Vexl?",
   "faqs.youCanAlwaysReachOutToUs": "Zawsze możesz się z nami skontaktować: support@vexl.it. Dla prywatnej komunikacji możesz również wysłać do nas zaszyfrowaną pocztę e2ee. Albo możesz spotkać się z nami podczas Twojej kolejnej wymiany P2P! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Czym są kluby Vexl i dlaczego powinienem się dołączyć?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Kluby łączą cię z szerszą siecią, umożliwiając możliwości poza najbliższymi przyjaciółmi. Podczas gdy kluby oferują więcej różnorodności, handel wewnątrz nich jest mniej bezpieczny niż z przyjaciółmi z poziomu 1 lub 2.",
-  "privacyPolicy.whatsNew": "Co nowego w polityce prywatności?",
-  "privacyPolicy.analyticsAdded": "Vexl zbiera teraz anonimowe dane użytkowania, aby ulepszyć aplikację. Jest agregowany i nie jest w stanie Cię zidentyfikować.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Zgoda na przyszłe zmiany została zatrzymana: Nie będziesz proszony o ponowne uzgodnienie się podczas aktualizacji polityki."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Kluby łączą cię z szerszą siecią, umożliwiając możliwości poza najbliższymi przyjaciółmi. Podczas gdy kluby oferują więcej różnorodności, handel wewnątrz nich jest mniej bezpieczny niż z przyjaciółmi z poziomu 1 lub 2."
 }

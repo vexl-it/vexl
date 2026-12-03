@@ -62,12 +62,6 @@ export const Preferences = Schema.Struct({
     }
   ),
   lastDisplayOfDonationPromptTimestamp: Schema.optional(UnixMilliseconds),
-  showTosSummaryForAlreadyLoggedInUser: Schema.optionalWith(Schema.Boolean, {
-    default: () => true,
-  }),
-  showCheckUpdatedPrivacyPolicySuggestion: Schema.optionalWith(Schema.Boolean, {
-    default: () => true,
-  }),
   defaultCurrency: Schema.optionalWith(CurrencyCode, {
     default: () => 'USD',
   }),

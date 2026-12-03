@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "时间不多？可以先看看常见问题。",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "注意事项：为方您的便起见，以下文本已经过机器翻译，如需英文原文，请访问网站。",
   "termsOfUse.childSafety": "儿童安全",
+  "termsOfUse.loadingError": "无法加载文档。请检查网络连接后重试，或在我们的网站上阅读。",
+  "termsOfUse.readOnWeb": "在网站上阅读",
   "faqs.faqsTitle": "常见问题",
   "faqs.whatIsVexl": "Vexl 是什么？",
   "faqs.vexlIsPlatform": "Vexl 是一个平台，您可以在现实世界的社交网络（您的好友及其好友的好友）中进行比特币交易，同时保持完全匿名（如果您希望）。",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "如何与 Vexl 联系？",
   "faqs.youCanAlwaysReachOutToUs": "您可以随时通过电子邮件联系我们：support@vexl.it。如需私下交流，您也可以给我们发送端对端加密的邮件。或者您也可以在下次点对点交易时与我们见面！😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Vexl 俱乐部是什么，我为什么要加入？",
-  "faqs.clubsConnectYouWithBroaderNetwork": "俱乐部将您与更广阔的社交网络连接起来，让您有机会与周围的好友进行交易。虽然俱乐部提供了更多的多样性，但与一级或二级的好友相比，俱乐部内的交易不太安全。",
-  "privacyPolicy.whatsNew": "隐私政策有哪些新内容？",
-  "privacyPolicy.analyticsAdded": "Vexl 现在开始收集匿名使用数据以改进应用程序。这些数据是汇总数据，无法识别您的身份。",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "移除对未来更改的同意： 政策更新时不会再要求您同意。"
+  "faqs.clubsConnectYouWithBroaderNetwork": "俱乐部将您与更广阔的社交网络连接起来，让您有机会与周围的好友进行交易。虽然俱乐部提供了更多的多样性，但与一级或二级的好友相比，俱乐部内的交易不太安全。"
 }

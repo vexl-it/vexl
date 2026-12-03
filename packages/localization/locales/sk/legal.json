@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Nemáš čas? Pozri si radšej FAQ.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Upozornenie: Nasledujúci text prešiel strojovým prekladom, pre prístup k pôvodnej anglickej verzii pokračuj na webovú stránku.",
   "termsOfUse.childSafety": "Bezpečnosť detí",
+  "termsOfUse.loadingError": "Dokumenty sa nepodarilo načítať. Skontroluj pripojenie a skús to znova, alebo si ich prečítaj na našom webe.",
+  "termsOfUse.readOnWeb": "Prečítať na webe",
   "faqs.faqsTitle": "FAQ",
   "faqs.whatIsVexl": "Čo je to Vexl?",
   "faqs.vexlIsPlatform": "Vexl je platforma, kde môžeš dohadovať zmenu Bitcoinu v rámci svojej reálnej sociálnej siete - so svojimi priateľmi a priateľmi ich priateľov - a pritom, pokiaľ si to želáš, zostať v úplnej anonymite.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Ako môžem kontaktovať Vexl ?",
   "faqs.youCanAlwaysReachOutToUs": "Vždy sa na nás môžeš obrátiť prostredníctvom e-mailu: support@vexl.it. Alebo sa s nami môžeš stretnúť počas svojho budúceho P2P obchodu! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Čo sú kluby Vexl a prečo by som sa do nich mal/a zapojiť?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Kluby ťa spájajú so širšou sieťou a umožňujú ti využívať príležitosti mimo tvojich najbližších priateľov. Hoci kluby ponúkajú väčšiu rozmanitosť, obchodovanie v rámci nich je menej bezpečné ako s priateľmi 1. alebo 2. úrovne.",
-  "privacyPolicy.whatsNew": "Čo je nové v sekcii ochrany súkromia?",
-  "privacyPolicy.analyticsAdded": "Nová verzia Vexlu zhromažďuje anonymné údaje o používaní aplikácie potrebné pre jej vylepšovanie. Jedná sa o agregované údaje, ktoré nieje možné spojiť s tvojou identitou.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Bola odstránená nutnosť súhlasu s budúcimi zmenami ochrany súkromia: Vexl nebude žiadať tvoj súhlas pri ďalšej zmene pravidiel ochrany súkromia."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Kluby ťa spájajú so širšou sieťou a umožňujú ti využívať príležitosti mimo tvojich najbližších priateľov. Hoci kluby ponúkajú väčšiu rozmanitosť, obchodovanie v rámci nich je menej bezpečné ako s priateľmi 1. alebo 2. úrovne."
 }

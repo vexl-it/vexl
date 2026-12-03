@@ -2,7 +2,7 @@ import {
   Button,
   FilterTag,
   InfoCircle,
-  NavButton,
+  Loader,
   NavigationBar,
   Screen,
   Stack,
@@ -12,75 +12,53 @@ import {
   XStack,
   YStack,
 } from '@vexl-next/ui'
-import {useAtom} from 'jotai'
 import React, {useEffect, useRef, useState} from 'react'
 import {ScrollView, StyleSheet} from 'react-native'
 import MarkdownDisplay from 'react-native-markdown-display'
 import {type RootStackScreenProps} from '../../navigationTypes'
 import {useTranslation} from '../../utils/localization/I18nProvider'
 import openUrl from '../../utils/openUrl'
-import {showTosSummaryForAlreadyLoggedInUserAtom} from '../../utils/preferences'
 import useSafeGoBack from '../../utils/useSafeGoBack'
 import FaqsRedirect from './components/FaqsRedirect'
 import useContent, {type TabType} from './useContent'
+import useLegalDocuments from './useLegalDocuments'
 
 const TOS_LINK = 'https://vexl.it/terms-privacy'
 
 type Props = RootStackScreenProps<'TermsAndConditions'>
 
-interface NoticeProps {
-  readonly actionButtonText?: string
-  readonly children: React.ReactNode
-  readonly onActionPress?: () => void
-  readonly onClose?: () => void
-  readonly variant?: 'default' | 'yellow'
+interface NoticeAction {
+  readonly label: string
+  readonly onPress: () => void
 }
 
 function Notice({
-  actionButtonText,
+  actions,
   children,
-  onActionPress,
-  onClose,
-  variant = 'default',
-}: NoticeProps): React.ReactElement {
+}: {
+  readonly actions: readonly NoticeAction[]
+  readonly children: string
+}): React.ReactElement {
   const theme = useTheme()
-  const backgroundColor =
-    variant === 'yellow' ? '$accentYellowSecondary' : '$backgroundSecondary'
-  const foregroundColor =
-    variant === 'yellow'
-      ? theme.accentHighlightPrimary.get()
-      : theme.foregroundSecondary.get()
-  const textColor =
-    variant === 'yellow' ? '$accentHighlightPrimary' : '$foregroundSecondary'
 
   return (
-    <YStack backgroundColor={backgroundColor} borderRadius="$4" gap="$4" p="$4">
+    <YStack
+      backgroundColor="$backgroundSecondary"
+      borderRadius="$4"
+      gap="$4"
+      p="$4"
+    >
       <XStack alignItems="center" gap="$4">
-        <InfoCircle color={foregroundColor} size={18} />
-        <YStack flex={1} gap="$1">
-          {typeof children === 'string' ? (
-            <Typography color={textColor} variant="description">
-              {children}
-            </Typography>
-          ) : (
-            children
-          )}
-        </YStack>
-        {onClose ? (
-          <NavButton
-            icon={XmarkCancelClose}
-            onPress={onClose}
-            variant="normal"
-            width="$7"
-            height="$7"
-          />
-        ) : null}
+        <InfoCircle color={theme.foregroundSecondary.get()} size={18} />
+        <Typography color="$foregroundSecondary" flex={1} variant="description">
+          {children}
+        </Typography>
       </XStack>
-      {onActionPress && actionButtonText ? (
-        <Button onPress={onActionPress} size="medium" variant="secondary">
-          {actionButtonText}
+      {actions.map(({label, onPress}) => (
+        <Button key={label} onPress={onPress} size="medium" variant="secondary">
+          {label}
         </Button>
-      ) : null}
+      ))}
     </YStack>
   )
 }
@@ -90,6 +68,8 @@ function Markdown({children}: {readonly children: string}): React.ReactElement {
 
   return (
     <MarkdownDisplay
+      // Remote images would leak the reader's IP address to their host.
+      rules={{image: () => null}}
       style={{
         body: {
           color: theme.foregroundSecondary.get(),
@@ -131,15 +111,12 @@ function Markdown({children}: {readonly children: string}): React.ReactElement {
 function TosScreen({route: {params}, navigation}: Props): React.ReactElement {
   const {t, isEnglish} = useTranslation()
   const content = useContent()
+  const {state, retry} = useLegalDocuments()
   const safeGoBack = useSafeGoBack()
   const scrollViewRef = useRef<ScrollView>(null)
   const [activeTab, setActiveTab] = useState<TabType>(
     params?.activeTab ?? 'termsOfUse'
   )
-  const [
-    showTosSummaryForAlreadyLoggedInUser,
-    setShowTosSummaryForAlreadyLoggedInUser,
-  ] = useAtom(showTosSummaryForAlreadyLoggedInUserAtom)
 
   const onFaqsPress = (): void => {
     navigation.navigate('Faqs')
@@ -150,12 +127,6 @@ function TosScreen({route: {params}, navigation}: Props): React.ReactElement {
       scrollViewRef.current.scrollTo({x: 0, y: 0, animated: false})
     }
   }, [activeTab])
-
-  useEffect(() => {
-    return () => {
-      setShowTosSummaryForAlreadyLoggedInUser(false)
-    }
-  }, [setShowTosSummaryForAlreadyLoggedInUser])
 
   return (
     <Screen
@@ -187,51 +158,32 @@ function TosScreen({route: {params}, navigation}: Props): React.ReactElement {
         contentInsetAdjustmentBehavior="automatic"
         contentContainerStyle={styles.scrollContent}
       >
-        {!isEnglish() && (
+        {state.type === 'loading' ? (
+          <Stack alignItems="center" p="$7">
+            <Loader size="large" />
+          </Stack>
+        ) : state.type === 'failed' ? (
           <Notice
-            actionButtonText={t('common.continue')}
-            onActionPress={openUrl(TOS_LINK)}
+            actions={[
+              {label: t('common.tryAgain'), onPress: retry},
+              {label: t('termsOfUse.readOnWeb'), onPress: openUrl(TOS_LINK)},
+            ]}
           >
-            {t('termsOfUse.cautiousNoticeAboutMachineTranslation')}
+            {t('termsOfUse.loadingError')}
           </Notice>
-        )}
-        {activeTab === 'termsOfUse' ? (
-          <Markdown>{t('termsOfUseMD')}</Markdown>
-        ) : activeTab === 'privacyPolicy' ? (
-          <Stack mt={showTosSummaryForAlreadyLoggedInUser ? '$4' : '$0'}>
-            {!!showTosSummaryForAlreadyLoggedInUser && (
+        ) : (
+          <>
+            {!isEnglish() && (
               <Notice
-                variant="yellow"
-                onClose={() => {
-                  setShowTosSummaryForAlreadyLoggedInUser(false)
-                }}
+                actions={[
+                  {label: t('common.continue'), onPress: openUrl(TOS_LINK)},
+                ]}
               >
-                <YStack gap="$1">
-                  <Typography
-                    color="$accentHighlightPrimary"
-                    variant="paragraphDemibold"
-                  >
-                    {t('privacyPolicy.whatsNew')}
-                  </Typography>
-                  <Typography
-                    color="$accentHighlightPrimary"
-                    variant="description"
-                  >
-                    {t('privacyPolicy.analyticsAdded')}
-                  </Typography>
-                  <Typography
-                    color="$accentHighlightPrimary"
-                    variant="description"
-                  >
-                    {t('privacyPolicy.consentOfFutureCahngesRemoved')}
-                  </Typography>
-                </YStack>
+                {t('termsOfUse.cautiousNoticeAboutMachineTranslation')}
               </Notice>
             )}
-            <Markdown>{t('privacyPolicyMD')}</Markdown>
-          </Stack>
-        ) : (
-          <Markdown>{t('childAbusePrevention')}</Markdown>
+            <Markdown>{state.documents[activeTab]}</Markdown>
+          </>
         )}
       </ScrollView>
     </Screen>

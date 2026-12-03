@@ -1,8 +1,9 @@
 import {PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/brands'
+import {ClubUuid} from '@vexl-next/domain/src/general/clubs'
 import {JSDateString} from '@vexl-next/domain/src/utility/JSDateString.brand'
 import {Schema} from 'effect'
+import {changedOfferFields, copyOfferFieldGroup} from './offerFormFieldGroups'
 import {
-  copyOfferFieldGroup,
   createInitialOfferFormState,
   mergeOfferFormStateIntoPublicPart,
   offerFormStateToNewOfferPublicPart,
@@ -95,5 +96,41 @@ describe('copyOfferFieldGroup', () => {
     })
 
     expect(result).not.toHaveProperty('expirationDate')
+  })
+})
+
+describe('changedOfferFields', () => {
+  it('counts changed rows once and drops rows restored to their original values', () => {
+    const edited = {...workingForm, amountBottomLimit: 100, satsValue: 200}
+    expect(changedOfferFields(edited, committedForm)).toEqual([
+      'amount',
+      'friendLevel',
+    ])
+    const restored = copyOfferFieldGroup('amount', committedForm, edited)
+    expect(changedOfferFields(restored, committedForm)).toEqual(['friendLevel'])
+    expect(
+      changedOfferFields(
+        copyOfferFieldGroup('friendLevel', committedForm, restored),
+        committedForm
+      )
+    ).toEqual([])
+  })
+  it('compares club membership independently of selection order', () => {
+    const first = Schema.decodeSync(ClubUuid)(
+      '11111111-1111-4111-8111-111111111111'
+    )
+    const second = Schema.decodeSync(ClubUuid)(
+      '22222222-2222-4222-8222-222222222222'
+    )
+    const original = {...committedForm, selectedClubsUuids: [first, second]}
+    expect(
+      changedOfferFields(
+        {...original, selectedClubsUuids: [second, first]},
+        original
+      )
+    ).toEqual([])
+    expect(
+      changedOfferFields({...original, selectedClubsUuids: []}, original)
+    ).toEqual(['clubs'])
   })
 })

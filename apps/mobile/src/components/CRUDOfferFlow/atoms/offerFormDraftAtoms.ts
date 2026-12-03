@@ -1,7 +1,12 @@
-import {deepEqual} from 'fast-equals'
+import {map} from 'effect/Record'
 import {atom, type Atom, type PrimitiveAtom, type WritableAtom} from 'jotai'
 import {type EditableOfferField} from '../offerSetupSteps'
-import {copyOfferFieldGroup, type OfferFormState} from './offerFormState'
+import {
+  copyOfferFieldGroup,
+  offerFieldGroupChanged,
+  offerFieldGroups,
+} from './offerFormFieldGroups'
+import {type OfferFormState} from './offerFormState'
 
 export interface OfferFormDraftAtoms {
   readonly commitFieldChangesActionAtom: WritableAtom<
@@ -50,31 +55,15 @@ export function createOfferFormDraftAtoms({
     }
   )
 
-  function createFieldHasUnsavedChangesAtom(
-    field: EditableOfferField
-  ): Atom<boolean> {
-    return atom((get) => {
-      const committed = get(committedFormAtom)
-      return !deepEqual(
-        copyOfferFieldGroup(field, get(workingFormAtom), committed),
-        committed
+  const fieldHasUnsavedChangesAtoms = map(offerFieldGroups, (_, field) =>
+    atom((get) =>
+      offerFieldGroupChanged(
+        field,
+        get(workingFormAtom),
+        get(committedFormAtom)
       )
-    })
-  }
-
-  const fieldHasUnsavedChangesAtoms: Record<
-    EditableOfferField,
-    Atom<boolean>
-  > = {
-    amount: createFieldHasUnsavedChangesAtom('amount'),
-    location: createFieldHasUnsavedChangesAtom('location'),
-    network: createFieldHasUnsavedChangesAtom('network'),
-    describe: createFieldHasUnsavedChangesAtom('describe'),
-    language: createFieldHasUnsavedChangesAtom('language'),
-    productCategory: createFieldHasUnsavedChangesAtom('productCategory'),
-    friendLevel: createFieldHasUnsavedChangesAtom('friendLevel'),
-    clubs: createFieldHasUnsavedChangesAtom('clubs'),
-  }
+    )
+  )
 
   return {
     commitFieldChangesActionAtom,

@@ -1,57 +1,31 @@
 import {useFocusEffect} from '@react-navigation/native'
 import {
   Button,
-  EditRow,
   NavigationBar,
   Pause,
   Play,
+  PublishChangesFooter,
   Screen,
   TextTag,
   TrashBin,
   Typography,
 } from '@vexl-next/ui'
-import {
-  BoxProduct,
-  ChatBubbles,
-  ChevronLeft,
-  ConferenceClub,
-  ListWriteDocument,
-  MoneyBankNotes,
-  OfferHandCash,
-  PeopleUsers,
-  PinGeolocation,
-} from '@vexl-next/ui/src/icons'
+import {ChevronLeft} from '@vexl-next/ui/src/icons'
 import {useMolecule} from 'bunshi/dist/react'
-import {Array, Effect, Number, Option, pipe} from 'effect'
+import {Array, Effect, Option} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
-import React, {useCallback, useLayoutEffect, useMemo} from 'react'
+import React, {useCallback, useLayoutEffect} from 'react'
 import {BackHandler} from 'react-native'
-import {useSafeAreaInsets} from 'react-native-safe-area-context'
-import {getTokens, ScrollView, XStack, YStack} from 'tamagui'
+import {XStack, YStack} from 'tamagui'
 import {type RootStackScreenProps} from '../../navigationTypes'
-import {
-  clubsWithMembersAtom,
-  useGetAllClubsNamesForIds,
-} from '../../state/clubs/atom/clubsWithMembersAtom'
-import {getClubReach} from '../../state/clubs/utils'
 import {useSingleOffer} from '../../state/marketplace'
-import {isOfferMissingProductCategoryAtom} from '../../state/marketplace/atoms/offersState'
 import {isOfferExpired} from '../../utils/isOfferExpired'
 import {useTranslation} from '../../utils/localization/I18nProvider'
-import {formatInteger} from '../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../utils/localization/formattingLocaleAtom'
-import {getOfferExpirationLabel} from '../../utils/offerAmountDetails'
 import useSafeGoBack from '../../utils/useSafeGoBack'
 import {offerFormMolecule} from '../CRUDOfferFlow/atoms/offerFormStateAtoms'
-import AmountStep from '../CRUDOfferFlow/components/AmountStep'
-import DescribeStep from '../CRUDOfferFlow/components/DescribeStep'
-import LanguageStep from '../CRUDOfferFlow/components/LanguageStep'
-import LocationStep from '../CRUDOfferFlow/components/LocationStep'
-import NetworkStep from '../CRUDOfferFlow/components/NetworkStep'
-import PriceUpToStep from '../CRUDOfferFlow/components/PriceUpToStep'
-import ProductCategoryStep from '../CRUDOfferFlow/components/ProductCategoryStep'
 import {type EditableOfferField} from '../CRUDOfferFlow/offerSetupSteps'
-import {useFriendLevelLabels} from '../CRUDOfferFlow/useFriendLevelLabels'
+import {globalDialogAtom} from '../GlobalDialog'
+import {OfferDetailFields} from './OfferDetailFields'
 
 type Props = RootStackScreenProps<'MyOfferDetail'>
 
@@ -62,9 +36,7 @@ function MyOfferDetailScreen({
   navigation,
 }: Props): React.ReactElement {
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
   const safeGoBack = useSafeGoBack()
-  const insets = useSafeAreaInsets()
   const offerOption = useSingleOffer(offerId)
 
   const {
@@ -72,13 +44,11 @@ function MyOfferDetailScreen({
     offerActiveAtom,
     pauseOrResumeOfferActionAtom,
     deleteOfferWithConfirmationActionAtom,
-    hasUnsavedChangesAtom,
+    changedFieldsAtom,
+    discardChangesActionAtom,
     editOfferActionAtom,
     showUnpublishedChangesDialogActionAtom,
-    listingTypeAtom,
     offerTitleAtom,
-    expirationDateAtom,
-    selectedClubsUuidsAtom,
   } = useMolecule(offerFormMolecule)
   const setOfferForm = useSetAtom(setOfferFormActionAtom)
   const offerActive = useAtomValue(offerActiveAtom)
@@ -86,21 +56,15 @@ function MyOfferDetailScreen({
   const deleteOfferWithConfirmation = useSetAtom(
     deleteOfferWithConfirmationActionAtom
   )
-  const hasUnsavedChanges = useAtomValue(hasUnsavedChangesAtom)
+  const changedFields = useAtomValue(changedFieldsAtom)
+  const hasUnsavedChanges = Array.isNonEmptyReadonlyArray(changedFields)
+  const discardChanges = useSetAtom(discardChangesActionAtom)
+  const showDialog = useSetAtom(globalDialogAtom)
   const publishChanges = useSetAtom(editOfferActionAtom)
   const showUnpublishedChangesDialog = useSetAtom(
     showUnpublishedChangesDialogActionAtom
   )
-  const listingType = useAtomValue(listingTypeAtom)
   const offerTitle = useAtomValue(offerTitleAtom)
-  const expirationDate = useAtomValue(expirationDateAtom)
-  const selectedClubsUuids = useAtomValue(selectedClubsUuidsAtom)
-  const selectedClubNames = useGetAllClubsNamesForIds(selectedClubsUuids)
-  const allClubsWithMembers = useAtomValue(clubsWithMembersAtom)
-  const isMissingProductCategory = useAtomValue(
-    useMemo(() => isOfferMissingProductCategoryAtom(offerId), [offerId])
-  )
-
   useLayoutEffect(() => {
     setOfferForm(offerId)
   }, [offerId, setOfferForm])
@@ -149,20 +113,19 @@ function MyOfferDetailScreen({
     })
   }
 
-  const friendLevelLabels = useFriendLevelLabels()
-  const expirationLabel = getOfferExpirationLabel({
-    expirationDate,
-    locale,
-    t,
-  })
+  function confirmDiscardChanges(): void {
+    void Effect.runPromise(
+      showDialog({
+        title: t('tradeChecklist.discardChanges'),
+        positiveButtonText: t('editOffer.discard'),
+        positiveButtonVariant: 'destructive',
+        negativeButtonText: t('common.cancel'),
+      })
+    ).then((confirmed) => {
+      if (confirmed && navigation.isFocused()) discardChanges()
+    })
+  }
 
-  const hasSelectedClubs = Array.isNonEmptyArray(selectedClubNames)
-  const clubsReach = pipe(
-    allClubsWithMembers,
-    Array.filter((c) => selectedClubsUuids.includes(c.club.uuid)),
-    Array.map(getClubReach),
-    Number.sumAll
-  )
   if (Option.isNone(offerOption)) {
     return (
       <Screen
@@ -209,6 +172,28 @@ function MyOfferDetailScreen({
 
   return (
     <Screen
+      scrollable
+      footer={
+        hasUnsavedChanges ? (
+          <PublishChangesFooter
+            hint={t(
+              offerActive
+                ? 'editOffer.unpublishedChangesHint'
+                : 'editOffer.offerStaysPausedAfterPublish'
+            )}
+            publishLabel={t('editOffer.publishChanges', {
+              count: changedFields.length,
+            })}
+            discardLabel={t('editOffer.discard')}
+            onDiscard={confirmDiscardChanges}
+            onPublish={() => {
+              void Effect.runPromise(publishChanges()).then((success) => {
+                if (success) safeGoBack()
+              })
+            }}
+          />
+        ) : undefined
+      }
       navigationBar={
         <NavigationBar
           style="back"
@@ -217,10 +202,10 @@ function MyOfferDetailScreen({
           rightActions={[
             {
               icon: offerActive ? Pause : Play,
-              disabled: hasUnsavedChanges,
+              disabled: !offerActive && hasUnsavedChanges,
               onPress: () => {
                 void Effect.runPromise(pauseOrResumeOffer()).then((success) => {
-                  if (success) showMyOffers()
+                  if (success && !hasUnsavedChanges) showMyOffers()
                 })
               },
             },
@@ -240,143 +225,20 @@ function MyOfferDetailScreen({
         />
       }
     >
-      <ScrollView
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={{
-          paddingBottom: insets.bottom + getTokens().space.$5.val,
-        }}
-      >
-        <YStack gap="$5">
-          <XStack alignItems="center" gap="$5" paddingVertical="$4">
-            <Typography
-              variant="paragraphDemibold"
-              color="$foregroundPrimary"
-              flex={1}
-            >
-              {offerTitle}
-            </Typography>
-            <TextTag variant={offerStatusVariant} label={offerStatusLabel} />
-          </XStack>
+      <YStack gap="$5" paddingBottom="$5">
+        <XStack alignItems="center" gap="$5" paddingVertical="$4">
+          <Typography
+            variant="paragraphDemibold"
+            color="$foregroundPrimary"
+            flex={1}
+          >
+            {offerTitle}
+          </Typography>
+          <TextTag variant={offerStatusVariant} label={offerStatusLabel} />
+        </XStack>
 
-          {listingType === 'PRODUCT' ? (
-            <ProductCategoryStep
-              active={false}
-              icon={BoxProduct}
-              missing={isMissingProductCategory}
-              missingHeadline={t('editOffer.categoryRequired')}
-              overline={t('editOffer.detail.productCategory')}
-              onEdit={() => {
-                navigateToEdit('productCategory')
-              }}
-              onComplete={() => {}}
-            />
-          ) : null}
-          {listingType === 'BITCOIN' ? (
-            <AmountStep
-              active={false}
-              icon={MoneyBankNotes}
-              overline={t('editOffer.detail.amount')}
-              onEdit={() => {
-                navigateToEdit('amount')
-              }}
-              onComplete={() => {}}
-            />
-          ) : (
-            <PriceUpToStep
-              active={false}
-              icon={MoneyBankNotes}
-              overline={t('editOffer.detail.amount')}
-              onEdit={() => {
-                navigateToEdit('amount')
-              }}
-              onComplete={() => {}}
-            />
-          )}
-          <LocationStep
-            active={false}
-            icon={PinGeolocation}
-            overline={t('editOffer.detail.location')}
-            onEdit={() => {
-              navigateToEdit('location')
-            }}
-            onComplete={() => {}}
-          />
-          <NetworkStep
-            active={false}
-            icon={OfferHandCash}
-            overline={t('editOffer.detail.paymentDetails')}
-            onEdit={() => {
-              navigateToEdit('network')
-            }}
-            onComplete={() => {}}
-          />
-          <DescribeStep
-            active={false}
-            icon={ListWriteDocument}
-            overline={t('editOffer.detail.offerDescription')}
-            onEdit={() => {
-              navigateToEdit('describe')
-            }}
-            onComplete={() => {}}
-          />
-          <LanguageStep
-            active={false}
-            icon={ChatBubbles}
-            overline={t('editOffer.detail.offerLanguage')}
-            onEdit={() => {
-              navigateToEdit('language')
-            }}
-            onComplete={() => {}}
-          />
-          <EditRow
-            state="completed"
-            icon={PeopleUsers}
-            overline={t('editOffer.detail.whoCanSeeYourOffer')}
-            headline={friendLevelLabels.headline}
-            subheadline={[friendLevelLabels.reachLabel, expirationLabel]}
-            onPress={() => {
-              navigateToEdit('friendLevel')
-            }}
-          />
-          {allClubsWithMembers.length > 0 ? (
-            <EditRow
-              state="completed"
-              icon={ConferenceClub}
-              overline={t('editOffer.detail.publishToVexlClub')}
-              headline={
-                hasSelectedClubs
-                  ? selectedClubNames.join(', ')
-                  : t('editOffer.noClubsSelected')
-              }
-              subheadline={
-                hasSelectedClubs
-                  ? t('offerForm.friendLevel.reachPeopleFormatted', {
-                      localizedString: formatInteger(clubsReach, locale),
-                    })
-                  : undefined
-              }
-              onPress={() => {
-                navigateToEdit('clubs')
-              }}
-            />
-          ) : null}
-          {hasUnsavedChanges ? (
-            <Button
-              variant="primary"
-              size="medium"
-              onPress={() => {
-                void Effect.runPromise(
-                  Effect.andThen(publishChanges(), (success) => {
-                    if (success) safeGoBack()
-                  })
-                )
-              }}
-            >
-              {t('editOffer.publishChanges')}
-            </Button>
-          ) : null}
-        </YStack>
-      </ScrollView>
+        <OfferDetailFields offerId={offerId} navigateToEdit={navigateToEdit} />
+      </YStack>
     </Screen>
   )
 }

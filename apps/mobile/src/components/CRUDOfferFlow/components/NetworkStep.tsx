@@ -66,6 +66,7 @@ interface NetworkStepProps {
   readonly onComplete: () => void
   readonly ctaLabel?: string
   readonly icon?: React.ComponentType<IconProps>
+  readonly editedLabel?: string
   readonly overline?: string
   readonly showInitialIcon?: boolean
 }
@@ -76,6 +77,7 @@ function NetworkStep({
   onComplete,
   ctaLabel,
   icon,
+  editedLabel,
   overline,
   showInitialIcon,
 }: NetworkStepProps): React.JSX.Element {
@@ -101,6 +103,7 @@ function NetworkStep({
       <EditRow
         state="completed"
         icon={icon}
+        editedLabel={editedLabel}
         overline={overline ?? t('offerForm.selectPaymentDetails')}
         headline={parts.join(', ')}
         onPress={onEdit}

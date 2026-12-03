@@ -21,7 +21,6 @@ import getDefaultCurrency from '../../../utils/getDefaultCurrency'
 import {MAX_AMOUNT_EUR} from '../../../utils/localization/currency'
 import getDefaultSpokenLanguage from '../../../utils/localization/getDefaultSpokenLanguage'
 import {currentAppLanguageAtom} from '../../../utils/preferences'
-import {type EditableOfferField} from '../offerSetupSteps'
 
 export interface OfferFormState {
   readonly listingType: ListingType | undefined
@@ -165,49 +164,5 @@ export function offerFormStateToNewOfferPublicPart({
     ...(state.productCategories !== undefined && {
       productCategories: state.productCategories,
     }),
-  }
-}
-
-export function copyOfferFieldGroup(
-  field: EditableOfferField,
-  source: OfferFormState,
-  target: OfferFormState
-): OfferFormState {
-  switch (field) {
-    case 'amount':
-      return {
-        ...target,
-        currency: source.currency,
-        amountBottomLimit: source.amountBottomLimit,
-        amountTopLimit: source.amountTopLimit,
-        feeAmount: source.feeAmount,
-        feeState: source.feeState,
-      }
-    case 'location':
-      return {
-        ...target,
-        locationState: source.locationState,
-        location: source.location,
-        paymentMethod: source.paymentMethod,
-      }
-    case 'network':
-      return {
-        ...target,
-        btcNetwork: source.btcNetwork,
-      }
-    case 'describe':
-      return {...target, offerDescription: source.offerDescription}
-    case 'language':
-      return {...target, spokenLanguages: source.spokenLanguages}
-    case 'productCategory':
-      return {...target, productCategories: source.productCategories}
-    case 'friendLevel':
-      return {
-        ...target,
-        intendedConnectionLevel: source.intendedConnectionLevel,
-        expirationDate: source.expirationDate,
-      }
-    case 'clubs':
-      return {...target, selectedClubsUuids: source.selectedClubsUuids}
   }
 }

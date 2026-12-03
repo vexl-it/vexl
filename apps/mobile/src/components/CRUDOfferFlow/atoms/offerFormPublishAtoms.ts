@@ -393,10 +393,7 @@ export function createOfferFormPublishAtoms({
 
       yield* _(
         set(updateOfferActionAtom, {
-          payloadPublic: {
-            ...payloadPublic,
-            active: true,
-          },
+          payloadPublic,
           adminId: offer.ownershipInfo.adminId,
           symmetricKey: offer.offerInfo.privatePart.symmetricKey,
           intendedConnectionLevel: committed.intendedConnectionLevel,

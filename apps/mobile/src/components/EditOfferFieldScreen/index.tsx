@@ -169,17 +169,17 @@ function EditOfferFieldScreen({
   ])
 
   const confirmLeave = useCallback(async (): Promise<boolean> => {
-    const shouldSave = await Effect.runPromise(
+    const shouldKeep = await Effect.runPromise(
       showDialog({
         title: t('editOffer.unsavedStepChangesTitle'),
         subtitle: t('editOffer.unsavedStepChangesDescription'),
-        positiveButtonText: t('common.save'),
+        positiveButtonText: t('common.done'),
         negativeButtonText: t('editOffer.discard'),
         disableClose: true,
       })
     )
 
-    if (shouldSave) {
+    if (shouldKeep) {
       const validationError = getMandatoryFieldValidationError()
       if (validationError) {
         await Effect.runPromise(
@@ -193,16 +193,16 @@ function EditOfferFieldScreen({
       }
     }
 
-    if (shouldSave && field === 'amount' && listingType !== 'BITCOIN') {
+    if (shouldKeep && field === 'amount' && listingType !== 'BITCOIN') {
       const amountValid = await Effect.runPromise(checkAmountExceedsLimit())
       if (!amountValid) return false
     }
 
-    if (shouldSave && field === 'location') {
+    if (shouldKeep && field === 'location') {
       discardLocationIfNotInPerson()
     }
 
-    if (shouldSave) {
+    if (shouldKeep) {
       commitFieldChanges(field)
     } else {
       discardFieldChanges(field)
@@ -243,7 +243,7 @@ function EditOfferFieldScreen({
     leaveWithoutConfirmation,
   ])
 
-  const saveLabel = t('common.save')
+  const doneLabel = t('common.done')
   const showInitialIcon = false
   const noop = useCallback(() => {}, [])
 
@@ -265,7 +265,7 @@ function EditOfferFieldScreen({
               active
               onEdit={noop}
               onComplete={handleComplete}
-              ctaLabel={saveLabel}
+              ctaLabel={doneLabel}
               showInitialIcon={showInitialIcon}
             />
           ) : (
@@ -273,7 +273,7 @@ function EditOfferFieldScreen({
               active
               onEdit={noop}
               onComplete={handleComplete}
-              ctaLabel={saveLabel}
+              ctaLabel={doneLabel}
               showInitialIcon={showInitialIcon}
             />
           )
@@ -283,7 +283,7 @@ function EditOfferFieldScreen({
             active
             onEdit={noop}
             onComplete={handleLocationComplete}
-            ctaLabel={saveLabel}
+            ctaLabel={doneLabel}
             showInitialIcon={showInitialIcon}
           />
         ) : null}
@@ -292,7 +292,7 @@ function EditOfferFieldScreen({
             active
             onEdit={noop}
             onComplete={handleComplete}
-            ctaLabel={saveLabel}
+            ctaLabel={doneLabel}
             showInitialIcon={showInitialIcon}
           />
         ) : null}
@@ -301,7 +301,7 @@ function EditOfferFieldScreen({
             active
             onEdit={noop}
             onComplete={handleComplete}
-            ctaLabel={saveLabel}
+            ctaLabel={doneLabel}
             showInitialIcon={showInitialIcon}
           />
         ) : null}
@@ -310,7 +310,7 @@ function EditOfferFieldScreen({
             active
             onEdit={noop}
             onComplete={handleComplete}
-            ctaLabel={saveLabel}
+            ctaLabel={doneLabel}
             showInitialIcon={showInitialIcon}
           />
         ) : null}
@@ -319,7 +319,7 @@ function EditOfferFieldScreen({
             active
             onEdit={noop}
             onComplete={handleComplete}
-            ctaLabel={saveLabel}
+            ctaLabel={doneLabel}
             showInitialIcon={showInitialIcon}
           />
         ) : null}
@@ -337,7 +337,7 @@ function EditOfferFieldScreen({
               />
               <ExpirationOptions />
               <Button variant="primary" size="large" onPress={handleComplete}>
-                {t('common.save')}
+                {doneLabel}
               </Button>
             </YStack>
           </YStack>
@@ -360,7 +360,7 @@ function EditOfferFieldScreen({
                 ))}
               </YStack>
               <Button variant="primary" size="large" onPress={handleComplete}>
-                {t('common.save')}
+                {doneLabel}
               </Button>
             </YStack>
           </YStack>

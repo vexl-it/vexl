@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Wenig Zeit? Schau stattdessen in die FAQs.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Der folgende Text wurde maschinell für dich übersetzt. Um die englische Originalversion zu lesen, gehe weiter zur Website.",
   "termsOfUse.childSafety": "Sicherheit von Kindern",
+  "termsOfUse.loadingError": "Die Dokumente konnten nicht geladen werden. Prüf deine Verbindung und versuch es nochmal oder lies sie auf unserer Website.",
+  "termsOfUse.readOnWeb": "Auf der Website lesen",
   "faqs.faqsTitle": "FAQs",
   "faqs.whatIsVexl": "Was ist Vexl?",
   "faqs.vexlIsPlatform": "Vexl ist eine Plattform, auf der du mit Bitcoin innerhalb deines realen sozialen Netzwerks - deninen Freunden und den Freunden ihrer Freunde - handeln kannst, während du völlig anonym bleibst - wenn du es wünschst.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Wie kann ich Vexl kontaktieren?",
   "faqs.youCanAlwaysReachOutToUs": "Du kannst dich jederzeit per E-Mail an uns wenden: support@vexl.it. Für eine private Kommunikation kannst du uns auch eine e2ee-Mail schicken. Oder du kannst uns bei deinem nächsten P2P-Handel treffen! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Was sind Vexl Clubs und warum sollte ich beitreten?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Die Clubs verbinden dich mit einem breiteren Netzwerk, das dir Möglichkeiten außerhalb deiner unmittelbaren Freunde bietet. Während Clubs mehr Abwechslung bieten, ist der Handel innerhalb der Clubs weniger sicher als bei Freunden der Stufe 1 oder der Stufe 2.",
-  "privacyPolicy.whatsNew": "Was ist neu in der Datenschutzrichtlinie?",
-  "privacyPolicy.analyticsAdded": "Vexl sammelt jetzt anonyme Nutzungsdaten, um die App zu verbessern. Diese sind aggregiert und können dich nicht identifizieren.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Einwilligung für zukünftige Änderungen entfernt: Du wirst nicht erneut aufgefordert, zu akzeptieren, wenn die Richtlinie aktualisiert wird."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Die Clubs verbinden dich mit einem breiteren Netzwerk, das dir Möglichkeiten außerhalb deiner unmittelbaren Freunde bietet. Während Clubs mehr Abwechslung bieten, ist der Handel innerhalb der Clubs weniger sicher als bei Freunden der Stufe 1 oder der Stufe 2."
 }

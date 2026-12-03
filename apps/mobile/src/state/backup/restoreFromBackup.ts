@@ -15,10 +15,7 @@ import {apiAtom} from '../../api'
 import {contactApiForSession} from '../../api/contactApiForSession'
 import {sanityCheckSessionV2, type SessionV2} from '../../brands/Session.brand'
 import {getNotificationTokenE} from '../../utils/notifications'
-import {
-  showCheckUpdatedPrivacyPolicySuggestionAtom,
-  showMarketplaceIntroDialogAtom,
-} from '../../utils/preferences'
+import {showMarketplaceIntroDialogAtom} from '../../utils/preferences'
 import reportError, {reportErrorE} from '../../utils/reportError'
 import messagingStateAtom, {
   messagingStateAtomStorageAtom,
@@ -226,7 +223,6 @@ const commitRestoredAccountActionAtom = atom(
       // The server-side user, inbox and profile choice already exist. Contacts
       // import and notifications stay, contacts give back the local names.
       set(postLoginFlowCompletedScreensAtom, ['usageInfo'])
-      set(showCheckUpdatedPrivacyPolicySuggestionAtom, false)
       // A returning user knows the marketplace.
       set(showMarketplaceIntroDialogAtom, false)
       set(showRestoredAccountInfoAtom, true)

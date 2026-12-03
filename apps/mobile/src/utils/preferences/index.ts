@@ -34,8 +34,6 @@ export const preferencesAtom = atomWithParsedMmkvStorage(
     showVexlSearchForCooSuggestion: true,
     showSuggestReencryptOffersMissingOnServer: false,
     lastDisplayOfDonationPromptTimestamp: undefined,
-    showTosSummaryForAlreadyLoggedInUser: true,
-    showCheckUpdatedPrivacyPolicySuggestion: true,
     defaultCurrency: 'USD',
     runTasksInParallel: true,
     sendReadReceipts: true,
@@ -115,16 +113,6 @@ export const showSuggestReencryptOffersMissingOnServerAtom = focusAtom(
 export const lastDisplayOfDonationPromptTimestampAtom = focusAtom(
   preferencesAtom,
   (o) => o.prop('lastDisplayOfDonationPromptTimestamp')
-)
-
-export const showTosSummaryForAlreadyLoggedInUserAtom = focusAtom(
-  preferencesAtom,
-  (o) => o.prop('showTosSummaryForAlreadyLoggedInUser')
-)
-
-export const showCheckUpdatedPrivacyPolicySuggestionAtom = focusAtom(
-  preferencesAtom,
-  (o) => o.prop('showCheckUpdatedPrivacyPolicySuggestion')
 )
 
 export const defaultCurrencyAtom = focusAtom(preferencesAtom, (o) =>

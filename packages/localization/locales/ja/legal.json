@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "時間がない？代わりにFAQを見てみて。",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "慎重な注意: 以下のテキストは、便宜上のため機械によって翻訳されました。元の英語版にアクセスするためにウェブを参考にしてください。",
   "termsOfUse.childSafety": "子どもの安全",
+  "termsOfUse.loadingError": "ドキュメントを読み込めませんでした。接続を確認してもう一度試すか、ウェブサイトで読んでください。",
+  "termsOfUse.readOnWeb": "ウェブサイトで読む",
   "faqs.faqsTitle": "FAQ",
   "faqs.whatIsVexl": "Vexl とは",
   "faqs.vexlIsPlatform": "Vexlは、あなたが望むなら、完全に匿名のままでいる間に、あなたの現実世界のソーシャルネットワーク内でBitcoinを取引することができるプラットフォームです。",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Vexl に連絡するための方法",
   "faqs.youCanAlwaysReachOutToUs": "いつでも私たちに連絡することができます: support@vexl.it. プライベート通信の場合、e2eeメールを送信することもできます。または、次のP2P取引中に私たちに会うこともできます! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Vexl クラブとは何ですか？参加するメリットは何ですか？",
-  "faqs.clubsConnectYouWithBroaderNetwork": "クラブに参加すると、身近な友達以外のより幅広いネットワークとつながり、取引の機会が増えます。ただし、クラブ内での取引は選択肢が多い一方、レベル 1 またはレベル 2 の友達との取引より安全性が低くなります。",
-  "privacyPolicy.whatsNew": "プライバシーポリシーの変更点",
-  "privacyPolicy.analyticsAdded": "Vexl は、アプリを改善するために匿名の利用状況データを収集するようになりました。データは集計されており、個人を特定することはできません。",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "今後の変更への同意を廃止：ポリシーの更新時に、改めて同意を求められることはありません。"
+  "faqs.clubsConnectYouWithBroaderNetwork": "クラブに参加すると、身近な友達以外のより幅広いネットワークとつながり、取引の機会が増えます。ただし、クラブ内での取引は選択肢が多い一方、レベル 1 またはレベル 2 の友達との取引より安全性が低くなります。"
 }

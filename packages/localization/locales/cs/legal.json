@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Nemáš moc času? Mrkni radši na FAQ.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Upozornění: Následující text byl strojově přeložen, pro přístup k původní anglické verzi, prosím, pokračuj na webové stránky.",
   "termsOfUse.childSafety": "Ochrana dětí",
+  "termsOfUse.loadingError": "Dokumenty se nepodařilo načíst. Zkontroluj připojení a zkus to znovu, nebo si je přečti na našem webu.",
+  "termsOfUse.readOnWeb": "Přečíst na webu",
   "faqs.faqsTitle": "FAQ",
   "faqs.whatIsVexl": "Co je to Vexl?",
   "faqs.vexlIsPlatform": "Vexl je platforma kde můžeš domlouvat směnu bitcoinu v rámci tvé reálné sociální sítě - se svými přáteli a přáteli jejich přátel - a přitom zůstat zcela anonymní, pokud si to přeješ.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "Jak mohu kontaktovat Vexl?",
   "faqs.youCanAlwaysReachOutToUs": "Vždy se na nás můžeš obrátit prostřednictvím e-mailu: support@vexl.it. Nebo se s námi můžeš setkat během tvého příštího P2P obchodu! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "Co jsou Vexl kluby a proč bych se měl připojit?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Kluby tě propojí s širší sítí, což otevře příležitosti mimo tvé bezprostřední přátele. Zatímco kluby nabízejí více příležitostí, obchodování v rámci nich je méně bezpečné než s přáteli úrovně 1 nebo 2.",
-  "privacyPolicy.whatsNew": "Co je nového v zásadách ochrany osobních údajů?",
-  "privacyPolicy.analyticsAdded": "Vexl nyní shromažďuje anonymní data o používání pro vylepšení aplikace. Jsou agregována a nemohou vás identifikovat.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Souhlas s budoucími změnami odstraněn: nebudeš žádán o opětovné schválení, až budou zásady aktualizovány."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Kluby tě propojí s širší sítí, což otevře příležitosti mimo tvé bezprostřední přátele. Zatímco kluby nabízejí více příležitostí, obchodování v rámci nich je méně bezpečné než s přáteli úrovně 1 nebo 2."
 }

@@ -4,6 +4,8 @@
   "termsOfUse.dontHaveTime2": "Short on time? Check the FAQs instead.",
   "termsOfUse.cautiousNoticeAboutMachineTranslation": "Caution: The following text was machine translated for your convenience. To access the original English version, continue to the web.",
   "termsOfUse.childSafety": "Child safety",
+  "termsOfUse.loadingError": "Couldn’t load the documents. Check your connection and try again, or read them on our website.",
+  "termsOfUse.readOnWeb": "Read on the website",
   "faqs.faqsTitle": "FAQs",
   "faqs.whatIsVexl": "What is Vexl?",
   "faqs.vexlIsPlatform": "Vexl is a platform where you can trade bitcoin within your real-world social network: your friends and friends of friends, while staying completely anonymous if you wish.",
@@ -20,8 +22,5 @@
   "faqs.howDoIContactVexl": "How do I contact Vexl?",
   "faqs.youCanAlwaysReachOutToUs": "You can always reach out to us via email: support@vexl.it. For private communication, you can also send us end-to-end encrypted mail. Or you can meet us during your next P2P trade! 😻",
   "faqs.whatAreVexlClubsAndWhyShouldIJoin": "What are Vexl Clubs and why should I join?",
-  "faqs.clubsConnectYouWithBroaderNetwork": "Clubs connect you with a broader network, enabling opportunities outside your immediate friends. While Clubs offer more variety, trading within them is less secure than with Level 1 or Level 2 friends.",
-  "privacyPolicy.whatsNew": "What’s New in the Privacy Policy?",
-  "privacyPolicy.analyticsAdded": "Sharing anonymous usage data with Vexl is optional and off unless you turn it on. It helps us improve the app, is aggregated, and can't identify you.",
-  "privacyPolicy.consentOfFutureCahngesRemoved": "Consent for Future Changes Removed: You won't be asked to agree again when the policy updates."
+  "faqs.clubsConnectYouWithBroaderNetwork": "Clubs connect you with a broader network, enabling opportunities outside your immediate friends. While Clubs offer more variety, trading within them is less secure than with Level 1 or Level 2 friends."
 }

@@ -85,14 +85,11 @@ function analyze(tree: Root): Omit<RichText, 'content'> {
   return {toc, readingMinutes: readingMinutes(tree)}
 }
 
+export const toReact = (tree: Root): ReactElement =>
+  toJsxRuntime(tree, {Fragment, jsx, jsxs, ignoreInvalidStyle: true})
+
 export function renderRichText(html: string): RichText {
   const tree = sanitizePostHtml(html)
   const result = analyze(tree)
-  const content = toJsxRuntime(tree, {
-    Fragment,
-    jsx,
-    jsxs,
-    ignoreInvalidStyle: true,
-  })
-  return {content, ...result}
+  return {content: toReact(tree), ...result}
 }

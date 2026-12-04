@@ -288,6 +288,30 @@ describe('Login session and restore user', () => {
     )
   })
 
+  it('Keeps the stored analytics consent on restore', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const sql = yield* _(SqlClient.SqlClient)
+        const keys = generatePrivateKey()
+        yield* _(createUser(keys, generateLoginSessionId()))
+        const {serverHash} = yield* _(findUserRow)
+        yield* _(sql`
+          UPDATE users
+          SET
+            analytics_consent = TRUE
+          WHERE
+            hash = ${serverHash}
+        `)
+
+        const restored = yield* _(restoreUser(keys, generateLoginSessionId()))
+        expect(restored._tag).toBe('Right')
+
+        const {row} = yield* _(findUserRow)
+        expect(row).toHaveProperty('analyticsConsent', true)
+      })
+    )
+  })
+
   it('Notifies contacts when an inactive user restores', async () => {
     await runPromiseInMockedEnvironment(
       Effect.gen(function* (_) {

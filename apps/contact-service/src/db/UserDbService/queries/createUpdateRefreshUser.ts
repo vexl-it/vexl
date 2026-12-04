@@ -20,6 +20,7 @@ export const UpdateRefreshUserParams = Schema.Struct({
   }),
   refreshedAt: Schema.Date,
   publicKeyV2: Schema.optionalWith(PublicKeyV2, {as: 'Option'}),
+  analyticsConsent: Schema.optionalWith(Schema.Boolean, {as: 'Option'}),
 })
 export type UpdateRefreshUserParams = typeof UpdateRefreshUserParams.Type
 
@@ -40,6 +41,10 @@ export const createUpdateRefreshUser = Effect.gen(function* (_) {
           vexl_notification_token
         ),
         public_key_v2 = ${params.publicKeyV2 ?? null},
+        analytics_consent = COALESCE(
+          ${params.analyticsConsent ?? null},
+          analytics_consent
+        ),
         last_inactivity_notification_sent_at = NULL,
         number_of_inactivity_notifications_sent = 0
       WHERE

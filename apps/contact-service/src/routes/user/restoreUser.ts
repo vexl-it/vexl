@@ -3,7 +3,7 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect} from 'effect'
+import {Effect, Option} from 'effect'
 import {UserDbService} from '../../db/UserDbService'
 import {serverHashPhoneNumber} from '../../utils/serverHashContact'
 import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
@@ -39,6 +39,7 @@ export const restoreUser = HttpApiBuilder.handler(
               security,
               headers: req.headers,
               vexlNotificationToken: req.payload.vexlNotificationToken,
+              analyticsConsent: Option.none(),
               existingUser,
             })
           )

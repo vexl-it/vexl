@@ -646,6 +646,64 @@ describe('Refresh user', () => {
   })
 })
 
+describe('Refresh user analytics consent', () => {
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+  const refreshWithConsent = (analyticsConsent: boolean) =>
+    Effect.gen(function* (_) {
+      const app = yield* _(NodeTestingApp)
+      const authHeaders = yield* _(
+        createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+      )
+      yield* _(setAuthHeaders(authHeaders))
+      yield* _(
+        app.User.refreshUser({
+          payload: {
+            offersAlive: true,
+            analyticsConsent,
+            vexlNotificationToken: Option.none(),
+          },
+          headers: makeCommonAndSecurityHeaders(
+            () => ({
+              publicKey: authHeaders['public-key'],
+              hash: authHeaders.hash,
+              signature: authHeaders.signature,
+            }),
+            commonHeaders
+          ),
+        })
+      )
+      const sql = yield* _(SqlClient.SqlClient)
+      const userInDb = yield* _(sql`
+        SELECT
+          analytics_consent
+        FROM
+          users
+        WHERE
+          public_key = ${keys.publicKeyPemBase64}
+      `)
+      return userInDb[0]
+    })
+
+  it('Stores the consent sent with each refresh, both ways', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        expect(yield* _(refreshWithConsent(true))).toEqual({
+          analyticsConsent: true,
+        })
+        expect(yield* _(refreshWithConsent(false))).toEqual({
+          analyticsConsent: false,
+        })
+        expect(yield* _(refreshWithConsent(true))).toEqual({
+          analyticsConsent: true,
+        })
+      })
+    )
+  })
+})
+
 describe('Refresh user notification token', () => {
   it('Keeps the stored vexlNotificationToken when the request carries none', async () => {
     await runPromiseInMockedEnvironment(

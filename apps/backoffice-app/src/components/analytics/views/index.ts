@@ -1,12 +1,20 @@
 import {ActivityView} from './ActivityView'
 import {ChatsView} from './ChatsView'
 import {ClubsView} from './ClubsView'
+import {CoverageView} from './CoverageView'
 import {FunnelView} from './FunnelView'
 import {LiquidityView} from './LiquidityView'
 import {NudgesView} from './NudgesView'
 import {RetentionView} from './RetentionView'
 
 export const ANALYTICS_VIEWS = [
+  {
+    slug: 'coverage',
+    name: 'Coverage',
+    question:
+      'How much of our users and their app use do the opt-in statistics cover?',
+    View: CoverageView,
+  },
   {
     slug: 'funnel',
     name: 'New-user funnel',

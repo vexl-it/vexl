@@ -1,6 +1,7 @@
 import {Schema} from 'effect'
 
 export const AnalyticsView = Schema.Literal(
+  'coverage',
   'funnel',
   'liquidity',
   'activity',
@@ -150,6 +151,20 @@ export interface ColoredCountry {
   readonly label: string
 }
 
+export interface CoverageData {
+  // From the newest daily count of users
+  readonly usersOn: number | null
+  readonly activeUsersOn: number | null
+  readonly activeUsers: number | null
+  readonly activeUsersShare: number | null
+  // Over the last 30 days
+  readonly sessionsOn: number | null
+  readonly sessions: number | null
+  readonly sessionsShare: number | null
+  readonly activeUsersTrend: readonly SeriesPoint[]
+  readonly sessionsTrend: readonly SeriesPoint[]
+}
+
 export interface FunnelData {
   readonly anyAccountSteps: readonly FunnelStep[]
   readonly newAccountSteps: readonly FunnelStep[]
@@ -264,6 +279,7 @@ export interface ChatsData {
 }
 
 export interface AnalyticsViewData {
+  readonly coverage: CoverageData
   readonly funnel: FunnelData
   readonly liquidity: LiquidityData
   readonly activity: ActivityData

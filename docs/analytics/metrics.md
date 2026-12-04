@@ -2,7 +2,7 @@
 
 This is our answer to the "App Metrics (Draft)" document. We did not want to block on a round of questions, so we made the open decisions ourselves and wrote them down below. Please react to them: comment on a decision you disagree with, or on a view that would not help you decide anything. Everything here can still change. The engineering spec behind it is `definitions.md`.
 
-The draft lists about 130 metrics in 12 sections. Many of them are the same number seen from two sides (churn is retention turned around, for example). We grouped them by the question they answer, which gave us seven dashboard views. The last section maps every draft section to the view that answers it, or says why we left it out.
+The draft lists about 130 metrics in 12 sections. Many of them are the same number seen from two sides (churn is retention turned around, for example). We grouped them by the question they answer, which gave us seven dashboard views. A Coverage view comes before them and shows how much of the user base the statistics cover. The last section maps every draft section to the view that answers it, or says why we left it out.
 
 ## How to read the numbers
 
@@ -25,7 +25,7 @@ Groups smaller than 20 show as "<20", or "n/a" for a percentage. Recent periods 
 9. **Acquisition source** is not tracked. Without a third-party deep-linking service the app cannot see which link led to the install, and a link opened after install is almost always a Club invite, which view 5 already covers. Per-event interest is visible as clicks on the event's short link in backoffice, which involves no app data at all.
 10. **Downloads** are out of scope: they live in the stores, and the dashboard shows only our own data. New registrations from our servers are shown instead.
 11. **Trade outcome** is not measured. The closest signal is the optional rating after a chat, shown as positive chat ratings (4 or 5 stars). It is a chat rating, not a report of a completed trade. Adding the new questions from the draft ("Did it go well?" and the others) is a product change we left for later.
-12. **Sessions and time in app** are not tracked. Active days per week and the weekly-to-monthly active ratio answer "is it becoming a habit?" with far less data.
+12. **Sessions and time in app** are not tracked. Active days per week and the weekly-to-monthly active ratio answer "is it becoming a habit?" with far less data. The Coverage view does count sessions, but on our servers and only to see how much app use has analytics on.
 13. **Clubs** are always counted across all Clubs together. No per-Club numbers.
 14. **Notifications.** "Delivered" cannot be measured reliably (iOS does not tell us), so we report sent (servers), and then opened and what the user did next (installs).
 
@@ -41,6 +41,16 @@ Filters, shared by every view:
 A card whose data has no country or no platform says so, and that filter does not change it.
 
 Snapshots (one total, not a series) follow the range, not the period: they add up the flows that started in the range and have run their course, and show which weeks that is. Cards titled "week of …" show the latest complete week.
+
+### Coverage
+
+How much of our users and their app use do the statistics cover? Shown first. Every number comes from our servers and counts all users.
+
+- Users with analytics on, from the newest daily count.
+- Active users (the app contacted our servers in the last 30 days) with analytics on, out of all active users, now and per period.
+- Sessions with analytics on, out of all sessions, in the last 30 days and per period. A session is one time the app opens or comes back to the foreground and contacts our servers.
+
+The user counts have no platform split. They start on the day the server began counting them, with no data from before. Users and sessions from app versions without the setting count as off.
 
 ### 1. New-user funnel
 

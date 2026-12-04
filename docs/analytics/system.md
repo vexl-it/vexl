@@ -267,6 +267,8 @@ Linkability across rows: two rows share nothing but `(app_platform, app_major_ve
 
 Timing joins with backend rows: backend metrics (`USER_LOGGED_IN`, `OFFER_CREATED`, `USER_JOINED_CLUB_AND_IMPORTED_CONTACTS`) carry exact timestamps and country. Journey steps are uploaded as they happen, so an `onboarding` row is written within seconds of the `USER_LOGGED_IN` metric row, and an attacker with the database could in principle pair the two through Postgres write order (`xmin`, the `pk` sequence, backups taken at known times) or through arrival time (the relay hides the IP, not the time). The accepted mitigations: `analytics_states` has no timestamp column, so write order must be reconstructed from side channels instead of read from the row; the relay (section 4.5) keeps the IP away from Vexl; and a successful pair usually yields only what the metric row already knows (country, exact time) plus the journey state. Uploads right after an identity-bearing API call are the exception: `phoneSubmitted` goes out seconds after `initPhoneVerification`, which carries the phone number, so an operator running both user-service and metrics-service could tie that journey id, and its later states, to a phone number by arrival time. Each rise of `offersVisible` (at most four per journey) likewise goes out seconds after an offers fetch signed with the install's key. This trade-off was taken deliberately: delaying the first upload to the next app start made a user who churns in their first session invisible, which defeats the purpose of journeys.
 
+Consent stored per user: contact-service keeps whether analytics is on for each user in `users.analytics_consent`, in the same row as the public key and the phone hash, so the Coverage view can count users with analytics on. An attacker holding both databases therefore knows which users can have rows in `analytics_states`, and a row hides among the opted-in users of its platform, release line and country instead of among all users there. In a small country that group can be very small. Accepted: the same bit was already readable for a user's latest refresh by matching `users.refreshed_at` to the `USER_REFRESH` metric row, which carries `analyticsConsent` and an exact timestamp.
+
 Clubs: no row carries a club id. Club activity is a boolean or a membership count bucket on rows that also carry country, so a row says "this install uses some Club", never which one.
 
 Weekly tenure: `activityWeekly.tenure` names the registration week for `w0`, `w1`, `w4` and `w13`, so weekly rows of one registration cohort can be grouped across weeks. In a small country that cohort may be a handful of installs. Accepted as the price of week-13 retention without an id; the other weeks are pooled and suppression applies (`definitions.md`).
@@ -334,6 +336,7 @@ In dependency order. Each item ends with the verification steps from `AGENTS.md`
 - [x] Seven views in `metrics.md` (`src/components/analytics/`).
 - [x] Local seed of fake states and metrics: `pnpm dev:seed-analytics` (`tooling/dev/seed-analytics.ts`, localhost only).
 - [x] Wire the seven views to the queries.
+- [x] Coverage view, shown first: how many users and sessions have analytics on, from backend metrics only (`metrics.md`).
 
 **infrastructure (separate repo)**
 

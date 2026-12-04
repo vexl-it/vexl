@@ -15,7 +15,7 @@ export interface BannerButton {
 export interface BannerProps {
   readonly color?: BannerColor
   readonly title: string
-  readonly description: string
+  readonly description: React.ReactNode
   readonly image?: React.ReactNode
   readonly primaryButton?: BannerButton
   readonly secondaryButton?: BannerButton

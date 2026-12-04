@@ -273,7 +273,7 @@ export function LegalDocumentsEditor({
         </Card>
         <Card
           title="What changed"
-          description="Optional. Shown in the app's update banner when users are notified."
+          description="Optional. Shown in the app's update banner when users are notified. Add links as [text](https://example.com)."
         >
           <div className="space-y-4">
             {Array.map(EDITED_LOCALES, (target) => (

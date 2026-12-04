@@ -1094,6 +1094,9 @@ const SEND_TASK_TYPES: ReadonlyArray<readonly [string, number]> = [
 // `sendTaskType` was added later, and feedback ratings are new
 const SEND_TASK_TYPE_SINCE_MS = TODAY_MS - 200 * DAY_MS
 const TRADE_FEEDBACK_SINCE_MS = TODAY_MS - 150 * DAY_MS
+// `USER_REFRESH` got `analyticsConsent` first, the consent counts of users later
+const SESSION_CONSENT_SINCE_MS = TODAY_MS - 75 * DAY_MS
+const USER_CONSENT_SINCE_MS = TODAY_MS - 45 * DAY_MS
 const CLUB_UUIDS = Array.makeBy(4, () => randomUUID())
 
 const CHANNELS: ReadonlyArray<readonly [string, number]> = [
@@ -1174,6 +1177,16 @@ const backendCounters = (dayMs: number): readonly MetricRow[] => [
     contactsImported: chance(0.7),
   })),
   ...notificationsSent(dayMs),
+  ...(dayMs < SESSION_CONSENT_SINCE_MS
+    ? dailyCounts(dayMs, 'USER_REFRESH', 52000, () => ({}))
+    : [
+        ...dailyCounts(dayMs, 'USER_REFRESH', 9400, () => ({
+          analyticsConsent: true,
+        })),
+        ...dailyCounts(dayMs, 'USER_REFRESH', 42600, () => ({
+          analyticsConsent: false,
+        })),
+      ]),
   ...(dayMs < TRADE_FEEDBACK_SINCE_MS
     ? []
     : [
@@ -1225,6 +1238,20 @@ const backendGauges = (dayMs: number): readonly MetricRow[] => [
     'COUNT_OF_ACTIVE_USERS_BY_COUNTRY',
     (country) => 21000 * SCALE * country.share * trend(dayMs)
   ),
+  ...(dayMs < USER_CONSENT_SINCE_MS
+    ? []
+    : [
+        ...perCountryGauge(
+          dayMs,
+          'COUNT_OF_ACTIVE_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY',
+          (country) => 2900 * SCALE * country.share * trend(dayMs)
+        ),
+        ...perCountryGauge(
+          dayMs,
+          'COUNT_OF_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY',
+          (country) => 3600 * SCALE * country.share * trend(dayMs)
+        ),
+      ]),
   metric(
     'COUNT_OF_INACTIVE_USERS',
     'Total',
@@ -1241,10 +1268,13 @@ const SEEDED_METRICS = [
   'USER_JOINED_CLUB_AND_IMPORTED_CONTACTS',
   'NOTIFICATION_SENT',
   'TRADE_FEEDBACK_SUBMITTED',
+  'USER_REFRESH',
   'TOTAL_BUY_OFFERS',
   'TOTAL_SELL_OFFERS',
   'MEDIAN_OFFER_VISIBILITY_PER_COUNTRY',
   'COUNT_OF_ACTIVE_USERS_BY_COUNTRY',
+  'COUNT_OF_ACTIVE_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY',
+  'COUNT_OF_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY',
   'COUNT_OF_INACTIVE_USERS',
 ]
 

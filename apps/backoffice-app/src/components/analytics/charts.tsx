@@ -42,6 +42,8 @@ export interface ChartSeries {
   readonly key: string
   readonly label: string
   readonly color: string
+  // Overrides the table's format for this column
+  readonly format?: ValueFormat
 }
 
 interface Badge {
@@ -262,7 +264,9 @@ export const seriesTable = (
   headers: [labelHeader, ...Array.map(series, (item) => item.label)],
   rows: Array.map(points, (point) => [
     point.provisional ? `${point.label} (not final yet)` : point.label,
-    ...Array.map(series, (item) => formatOf(format, valueOf(item.key)(point))),
+    ...Array.map(series, (item) =>
+      formatOf(item.format ?? format, valueOf(item.key)(point))
+    ),
   ]),
 })
 

@@ -103,6 +103,7 @@ export const refreshUser = HttpApiBuilder.handler(
               security,
               headers: req.headers,
               vexlNotificationToken: req.payload.vexlNotificationToken,
+              analyticsConsent: Option.some(req.payload.analyticsConsent),
               existingUser,
             })
           )

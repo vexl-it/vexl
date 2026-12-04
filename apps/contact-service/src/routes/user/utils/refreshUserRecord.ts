@@ -153,11 +153,14 @@ export const refreshUserRecord = ({
   security,
   headers,
   vexlNotificationToken,
+  analyticsConsent,
   existingUser,
 }: {
   security: UserSecurity
   headers: CommonHeaders
   vexlNotificationToken: Option.Option<VexlNotificationToken>
+  // None keeps the stored consent
+  analyticsConsent: Option.Option<boolean>
   existingUser: UserRecord
 }): Effect.Effect<
   RefreshedUser,
@@ -190,6 +193,7 @@ export const refreshUserRecord = ({
         vexlNotificationToken,
         refreshedAt: new Date(),
         publicKeyV2: security.publicKeyV2,
+        analyticsConsent,
       })
     )
 

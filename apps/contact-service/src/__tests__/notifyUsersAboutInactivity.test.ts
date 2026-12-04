@@ -258,6 +258,7 @@ describe('Notify users about inactivity', () => {
             vexlNotificationToken: Option.none(),
             refreshedAt: new Date(),
             publicKeyV2: Option.none(),
+            analyticsConsent: Option.none(),
           })
         )
 

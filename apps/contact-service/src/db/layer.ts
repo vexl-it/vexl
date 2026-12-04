@@ -36,6 +36,7 @@ import cascade_delete_invitation_links_with_creator from './migrations/0031_casc
 import add_login_session_id_to_users from './migrations/0032_add_login_session_id_to_users'
 import drop_legacy_notification_token_columns from './migrations/0033_drop_legacy_notification_token_columns'
 import add_banned_number_table from './migrations/0034_add_banned_number_table'
+import add_analytics_consent_to_users from './migrations/0035_add_analytics_consent_to_users'
 
 const migrations = [
   {
@@ -208,6 +209,11 @@ const migrations = [
     id: 34,
     name: 'add_banned_number_table',
     migrationEffect: add_banned_number_table,
+  },
+  {
+    id: 35,
+    name: 'add_analytics_consent_to_users',
+    migrationEffect: add_analytics_consent_to_users,
   },
 ] as const
 

@@ -22,6 +22,10 @@ const COUNT_OF_INACTIVE_USERS = 'COUNT_OF_INACTIVE_USERS' as const
 const COUNT_OF_ACTIVE_USERS = 'COUNT_OF_ACTIVE_USERS' as const
 const COUNT_OF_ACTIVE_USERS_BY_COUNTRY =
   'COUNT_OF_ACTIVE_USERS_BY_COUNTRY' as const
+const COUNT_OF_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY =
+  'COUNT_OF_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY'
+const COUNT_OF_ACTIVE_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY =
+  'COUNT_OF_ACTIVE_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY'
 const COUNT_OF_INACTIVE_USERS_BY_REMINDERS_SENT =
   'COUNT_OF_INACTIVE_USERS_BY_REMINDERS_SENT' as const
 const INACTIVITY_NOTIFICATION_SENT = 'INACTIVITY_NOTIFICATION_SENT' as const
@@ -102,11 +106,13 @@ export const reportCountOfActiveUsers = (
     })
   )
 
-export const reportCountOfActiveUsersByCountry = ({
+const reportUserCountByCountry = ({
+  name,
   count,
   countryPrefix,
   timestamp,
 }: {
+  name: string
   count: number
   countryPrefix: CountryPrefix | 'none'
   timestamp: Date
@@ -115,7 +121,7 @@ export const reportCountOfActiveUsersByCountry = ({
     new MetricsMessage({
       uuid: generateUuid(),
       timestamp,
-      name: COUNT_OF_ACTIVE_USERS_BY_COUNTRY,
+      name,
       value: count,
       attributes: {countryPrefix},
       type: 'Total',
@@ -454,27 +460,61 @@ export const queryAndReportInactiveUsersByRemindersSent = Effect.gen(
   Effect.withSpan('Query inactive users by reminders sent')
 )
 
-const ActiveUsersByCountryQueryResult = Schema.Struct({
-  count: Schema.NumberFromString,
+const UserCountsByCountryQueryResult = Schema.Struct({
   countryPrefix: Schema.Union(CountryPrefix, Schema.Null),
+  active: Schema.NumberFromString,
+  withConsent: Schema.NumberFromString,
+  activeWithConsent: Schema.NumberFromString,
 })
+
+// The consent gauges keep zero rows, so each report has every country's share
+const COUNTED_BY_COUNTRY: ReadonlyArray<{
+  readonly name: string
+  readonly count: Exclude<
+    keyof typeof UserCountsByCountryQueryResult.Type,
+    'countryPrefix'
+  >
+  readonly keepZero: boolean
+}> = [
+  {name: COUNT_OF_ACTIVE_USERS_BY_COUNTRY, count: 'active', keepZero: false},
+  {
+    name: COUNT_OF_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY,
+    count: 'withConsent',
+    keepZero: true,
+  },
+  {
+    name: COUNT_OF_ACTIVE_USERS_WITH_ANALYTICS_CONSENT_BY_COUNTRY,
+    count: 'activeWithConsent',
+    keepZero: true,
+  },
+]
 
 export const queryAndReportNumberOfActiveUsers = Effect.gen(function* (_) {
   const activeUserWindowDays = yield* _(activeUserWindowDaysConfig)
   const sql = yield* _(SqlClient.SqlClient)
 
-  const activeUsersByCountry = yield* _(
+  const countsByCountry = yield* _(
     SqlSchema.findAll({
       Request: Schema.Null,
-      Result: ActiveUsersByCountryQueryResult,
+      Result: UserCountsByCountryQueryResult,
       execute: () => sql`
         SELECT
-          count(*) AS "count",
-          country_prefix AS "countryPrefix"
+          country_prefix AS "countryPrefix",
+          count(*) FILTER (
+            WHERE
+              refreshed_at >= now() - interval '1 day' * ${activeUserWindowDays}
+          ) AS "active",
+          count(*) FILTER (
+            WHERE
+              analytics_consent
+          ) AS "withConsent",
+          count(*) FILTER (
+            WHERE
+              analytics_consent
+              AND refreshed_at >= now() - interval '1 day' * ${activeUserWindowDays}
+          ) AS "activeWithConsent"
         FROM
           users
-        WHERE
-          refreshed_at >= now() - interval '1 day' * ${activeUserWindowDays}
         GROUP BY
           country_prefix
       `,
@@ -482,20 +522,27 @@ export const queryAndReportNumberOfActiveUsers = Effect.gen(function* (_) {
   )
 
   const totalActiveUsers = pipe(
-    activeUsersByCountry,
-    Array.map(({count}) => count),
+    countsByCountry,
+    Array.map(({active}) => active),
     Array.reduce(0, (sum, count) => sum + count)
   )
   const snapshotTimestamp = new Date()
 
   const reportEffects = pipe(
-    activeUsersByCountry,
-    Array.map(({count, countryPrefix}) =>
-      reportCountOfActiveUsersByCountry({
-        count,
-        countryPrefix: countryPrefix ?? 'none',
-        timestamp: snapshotTimestamp,
-      })
+    COUNTED_BY_COUNTRY,
+    Array.flatMap(({name, count, keepZero}) =>
+      pipe(
+        countsByCountry,
+        Array.filter((counts) => keepZero || counts[count] > 0),
+        Array.map((counts) =>
+          reportUserCountByCountry({
+            name,
+            count: counts[count],
+            countryPrefix: counts.countryPrefix ?? 'none',
+            timestamp: snapshotTimestamp,
+          })
+        )
+      )
     ),
     Array.prepend(reportCountOfActiveUsers(totalActiveUsers, snapshotTimestamp))
   )

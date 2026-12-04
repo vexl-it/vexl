@@ -34,6 +34,7 @@ import {
   CHART_PRIMARY,
   CHART_SEQUENTIAL,
 } from '../chartTheme'
+import {Field, Select} from '../ui'
 import {useAnalyticsFilters} from './filtersContext'
 
 export type ValueFormat = 'count' | 'pct'
@@ -646,21 +647,19 @@ export function FilterSelect<T extends string>({
   value,
   options,
   hint,
+  className,
   onChange,
 }: {
   label: string
   value: T
   options: ReadonlyArray<{value: T; label: string}>
   hint?: string
+  className?: string
   onChange: (value: T) => void
 }) {
   return (
-    <label className="text-sm">
-      <span className="block text-xs font-medium text-gray-500">
-        {label}
-        {hint ? <span className="font-normal"> · {hint}</span> : null}
-      </span>
-      <select
+    <Field label={label} hint={hint} className={className ?? 'w-full sm:w-40'}>
+      <Select
         value={value}
         onChange={(event) => {
           pipe(
@@ -671,14 +670,13 @@ export function FilterSelect<T extends string>({
             })
           )
         }}
-        className="mt-1 block rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm text-gray-900 shadow-sm focus:border-indigo-500 focus:outline-none"
       >
         {Array.map(options, (option) => (
           <option key={option.value} value={option.value}>
             {option.label}
           </option>
         ))}
-      </select>
-    </label>
+      </Select>
+    </Field>
   )
 }

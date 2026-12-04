@@ -9,6 +9,7 @@ import {
 } from '../../../../../state/legalDocumentsUpdate'
 import {dismissLegalDocumentsUpdateInMarketplaceSuggestionActionAtom} from '../../../../../state/marketplace/atoms/offerSuggestionVisible'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
+import TextWithMarkdownLinks from '../../../../TextWithMarkdownLinks'
 import DismissableMarketplaceBanner from './DismissableMarketplaceBanner'
 
 function LegalDocumentsUpdateMarketplaceSuggestion(): React.ReactElement | null {
@@ -26,9 +27,14 @@ function LegalDocumentsUpdateMarketplaceSuggestion(): React.ReactElement | null 
       <DismissableMarketplaceBanner
         color="pink"
         title={t(legalDocumentsUpdateTitleKey(update.value))}
-        description={Option.getOrElse(update.value.changesSummary, () =>
-          t('marketplace.legalDocumentsUpdateSuggestion.description')
-        )}
+        description={
+          <TextWithMarkdownLinks
+            text={Option.getOrElse(update.value.changesSummary, () =>
+              t('marketplace.legalDocumentsUpdateSuggestion.description')
+            )}
+            variant="description"
+          />
+        }
         primaryButton={{
           label: t('marketplace.legalDocumentsUpdateSuggestion.button'),
           onPress: () => {

@@ -63,6 +63,7 @@ function Filters() {
       />
       <FilterSelect
         label="Country (phone prefix)"
+        className="w-full sm:w-56"
         value={filters.country}
         options={countries}
         onChange={(country) => {

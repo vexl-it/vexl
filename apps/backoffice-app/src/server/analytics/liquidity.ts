@@ -34,7 +34,14 @@ import {
   type QueryResult,
   type QueryScope,
 } from './query'
-import {countOrNull, inBucket, percentOrNull, seriesOf, shareRow} from './stats'
+import {
+  countOrNull,
+  inBucket,
+  lastReported,
+  percentOrNull,
+  seriesOf,
+  shareRow,
+} from './stats'
 
 const OFFERS_VISIBLE: readonly OffersVisibleBucket[] = [
   '0',
@@ -230,8 +237,7 @@ export const loadLiquidity = (scope: QueryScope): QueryResult<LiquidityData> =>
       ),
     }))
     const activeOffersNow = pipe(
-      backendBuckets,
-      Array.findLast((bucket) => Array.some(data.offers, inBucket(bucket))),
+      lastReported(backendBuckets, data.offers),
       Option.map((bucket) => countOrNull(offersOf(bucket, () => true))),
       Option.getOrNull
     )

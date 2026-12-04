@@ -78,6 +78,13 @@ export const inBucket =
   (row: {readonly bucket: string | null}): boolean =>
     row.bucket === bucket.startDay
 
+// The newest bucket a gauge reported in
+export const lastReported = (
+  buckets: readonly Bucket[],
+  rows: ReadonlyArray<{readonly bucket: string | null}>
+): Option.Option<Bucket> =>
+  Array.findLast(buckets, (bucket) => Array.some(rows, inBucket(bucket)))
+
 export const lastSettled = (
   points: readonly SeriesPoint[],
   key: string

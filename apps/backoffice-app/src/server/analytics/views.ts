@@ -8,6 +8,7 @@ import {loadActivity} from './activity'
 import {loadChats} from './chats'
 import {loadClubs} from './clubs'
 import {largestCountries} from './countries'
+import {loadCoverage} from './coverage'
 import {loadFunnel} from './funnel'
 import {loadLiquidity} from './liquidity'
 import {loadNudges} from './nudges'
@@ -19,6 +20,7 @@ const LOADERS: {
     scope: QueryScope
   ) => QueryResult<AnalyticsViewData[V]>
 } = {
+  coverage: loadCoverage,
   funnel: loadFunnel,
   liquidity: loadLiquidity,
   activity: loadActivity,

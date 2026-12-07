@@ -156,6 +156,53 @@ const ClientHashedPhoneNumber = HashedPhoneNumber.pipe(
   })
 )
 
+// The main number plus its extra numbers
+export const MAX_PHONE_NUMBERS_PER_ACCOUNT = 5
+
+export class PhoneNumberLimitReachedError extends Schema.TaggedError<PhoneNumberLimitReachedError>(
+  'PhoneNumberLimitReachedError'
+)('PhoneNumberLimitReachedError', {
+  status: Schema.optionalWith(Schema.Literal(400), {default: () => 400}),
+}) {}
+
+export class InvalidExtraPhoneNumberProofError extends Schema.TaggedError<InvalidExtraPhoneNumberProofError>(
+  'InvalidExtraPhoneNumberProofError'
+)('InvalidExtraPhoneNumberProofError', {
+  status: Schema.optionalWith(Schema.Literal(403), {default: () => 403}),
+}) {}
+
+/**
+ * `signature` is the one user-service issued for the account's public key and
+ * this number's hash, the same pair the security headers carry for the main
+ * number.
+ */
+export const AddExtraPhoneNumberRequest = Schema.Struct({
+  hash: ClientHashedPhoneNumber,
+  signature: EcdsaSignature,
+})
+export type AddExtraPhoneNumberRequest = typeof AddExtraPhoneNumberRequest.Type
+
+export const RemoveExtraPhoneNumberRequest = Schema.Struct({
+  hash: ClientHashedPhoneNumber,
+})
+export type RemoveExtraPhoneNumberRequest =
+  typeof RemoveExtraPhoneNumberRequest.Type
+
+export const CheckExtraPhoneNumbersRequest = Schema.Struct({
+  hashes: Schema.Array(ClientHashedPhoneNumber).pipe(
+    Schema.maxItems(MAX_PHONE_NUMBERS_PER_ACCOUNT - 1)
+  ),
+})
+export type CheckExtraPhoneNumbersRequest =
+  typeof CheckExtraPhoneNumbersRequest.Type
+
+export const CheckExtraPhoneNumbersResponse = Schema.Struct({
+  // The requested hashes that still belong to the account
+  attachedHashes: Schema.Array(HashedPhoneNumber),
+})
+export type CheckExtraPhoneNumbersResponse =
+  typeof CheckExtraPhoneNumbersResponse.Type
+
 export const ImportContactsRequest = Schema.Struct({
   contacts: Schema.Array(ClientHashedPhoneNumber),
   replace: Schema.optionalWith(Schema.Boolean, {default: () => true}),

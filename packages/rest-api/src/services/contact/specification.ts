@@ -20,8 +20,11 @@ import {MaxExpectedDailyCall} from '../../MaxExpectedDailyCountAnnotation'
 import {NoContentResponse} from '../../NoContentResponse.brand'
 import {RateLimitingMiddleware} from '../../rateLimititing'
 import {
+  AddExtraPhoneNumberRequest,
   AddUserToTheClubRequest,
   AddUserToTheClubResponse,
+  CheckExtraPhoneNumbersRequest,
+  CheckExtraPhoneNumbersResponse,
   CheckUserExistsRequest,
   ClubUserLimitExceededError,
   ConvertPhoneNumberHashesToServerHashesRequest,
@@ -47,6 +50,7 @@ import {
   ImportContactsRequest,
   ImportContactsResponse,
   InitialImportContactsQuotaReachedError,
+  InvalidExtraPhoneNumberProofError,
   InvalidLoginSessionProofError,
   InviteCodeNotFoundError,
   JoinClubRequest,
@@ -55,8 +59,11 @@ import {
   ListClubLinksRequest,
   ListClubLinksResponse,
   LoggedInOnAnotherDeviceError,
+  MAX_PHONE_NUMBERS_PER_ACCOUNT,
   MemberAlreadyInClubError,
+  PhoneNumberLimitReachedError,
   RefreshUserRequest,
+  RemoveExtraPhoneNumberRequest,
   ReportClubLimitReachedError,
   ReportClubRequest,
   ReportClubResponse,
@@ -132,6 +139,41 @@ export const DeleteUserEndpoint = HttpApiEndpoint.del(
   .middleware(ServerSecurityMiddleware)
   .addSuccess(NoContentResponse)
   .annotate(MaxExpectedDailyCall, 1)
+
+export const AddExtraPhoneNumberEndpoint = HttpApiEndpoint.post(
+  'addExtraPhoneNumber',
+  '/api/v1/users/me/extra-numbers'
+)
+  .setHeaders(CommonAndSecurityHeaders)
+  .middleware(ServerSecurityMiddleware)
+  .setPayload(AddExtraPhoneNumberRequest)
+  .addSuccess(NoContentResponse, {status: 201})
+  .addError(UserNotFoundError, {status: 404})
+  .addError(InvalidExtraPhoneNumberProofError, {status: 403})
+  .addError(PhoneNumberLimitReachedError, {status: 400})
+  .annotate(MaxExpectedDailyCall, MAX_PHONE_NUMBERS_PER_ACCOUNT)
+
+export const RemoveExtraPhoneNumberEndpoint = HttpApiEndpoint.del(
+  'removeExtraPhoneNumber',
+  '/api/v1/users/me/extra-numbers'
+)
+  .setHeaders(CommonAndSecurityHeaders)
+  .middleware(ServerSecurityMiddleware)
+  .setPayload(RemoveExtraPhoneNumberRequest)
+  .addSuccess(NoContentResponse)
+  .addError(UserNotFoundError, {status: 404})
+  .annotate(MaxExpectedDailyCall, MAX_PHONE_NUMBERS_PER_ACCOUNT)
+
+export const CheckExtraPhoneNumbersEndpoint = HttpApiEndpoint.post(
+  'checkExtraPhoneNumbers',
+  '/api/v1/users/me/extra-numbers/check'
+)
+  .setHeaders(CommonAndSecurityHeaders)
+  .middleware(ServerSecurityMiddleware)
+  .setPayload(CheckExtraPhoneNumbersRequest)
+  .addSuccess(CheckExtraPhoneNumbersResponse)
+  .addError(UserNotFoundError, {status: 404})
+  .annotate(MaxExpectedDailyCall, 10)
 
 export const EraseUserFromNetworkEndpoint = HttpApiEndpoint.del(
   'eraseUserFromNetwork',
@@ -311,6 +353,9 @@ const UserApiGroup = HttpApiGroup.make('User')
   .add(RestoreUserEndpoint)
   .add(UpdateNotificationTokenEndpoint)
   .add(DeleteUserEndpoint)
+  .add(AddExtraPhoneNumberEndpoint)
+  .add(RemoveExtraPhoneNumberEndpoint)
+  .add(CheckExtraPhoneNumbersEndpoint)
   .add(EraseUserFromNetworkEndpoint)
 
 const ContactApiGroup = HttpApiGroup.make('Contact')

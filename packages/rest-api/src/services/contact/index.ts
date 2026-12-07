@@ -14,7 +14,9 @@ import {
   type RequestWithGeneratableChallenge,
 } from '../utils/addChallengeToRequest2'
 import {
+  type AddExtraPhoneNumberRequest,
   type AddUserToTheClubRequest,
+  type CheckExtraPhoneNumbersRequest,
   type CheckUserExistsRequest,
   type ConvertPhoneNumberHashesToServerHashesRequest,
   type CreateUserRequest,
@@ -31,6 +33,7 @@ import {
   type LeaveClubRequest,
   type ListClubLinksRequest,
   type RefreshUserRequest,
+  type RemoveExtraPhoneNumberRequest,
   type ReportClubRequest,
   type RestoreUserRequest,
   type SetPublicKeyV2Request,
@@ -127,6 +130,18 @@ export function api({
         ),
       deleteUser: () =>
         withSecurityHeaders((headers) => client.User.deleteUser({headers})),
+      addExtraPhoneNumber: (body: AddExtraPhoneNumberRequest) =>
+        withSecurityHeaders((headers) =>
+          client.User.addExtraPhoneNumber({payload: body, headers})
+        ),
+      removeExtraPhoneNumber: (body: RemoveExtraPhoneNumberRequest) =>
+        withSecurityHeaders((headers) =>
+          client.User.removeExtraPhoneNumber({payload: body, headers})
+        ),
+      checkExtraPhoneNumbers: (body: CheckExtraPhoneNumbersRequest) =>
+        withSecurityHeaders((headers) =>
+          client.User.checkExtraPhoneNumbers({payload: body, headers})
+        ),
       importContacts: (body: ImportContactsRequest) =>
         withSecurityHeaders((headers) =>
           client.Contact.importContacts({payload: body, headers})

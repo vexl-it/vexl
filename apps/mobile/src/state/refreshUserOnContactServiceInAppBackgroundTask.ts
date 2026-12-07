@@ -12,6 +12,7 @@ import {
 import reportError from '../utils/reportError'
 import {ensureSessionNotificationTokenExistsTaskId} from './notifications/ensureSessionNotificationTokenExistsTask'
 import {forgetVexlSecretLocally} from './notifications/vexlNotificationTokenAtom'
+import {dropDetachedExtraPhoneNumbersActionAtom} from './phoneNumbers/dropDetachedExtraPhoneNumbersActionAtom'
 import {clearDeviceAfterLoginOnAnotherDeviceActionAtom} from './resetLocalDataActionAtom'
 import {sessionDataOrDummyAtom} from './session'
 import {loginSessionWithProof} from './session/loginSession'
@@ -150,7 +151,7 @@ const checkAccountOnContactService = (
         },
         onSuccess: () => {
           console.log('🦋 User refreshed')
-          return Effect.void
+          return store.set(dropDetachedExtraPhoneNumbersActionAtom)
         },
       })
     )

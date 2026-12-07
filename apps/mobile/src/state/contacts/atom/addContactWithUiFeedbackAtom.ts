@@ -13,6 +13,7 @@ import {
   safeNavigateBackOutsideReact,
 } from '../../../utils/navigation'
 import {toCommonErrorMessage} from '../../../utils/useCommonErrorMessages'
+import {sessionDataOrDummyAtom} from '../../session'
 import {
   type ContactComputedValues,
   type ContactInfo,
@@ -20,6 +21,7 @@ import {
 } from '../domain'
 import {areContactsPermissionsGranted} from '../utils'
 import {addContactToPhoneActionAtom} from './addContactToPhoneWithUIFeedbackAtom'
+import {withoutOwnPhoneNumbers} from './contactImportUtils'
 import {importedContactsAtom, storedContactsAtom} from './contactsStore'
 import {showUpsertContactDialogAtom} from './showUpsertContactDialogAtom'
 
@@ -109,7 +111,10 @@ const importContactActionAtom = atom(
 
       const response = yield* _(
         contactApi.importContacts({
-          contacts: [newContact.computedValues.hash],
+          contacts: withoutOwnPhoneNumbers(
+            [newContact.computedValues.hash],
+            get(sessionDataOrDummyAtom)
+          ),
           replace: false,
         })
       )

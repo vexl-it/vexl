@@ -1,5 +1,6 @@
 import {type PrivateKeyHolder} from '@vexl-next/cryptography/src/KeyHolder'
 import {type ClubKeys, type ClubUuid} from '@vexl-next/domain/src/general/clubs'
+import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {generateLoginSessionId} from '@vexl-next/domain/src/general/LoginSessionId.brand'
 import {
   type VexlNotificationToken,
@@ -9,8 +10,8 @@ import {type ExpoNotificationToken} from '@vexl-next/domain/src/utility/ExpoNoti
 import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {type BackupFile} from '@vexl-next/resources-utils/src/backup/BackupFile'
 import {GenerateNotificationTokenRequest} from '@vexl-next/rest-api/src/services/notification/contract'
-import {Array, Effect, Option, pipe, Record, Schema} from 'effect'
-import {atom} from 'jotai'
+import {Array, Effect, Either, Option, pipe, Record, Schema} from 'effect'
+import {atom, type Getter} from 'jotai'
 import {apiAtom} from '../../api'
 import {contactApiForSession} from '../../api/contactApiForSession'
 import {sanityCheckSessionV2, type SessionV2} from '../../brands/Session.brand'
@@ -44,9 +45,11 @@ import {createVexlSecretAndSessionTokenActionAtom} from '../notifications/action
 import {invalidateVexlSecretActionAtom} from '../notifications/actions/invalidateVexlSecretActionAtom'
 import {syncVexlNotificationTokensActionAtom} from '../notifications/actions/syncVexlNotificationTokensActionAtom'
 import {vexlNotificationTokenAtom} from '../notifications/vexlNotificationTokenAtom'
+import {findDetachedExtraPhoneNumbers} from '../phoneNumbers/findDetachedExtraPhoneNumbers'
 import {postLoginFlowCompletedScreensAtom} from '../postLoginOnboarding'
 import {sessionHolderAtom} from '../session'
 import {loginSessionWithProof} from '../session/loginSession'
+import {removePhoneNumbersFromSession} from '../session/sessionPhoneNumbers'
 import writeSessionToStorage, {
   type SessionWriteError,
 } from '../session/utils/writeSessionToStorage'
@@ -183,8 +186,15 @@ const discardVexlSecretActionAtom = atom(null, (_, set) =>
   )
 )
 
+export interface RestoredAccountInfo {
+  // Extra numbers someone else took over, left out of the restored account.
+  readonly notRestoredPhoneNumbers: readonly E164PhoneNumber[]
+}
+
 // In memory only: after an app kill the info screen is simply skipped.
-export const showRestoredAccountInfoAtom = atom(false)
+export const restoredAccountInfoAtom = atom<Option.Option<RestoredAccountInfo>>(
+  Option.none()
+)
 
 const commitRestoredAccountActionAtom = atom(
   null,
@@ -194,10 +204,12 @@ const commitRestoredAccountActionAtom = atom(
     {
       account: {session, inboxKeys, clubKeys, counters},
       takenOverSecret,
+      notRestoredPhoneNumbers,
     }: {
       account: RestoredAccount
       // None when a new secret was minted instead.
       takenOverSecret: Option.Option<VexlNotificationTokenSecret>
+      notRestoredPhoneNumbers: readonly E164PhoneNumber[]
     }
   ): Effect.Effect<void, SessionWriteError> =>
     Effect.gen(function* () {
@@ -226,7 +238,7 @@ const commitRestoredAccountActionAtom = atom(
       set(postLoginFlowCompletedScreensAtom, ['usageInfo'])
       // A returning user knows the marketplace.
       set(showMarketplaceIntroDialogAtom, false)
-      set(showRestoredAccountInfoAtom, true)
+      set(restoredAccountInfoAtom, Option.some({notRestoredPhoneNumbers}))
 
       // Already stored above, so not through sessionAtom, which stores it again.
       set(sessionHolderAtom, {state: 'loggedIn', session})
@@ -256,6 +268,34 @@ const commitRestoredAccountActionAtom = atom(
     })
 )
 
+interface RestoredUser {
+  // Without the numbers contact-service no longer attaches to the account.
+  readonly session: SessionV2
+  readonly notRestoredPhoneNumbers: readonly E164PhoneNumber[]
+}
+
+// Extra numbers never fail the restore: when the check fails they are kept and
+// the regular refresh check drops the detached ones later.
+const withoutDetachedExtraPhoneNumbers = (
+  get: Getter,
+  session: SessionV2
+): Effect.Effect<RestoredUser> =>
+  findDetachedExtraPhoneNumbers(
+    contactApiForSession(get, session),
+    session
+  ).pipe(
+    Effect.orElseSucceed(() => []),
+    Effect.map((detached) => ({
+      session: Array.isNonEmptyReadonlyArray(detached)
+        ? Either.getOrElse(
+            removePhoneNumbersFromSession(session, detached),
+            () => session
+          )
+        : session,
+      notRestoredPhoneNumbers: detached,
+    }))
+  )
+
 const restoreUserActionAtom = atom(null, (get, _, session: SessionV2) =>
   // Never createUser here - it would wipe the user's contacts on the server.
   Effect.flatMap(loginSessionWithProof(session), (loginSession) =>
@@ -265,7 +305,7 @@ const restoreUserActionAtom = atom(null, (get, _, session: SessionV2) =>
         session.sessionNotificationToken
       ),
     })
-  )
+  ).pipe(Effect.andThen(() => withoutDetachedExtraPhoneNumbers(get, session)))
 )
 
 interface SecretToTakeOver {
@@ -335,12 +375,15 @@ const restoreAccountActionAtom = atom(null, (get, set, backup: BackupFile) =>
     const secretToTakeOver = yield* set(secretToTakeOverActionAtom, backup)
     if (Option.isSome(secretToTakeOver)) {
       const {secret, sessionNotificationToken} = secretToTakeOver.value
-      const session = {...backupSession, sessionNotificationToken}
-      yield* set(restoreUserActionAtom, session)
+      const {session, notRestoredPhoneNumbers} = yield* set(
+        restoreUserActionAtom,
+        {...backupSession, sessionNotificationToken}
+      )
 
       yield* set(commitRestoredAccountActionAtom, {
         account: withSession(session),
         takenOverSecret: Option.some(secret),
+        notRestoredPhoneNumbers,
       })
       yield* set(
         takeOverNotificationSecretActionAtom,
@@ -349,23 +392,22 @@ const restoreAccountActionAtom = atom(null, (get, set, backup: BackupFile) =>
       return
     }
 
-    const session = yield* Effect.gen(function* () {
+    const {session, notRestoredPhoneNumbers} = yield* Effect.gen(function* () {
       const {sessionNotificationToken} = yield* set(
         createVexlSecretAndSessionTokenActionAtom
       )
-      const session = {
+      return yield* set(restoreUserActionAtom, {
         ...backupSession,
         sessionNotificationToken: Option.getOrUndefined(
           sessionNotificationToken
         ),
-      }
-      yield* set(restoreUserActionAtom, session)
-      return session
+      })
     }).pipe(Effect.tapError(() => set(discardVexlSecretActionAtom)))
 
     yield* set(commitRestoredAccountActionAtom, {
       account: withSession(session),
       takenOverSecret: Option.none(),
+      notRestoredPhoneNumbers,
     })
   })
 )

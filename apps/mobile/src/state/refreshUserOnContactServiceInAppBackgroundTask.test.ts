@@ -17,6 +17,7 @@ import {
 
 const mockRefreshUser = jest.fn()
 const mockClearDevice = jest.fn()
+const mockDropDetachedExtraPhoneNumbers = jest.fn()
 
 jest.mock('../api', () => {
   const {atom} = jest.requireActual('jotai')
@@ -44,6 +45,16 @@ jest.mock('./resetLocalDataActionAtom', () => {
   return {
     clearDeviceAfterLoginOnAnotherDeviceActionAtom: atom(null, () => {
       mockClearDevice()
+    }),
+  }
+})
+jest.mock('./phoneNumbers/dropDetachedExtraPhoneNumbersActionAtom', () => {
+  const {atom} = jest.requireActual('jotai')
+  const {Effect} = jest.requireActual('effect')
+  return {
+    dropDetachedExtraPhoneNumbersActionAtom: atom(null, () => {
+      mockDropDetachedExtraPhoneNumbers()
+      return Effect.void
     }),
   }
 })
@@ -114,6 +125,22 @@ it('pulls messages after a successful refresh', async () => {
   await resume()
 
   expect(pullMessages).toHaveBeenCalled()
+})
+
+it('checks the extra phone numbers after a successful refresh', async () => {
+  mockRefreshUser.mockReturnValue(Effect.void)
+
+  await Effect.runPromise(refreshUserOnContactService(getDefaultStore()))
+
+  expect(mockDropDetachedExtraPhoneNumbers).toHaveBeenCalledTimes(1)
+})
+
+it('does not check the extra phone numbers when the refresh fails', async () => {
+  mockRefreshUser.mockReturnValue(Effect.fail(new UnexpectedServerError({})))
+
+  await Effect.runPromise(refreshUserOnContactService(getDefaultStore()))
+
+  expect(mockDropDetachedExtraPhoneNumbers).not.toHaveBeenCalled()
 })
 
 it('reports the analytics consent with the refresh', async () => {

@@ -37,6 +37,7 @@ import add_login_session_id_to_users from './migrations/0032_add_login_session_i
 import drop_legacy_notification_token_columns from './migrations/0033_drop_legacy_notification_token_columns'
 import add_banned_number_table from './migrations/0034_add_banned_number_table'
 import add_analytics_consent_to_users from './migrations/0035_add_analytics_consent_to_users'
+import add_user_extra_number_table from './migrations/0036_add_user_extra_number_table'
 
 const migrations = [
   {
@@ -214,6 +215,11 @@ const migrations = [
     id: 35,
     name: 'add_analytics_consent_to_users',
     migrationEffect: add_analytics_consent_to_users,
+  },
+  {
+    id: 36,
+    name: 'add_user_extra_number_table',
+    migrationEffect: add_user_extra_number_table,
   },
 ] as const
 

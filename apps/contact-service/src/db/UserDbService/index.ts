@@ -2,12 +2,16 @@ import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/bra
 import {type UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {type ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
 import {Context, Effect, Layer, type Option} from 'effect'
-import {type UserRecord} from './domain'
+import {type UserRecord, type UserRecordId} from './domain'
 import {
   createClearVexlNotificationTokenHeldByOtherUsers,
   type ClearVexlNotificationTokenHeldByOtherUsersParams,
 } from './queries/createClearVexlNotificationTokenHeldByOtherUsers'
+import {createDeleteExtraNumber} from './queries/createDeleteExtraNumber'
+import {createDeleteExtraNumberOfUser} from './queries/createDeleteExtraNumberOfUser'
 import {createDeleteUserByPublicKeyAndHash} from './queries/createDeleteUserByPublicKeyAndHash'
+import {createFindExtraNumbersOfUser} from './queries/createFindExtraNumbersOfUser'
+import {createFindUserByExtraNumber} from './queries/createFindUserByExtraNumber'
 import {createFindUserByHash} from './queries/createFindUserByHash'
 import {createFindUserbyPublicKeyAndHash} from './queries/createFindUserByPublicKeyAndHash'
 import {
@@ -29,6 +33,10 @@ import {
   type FindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContactParams,
   type FindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContactResult,
 } from './queries/createFindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact'
+import {
+  createInsertExtraNumber,
+  type ExtraNumberParams,
+} from './queries/createInsertExtraNumber'
 import {
   createInsertUser,
   type CreateUserParams,
@@ -70,6 +78,26 @@ export interface UserDbOperations {
   findUserByHash: (
     hash: ServerHashedNumber
   ) => Effect.Effect<Option.Option<UserRecord>, UnexpectedServerError>
+
+  findUserByExtraNumber: (
+    hash: ServerHashedNumber
+  ) => Effect.Effect<Option.Option<UserRecord>, UnexpectedServerError>
+
+  findExtraNumbersOfUser: (
+    userId: UserRecordId
+  ) => Effect.Effect<readonly ServerHashedNumber[], UnexpectedServerError>
+
+  insertExtraNumber: (
+    args: ExtraNumberParams
+  ) => Effect.Effect<void, UnexpectedServerError>
+
+  deleteExtraNumber: (
+    hash: ServerHashedNumber
+  ) => Effect.Effect<void, UnexpectedServerError>
+
+  deleteExtraNumberOfUser: (
+    args: ExtraNumberParams
+  ) => Effect.Effect<void, UnexpectedServerError>
 
   findUserByPublicKeyAndHash: (args: {
     hash: ServerHashedNumber
@@ -149,6 +177,11 @@ export class UserDbService extends Context.Tag('UserDbService')<
       const findUserByPublicKeyAndHash = yield* _(
         createFindUserbyPublicKeyAndHash
       )
+      const findUserByExtraNumber = yield* _(createFindUserByExtraNumber)
+      const findExtraNumbersOfUser = yield* _(createFindExtraNumbersOfUser)
+      const insertExtraNumber = yield* _(createInsertExtraNumber)
+      const deleteExtraNumber = yield* _(createDeleteExtraNumber)
+      const deleteExtraNumberOfUser = yield* _(createDeleteExtraNumberOfUser)
       const deleteUserByPublicKeyAndHash = yield* _(
         createDeleteUserByPublicKeyAndHash
       )
@@ -187,6 +220,11 @@ export class UserDbService extends Context.Tag('UserDbService')<
         insertUser,
         findUserByHash,
         findUserByPublicKeyAndHash,
+        findUserByExtraNumber,
+        findExtraNumbersOfUser,
+        insertExtraNumber,
+        deleteExtraNumber,
+        deleteExtraNumberOfUser,
         deleteUserByPublicKeyAndHash,
         updateRefreshUser,
         updateLoginSessionId,

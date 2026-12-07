@@ -19,7 +19,14 @@ export const checkUserExists = HttpApiBuilder.handler(
       )
       const userDb = yield* _(UserDbService)
       const userNotificationService = yield* _(UserNotificationService)
-      const existingUser = yield* _(userDb.findUserByHash(security.serverHash))
+      const existingUser = yield* _(
+        userDb.findUserByHash(security.serverHash),
+        Effect.flatMap((mainNumberUser) =>
+          Option.isSome(mainNumberUser)
+            ? Effect.succeed(mainNumberUser)
+            : userDb.findUserByExtraNumber(security.serverHash)
+        )
+      )
 
       if (
         req.urlParams.notifyExistingUserAboutLogin &&

@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "Verejný kľúč alebo hash je neplatný. Skús to znova neskôr",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "Tento kód nefungoval. Skontroluj ho a skús to znova.",
   "loginFlow.userAlreadyExists": "Používateľ už existuje",
-  "loginFlow.phoneNumberPreviouslyRegistered": "Zadané telefónne číslo bolo predtým zaregistrované na portáli Vexl a je spojené s existujúcim účtom. Pokračovaním súhlasíte s tým, že predchádzajúci účet bude vymazaný. Ste si istí?",
+  "loginFlow.phoneNumberPreviouslyRegistered": "Toto číslo už patrí k účtu vo Vexli. Keď budeš pokračovať, ten účet o toto číslo príde. Ak je to jeho hlavné číslo, účet sa vymaže. Naozaj chceš pokračovať?",
   "loginFlow.v2.intro1.action": "Začať",
   "loginFlow.v2.intro1.termsPrefix": "Pokračovaním súhlasíš s Vexl",
   "loginFlow.v2.intro1.title": "Vezmi si späť slobodu obchodovať",

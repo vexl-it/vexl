@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "Public key or hash is invalid. Try again later.",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "That code didn't work. Double-check it and try again.",
   "loginFlow.userAlreadyExists": "This account already exists.",
-  "loginFlow.phoneNumberPreviouslyRegistered": "This number is already linked to a Vexl account. If you continue, that old account will be deleted. Are you sure?",
+  "loginFlow.phoneNumberPreviouslyRegistered": "This number is already linked to a Vexl account. If you continue, that account loses this number. If it's that account's main number, the account gets deleted. Are you sure?",
   "loginFlow.v2.intro1.action": "Get started",
   "loginFlow.v2.intro1.termsPrefix": "By continuing, you agree to Vexl",
   "loginFlow.v2.intro1.title": "Take back your freedom to transact",

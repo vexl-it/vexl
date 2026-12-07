@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "Chiave pubblica o hash non validi. Riprovare più tardi",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "Quel codice non ha funzionato. Ricontrollalo e riprova.",
   "loginFlow.userAlreadyExists": "L'utente esiste già",
-  "loginFlow.phoneNumberPreviouslyRegistered": "Il numero di telefono fornito è stato precedentemente registrato su Vexl ed è associato a un account esistente. Procedendo, accetti che l'account precedente venga eliminato. Sei sicuro?",
+  "loginFlow.phoneNumberPreviouslyRegistered": "Questo numero è già collegato a un account Vexl. Se continui, quell'account perde questo numero. Se è il suo numero principale, l'account viene eliminato. Vuoi continuare?",
   "loginFlow.v2.intro1.action": "Inizia",
   "loginFlow.v2.intro1.termsPrefix": "Continuando, accetti Vexl",
   "loginFlow.v2.intro1.title": "Riprenditi la libertà di fare transazioni",

@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "Openbare sleutel of hash ongeldig. Probeer het later opnieuw",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "Die code werkte niet. Controleer de code en probeer het opnieuw.",
   "loginFlow.userAlreadyExists": "De gebruiker bestaat al",
-  "loginFlow.phoneNumberPreviouslyRegistered": "Het opgegeven telefoonnummer is eerder geregistreerd op Vexl en is gekoppeld aan een bestaand account. Door verder te gaan, ga je akkoord met het verwijderen van het vorige account. Weet je het zeker?",
+  "loginFlow.phoneNumberPreviouslyRegistered": "Dit nummer is al gekoppeld aan een Vexl-account. Als je doorgaat, verliest dat account dit nummer. Is het daar het hoofdnummer, dan wordt het account verwijderd. Weet je het zeker?",
   "loginFlow.v2.intro1.action": "Aan de slag",
   "loginFlow.v2.intro1.termsPrefix": "Door verder te gaan, ga je akkoord met Vexl",
   "loginFlow.v2.intro1.title": "Pak je vrijheid om te handelen terug",

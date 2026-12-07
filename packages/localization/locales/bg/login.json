@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "Невалиден публичен ключ или хаш. Опитай пак по-късно",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "Този код не проработи. Провери го и опитай отново.",
   "loginFlow.userAlreadyExists": "Потребителят вече съществува",
-  "loginFlow.phoneNumberPreviouslyRegistered": "Предоставеният телефонен номер е бил регистриран преди това във Vexl и е свързан със съществуващ акаунт. Продължавайки, вие се съгласявате, че предишният акаунт ще бъде изтрит. Сигурен ли си?",
+  "loginFlow.phoneNumberPreviouslyRegistered": "Този номер вече е свързан с акаунт във Vexl. Ако продължиш, другият акаунт губи този номер. Ако това е основният му номер, акаунтът се изтрива. Искаш ли да продължиш?",
   "loginFlow.v2.intro1.action": "Започни",
   "loginFlow.v2.intro1.termsPrefix": "Като продължиш, се съгласяваш с Vexl",
   "loginFlow.v2.intro1.title": "Върни си свободата да търгуваш",

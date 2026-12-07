@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "公開キーまたはハッシュが無効です。後で再試行してください。",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "コードを確認できませんでした。入力内容を確認して、もう一度お試しください。",
   "loginFlow.userAlreadyExists": "ユーザーは既に存在します",
-  "loginFlow.phoneNumberPreviouslyRegistered": "この番号はすでに Vexl アカウントにリンクされています。続行すると、以前のアカウントは削除されます。よろしいですか？",
+  "loginFlow.phoneNumberPreviouslyRegistered": "この番号はすでに Vexl アカウントにリンクされています。続行すると、そのアカウントはこの番号を失います。それがそのアカウントのメインの番号なら、アカウントは削除されます。よろしいですか？",
   "loginFlow.v2.intro1.action": "はじめる",
   "loginFlow.v2.intro1.termsPrefix": "続行すると、Vexlに同意したことになります",
   "loginFlow.v2.intro1.title": "取引する自由を取り戻そう",

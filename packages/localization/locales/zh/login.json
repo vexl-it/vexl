@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "公钥或哈希无效。请稍后再试",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "验证码无效，请仔细检查后重试。",
   "loginFlow.userAlreadyExists": "此用户已存在",
-  "loginFlow.phoneNumberPreviouslyRegistered": "所提供的手机号码之前已在 Vexl 上注册，并与现有帐户相关联。通过继续，您表示同意删除之前的帐户。您确定吗？",
+  "loginFlow.phoneNumberPreviouslyRegistered": "这个号码已经关联了一个 Vexl 账户。如果你继续，那个账户就会失去这个号码。如果这是它的主号码，那个账户会被删除。你确定吗？",
   "loginFlow.v2.intro1.action": "开始吧",
   "loginFlow.v2.intro1.termsPrefix": "继续即表示你同意 Vexl",
   "loginFlow.v2.intro1.title": "重新掌握你的交易自由",

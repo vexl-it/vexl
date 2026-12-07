@@ -31,7 +31,7 @@
   "loginFlow.verificationCode.errors.PublicKeyOrHashInvalid": "Ufunguzi wa umma au hash si sahihi. Jaribu tena baadaye",
   "loginFlow.verificationCode.errors.UnableToVerifySmsCodeError": "Msimbo huo haukufanya kazi. Uhakikishe kisha ujaribu tena.",
   "loginFlow.userAlreadyExists": "Mtumiaji tayari anapatikana",
-  "loginFlow.phoneNumberPreviouslyRegistered": "Nambari ya simu uliyoitoa imewahi kusajiliwa awali kwenye Vexl na inahusishwa na akaunti iliyopo. Kwa kuendelea, unakubali kwamba akaunti ya awali itafutwa. Je, uko tayari?",
+  "loginFlow.phoneNumberPreviouslyRegistered": "Nambari hii tayari imeunganishwa na akaunti ya Vexl. Ukiendelea, akaunti hiyo itapoteza nambari hii. Kama ndiyo nambari yake kuu, akaunti hiyo itafutwa. Je, unataka kuendelea?",
   "loginFlow.v2.intro1.action": "Anza",
   "loginFlow.v2.intro1.termsPrefix": "Ukiendelea, unakubali Vexl",
   "loginFlow.v2.intro1.title": "Chukua tena uhuru wako wa kufanya miamala",

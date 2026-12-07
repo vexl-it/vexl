@@ -6,6 +6,7 @@ import {
   fetchAllContacts,
   fetchCommonConnections,
   keysOf,
+  removeExtraNumber,
   sorted,
   tokenOf,
 } from '../../utils/extraPhoneNumbers'
@@ -68,6 +69,32 @@ describe('First level contacts with extra numbers', () => {
 
         expect(sorted(yield* _(fetchAllContacts(me, 'FIRST')))).toEqual(
           keysOf([friend])
+        )
+      })
+    )
+  })
+
+  it('Stops resolving an extra number once it is removed', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [owner, ownerExtra, savedOnlyExtra] = yield* _(
+          numbers('735102', 3)
+        )
+        yield* _(createUserOnNetwork(owner))
+        yield* _(addExtraNumber(owner, ownerExtra))
+        yield* _(createAndImportUsersFromNetwork(savedOnlyExtra, [ownerExtra]))
+        yield* _(importUsersFromNetwork(owner, [savedOnlyExtra]))
+        expect(yield* _(fetchAllContacts(savedOnlyExtra, 'FIRST'))).toEqual(
+          keysOf([owner])
+        )
+
+        yield* _(removeExtraNumber(owner, ownerExtra))
+
+        expect(yield* _(fetchAllContacts(savedOnlyExtra, 'FIRST'))).toEqual([])
+        expect(yield* _(fetchAllContacts(savedOnlyExtra, 'SECOND'))).toEqual([])
+        // The owner saved the other number, so that direction stays
+        expect(sorted(yield* _(fetchAllContacts(owner, 'FIRST')))).toEqual(
+          keysOf([savedOnlyExtra])
         )
       })
     )

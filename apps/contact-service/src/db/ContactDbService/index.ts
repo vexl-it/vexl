@@ -2,6 +2,10 @@ import {type UnexpectedServerError} from '@vexl-next/domain/src/general/commonEr
 import {type ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
 import {Context, Effect, Layer} from 'effect'
 import {type ContactRecord} from './domain'
+import {
+  createDeleteContact,
+  type DeleteContactParams,
+} from './queries/createDeleteContact'
 import {createDeleteContactsByHashFrom} from './queries/createDeleteContactsByHashFrom'
 import {
   createFindCommonFriendsByOwnerHashAndPublicKeysPaginated,
@@ -25,6 +29,10 @@ import {
 } from './queries/createSaveContact'
 
 export interface ContactDbOperations {
+  deleteContact: (
+    args: DeleteContactParams
+  ) => Effect.Effect<void, UnexpectedServerError>
+
   deleteContactsByHashFrom: (
     hash: ServerHashedNumber
   ) => Effect.Effect<void, UnexpectedServerError>
@@ -66,6 +74,7 @@ export class ContactDbService extends Context.Tag('ContactDbService')<
   static readonly Live = Layer.effect(
     ContactDbService,
     Effect.gen(function* (_) {
+      const deleteContact = yield* _(createDeleteContact)
       const deleteContactsByHashFrom = yield* _(createDeleteContactsByHashFrom)
       const findContactsByHashFrom = yield* _(createFindContactsByHashFrom)
       const insertContact = yield* _(createInsertContact)
@@ -80,6 +89,7 @@ export class ContactDbService extends Context.Tag('ContactDbService')<
       )
 
       return {
+        deleteContact,
         deleteContactsByHashFrom,
         findContactsByHashFrom,
         insertContact,

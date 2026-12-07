@@ -53,7 +53,8 @@ import {
 export interface UserNotificationServiceOperations {
   notifyOthersAboutNewUser: (
     importedHashes: readonly ServerHashedNumber[],
-    ownerHash: ServerHashedNumber
+    ownerHash: ServerHashedNumber,
+    options?: {addedNumber: ServerHashedNumber}
   ) => Effect.Effect<void>
   notifyOthersAboutNewClubUser: (
     clubUuid: ClubUuid,
@@ -95,7 +96,8 @@ export class UserNotificationService extends Context.Tag(
       return {
         notifyOthersAboutNewUser: (
           importedHashes: readonly ServerHashedNumber[],
-          ownerHash: ServerHashedNumber
+          ownerHash: ServerHashedNumber,
+          options?: {addedNumber: ServerHashedNumber}
         ) =>
           Effect.gen(function* (_) {
             const publicImportCountThreshold = yield* _(
@@ -106,19 +108,22 @@ export class UserNotificationService extends Context.Tag(
                 {
                   importedHashes,
                   userHash: ownerHash,
+                  savedNumber: options?.addedNumber,
                 }
               )
             )
 
-            const secondLevelTokens = yield* _(
-              userDbService.findVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact(
-                {
-                  importedHashes,
-                  ownerHash,
-                  publicImportCountThreshold,
-                }
-              )
-            )
+            const secondLevelTokens = options
+              ? []
+              : yield* _(
+                  userDbService.findVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact(
+                    {
+                      importedHashes,
+                      ownerHash,
+                      publicImportCountThreshold,
+                    }
+                  )
+                )
 
             yield* _(
               firstLevelTokens,

@@ -21,6 +21,9 @@ export const eraseUserFromNetwork = HttpApiBuilder.handler(
       const userDb = yield* _(UserDbService)
       const contactDb = yield* _(ContactDbService)
 
+      // An extra number never has contacts or a users row of its own, so
+      // erasing it only detaches it and leaves the owning account intact
+      yield* _(userDb.deleteExtraNumber(serverHash))
       yield* _(contactDb.deleteContactsByHashFrom(serverHash))
       yield* _(
         userDb.findUserByHash(serverHash),

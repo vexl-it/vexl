@@ -48,11 +48,14 @@ import {fetchCommonConnectionsPaginated} from './routes/contacts/fetchCommonConn
 import {fetchMyContactsPaginated} from './routes/contacts/fetchMyContactsPaginated'
 import {importContacts} from './routes/contacts/importContacts'
 import {ImportContactsQuotaService} from './routes/contacts/importContactsQuotaService'
+import {addExtraPhoneNumber} from './routes/user/addExtraPhoneNumber'
+import {checkExtraPhoneNumbers} from './routes/user/checkExtraPhoneNumbers'
 import {checkUserExists} from './routes/user/checkUserExists'
 import {createUser} from './routes/user/createUser'
 import {deleteUser} from './routes/user/deleteUser'
 import {eraseUserFromNetwork} from './routes/user/eraseUserFromNetwork'
 import {refreshUser} from './routes/user/refreshUser'
+import {removeExtraPhoneNumber} from './routes/user/removeExtraPhoneNumber'
 import {restoreUser} from './routes/user/restoreUser'
 import {updateNotificationToken} from './routes/user/updateNotificationToken'
 import {ScheduledTaskWorkersLayer} from './scheduledTaskWorkers'
@@ -68,6 +71,9 @@ const UserApiGroupLive = HttpApiBuilder.group(
       .handle('refreshUser', refreshUser)
       .handle('restoreUser', restoreUser)
       .handle('deleteUser', deleteUser)
+      .handle('addExtraPhoneNumber', addExtraPhoneNumber)
+      .handle('removeExtraPhoneNumber', removeExtraPhoneNumber)
+      .handle('checkExtraPhoneNumbers', checkExtraPhoneNumbers)
       .handle('eraseUserFromNetwork', eraseUserFromNetwork)
       .handle('updateNotificationToken', updateNotificationToken)
 )

@@ -5,6 +5,7 @@ import {PublicKeyV2} from '@vexl-next/cryptography/src/KeyHolder/brandsV2'
 import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
 import {Array, Effect, flow, Schema} from 'effect'
+import {createAccountMainHashFragment} from '../../utils/createAccountHashesFragment'
 import {createIsVisibleContactFragment} from '../../utils/createIsVisibleContactFragment'
 
 export const FindFirstLevelContactsPublicKeysByHashFromPaginatedParams =
@@ -44,11 +45,15 @@ export const createFindFirstLevelContactsPublicKeysByHashFromPaginated =
           users.public_key_v2
         FROM
           user_contact
-          INNER JOIN users ON users.hash = user_contact.hash_to
+          INNER JOIN users ON users.hash = ${createAccountMainHashFragment({
+          hashColumn: sql`user_contact.hash_to`,
+          sql,
+        })}
         WHERE
           ${sql.and([
           sql`users.id > ${params.userId}`,
-          sql`hash_from = ${params.hashFrom}`,
+          sql`user_contact.hash_from = ${params.hashFrom}`,
+          sql`users.hash != ${params.hashFrom}`,
           createIsVisibleContactFragment({
             usersTable: sql`users`,
             activeWithinDays: params.activeWithinDays,

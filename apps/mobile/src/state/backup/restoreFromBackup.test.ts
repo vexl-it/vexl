@@ -9,6 +9,8 @@ import {
   NotFoundError,
   UnexpectedServerError,
 } from '@vexl-next/domain/src/general/commonErrors'
+import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
+import {HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
 import {
   KeyDerivationIndex,
   MasterSeed,
@@ -26,6 +28,10 @@ import {
 import {UserNotFoundError} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {Array, Effect, Option, Schema} from 'effect'
 import {getDefaultStore} from 'jotai'
+import {
+  type SessionPhoneNumber,
+  type SessionV2,
+} from '../../brands/Session.brand'
 import {showMarketplaceIntroDialogAtom} from '../../utils/preferences'
 import messagingStateAtom from '../chat/atoms/messagingStateAtom'
 import {clubsKeyHolderStorageAtom} from '../clubs/atom/clubsToKeyHolderV2Atom'
@@ -37,8 +43,8 @@ import {sessionHolderAtom} from '../session'
 import {dummySession} from '../session/dummySesssion'
 import {backupFileToRestoreAtom, backupKeyPairAtom} from './backupToRestore'
 import {
+  restoredAccountInfoAtom,
   restoreFromBackupStateAtom,
-  showRestoredAccountInfoAtom,
   startRestoreFromBackupActionAtom,
 } from './restoreFromBackup'
 
@@ -97,10 +103,12 @@ jest.mock('../notifications/actions/invalidateVexlSecretActionAtom', () => ({
 
 const mockRestoreUser = jest.fn()
 const mockCreateUser = jest.fn()
+const mockCheckExtraPhoneNumbers = jest.fn()
 jest.mock('../../api/contactApiForSession', () => ({
   contactApiForSession: () => ({
     restoreUser: mockRestoreUser,
     createUser: mockCreateUser,
+    checkExtraPhoneNumbers: mockCheckExtraPhoneNumbers,
   }),
 }))
 
@@ -240,7 +248,7 @@ describe('restore from backup', () => {
     store.set(sessionHolderAtom, {state: 'loggedOut'})
     store.set(messagingStateAtom, [])
     store.set(restoreFromBackupStateAtom, {state: 'idle'})
-    store.set(showRestoredAccountInfoAtom, false)
+    store.set(restoredAccountInfoAtom, Option.none())
     store.set(vexlNotificationTokenAtom, {
       secret: null,
       systemVexlToken: null,
@@ -325,7 +333,9 @@ describe('restore from backup', () => {
       nextClubIndex: 1 + 1 + 10,
     })
     expect(store.get(postLoginFlowCompletedScreensAtom)).toEqual(['usageInfo'])
-    expect(store.get(showRestoredAccountInfoAtom)).toBe(true)
+    expect(store.get(restoredAccountInfoAtom)).toEqual(
+      Option.some({notRestoredPhoneNumbers: []})
+    )
     expect(store.get(showMarketplaceIntroDialogAtom)).toBe(false)
     expect(mockRefreshOffers).toHaveBeenCalled()
     // No secret in this backup: a new one was minted, so offer tokens follow.
@@ -372,7 +382,7 @@ describe('restore from backup', () => {
     expect(mockCreateUser).not.toHaveBeenCalled()
     expect(store.get(sessionHolderAtom).state).toBe('loggedOut')
     expect(store.get(messagingStateAtom)).toEqual([])
-    expect(store.get(showRestoredAccountInfoAtom)).toBe(false)
+    expect(store.get(restoredAccountInfoAtom)).toEqual(Option.none())
   })
 
   it('fails the restore when the restored session cannot be stored', async () => {
@@ -390,7 +400,7 @@ describe('restore from backup', () => {
     })
     expect(store.get(sessionHolderAtom).state).toBe('loggedOut')
     expect(store.get(messagingStateAtom)).toEqual([])
-    expect(store.get(showRestoredAccountInfoAtom)).toBe(false)
+    expect(store.get(restoredAccountInfoAtom)).toEqual(Option.none())
   })
 
   it('stores the restored session once', async () => {
@@ -561,5 +571,98 @@ describe('restore from backup', () => {
         expect(store.get(sessionHolderAtom).state).toBe('loggedOut')
       }
     )
+  })
+
+  describe('with extra phone numbers', () => {
+    const extraPhoneNumber = (
+      phoneNumber: string,
+      hash: string
+    ): SessionPhoneNumber => {
+      const credentials = dummySession.sessionCredentials
+      const hashedPhoneNumber = Schema.decodeSync(HashedPhoneNumber)(hash)
+      return {
+        phoneNumber: Schema.decodeSync(E164PhoneNumber)(phoneNumber),
+        sessionCredentials: {
+          ...credentials,
+          hash: hashedPhoneNumber,
+          vexlAuthHeader: {
+            ...credentials.vexlAuthHeader,
+            data: {...credentials.vexlAuthHeader.data, hash: hashedPhoneNumber},
+          },
+        },
+      }
+    }
+    const second = extraPhoneNumber('+420777777777', 'second')
+    const third = extraPhoneNumber('+421905123456', 'third')
+
+    const withExtraNumbers = async (): Promise<BackupFile> => {
+      const {backup} = await setUp()
+      return {
+        ...backup,
+        session: {...backup.session, extraPhoneNumbers: [second, third]},
+      }
+    }
+
+    const restoredSession = (): SessionV2 => {
+      const sessionHolder = store.get(sessionHolderAtom)
+      if (sessionHolder.state !== 'loggedIn')
+        throw new Error(`Unexpected session state ${sessionHolder.state}`)
+      return sessionHolder.session
+    }
+
+    beforeEach(() => {
+      mockRestoreUser.mockReturnValue(Effect.void)
+    })
+
+    it('makes no check for a backup without extra numbers', async () => {
+      const {backup} = await setUp()
+
+      await Effect.runPromise(
+        store.set(startRestoreFromBackupActionAtom, backup)
+      )
+
+      expect(mockCheckExtraPhoneNumbers).not.toHaveBeenCalled()
+      expect(store.get(restoreFromBackupStateAtom)).toEqual({state: 'idle'})
+    })
+
+    it('restores the main number only and skips the numbers someone took over', async () => {
+      const backup = await withExtraNumbers()
+      mockCheckExtraPhoneNumbers.mockReturnValue(
+        Effect.succeed({attachedHashes: ['third']})
+      )
+
+      await Effect.runPromise(
+        store.set(startRestoreFromBackupActionAtom, backup)
+      )
+
+      expect(mockRestoreUser).toHaveBeenCalledTimes(1)
+      expect(mockCheckExtraPhoneNumbers).toHaveBeenCalledWith({
+        hashes: ['second', 'third'],
+      })
+      expect(
+        Math.min(...callOrder(mockCheckExtraPhoneNumbers))
+      ).toBeGreaterThan(Math.max(...callOrder(mockRestoreUser)))
+      expect(restoredSession().extraPhoneNumbers).toEqual([third])
+      expect(store.get(restoredAccountInfoAtom)).toEqual(
+        Option.some({notRestoredPhoneNumbers: [second.phoneNumber]})
+      )
+    })
+
+    it('keeps every number when the check fails', async () => {
+      const backup = await withExtraNumbers()
+      mockCheckExtraPhoneNumbers.mockReturnValue(
+        Effect.fail(new NotFoundError())
+      )
+
+      await Effect.runPromise(
+        store.set(startRestoreFromBackupActionAtom, backup)
+      )
+
+      expect(store.get(restoreFromBackupStateAtom)).toEqual({state: 'idle'})
+      expect(restoredSession().extraPhoneNumbers).toEqual([second, third])
+      expect(store.get(restoredAccountInfoAtom)).toEqual(
+        Option.some({notRestoredPhoneNumbers: []})
+      )
+    })
   })
 })

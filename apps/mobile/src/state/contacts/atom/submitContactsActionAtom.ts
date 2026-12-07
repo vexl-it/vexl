@@ -30,6 +30,7 @@ import {
 import {updateAndReencryptAllConnectionsActionAtom} from '../../connections/atom/updateAndReencryptAllConnectionsActionAtom'
 import {areThereAnyMyOffersAtom} from '../../marketplace/atoms/myOffers'
 import {areThereAnyMyNotesAtom} from '../../notes/atoms/notesState'
+import {sessionDataOrDummyAtom} from '../../session'
 import {type StoredContactWithComputedValues} from '../domain'
 import {
   CONTACT_IMPORT_BATCH_SIZE,
@@ -37,6 +38,7 @@ import {
   determineContactsImportUpdatePlan,
   percentageFromProgress,
   updateStoredContactImportState,
+  withoutOwnPhoneNumbers,
 } from './contactImportUtils'
 import {
   lastImportOfContactsAtom,
@@ -479,9 +481,9 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
               const replace = i === 0 && !doIncrementalUpdate
               return contactApi
                 .importContacts({
-                  contacts: pipe(
-                    chunkToImport,
-                    Array.map((one) => one.computedValues.hash)
+                  contacts: withoutOwnPhoneNumbers(
+                    Array.map(chunkToImport, (one) => one.computedValues.hash),
+                    get(sessionDataOrDummyAtom)
                   ),
                   replace,
                 })

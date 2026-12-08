@@ -1,14 +1,29 @@
+import Paragraph from '@tiptap/extension-paragraph'
 import {MarkdownManager} from '@tiptap/markdown'
 import {generateJSON, type JSONContent} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import {isSafeLink} from '../cms/richTextExtensions'
 
+/** Keeps a paragraph line like "4. Fees" or "- note" from turning into a list or heading. */
+const escapeBlockMarkers = (text: string): string =>
+  text
+    .replace(/^(\d+)([.)])(?=\s|$)/gm, '$1\\$2')
+    .replace(/^([-+*#])(?=\s|$)/gm, '\\$1')
+
+const LegalParagraph = Paragraph.extend({
+  renderMarkdown(node, helpers, context) {
+    return escapeBlockMarkers(this.parent?.(node, helpers, context) ?? '')
+  },
+})
+
 /** Markdown has no underline, and the app does not show images. */
 export const createLegalMarkdownExtensions = () => [
   StarterKit.configure({
+    paragraph: false,
     underline: false,
     link: {openOnClick: false, isAllowedUri: isSafeLink},
   }),
+  LegalParagraph,
 ]
 
 const extensions = createLegalMarkdownExtensions()

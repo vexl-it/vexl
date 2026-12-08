@@ -4,11 +4,17 @@ import {generateJSON, type JSONContent} from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import {isSafeLink} from '../cms/richTextExtensions'
 
-/** Keeps a paragraph line like "4. Fees" or "- note" from turning into a list or heading. */
+const ORDERED_LIST_MARKER = /^(\s*\d+)([.)])(?=\s|$)/gm
+// A bullet, a heading, a line of only rule/underline characters, or a code fence.
+const BLOCK_MARKER =
+  /^(\s*)([-+*](?=\s|$)|#(?=#{0,5}(?:\s|$))|[-*_=](?=[-*_=\s]*$)|([`~])(?=\3\3))/gm
+
+/**
+ * Keeps paragraph lines like "4. Fees", "- note" or "---" from turning into
+ * lists, headings or rules. A backslash before punctuation is always literal.
+ */
 const escapeBlockMarkers = (text: string): string =>
-  text
-    .replace(/^(\d+)([.)])(?=\s|$)/gm, '$1\\$2')
-    .replace(/^([-+*#])(?=\s|$)/gm, '\\$1')
+  text.replace(ORDERED_LIST_MARKER, '$1\\$2').replace(BLOCK_MARKER, '$1\\$2')
 
 const LegalParagraph = Paragraph.extend({
   renderMarkdown(node, helpers, context) {

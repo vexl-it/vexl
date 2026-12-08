@@ -24,7 +24,9 @@ import {
   DOCUMENT_TYPES,
   documentNames,
   draftFromLatest,
+  draftSummary,
   draftText,
+  hasEnglishChanges,
   setNotifyAbout,
   staleTranslations,
   toVersionInput,
@@ -39,6 +41,7 @@ import {Array, Either, Option, pipe, Record} from 'effect'
 import {useState, type ClipboardEvent} from 'react'
 import {LegalDocumentPreview} from './LegalDocumentPreview'
 import {htmlToLegalMarkdown} from './legalMarkdown'
+import {TranslationPromptCard} from './TranslationPromptCard'
 import {TranslationsUploadCard} from './TranslationsUploadCard'
 
 type Mode = 'write' | 'preview'
@@ -308,10 +311,7 @@ export function LegalDocumentsEditor({
           >
             <Textarea
               rows={3}
-              value={Option.getOrElse(
-                Record.get(draft.changesSummary, 'en'),
-                () => ''
-              )}
+              value={draftSummary(draft, 'en')}
               onChange={(event) => {
                 setSummary(event.target.value)
               }}
@@ -337,6 +337,9 @@ export function LegalDocumentsEditor({
             setError(null)
           }}
         />
+        {hasEnglishChanges(draft, latest) ? (
+          <TranslationPromptCard draft={draft} />
+        ) : null}
         <TranslationsUploadCard
           disabled={publishing}
           onApply={(upload) => {

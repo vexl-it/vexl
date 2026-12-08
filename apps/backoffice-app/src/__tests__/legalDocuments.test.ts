@@ -5,13 +5,19 @@ import {
 import {Either, Option, Record, Schema} from 'effect'
 import {
   applyTranslationsUpload,
+  buildTranslationPrompt,
   changedDocuments,
   changedLocales,
+  DEFAULT_TARGET_LOCALES,
   draftFromLatest,
+  hasBlankEnglishDocument,
+  hasEnglishChanges,
   parseTranslationsUpload,
   setNotifyAbout,
   staleTranslations,
   toVersionInput,
+  TRANSLATION_OUTPUT_PATH,
+  translationTargetLocales,
   type LegalDocumentsDraft,
 } from '../services/legalDocuments'
 
@@ -168,6 +174,110 @@ describe('translations upload', () => {
         'de.childSafety: is missing',
         'fr.childSafety: must not be empty',
       ])
+    )
+  })
+})
+
+describe('translation prompt', () => {
+  it('detects when English documents or summary changed', () => {
+    const untouched = draftFromLatest(Option.some(latest))
+
+    expect(hasEnglishChanges(untouched, Option.some(latest))).toBe(false)
+    expect(
+      hasEnglishChanges(
+        withEnglishPrivacyPolicy(untouched),
+        Option.some(latest)
+      )
+    ).toBe(true)
+    expect(
+      hasEnglishChanges(
+        {...untouched, changesSummary: {en: 'Updated privacy rules'}},
+        Option.some(latest)
+      )
+    ).toBe(true)
+    expect(
+      hasEnglishChanges(
+        {...untouched, changesSummary: {en: '   '}},
+        Option.some(latest)
+      )
+    ).toBe(false)
+    expect(
+      hasEnglishChanges(
+        {
+          ...untouched,
+          documents: {...untouched.documents, de: texts('de v2')},
+        },
+        Option.some(latest)
+      )
+    ).toBe(false)
+    expect(
+      hasEnglishChanges(draftFromLatest(Option.none()), Option.none())
+    ).toBe(true)
+  })
+
+  it('detects blank English documents', () => {
+    expect(hasBlankEnglishDocument(draftFromLatest(Option.none()))).toBe(true)
+    expect(hasBlankEnglishDocument(draftFromLatest(Option.some(latest)))).toBe(
+      false
+    )
+  })
+
+  it('uses existing non-English locales and falls back to default locales on first version', () => {
+    expect(
+      translationTargetLocales(draftFromLatest(Option.some(latest)))
+    ).toEqual(['cs', 'de'])
+    expect(translationTargetLocales(draftFromLatest(Option.none()))).toEqual(
+      DEFAULT_TARGET_LOCALES
+    )
+  })
+
+  it('builds an agent-agnostic prompt asking for the subagent model, with English markdown and Downloads output', () => {
+    const draft = withEnglishPrivacyPolicy(draftFromLatest(Option.some(latest)))
+    const prompt = buildTranslationPrompt(draft)
+
+    expect(prompt).toContain(TRANSLATION_OUTPUT_PATH)
+    expect(prompt).toContain(
+      'ask the user which model should be used for the translation subagents'
+    )
+    expect(prompt).toContain('spawn one subagent per target locale')
+    expect(prompt.toLowerCase()).not.toContain('neon')
+    expect(prompt).toContain('- `cs` (Czech)')
+    expect(prompt).toContain('- `de` (German)')
+    expect(prompt).not.toContain('- `en`')
+    expect(prompt).toContain('en terms')
+    expect(prompt).toContain('en privacy v2')
+    expect(prompt).toContain('en child safety')
+    expect(prompt).toContain('omit `changesSummary`')
+    expect(prompt).not.toContain('### What changed')
+  })
+
+  it('includes changesSummary when English summary is provided', () => {
+    const draft: LegalDocumentsDraft = {
+      ...draftFromLatest(Option.some(latest)),
+      changesSummary: {en: '  Clarified [fees](https://vexl.it).  '},
+    }
+    const prompt = buildTranslationPrompt(draft)
+
+    expect(prompt).toContain('"changesSummary": "<translated summary>"')
+    expect(prompt).toContain('### What changed (`changesSummary`)')
+    expect(prompt).toContain('Clarified [fees](https://vexl.it).')
+  })
+
+  it('widens markdown fences when a document contains triple backticks', () => {
+    const draft: LegalDocumentsDraft = {
+      ...draftFromLatest(Option.some(latest)),
+      documents: {
+        ...latest.documents,
+        en: {
+          ...texts('en'),
+          termsOfUse: 'Before\n```\ncode\n```\nAfter',
+        },
+      },
+    }
+    const prompt = buildTranslationPrompt(draft)
+
+    expect(prompt).toContain(
+      '````markdown\nBefore\n```\ncode\n```\nAfter\n````'
     )
   })
 })

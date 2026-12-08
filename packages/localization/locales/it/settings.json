@@ -176,7 +176,7 @@
   "appSettings.usageStatistics": "Condividi statistiche di utilizzo",
   "appSettings.usageStatisticsLink": "Come funzionano le statistiche di utilizzo",
   "analyticsConsent.title": "Aiutaci a migliorare Vexl",
-  "analyticsConsent.text": "Possiamo raccogliere statistiche di utilizzo? Ci mostrano dove Vexl non funziona bene. Niente ID utente, niente orari esatti, niente indirizzo IP. Puoi cambiarlo quando vuoi nelle impostazioni.",
+  "analyticsConsent.text": "Possiamo raccogliere statistiche di utilizzo? Ci mostrano dove Vexl non funziona bene. I report non includono mai i tuoi contatti, messaggi o offerte, non hanno un ID permanente né orari esatti e ci arrivano senza il tuo indirizzo IP. Puoi cambiarlo quando vuoi nelle impostazioni.",
   "analyticsConsent.link": "Leggi come funziona",
   "analyticsConsent.accept": "Condividi statistiche",
   "appSettings.appearance.light": "Modalità chiara",

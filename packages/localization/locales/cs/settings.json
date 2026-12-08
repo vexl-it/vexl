@@ -177,7 +177,7 @@
   "appSettings.usageStatistics": "Sdílet statistiky používání",
   "appSettings.usageStatisticsLink": "Jak fungují statistiky používání",
   "analyticsConsent.title": "Pomoz nám vylepšit Vexl",
-  "analyticsConsent.text": "Můžeme sbírat statistiky používání? Ukazují nám, kde Vexl pokulhává. Žádné ID uživatele, žádné přesné časy, žádná IP adresa. Změnit to můžeš kdykoli v nastavení.",
+  "analyticsConsent.text": "Můžeme sbírat statistiky používání? Ukazují nám, kde Vexl pokulhává. Hlášení nikdy neobsahují tvoje kontakty, zprávy ani nabídky, nemají žádné trvalé ID ani přesné časy a dorazí k nám bez tvé IP adresy. Změnit to můžeš kdykoli v nastavení.",
   "analyticsConsent.link": "Přečti si, jak to funguje",
   "analyticsConsent.accept": "Sdílet statistiky",
   "appSettings.appearance.light": "Světlý režim",

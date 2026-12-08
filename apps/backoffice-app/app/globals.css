@@ -70,6 +70,9 @@
 .cms-content > :first-child {
   @apply mt-0;
 }
+.cms-content h1 {
+  @apply mt-8 mb-3 text-3xl leading-tight font-bold tracking-tight;
+}
 .cms-content h2 {
   @apply mt-8 mb-3 text-2xl leading-tight font-bold tracking-tight;
 }
@@ -98,6 +101,9 @@
 }
 .cms-content a {
   @apply text-ink underline decoration-accent decoration-2 underline-offset-2;
+}
+.cms-content hr {
+  @apply my-6 border-line;
 }
 .cms-content img {
   @apply my-4 max-w-full rounded-control;

@@ -11,6 +11,7 @@ import {
   SegmentedControl,
   Textarea,
   useConfirm,
+  type SegmentedOption,
 } from '@/src/components/ui'
 import {legalDocumentsErrorMessage} from '@/src/hooks/useLegalDocuments'
 import {useWarnBeforeLeaving} from '@/src/hooks/useWarnBeforeLeaving'
@@ -38,13 +39,40 @@ import {
   type LegalDocumentType,
 } from '@vexl-next/domain/src/general/legalDocuments'
 import {Array, Either, Option, pipe, Record} from 'effect'
-import {useState} from 'react'
+import {useState, type ClipboardEvent} from 'react'
+import {LegalDocumentPreview} from './LegalDocumentPreview'
+import {htmlToLegalMarkdown} from './legalMarkdown'
 import {TranslationsUploadCard} from './TranslationsUploadCard'
+
+type Mode = 'write' | 'preview'
 
 const LOCALE_OPTIONS = Array.map(EDITED_LOCALES, (locale) => ({
   value: locale,
   label: LOCALE_NAMES[locale],
 }))
+
+const MODE_OPTIONS: ReadonlyArray<SegmentedOption<Mode>> = [
+  {value: 'write', label: 'Write'},
+  {value: 'preview', label: 'Preview'},
+]
+
+const pasteAsMarkdown = (
+  event: ClipboardEvent<HTMLTextAreaElement>,
+  onChange: (text: string) => void
+): void => {
+  const html = event.clipboardData.getData('text/html')
+  if (html === '') return
+
+  event.preventDefault()
+  const textarea = event.currentTarget
+  textarea.setRangeText(
+    htmlToLegalMarkdown(html),
+    textarea.selectionStart,
+    textarea.selectionEnd,
+    'end'
+  )
+  onChange(textarea.value)
+}
 
 function PublishCard({
   draft,
@@ -173,6 +201,7 @@ export function LegalDocumentsEditor({
   const [initialDraft] = useState(() => draftFromLatest(latest))
   const [draft, setDraft] = useState(initialDraft)
   const [locale, setLocale] = useState<EditedLocale>('en')
+  const [mode, setMode] = useState<Mode>('write')
   const [publishing, setPublishing] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const {confirm, dialog} = useConfirm()
@@ -236,14 +265,22 @@ export function LegalDocumentsEditor({
       <div className="min-w-0 space-y-6">
         <Card
           title="Documents"
-          description="Markdown. Other locales come from translation uploads."
+          description="Markdown. Text pasted from Google Docs or Word keeps its formatting; paste with ⌘⇧V to skip that. Other locales come from translation uploads."
           actions={
-            <SegmentedControl
-              label="Language"
-              value={locale}
-              onChange={setLocale}
-              options={LOCALE_OPTIONS}
-            />
+            <>
+              <SegmentedControl
+                label="Language"
+                value={locale}
+                onChange={setLocale}
+                options={LOCALE_OPTIONS}
+              />
+              <SegmentedControl
+                label="Mode"
+                value={mode}
+                onChange={setMode}
+                options={MODE_OPTIONS}
+              />
+            </>
           }
         >
           <div className="space-y-5">
@@ -259,14 +296,27 @@ export function LegalDocumentsEditor({
                   </span>
                 }
               >
-                <Textarea
-                  rows={14}
-                  className="font-mono text-xs"
-                  value={draftText(draft, locale, type)}
-                  onChange={(event) => {
-                    setText(type, event.target.value)
-                  }}
-                />
+                {mode === 'preview' ? (
+                  <div className="max-h-[70vh] overflow-y-auto rounded-control border border-line px-4 py-3">
+                    <LegalDocumentPreview
+                      markdown={draftText(draft, locale, type)}
+                    />
+                  </div>
+                ) : (
+                  <Textarea
+                    rows={14}
+                    className="font-mono text-xs"
+                    value={draftText(draft, locale, type)}
+                    onChange={(event) => {
+                      setText(type, event.target.value)
+                    }}
+                    onPaste={(event) => {
+                      pasteAsMarkdown(event, (text) => {
+                        setText(type, text)
+                      })
+                    }}
+                  />
+                )}
               </Field>
             ))}
           </div>

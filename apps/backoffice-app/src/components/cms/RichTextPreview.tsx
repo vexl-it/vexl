@@ -1,6 +1,11 @@
 'use client'
 
-import {EditorContent, useEditor} from '@tiptap/react'
+import {
+  EditorContent,
+  useEditor,
+  type Content,
+  type Extensions,
+} from '@tiptap/react'
 import {useEffect, useState} from 'react'
 import {createRichTextExtensions} from './richTextExtensions'
 
@@ -10,8 +15,14 @@ const EDITOR_PROPS = {attributes: {class: 'cms-content'}}
  * Renders through the editor schema instead of `dangerouslySetInnerHTML`:
  * stored HTML is untrusted and a script here could read the admin token.
  */
-export function RichTextPreview({html}: {readonly html: string}) {
-  const [extensions] = useState(createRichTextExtensions)
+export function RichTextPreview({
+  content,
+  createExtensions = createRichTextExtensions,
+}: {
+  readonly content: Content
+  readonly createExtensions?: () => Extensions
+}) {
+  const [extensions] = useState(createExtensions)
   const editor = useEditor({
     extensions,
     editable: false,
@@ -20,8 +31,8 @@ export function RichTextPreview({html}: {readonly html: string}) {
   })
 
   useEffect(() => {
-    editor?.commands.setContent(html)
-  }, [editor, html])
+    editor?.commands.setContent(content)
+  }, [editor, content])
 
   return <EditorContent editor={editor} />
 }

@@ -100,7 +100,8 @@ Weglot translated.
   in the backoffice and shared with the app. The site shows them in English
   only, because the English documents are the binding ones: `/terms` and
   `/privacy-policy` have no Czech version, `/cs/terms` and `/cs/privacy-policy`
-  redirect to them, and their headings and meta live in
+  redirect to them, `/terms-privacy` (opened by released apps) links to every
+  document, and their headings and meta live in
   `src/views/legal/legalPages.ts` instead of the copy files. They are
   Markdown, rendered per request
   through `src/content/renderMarkdown.ts` and the same sanitizer as post

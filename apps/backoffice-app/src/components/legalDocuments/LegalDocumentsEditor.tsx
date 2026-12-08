@@ -25,12 +25,9 @@ import {
   documentNames,
   draftFromLatest,
   draftText,
-  EDITED_LOCALES,
-  LOCALE_NAMES,
   setNotifyAbout,
   staleTranslations,
   toVersionInput,
-  type EditedLocale,
   type LegalDocumentsDraft,
 } from '@/src/services/legalDocuments'
 import {
@@ -45,11 +42,6 @@ import {htmlToLegalMarkdown} from './legalMarkdown'
 import {TranslationsUploadCard} from './TranslationsUploadCard'
 
 type Mode = 'write' | 'preview'
-
-const LOCALE_OPTIONS = Array.map(EDITED_LOCALES, (locale) => ({
-  value: locale,
-  label: LOCALE_NAMES[locale],
-}))
 
 const MODE_OPTIONS: ReadonlyArray<SegmentedOption<Mode>> = [
   {value: 'write', label: 'Write'},
@@ -193,7 +185,6 @@ export function LegalDocumentsEditor({
 }) {
   const [initialDraft] = useState(() => draftFromLatest(latest))
   const [draft, setDraft] = useState(initialDraft)
-  const [locale, setLocale] = useState<EditedLocale>('en')
   const [mode, setMode] = useState<Mode>('write')
   const [publishing, setPublishing] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -206,15 +197,15 @@ export function LegalDocumentsEditor({
       ...current,
       documents: {
         ...current.documents,
-        [locale]: {...current.documents[locale], [type]: text},
+        en: {...current.documents.en, [type]: text},
       },
     }))
   }
 
-  const setSummary = (target: EditedLocale, summary: string) => {
+  const setSummary = (summary: string) => {
     setDraft((current) => ({
       ...current,
-      changesSummary: {...current.changesSummary, [target]: summary},
+      changesSummary: {...current.changesSummary, en: summary},
     }))
   }
 
@@ -245,9 +236,9 @@ export function LegalDocumentsEditor({
     }
   }
 
-  const otherSummaryLocales = pipe(
+  const translatedSummaryLocales = pipe(
     Record.keys(draft.changesSummary),
-    Array.filter((one) => !Array.contains(EDITED_LOCALES, one))
+    Array.filter((locale) => locale !== 'en')
   )
 
   return (
@@ -258,22 +249,14 @@ export function LegalDocumentsEditor({
       <div className="min-w-0 space-y-6">
         <Card
           title="Documents"
-          description="Markdown. Text pasted from Google Docs or Word keeps its formatting; paste with ⌘⇧V to skip that. Other locales come from translation uploads."
+          description="English, in Markdown. Text pasted from Google Docs or Word keeps its formatting; paste with ⌘⇧V to skip that. Other locales come from translation uploads."
           actions={
-            <>
-              <SegmentedControl
-                label="Language"
-                value={locale}
-                onChange={setLocale}
-                options={LOCALE_OPTIONS}
-              />
-              <SegmentedControl
-                label="Mode"
-                value={mode}
-                onChange={setMode}
-                options={MODE_OPTIONS}
-              />
-            </>
+            <SegmentedControl
+              label="Mode"
+              value={mode}
+              onChange={setMode}
+              options={MODE_OPTIONS}
+            />
           }
         >
           <div className="space-y-5">
@@ -283,7 +266,7 @@ export function LegalDocumentsEditor({
                 label={
                   <span className="inline-flex items-center gap-2">
                     {DOCUMENT_NAMES[type]}
-                    {differsFromLatest(draft, latest, locale, type) ? (
+                    {differsFromLatest(draft, latest, 'en', type) ? (
                       <Badge tone="accent">Changed</Badge>
                     ) : null}
                   </span>
@@ -292,7 +275,7 @@ export function LegalDocumentsEditor({
                 {mode === 'preview' ? (
                   <div className="max-h-[70vh] overflow-y-auto rounded-control border border-line px-4 py-3">
                     <LegalDocumentPreview
-                      markdown={draftText(draft, locale, type)}
+                      markdown={draftText(draft, 'en', type)}
                     />
                   </div>
                 ) : null}
@@ -301,7 +284,7 @@ export function LegalDocumentsEditor({
                   hidden={mode === 'preview'}
                   rows={14}
                   className="font-mono text-xs"
-                  value={draftText(draft, locale, type)}
+                  value={draftText(draft, 'en', type)}
                   onChange={(event) => {
                     setText(type, event.target.value)
                   }}
@@ -315,27 +298,25 @@ export function LegalDocumentsEditor({
           title="What changed"
           description="Optional. Shown in the app's update banner when users are notified. Add links as [text](https://example.com)."
         >
-          <div className="space-y-4">
-            {Array.map(EDITED_LOCALES, (target) => (
-              <Field key={target} label={LOCALE_NAMES[target]}>
-                <Textarea
-                  rows={3}
-                  value={Option.getOrElse(
-                    Record.get(draft.changesSummary, target),
-                    () => ''
-                  )}
-                  onChange={(event) => {
-                    setSummary(target, event.target.value)
-                  }}
-                />
-              </Field>
-            ))}
-            {Array.isNonEmptyReadonlyArray(otherSummaryLocales) ? (
-              <p className="text-xs text-ink-muted">
-                Also uploaded for {Array.join(otherSummaryLocales, ', ')}.
-              </p>
-            ) : null}
-          </div>
+          <Field
+            label="English"
+            hint={
+              Array.isNonEmptyReadonlyArray(translatedSummaryLocales)
+                ? `Also uploaded for ${Array.join(translatedSummaryLocales, ', ')}.`
+                : undefined
+            }
+          >
+            <Textarea
+              rows={3}
+              value={Option.getOrElse(
+                Record.get(draft.changesSummary, 'en'),
+                () => ''
+              )}
+              onChange={(event) => {
+                setSummary(event.target.value)
+              }}
+            />
+          </Field>
         </Card>
       </div>
       <aside className="min-w-0 space-y-6">

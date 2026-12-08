@@ -2,7 +2,7 @@ import {
   LegalDocumentsVersion,
   type LegalDocuments,
 } from '@vexl-next/domain/src/general/legalDocuments'
-import {Either, Option, Schema} from 'effect'
+import {Either, Option, Record, Schema} from 'effect'
 import {
   applyTranslationsUpload,
   changedDocuments,
@@ -66,9 +66,10 @@ describe('legal documents draft', () => {
     )
   })
 
-  it('refuses a blank document', () => {
+  it('starts the first version with blank English documents only', () => {
     const draft = draftFromLatest(Option.none())
 
+    expect(Record.keys(draft.documents)).toEqual(['en'])
     expect(Either.isLeft(toVersionInput(draft))).toBe(true)
   })
 

@@ -43,6 +43,7 @@ const schema: SanitizeSchema = {
       ['target', '_blank'],
     ],
     img: [['src', /^https:\/\/resources\.vexl\.it\//]],
+    ol: ['start'],
     figure: [
       [
         'className',

@@ -89,3 +89,27 @@
     scroll-margin-top: calc(3.5rem + 4em);
   }
 }
+
+/* /terms-privacy: a plain list of links to the legal documents */
+.legal-index-links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75em;
+  padding-bottom: 3em;
+  text-align: center;
+}
+.legal-index-links a {
+  color: var(--white);
+  font-family:
+    TT Satoshi,
+    sans-serif;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+.legal-index-links a:hover {
+  color: var(--gold);
+}

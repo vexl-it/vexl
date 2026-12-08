@@ -1,10 +1,12 @@
 import {type LegalDocumentsUpdateNoticeButton} from '@vexl-next/rest-api/src/services/content/contracts'
 import {Stack, type BannerButton} from '@vexl-next/ui'
-import {Option} from 'effect'
+import {Effect, Option} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React from 'react'
 import {legalDocumentsUpdateToShowAtom} from '../../../../../state/legalDocumentsUpdate'
 import {dismissLegalDocumentsUpdateInMarketplaceSuggestionActionAtom} from '../../../../../state/marketplace/atoms/offerSuggestionVisible'
+import {handleDeepLinkActionAtom} from '../../../../../utils/deepLinks'
+import {isVexlAppLink} from '../../../../../utils/deepLinks/parseDeepLink'
 import openUrl from '../../../../../utils/openUrl'
 import TextWithMarkdownLinks from '../../../../TextWithMarkdownLinks'
 import DismissableMarketplaceBanner from './DismissableMarketplaceBanner'
@@ -14,6 +16,7 @@ function LegalDocumentsUpdateMarketplaceSuggestion(): React.ReactElement | null 
   const dismiss = useSetAtom(
     dismissLegalDocumentsUpdateInMarketplaceSuggestionActionAtom
   )
+  const handleDeepLink = useSetAtom(handleDeepLinkActionAtom)
 
   if (Option.isNone(update)) return null
 
@@ -26,7 +29,8 @@ function LegalDocumentsUpdateMarketplaceSuggestion(): React.ReactElement | null 
         onPress: () => {
           dismiss()
           Option.map(link, (url) => {
-            openUrl(url)()
+            if (isVexlAppLink(url)) Effect.runFork(handleDeepLink(url))
+            else openUrl(url)()
           })
         },
       }))

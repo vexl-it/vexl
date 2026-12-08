@@ -1,6 +1,7 @@
 import {Schema} from 'effect'
 import {HttpsUrlString} from '../utility/HttpsUrlString.brand'
 import {UnixMilliseconds} from '../utility/UnixMilliseconds.brand'
+import {VEXL_LINK_ORIGIN, VEXL_LINK_PATHNAME} from './appLinks'
 
 export const LegalDocumentsVersionId = Schema.UUID.pipe(
   Schema.brand('LegalDocumentsVersionId')
@@ -17,6 +18,12 @@ export type LegalDocuments = typeof LegalDocuments.Type
 
 export const LegalDocumentType = Schema.keyof(LegalDocuments)
 export type LegalDocumentType = typeof LegalDocumentType.Type
+
+export const LINK_TYPE_LEGAL_DOCUMENT = 'legal-document'
+
+/** Opens the document's tab in the app. */
+export const legalDocumentAppLink = (document: LegalDocumentType): string =>
+  `${VEXL_LINK_ORIGIN}/${VEXL_LINK_PATHNAME}?type=${LINK_TYPE_LEGAL_DOCUMENT}&document=${document}`
 
 /** Documents by locale. English is required and is the fallback. */
 export const LegalDocumentsTranslations = Schema.Struct(

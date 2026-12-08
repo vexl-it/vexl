@@ -87,7 +87,7 @@ describe('legal documents draft', () => {
     expect(banner.description).toEqual(DEFAULT_BANNER.texts.description)
     expect(banner.leftButton).toEqual({
       text: DEFAULT_BANNER.texts.leftButton,
-      link: 'https://vexl.it/terms-privacy',
+      link: 'https://app.vexl.it/link/?type=legal-document&document=termsOfUse',
     })
     expect(banner.rightButton).toBeUndefined()
   })

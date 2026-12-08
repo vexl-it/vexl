@@ -1,7 +1,28 @@
+import {legalDocumentAppLink} from '@vexl-next/domain/src/general/legalDocuments'
 import {Effect, Either, Option} from 'effect'
-import {parseDeepLink} from './parseDeepLink'
+import {isVexlAppLink, parseDeepLink} from './parseDeepLink'
 
 describe('parseDeepLink', () => {
+  it('decodes the in-app legal document links the backoffice offers', () => {
+    const result = Effect.runSync(
+      parseDeepLink(legalDocumentAppLink('privacyPolicy'))
+    )
+
+    expect(result.searchParams).toEqual({
+      type: 'legal-document',
+      document: 'privacyPolicy',
+      version: Option.none(),
+    })
+  })
+
+  it('tells app links from website links', () => {
+    expect(isVexlAppLink(legalDocumentAppLink('termsOfUse'))).toBe(true)
+    expect(
+      isVexlAppLink('stagingapp.vexl.it://link/?type=load-pr-preview')
+    ).toBe(true)
+    expect(isVexlAppLink('https://vexl.it/terms-privacy')).toBe(false)
+  })
+
   it('ignores the removed notification token in old club admission links', () => {
     const result = Effect.runSync(
       parseDeepLink(

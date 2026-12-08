@@ -1,7 +1,8 @@
+import {useNavigation} from '@react-navigation/native'
 import {Exchange, InfoCircle} from '@vexl-next/ui'
 import {Effect} from 'effect'
-import {useAtomValue, useSetAtom} from 'jotai'
-import React, {useLayoutEffect, useState} from 'react'
+import {useAtomValue, useSetAtom, useStore} from 'jotai'
+import React, {useState} from 'react'
 import {Stack, XStack, useTheme} from 'tamagui'
 import {dismissKeyboardAndResolveOnLayoutUpdate} from '../../../../utils/dismissKeyboardPromise'
 import {useTranslation} from '../../../../utils/localization/I18nProvider'
@@ -16,7 +17,6 @@ import {
   btcPriceCurrencyAtom,
   btcPriceForOfferWithStateAtom,
   calculateBtcValueOnFiatAmountChangeActionAtom,
-  calculateFiatValueAfterBtcPriceRefreshActionAtom,
   calculateFiatValueOnBtcAmountChangeActionAtom,
   feeAmountAtom,
   fiatInputValueAtom,
@@ -31,6 +31,10 @@ import {
   tradePriceTypeAtom,
   updateFiatCurrencyActionAtom,
 } from '../../atoms'
+import {
+  activeCalculatorSessionAtom,
+  changingFiatCurrencyAtom,
+} from '../../prices'
 import {LivePriceDialog} from '../LivePriceDialog'
 import SetYourOwnPriceDialogContent from '../SetYourOwnPriceDialogContent'
 import PremiumOrDiscount from './components/PremiumOrDiscount'
@@ -46,6 +50,8 @@ function TradeCalculator({
   onPremiumOrDiscountPress,
 }: Props): React.ReactElement {
   const {t} = useTranslation()
+  const navigation = useNavigation()
+  const changingCurrency = useAtomValue(changingFiatCurrencyAtom)
   const theme = useTheme()
   const [livePriceDialogVisible, setLivePriceDialogVisible] = useState(false)
   const amountInputsSwapped = useAtomValue(amountInputsSwappedAtom)
@@ -55,9 +61,6 @@ function TradeCalculator({
   const fiatCurrency = useAtomValue(btcPriceCurrencyAtom)
   const fiatInputValue = useAtomValue(fiatInputValueAtom)
   const btcPriceForOfferWithState = useAtomValue(btcPriceForOfferWithStateAtom)
-  const calculateFiatValueAfterBtcPriceRefresh = useSetAtom(
-    calculateFiatValueAfterBtcPriceRefreshActionAtom
-  )
   const calculateBtcValueOnFiatAmountChange = useSetAtom(
     calculateBtcValueOnFiatAmountChangeActionAtom
   )
@@ -82,15 +85,16 @@ function TradeCalculator({
   const isLivePriceType = !tradePriceType || tradePriceType === 'live'
   const feeAmount = useAtomValue(feeAmountAtom)
 
-  const liveBtcPrice = btcPriceForOfferWithState?.btcPrice?.BTC
-  useLayoutEffect(() => {
-    calculateFiatValueAfterBtcPriceRefresh()
-  }, [calculateFiatValueAfterBtcPriceRefresh, liveBtcPrice])
+  const store = useStore()
+  const session = useAtomValue(activeCalculatorSessionAtom)
+  const isCurrentSession = (): boolean =>
+    !!session && store.get(activeCalculatorSessionAtom) === session
 
   return (
     <Stack gap="$7">
       <XStack ai="flex-start" jc="space-between" gap="$4">
         <SwitchTradePriceTypeButton
+          disabled={changingCurrency}
           onPress={() => {
             void Effect.runPromise(
               Effect.gen(function* (_) {
@@ -98,7 +102,7 @@ function TradeCalculator({
                   showTradePriceTypeDialog()
                 )
 
-                if (!selectedTradePriceType) return
+                if (!isCurrentSession() || !selectedTradePriceType) return
 
                 if (selectedTradePriceType === 'your') {
                   setOwnPrice(undefined)
@@ -123,7 +127,7 @@ function TradeCalculator({
                     yield* _(
                       Effect.promise(dismissKeyboardAndResolveOnLayoutUpdate)
                     )
-                    saveYourPrice(fiatCurrency)
+                    if (isCurrentSession()) saveYourPrice(fiatCurrency)
                   }
                   return
                 }
@@ -163,22 +167,37 @@ function TradeCalculator({
           btcValue={btcInputValue}
           btcUnit={btcOrSat === 'SAT' ? 'SATS' : 'BTC'}
           onBtcValueChange={(value) => {
-            calculateFiatValueOnBtcAmountChange({btcAmount: value})
+            calculateFiatValueOnBtcAmountChange(value)
           }}
           onBtcUnitChange={() => {}}
           onToggleBtcUnit={() => {
             switchBtcOrSatValue()
           }}
+          fiatLoading={changingCurrency}
           fiatValue={fiatInputValue}
           fiatCurrency={fiatCurrency ?? 'USD'}
           onFiatValueChange={(value) => {
-            calculateBtcValueOnFiatAmountChange({fiatAmount: value})
+            calculateBtcValueOnFiatAmountChange(value)
           }}
           onFiatCurrencyPress={() => {
             openChangeCurrency({
               selectedCurrencyCode: fiatCurrency,
               onSave: (currency) => {
-                void updateFiatCurrency(currency)
+                if (!isCurrentSession()) return
+                void updateFiatCurrency(currency).then((result) => {
+                  if (
+                    result === 'unavailable' &&
+                    isCurrentSession() &&
+                    navigation.isFocused()
+                  ) {
+                    void Effect.runPromise(
+                      showGlobalDialog({
+                        title: t('offerForm.exchangeRateUnavailable'),
+                        positiveButtonText: t('common.close'),
+                      })
+                    )
+                  }
+                })
               },
             })
           }}
@@ -202,7 +221,7 @@ function TradeCalculator({
         actionLabel={t('tradeCalculator.refreshPrice')}
         onAction={() => {
           setLivePriceDialogVisible(false)
-          void refreshCurrentBtcPrice()()
+          if (isCurrentSession()) void refreshCurrentBtcPrice('manual')()
         }}
       />
     </Stack>

@@ -1,6 +1,6 @@
 import {createStore} from 'jotai'
-import {calculatorStateAtom} from '../TradeCalculator/atoms'
 import {initialCalculatorState} from '../TradeCalculator/helpers'
+import {calculatorStateAtom} from '../TradeCalculator/prices'
 import {offerTypeAtom, resetTradeCalculatorStateActionAtom} from './atoms'
 
 jest.mock('../../utils/preferences', () => {
@@ -8,16 +8,15 @@ jest.mock('../../utils/preferences', () => {
   return {defaultCurrencyAtom: atom('CZK')}
 })
 
-jest.mock('../TradeCalculator/atoms', () => {
+jest.mock('../../state/currentBtcPriceAtoms', () => {
   const {atom} = jest.requireActual('jotai')
-  const {initialCalculatorState} = jest.requireActual(
-    '../TradeCalculator/helpers'
-  )
   return {
-    calculatorStateAtom: atom(initialCalculatorState),
-    refreshCurrentBtcPriceActionAtom: atom(null, () => async () => {}),
+    btcPriceDataAtom: atom({}),
+    createBtcPriceForCurrencyAtom: () => atom(undefined),
+    refreshBtcPriceActionAtom: atom(null, () => async () => true),
   }
 })
+jest.mock('../../state/tradeChecklist/atoms/fromChatAtoms', () => ({}))
 
 test('opens with the offer terms and preserves input typed during refresh', async () => {
   const store = createStore()

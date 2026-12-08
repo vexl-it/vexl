@@ -175,7 +175,7 @@
   "appSettings.usageStatistics": "利用統計を共有",
   "appSettings.usageStatisticsLink": "利用統計のしくみ",
   "analyticsConsent.title": "Vexlの改善に力を貸してください",
-  "analyticsConsent.text": "利用統計を集めてもいいですか？Vexlの足りないところがわかります。ユーザーIDなし、正確な時刻なし、IPアドレスなし。設定でいつでも変更できます。",
+  "analyticsConsent.text": "利用統計を集めてもいいですか？Vexlの足りないところがわかります。レポートに連絡先、メッセージ、オファーが含まれることはなく、固定のIDや正確な時刻もなく、IPアドレスなしで私たちに届きます。設定でいつでも変更できます。",
   "analyticsConsent.link": "しくみを読む",
   "analyticsConsent.accept": "統計を共有",
   "appSettings.appearance.light": "ライトモード",

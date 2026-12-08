@@ -175,7 +175,7 @@
   "appSettings.usageStatistics": "Gebruiksstatistieken delen",
   "appSettings.usageStatisticsLink": "Zo werken gebruiksstatistieken",
   "analyticsConsent.title": "Help ons Vexl beter te maken",
-  "analyticsConsent.text": "Mogen we gebruiksstatistieken verzamelen? Ze laten ons zien waar Vexl tekortschiet. Geen gebruikers-ID, geen exacte tijden, geen IP-adres. Je kunt dit altijd wijzigen in de instellingen.",
+  "analyticsConsent.text": "Mogen we gebruiksstatistieken verzamelen? Ze laten ons zien waar Vexl tekortschiet. De rapporten bevatten nooit je contacten, berichten of aanbiedingen, hebben geen vaste ID of exacte tijden en bereiken ons zonder je IP-adres. Je kunt dit altijd wijzigen in de instellingen.",
   "analyticsConsent.link": "Lees hoe het werkt",
   "analyticsConsent.accept": "Statistieken delen",
   "appSettings.appearance.light": "Lichte modus",

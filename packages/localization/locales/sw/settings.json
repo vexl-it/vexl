@@ -175,7 +175,7 @@
   "appSettings.usageStatistics": "Shiriki takwimu za matumizi",
   "appSettings.usageStatisticsLink": "Jinsi takwimu za matumizi zinavyofanya kazi",
   "analyticsConsent.title": "Tusaidie kuboresha Vexl",
-  "analyticsConsent.text": "Je, tunaweza kukusanya takwimu za matumizi? Zinatuonyesha mahali Vexl ina mapungufu. Hakuna kitambulisho cha mtumiaji, hakuna nyakati kamili, hakuna anwani ya IP. Badilisha hili wakati wowote kwenye mipangilio.",
+  "analyticsConsent.text": "Je, tunaweza kukusanya takwimu za matumizi? Zinatuonyesha mahali Vexl ina mapungufu. Ripoti hazijumuishi kamwe mawasiliano yako, ujumbe wako wala ofa zako, hazina kitambulisho cha kudumu wala nyakati kamili, na hutufikia bila anwani yako ya IP. Badilisha hili wakati wowote kwenye mipangilio.",
   "analyticsConsent.link": "Soma jinsi inavyofanya kazi",
   "analyticsConsent.accept": "Shiriki takwimu",
   "appSettings.appearance.light": "Hali angavu",

@@ -3,6 +3,7 @@ import React from 'react'
 import {type CopyKey} from '../copy/copyFiles'
 import {pageCopy} from '../copy/pageCopy'
 import {type Locale, localizedPath} from '../i18n/locales'
+import {legalPagePath} from '../views/legal/legalPages'
 import {ArrowIcon} from './ArrowIcon'
 
 const socialLinks = [
@@ -96,26 +97,46 @@ export function Footer({locale}: {readonly locale: Locale}): React.JSX.Element {
           </div>
         </div>
       </div>
-      <footer className="section is-footer-icon">
-        <div className="container is-footer-icon">
+      <FooterBar locale={locale} />
+    </>
+  )
+}
+
+/** The legal links, glasses and copyright row at the very bottom. */
+export function FooterBar({
+  locale,
+}: {
+  readonly locale: Locale
+}): React.JSX.Element {
+  const t = pageCopy(locale, 'shared')
+  return (
+    <footer className="section is-footer-icon">
+      <div className="container is-footer-icon">
+        <div className="footer-legal-links">
           <a
-            href={localizedPath(locale, '/terms-privacy')}
+            href={localizedPath(locale, legalPagePath('terms'))}
             className="p terms-link"
           >
-            {t('footer.termsPrivacy')}
+            {t('footer.terms')}
           </a>
-          <div className="glassses">
-            <img
-              width={97.5}
-              loading="lazy"
-              {...t.attr('alt', 'footer.glassesAlt')}
-              src="/wf/62fb7130b9491eced45079f8_sunglasses.webp"
-              className="glasses-image"
-            />
-          </div>
-          <p className="p">{t('footer.rights')}</p>
+          <a
+            href={localizedPath(locale, legalPagePath('privacy'))}
+            className="p terms-link"
+          >
+            {t('footer.privacy')}
+          </a>
         </div>
-      </footer>
-    </>
+        <div className="glassses">
+          <img
+            width={97.5}
+            loading="lazy"
+            {...t.attr('alt', 'footer.glassesAlt')}
+            src="/wf/62fb7130b9491eced45079f8_sunglasses.webp"
+            className="glasses-image"
+          />
+        </div>
+        <p className="p">{t('footer.rights')}</p>
+      </div>
+    </footer>
   )
 }

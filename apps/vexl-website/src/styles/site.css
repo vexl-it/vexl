@@ -55,3 +55,37 @@
   opacity: 0;
   transition: opacity 500ms ease;
 }
+
+/* The footer's legal links stack in the slot the single "Terms & Privacy" link had */
+.footer-legal-links {
+  display: flex;
+  flex-direction: column;
+}
+@media screen and (max-width: 767px) {
+  .footer-legal-links {
+    align-items: center;
+  }
+}
+
+/* Legal pages: the back link stays on screen while reading, below the old
+   navbar where that shows */
+.legal-back-bar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 1.5em 0 1em;
+  background-color: var(--black);
+}
+/* Hash links to a document land below the bar */
+.legal-document {
+  scroll-margin-top: 4em;
+}
+@media screen and (max-width: 479px) {
+  .legal-back-bar {
+    top: 3.5rem;
+    margin-top: 3.5rem;
+  }
+  .legal-document {
+    scroll-margin-top: calc(3.5rem + 4em);
+  }
+}

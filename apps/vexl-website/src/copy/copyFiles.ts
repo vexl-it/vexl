@@ -7,9 +7,9 @@ import csCommunity from '../../content/copy/cs/community.json'
 import csDownload from '../../content/copy/cs/download.json'
 import csFaq from '../../content/copy/cs/faq.json'
 import csHome from '../../content/copy/cs/home.json'
+import csLegal from '../../content/copy/cs/legal.json'
 import csNotFound from '../../content/copy/cs/not-found.json'
 import csShared from '../../content/copy/cs/shared.json'
-import csTermsPrivacy from '../../content/copy/cs/terms-privacy.json'
 import enAudit from '../../content/copy/en/audit.json'
 import enBlog from '../../content/copy/en/blog.json'
 import enBrand from '../../content/copy/en/brand.json'
@@ -17,9 +17,9 @@ import enCommunity from '../../content/copy/en/community.json'
 import enDownload from '../../content/copy/en/download.json'
 import enFaq from '../../content/copy/en/faq.json'
 import enHome from '../../content/copy/en/home.json'
+import enLegal from '../../content/copy/en/legal.json'
 import enNotFound from '../../content/copy/en/not-found.json'
 import enShared from '../../content/copy/en/shared.json'
-import enTermsPrivacy from '../../content/copy/en/terms-privacy.json'
 import {type Locale} from '../i18n/locales'
 
 export class CopyFileError extends Schema.TaggedError<CopyFileError>()(
@@ -36,7 +36,7 @@ const files = {
   faq: {en: enFaq, cs: csFaq},
   audit: {en: enAudit, cs: csAudit},
   brand: {en: enBrand, cs: csBrand},
-  'terms-privacy': {en: enTermsPrivacy, cs: csTermsPrivacy},
+  legal: {en: enLegal, cs: csLegal},
   'not-found': {en: enNotFound, cs: csNotFound},
 }
 

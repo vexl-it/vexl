@@ -46,7 +46,14 @@ export const LegalDocumentsBanner = Schema.Struct({
   description: LocalizedText,
   leftButton: Schema.optional(LegalDocumentsBannerButton),
   rightButton: Schema.optional(LegalDocumentsBannerButton),
-})
+}).pipe(
+  Schema.filter(
+    ({leftButton, rightButton}) =>
+      leftButton !== undefined ||
+      rightButton !== undefined ||
+      'needs a button, or users cannot close it'
+  )
+)
 export type LegalDocumentsBanner = typeof LegalDocumentsBanner.Type
 
 export const LegalDocumentsVersionInput = Schema.Struct({

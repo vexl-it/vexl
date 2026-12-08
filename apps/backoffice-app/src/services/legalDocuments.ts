@@ -364,7 +364,7 @@ export const parseTranslationsUpload = (
     )
   )
 
-/** Uploaded locales replace the draft's; the others stay as they are. */
+/** Uploaded locales replace the draft's; the others stay as they are, unless the upload changes the English banner text they translate. */
 export const applyTranslationsUpload = (
   draft: LegalDocumentsDraft,
   upload: TranslationsUpload
@@ -376,12 +376,16 @@ export const applyTranslationsUpload = (
   },
   banner: {
     ...draft.banner,
-    texts: Record.map(draft.banner.texts, (byLocale, field) => ({
-      ...byLocale,
-      ...Record.filterMap(upload, ({banner}) =>
+    texts: Record.map(draft.banner.texts, (byLocale, field) => {
+      const uploaded = Record.filterMap(upload, ({banner}) =>
         Option.fromNullable(banner?.[field])
-      ),
-    })),
+      )
+      const englishChanged = Option.exists(
+        Record.get(uploaded, 'en'),
+        (english) => english !== byLocale.en
+      )
+      return {...(englishChanged ? {} : byLocale), ...uploaded}
+    }),
   },
 })
 

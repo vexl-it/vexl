@@ -182,6 +182,27 @@ describe('legal documents draft', () => {
 })
 
 describe('translations upload', () => {
+  it('drops translations of an English banner text the upload changes', () => {
+    const parsed = parseTranslationsUpload(
+      upload({
+        en: {...texts('en'), banner: {title: 'New title'}},
+        de: {...texts('de'), banner: {description: 'Neu'}},
+      })
+    )
+    if (Either.isLeft(parsed)) throw new Error(parsed.left.join('\n'))
+
+    const merged = applyTranslationsUpload(
+      draftFromLatest(Option.some(latest)),
+      parsed.right
+    )
+
+    expect(merged.banner.texts.title).toEqual({en: 'New title'})
+    expect(merged.banner.texts.description).toEqual({
+      ...DEFAULT_BANNER.texts.description,
+      de: 'Neu',
+    })
+  })
+
   it.each([
     ['invalid JSON', '{"de": '],
     ['a missing document', upload({de: {termsOfUse: 'a', privacyPolicy: 'b'}})],

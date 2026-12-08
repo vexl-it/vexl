@@ -163,7 +163,7 @@ function PostPreview({
         <p className="mt-3 text-lg text-ink-muted">{content.summary}</p>
       )}
       <div className="mt-5">
-        <RichTextPreview html={content.body} />
+        <RichTextPreview content={content.body} />
       </div>
     </article>
   )

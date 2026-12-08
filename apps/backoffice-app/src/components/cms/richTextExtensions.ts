@@ -1,7 +1,7 @@
 import Image from '@tiptap/extension-image'
 import StarterKit from '@tiptap/starter-kit'
 
-const isSafeLink = (url: string): boolean =>
+export const isSafeLink = (url: string): boolean =>
   /^(https?:\/\/|mailto:|\/|#)/i.test(url)
 
 /**

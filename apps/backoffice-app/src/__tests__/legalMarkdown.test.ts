@@ -28,4 +28,12 @@ describe('htmlToLegalMarkdown', () => {
       ].join('\n')
     )
   })
+
+  it('keeps paragraphs that start like a list or heading as paragraphs', () => {
+    expect(
+      htmlToLegalMarkdown(
+        '<p>4. Fees</p><p>- note<br># tag</p><ol start="7"><li>Termination</li></ol>'
+      )
+    ).toBe('4\\. Fees\n\n\\- note\n\\# tag\n\n7. Termination')
+  })
 })

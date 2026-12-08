@@ -56,22 +56,15 @@ const MODE_OPTIONS: ReadonlyArray<SegmentedOption<Mode>> = [
   {value: 'preview', label: 'Preview'},
 ]
 
-const pasteAsMarkdown = (
-  event: ClipboardEvent<HTMLTextAreaElement>,
-  onChange: (text: string) => void
-): void => {
+// execCommand is deprecated, but it is the only insert the browser can undo.
+// The browser pastes plain text if it fails.
+const pasteAsMarkdown = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
   const html = event.clipboardData.getData('text/html')
-  if (html === '') return
-
-  event.preventDefault()
-  const textarea = event.currentTarget
-  textarea.setRangeText(
-    htmlToLegalMarkdown(html),
-    textarea.selectionStart,
-    textarea.selectionEnd,
-    'end'
+  if (
+    html !== '' &&
+    document.execCommand('insertText', false, htmlToLegalMarkdown(html))
   )
-  onChange(textarea.value)
+    event.preventDefault()
 }
 
 function PublishCard({
@@ -310,11 +303,7 @@ export function LegalDocumentsEditor({
                     onChange={(event) => {
                       setText(type, event.target.value)
                     }}
-                    onPaste={(event) => {
-                      pasteAsMarkdown(event, (text) => {
-                        setText(type, text)
-                      })
-                    }}
+                    onPaste={pasteAsMarkdown}
                   />
                 )}
               </Field>

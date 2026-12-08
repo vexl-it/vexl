@@ -24,6 +24,26 @@ export const DOCUMENT_NAMES: Readonly<Record<LegalDocumentType, string>> = {
 }
 export const DOCUMENT_TYPES = Record.keys(DOCUMENT_NAMES)
 
+/** Fallback when publishing the very first version with no prior locales. */
+export const DEFAULT_TARGET_LOCALES: readonly string[] = [
+  'bg',
+  'cs',
+  'de',
+  'es',
+  'fr',
+  'it',
+  'ja',
+  'nl',
+  'pl',
+  'pt',
+  'sk',
+  'sw',
+  'zh',
+]
+
+export const TRANSLATION_OUTPUT_PATH =
+  '~/Downloads/vexl-legal-documents-translations.json'
+
 type DocumentsByLocale = Readonly<Record<string, LegalDocuments>>
 
 /** The whole set to publish as the next version. */
@@ -79,6 +99,12 @@ export const draftText = (
   type: LegalDocumentType
 ): string => Option.getOrElse(textOf(draft.documents, locale, type), () => '')
 
+export const draftSummary = (
+  draft: LegalDocumentsDraft,
+  locale: string
+): string =>
+  Option.getOrElse(Record.get(draft.changesSummary, locale), () => '')
+
 export const differsFromLatest = (
   draft: LegalDocumentsDraft,
   latest: Option.Option<LegalDocumentsVersion>,
@@ -86,6 +112,19 @@ export const differsFromLatest = (
   type: LegalDocumentType
 ): boolean =>
   Option.exists(latest, (version) => !isSameText(draft, version)(locale, type))
+
+export const hasEnglishChanges = (
+  draft: LegalDocumentsDraft,
+  latest: Option.Option<LegalDocumentsVersion>
+): boolean =>
+  Option.isNone(latest) ||
+  Array.some(DOCUMENT_TYPES, (type) =>
+    differsFromLatest(draft, latest, 'en', type)
+  ) ||
+  !isBlank(draftSummary(draft, 'en'))
+
+export const hasBlankEnglishDocument = (draft: LegalDocumentsDraft): boolean =>
+  Array.some(DOCUMENT_TYPES, (type) => isBlank(draftText(draft, 'en', type)))
 
 /** Locales with any document text that differs from the latest version. */
 export const changedLocales = (
@@ -254,3 +293,127 @@ export const applyTranslationsUpload = (
     ),
   },
 })
+
+export const translationTargetLocales = (
+  draft: LegalDocumentsDraft
+): readonly string[] => {
+  const existing = Array.filter(
+    sortedLocales(draft.documents),
+    (locale) => locale !== 'en'
+  )
+  return Array.isNonEmptyReadonlyArray(existing)
+    ? existing
+    : DEFAULT_TARGET_LOCALES
+}
+
+const languageNames = (() => {
+  try {
+    return Option.some(new Intl.DisplayNames(['en'], {type: 'language'}))
+  } catch {
+    return Option.none<Intl.DisplayNames>()
+  }
+})()
+
+const localeBullet = (locale: string): string => {
+  const name = Option.flatMap(languageNames, (display) => {
+    try {
+      return Option.fromNullable(display.of(locale))
+    } catch {
+      return Option.none<string>()
+    }
+  })
+  return Option.match(name, {
+    onNone: () => `- \`${locale}\``,
+    onSome: (label) =>
+      label === locale ? `- \`${locale}\`` : `- \`${locale}\` (${label})`,
+  })
+}
+
+const fencedMarkdown = (content: string): string => {
+  const longestRun = Array.reduce(content.match(/`+/g) ?? [], 0, (max, run) =>
+    Math.max(max, run.length)
+  )
+  const fence = '`'.repeat(Math.max(3, longestRun + 1))
+  return `${fence}markdown\n${content}\n${fence}`
+}
+
+/** Builds a copy-paste prompt for an AI agent to translate the English draft into all target locales. */
+export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
+  const locales = translationTargetLocales(draft)
+  const summary = draftSummary(draft, 'en').trim()
+  const includeSummary = summary !== ''
+  const exampleLocale = Option.getOrElse(Array.head(locales), () => 'cs')
+
+  const localeFieldsExample = JSON.stringify(
+    {
+      termsOfUse: '<translated Markdown>',
+      privacyPolicy: '<translated Markdown>',
+      childSafety: '<translated Markdown>',
+      ...(includeSummary ? {changesSummary: '<translated summary>'} : {}),
+    },
+    null,
+    2
+  )
+
+  const requiredKeys = includeSummary
+    ? '`termsOfUse`, `privacyPolicy`, `childSafety`, and `changesSummary`'
+    : '`termsOfUse`, `privacyPolicy`, and `childSafety` (omit `changesSummary`)'
+
+  const sourceSections = pipe(
+    DOCUMENT_TYPES,
+    Array.map(
+      (type) =>
+        `### ${DOCUMENT_NAMES[type]} (\`${type}\`)\n\n${fencedMarkdown(
+          draftText(draft, 'en', type)
+        )}`
+    )
+  )
+
+  const allSections = includeSummary
+    ? Array.append(
+        sourceSections,
+        `### What changed (\`changesSummary\`)\n\n${fencedMarkdown(summary)}`
+      )
+    : sourceSections
+
+  return Array.join(
+    [
+      'Translate the Vexl English legal documents below into every target locale and save a single JSON file ready to upload to the Vexl backoffice at:',
+      '',
+      `\`${TRANSLATION_OUTPUT_PATH}\``,
+      '',
+      '## Target locales',
+      '',
+      Array.join(Array.map(locales, localeBullet), '\n'),
+      '',
+      '## Workflow',
+      '',
+      '1. Before spawning any subagents, ask the user which model should be used for the translation subagents and wait for their answer.',
+      '2. Once the user picks a model, spawn one subagent per target locale (run them in parallel) using that model.',
+      '3. Pass each subagent the full English source documents below and have it write its single-locale JSON object to `/tmp/vexl-legal-translations/<locale>.json` with this exact shape:',
+      '',
+      '```json',
+      localeFieldsExample,
+      '```',
+      '',
+      `4. After all subagents finish, run a script to merge every \`/tmp/vexl-legal-translations/<locale>.json\` file into one top-level JSON object keyed by locale code (e.g. \`{"${exampleLocale}": { ... }}\`) — do NOT include \`"en"\`.`,
+      '5. Validate the merged JSON before saving:',
+      '   - Valid UTF-8 JSON.',
+      '   - Contains every target locale listed above and does not contain `"en"`.',
+      `   - Every locale object has ONLY ${requiredKeys}, with no extra keys and every value a non-empty string.`,
+      `6. Write the validated JSON to \`${TRANSLATION_OUTPUT_PATH}\`, remove \`/tmp/vexl-legal-translations\`, and report the final file path.`,
+      '',
+      '## Translation guidelines',
+      '',
+      '- Translate accurately and naturally into clear legal language for each locale. Do not omit, summarize, or invent clauses.',
+      '- Preserve the Markdown structure: headings, bullet/numbered lists, bold/italic emphasis, line breaks, and links (`[translated link text](original-url)`).',
+      '- Keep brand names, legal entity names, acronyms, URLs, and email addresses untranslated (e.g. `Vexl`, `Vexl Foundation`, `Vexl s.r.o.`, `Bitcoin`, `BTC`, `KYC`).',
+      '- If `docs/brand-narrative/translator-brief.md` is available in your workspace, follow its glossary for Vexl terms while keeping legal phrasing accurate.',
+      '',
+      '## English source documents',
+      '',
+      Array.join(allSections, '\n\n'),
+    ],
+    '\n'
+  )
+}

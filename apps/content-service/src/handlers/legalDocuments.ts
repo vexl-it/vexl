@@ -3,16 +3,24 @@ import {
   type NotFoundError,
   type UnexpectedServerError,
 } from '@vexl-next/domain/src/general/commonErrors'
-import {type LegalDocuments} from '@vexl-next/domain/src/general/legalDocuments'
+import {
+  type LegalDocuments,
+  type LegalDocumentsBannerButton,
+  type LocalizedText,
+} from '@vexl-next/domain/src/general/legalDocuments'
 import {
   type LegalDocumentsResponse,
   type LegalDocumentsUpdateNotice,
+  type LegalDocumentsUpdateNoticeButton,
 } from '@vexl-next/rest-api/src/services/content/contracts'
 import {ContentInternalApiSpecification} from '@vexl-next/rest-api/src/services/content/internalSpecification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {Array, Effect, Option, Record, String} from 'effect'
 import {LegalDocumentsDbService} from '../db/LegalDocumentsDbService'
-import {type LatestLegalDocumentsDbRecord} from '../db/LegalDocumentsDbService/domain'
+import {
+  type LatestLegalDocumentsDbRecord,
+  type LegalDocumentsUpdateDbRecord,
+} from '../db/LegalDocumentsDbService/domain'
 import {findLocalized} from '../utils/localeCandidates'
 import {orNotFound} from './cms/orNotFound'
 
@@ -46,6 +54,34 @@ export const getLegalDocuments = (
     makeEndpointEffect
   )
 
+const noticeFromBanner =
+  (language: Option.Option<string>) =>
+  ({
+    publishedAt,
+    banner,
+  }: LegalDocumentsUpdateDbRecord): LegalDocumentsUpdateNotice => {
+    const localize = (text: LocalizedText): string =>
+      language.pipe(
+        Option.flatMap((one) => findLocalized(text, one)),
+        Option.getOrElse(() => text.en)
+      )
+    const toNoticeButton = (
+      button: LegalDocumentsBannerButton | undefined
+    ): Option.Option<LegalDocumentsUpdateNoticeButton> =>
+      Option.map(Option.fromNullable(button), ({text, link}) => ({
+        text: localize(text),
+        link: Option.fromNullable(link),
+      }))
+
+    return {
+      publishedAt,
+      title: localize(banner.title),
+      description: localize(banner.description),
+      leftButton: toNoticeButton(banner.leftButton),
+      rightButton: toNoticeButton(banner.rightButton),
+    }
+  }
+
 export const getLegalDocumentsUpdateNotices = (
   language: Option.Option<string>
 ): Effect.Effect<
@@ -55,16 +91,7 @@ export const getLegalDocumentsUpdateNotices = (
 > =>
   LegalDocumentsDbService.pipe(
     Effect.flatMap((db) => db.listRecentLegalDocumentsUpdates),
-    Effect.map(
-      Array.map(({publishedAt, notifyAbout, changesSummary}) => ({
-        publishedAt,
-        documents: notifyAbout,
-        changesSummary: language.pipe(
-          Option.flatMap((one) => findLocalized(changesSummary, one)),
-          Option.orElse(() => Record.get(changesSummary, 'en'))
-        ),
-      }))
-    )
+    Effect.map(Array.map(noticeFromBanner(language)))
   )
 
 export const listLegalDocumentsVersionsHandler = HttpApiBuilder.handler(

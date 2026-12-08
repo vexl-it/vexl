@@ -4,15 +4,7 @@ import {
   LegalDocumentsVersionInput,
   type LegalDocumentsVersion,
 } from '@vexl-next/domain/src/general/legalDocuments'
-import {
-  Array,
-  Context,
-  Duration,
-  Effect,
-  Layer,
-  Schema,
-  type Option,
-} from 'effect'
+import {Context, Duration, Effect, Layer, Schema, type Option} from 'effect'
 import {localeCandidates} from '../../utils/localeCandidates'
 import {
   LatestLegalDocumentsDbRecord,
@@ -40,7 +32,7 @@ export interface LegalDocumentsDbOperations {
     Option.Option<LatestLegalDocumentsDbRecord>,
     UnexpectedServerError
   >
-  /** The most recent versions notifying about a document, newest first. Cached briefly. */
+  /** The most recent versions with a banner, newest first. Cached briefly. */
   listRecentLegalDocumentsUpdates: Effect.Effect<
     readonly LegalDocumentsUpdateDbRecord[],
     UnexpectedServerError
@@ -60,19 +52,19 @@ export class LegalDocumentsDbService extends Context.Tag(
         Result: LegalDocumentsVersionDbRecord,
         execute: (input) => sql`
           INSERT INTO
-            legal_documents_versions (documents, changes_summary, notify_about)
+            legal_documents_versions (documents, banner)
           VALUES
             (
               ${JSON.stringify(input.documents)}::jsonb,
-              ${JSON.stringify(input.changesSummary)}::jsonb,
-              ${JSON.stringify(Array.dedupe(input.notifyAbout))}::jsonb
+              ${input.banner === null
+            ? null
+            : JSON.stringify(input.banner)}::jsonb
             )
           RETURNING
             id,
             published_at,
             documents::text AS documents,
-            changes_summary::text AS changes_summary,
-            notify_about::text AS notify_about
+            banner::text AS banner
         `,
       })
 
@@ -84,8 +76,7 @@ export class LegalDocumentsDbService extends Context.Tag(
             id,
             published_at,
             documents::text AS documents,
-            changes_summary::text AS changes_summary,
-            notify_about::text AS notify_about
+            banner::text AS banner
           FROM
             legal_documents_versions
           ORDER BY
@@ -122,12 +113,11 @@ export class LegalDocumentsDbService extends Context.Tag(
         execute: () => sql`
           SELECT
             published_at,
-            notify_about::text AS notify_about,
-            changes_summary::text AS changes_summary
+            banner::text AS banner
           FROM
             legal_documents_versions
           WHERE
-            notify_about <> '[]'
+            banner IS NOT NULL
           ORDER BY
             published_at DESC
           LIMIT

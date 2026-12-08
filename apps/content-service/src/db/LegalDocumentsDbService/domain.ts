@@ -1,9 +1,8 @@
 import {
   LegalDocuments,
-  LegalDocumentsChangesSummary,
+  LegalDocumentsBanner,
   LegalDocumentsTranslations,
   LegalDocumentsVersionId,
-  LegalDocumentType,
 } from '@vexl-next/domain/src/general/legalDocuments'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {Schema} from 'effect'
@@ -24,8 +23,7 @@ export const LegalDocumentsVersionDbRecord = Schema.Struct({
   id: LegalDocumentsVersionId,
   publishedAt: UnixMillisecondsFromDate,
   documents: Schema.parseJson(LegalDocumentsTranslations),
-  changesSummary: Schema.parseJson(LegalDocumentsChangesSummary),
-  notifyAbout: Schema.parseJson(Schema.Array(LegalDocumentType)),
+  banner: Schema.OptionFromNullOr(Schema.parseJson(LegalDocumentsBanner)),
 })
 
 export const LatestLegalDocumentsDbRecord = Schema.Struct({
@@ -38,8 +36,7 @@ export type LatestLegalDocumentsDbRecord =
 
 export const LegalDocumentsUpdateDbRecord = Schema.Struct({
   publishedAt: UnixMillisecondsFromDate,
-  notifyAbout: Schema.parseJson(Schema.NonEmptyArray(LegalDocumentType)),
-  changesSummary: Schema.parseJson(LegalDocumentsChangesSummary),
+  banner: Schema.parseJson(LegalDocumentsBanner),
 })
 export type LegalDocumentsUpdateDbRecord =
   typeof LegalDocumentsUpdateDbRecord.Type

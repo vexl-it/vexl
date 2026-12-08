@@ -1,6 +1,6 @@
 import {useIsFocused} from '@react-navigation/native'
 import {type PromptId} from '@vexl-next/analytics-definitions/src/definitions/prompt'
-import {Banner, type BannerButton, type BannerProps} from '@vexl-next/ui'
+import {Banner, type BannerProps} from '@vexl-next/ui'
 import React, {useCallback, useRef, useState} from 'react'
 import {Animated, Easing, useWindowDimensions} from 'react-native'
 import {useReportPrompt} from '../../../../../utils/analytics'
@@ -8,11 +8,9 @@ import {useIsRetainedSceneActive} from '../../../../RetainedScene'
 
 const DISMISS_ANIMATION_DURATION_MS = 350
 
-interface Props extends Omit<BannerProps, 'primaryButton' | 'secondaryButton'> {
+interface Props extends BannerProps {
   /** Omit for banners that must not be reported. */
   readonly promptId?: PromptId
-  readonly primaryButton?: BannerButton
-  readonly secondaryButton: BannerButton
 }
 
 function DismissableMarketplaceBanner({
@@ -66,8 +64,8 @@ function DismissableMarketplaceBanner({
 
   const dismissWithSecondaryAction = useCallback(() => {
     reportPromptOutcome('dismissed')
-    dismissWithAnimation(secondaryButton.onPress)
-  }, [dismissWithAnimation, secondaryButton.onPress, reportPromptOutcome])
+    dismissWithAnimation(secondaryButton?.onPress)
+  }, [dismissWithAnimation, secondaryButton?.onPress, reportPromptOutcome])
 
   return (
     <Animated.View
@@ -84,10 +82,14 @@ function DismissableMarketplaceBanner({
               }
             : undefined
         }
-        secondaryButton={{
-          ...secondaryButton,
-          onPress: dismissWithSecondaryAction,
-        }}
+        secondaryButton={
+          secondaryButton != null
+            ? {
+                ...secondaryButton,
+                onPress: dismissWithSecondaryAction,
+              }
+            : undefined
+        }
       />
     </Animated.View>
   )

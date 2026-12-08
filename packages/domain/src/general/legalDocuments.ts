@@ -1,4 +1,5 @@
 import {Schema} from 'effect'
+import {HttpsUrlString} from '../utility/HttpsUrlString.brand'
 import {UnixMilliseconds} from '../utility/UnixMilliseconds.brand'
 
 export const LegalDocumentsVersionId = Schema.UUID.pipe(
@@ -24,19 +25,34 @@ export const LegalDocumentsTranslations = Schema.Struct(
 )
 export type LegalDocumentsTranslations = typeof LegalDocumentsTranslations.Type
 
-/** Optional "what changed" summary by locale. Empty when there is none. */
-export const LegalDocumentsChangesSummary = Schema.Record({
-  key: Schema.String,
-  value: Schema.NonEmptyTrimmedString,
+/** A text by locale. English is required and is the fallback. */
+export const LocalizedText = Schema.Struct(
+  {en: Schema.NonEmptyTrimmedString},
+  Schema.Record({key: Schema.String, value: Schema.NonEmptyTrimmedString})
+)
+export type LocalizedText = typeof LocalizedText.Type
+
+export const LegalDocumentsBannerButton = Schema.Struct({
+  text: LocalizedText,
+  /** Without a link the button only closes the banner. */
+  link: Schema.optional(HttpsUrlString),
 })
-export type LegalDocumentsChangesSummary =
-  typeof LegalDocumentsChangesSummary.Type
+export type LegalDocumentsBannerButton = typeof LegalDocumentsBannerButton.Type
+
+/** Tells app users that the documents changed. A missing button is hidden. */
+export const LegalDocumentsBanner = Schema.Struct({
+  title: LocalizedText,
+  /** May contain Markdown links. */
+  description: LocalizedText,
+  leftButton: Schema.optional(LegalDocumentsBannerButton),
+  rightButton: Schema.optional(LegalDocumentsBannerButton),
+})
+export type LegalDocumentsBanner = typeof LegalDocumentsBanner.Type
 
 export const LegalDocumentsVersionInput = Schema.Struct({
   documents: LegalDocumentsTranslations,
-  changesSummary: LegalDocumentsChangesSummary,
-  /** Documents whose change users are told about. Empty for silent fixes. */
-  notifyAbout: Schema.Array(LegalDocumentType),
+  /** None for silent fixes. */
+  banner: Schema.OptionFromNullOr(LegalDocumentsBanner),
 })
 export type LegalDocumentsVersionInput = typeof LegalDocumentsVersionInput.Type
 

@@ -4,22 +4,24 @@ import {
 } from '@vexl-next/domain/src/general/legalDocuments'
 import {Either, Option, Record, Schema} from 'effect'
 import {
+  APP_LOCALES,
   applyTranslationsUpload,
   buildTranslationPrompt,
-  changedDocuments,
   changedLocales,
-  DEFAULT_TARGET_LOCALES,
   draftFromLatest,
   hasBlankEnglishDocument,
-  hasEnglishChanges,
+  needsTranslation,
   parseTranslationsUpload,
-  setNotifyAbout,
+  setBannerLink,
+  setBannerText,
   staleTranslations,
   toVersionInput,
   TRANSLATION_OUTPUT_PATH,
   translationTargetLocales,
+  untranslatedBannerLocales,
   type LegalDocumentsDraft,
 } from '../services/legalDocuments'
+import {DEFAULT_BANNER} from '../services/legalDocumentsBannerDefaults'
 
 const texts = (prefix: string): LegalDocuments => ({
   termsOfUse: `${prefix} terms`,
@@ -31,8 +33,7 @@ const latest = Schema.decodeSync(LegalDocumentsVersion)({
   id: '5f0c8a8e-3c4b-4a43-9a4c-1f9d7c1b2a3e',
   publishedAt: 1_700_000_000_000,
   documents: {en: texts('en'), cs: texts('cs'), de: texts('de')},
-  changesSummary: {en: 'Old summary'},
-  notifyAbout: ['privacyPolicy'],
+  banner: null,
 })
 
 const withEnglishPrivacyPolicy = (
@@ -47,29 +48,93 @@ const withEnglishPrivacyPolicy = (
 
 const upload = (value: unknown): string => JSON.stringify(value)
 
+const withBanner = (draft: LegalDocumentsDraft): LegalDocumentsDraft => ({
+  ...draft,
+  showBanner: true,
+})
+
 describe('legal documents draft', () => {
-  it('starts from every locale of the latest version, without notifying or a summary', () => {
+  it('starts from every locale of the latest version, with the default banner off', () => {
     expect(draftFromLatest(Option.some(latest))).toEqual({
       documents: latest.documents,
-      changesSummary: {},
-      notifyAbout: [],
+      showBanner: false,
+      banner: DEFAULT_BANNER,
     })
   })
 
-  it('publishes the whole set with trimmed, non-empty summaries', () => {
-    const draft: LegalDocumentsDraft = {
-      ...draftFromLatest(Option.some(latest)),
-      changesSummary: {en: '  New rules  ', cs: '   '},
-      notifyAbout: ['termsOfUse'],
-    }
-
-    expect(toVersionInput(draft)).toEqual(
-      Either.right({
-        documents: latest.documents,
-        changesSummary: {en: 'New rules'},
-        notifyAbout: ['termsOfUse'],
-      })
+  it('publishes without a banner while it is off', () => {
+    expect(toVersionInput(draftFromLatest(Option.some(latest)))).toEqual(
+      Either.right({documents: latest.documents, banner: Option.none()})
     )
+  })
+
+  it('publishes the banner with trimmed texts, dropping translations of edited English', () => {
+    const draft = setBannerText(
+      setBannerText(
+        withBanner(draftFromLatest(Option.some(latest))),
+        'title',
+        '  New rules  '
+      ),
+      'rightButton',
+      ' '
+    )
+
+    const input = toVersionInput(draft)
+    if (Either.isLeft(input)) throw new Error(input.left)
+    const banner = Option.getOrThrow(input.right.banner)
+
+    expect(banner.title).toEqual({en: 'New rules'})
+    expect(banner.description).toEqual(DEFAULT_BANNER.texts.description)
+    expect(banner.leftButton).toEqual({
+      text: DEFAULT_BANNER.texts.leftButton,
+      link: 'https://vexl.it/terms-privacy',
+    })
+    expect(banner.rightButton).toBeUndefined()
+  })
+
+  it('hides a button with a blank text, ignoring its link', () => {
+    const input = toVersionInput(
+      setBannerLink(
+        setBannerText(
+          withBanner(draftFromLatest(Option.some(latest))),
+          'leftButton',
+          ''
+        ),
+        'leftButton',
+        'not a link'
+      )
+    )
+    if (Either.isLeft(input)) throw new Error(input.left)
+
+    expect(Option.getOrThrow(input.right.banner).leftButton).toBeUndefined()
+  })
+
+  it.each([
+    [
+      'a blank title',
+      (draft: LegalDocumentsDraft) => setBannerText(draft, 'title', ' '),
+      'The banner needs an English title and description.',
+    ],
+    [
+      'no button',
+      (draft: LegalDocumentsDraft) =>
+        setBannerText(
+          setBannerText(draft, 'leftButton', ''),
+          'rightButton',
+          ''
+        ),
+      'The banner needs a button, or users cannot close it.',
+    ],
+    [
+      'a link that is not https',
+      (draft: LegalDocumentsDraft) =>
+        setBannerLink(draft, 'leftButton', 'vexl.it/terms'),
+      'Left button link must be a full https:// URL.',
+    ],
+  ])('refuses a banner with %s', (_, change, error) => {
+    expect(
+      toVersionInput(change(withBanner(draftFromLatest(Option.some(latest)))))
+    ).toEqual(Either.left(error))
   })
 
   it('starts the first version with blank English documents only', () => {
@@ -88,45 +153,11 @@ describe('legal documents draft', () => {
     expect(changedLocales(draft, latest)).toEqual(['en'])
   })
 
-  it('keeps the documents to notify about in a stable order', () => {
-    const draft = setNotifyAbout(
-      setNotifyAbout(
-        setNotifyAbout(
-          draftFromLatest(Option.some(latest)),
-          'childSafety',
-          true
-        ),
-        'termsOfUse',
-        true
-      ),
-      'childSafety',
-      false
-    )
-
-    expect(setNotifyAbout(draft, 'privacyPolicy', true).notifyAbout).toEqual([
-      'termsOfUse',
-      'privacyPolicy',
-    ])
-  })
-
-  it('lists the documents changed in any locale', () => {
-    const draft = draftFromLatest(Option.some(latest))
-    const czechTerms: LegalDocumentsDraft = {
-      ...draft,
-      documents: {...draft.documents, cs: {...texts('cs'), termsOfUse: 'v2'}},
-    }
-
-    expect(changedDocuments(draft, Option.some(latest))).toEqual([])
-    expect(changedDocuments(czechTerms, Option.some(latest))).toEqual([
-      'termsOfUse',
-    ])
-  })
-
   it('merges uploaded translations over the draft', () => {
     const draft = withEnglishPrivacyPolicy(draftFromLatest(Option.some(latest)))
     const parsed = parseTranslationsUpload(
       upload({
-        de: {...texts('de v2'), changesSummary: 'Neue Regeln'},
+        de: {...texts('de v2'), banner: {title: 'Neue Regeln'}},
         fr: texts('fr'),
       })
     )
@@ -139,7 +170,10 @@ describe('legal documents draft', () => {
       de: texts('de v2'),
       fr: texts('fr'),
     })
-    expect(merged.changesSummary).toEqual({de: 'Neue Regeln'})
+    expect(merged.banner.texts.title).toEqual({
+      ...DEFAULT_BANNER.texts.title,
+      de: 'Neue Regeln',
+    })
     expect(staleTranslations(merged, latest)).toEqual([
       {type: 'privacyPolicy', locales: ['cs']},
     ])
@@ -153,6 +187,10 @@ describe('translations upload', () => {
     ['a missing document', upload({de: {termsOfUse: 'a', privacyPolicy: 'b'}})],
     ['a blank document', upload({de: {...texts('de'), childSafety: '  '}})],
     ['a misspelled field', upload({de: {...texts('de'), termsOfUze: 'a'}})],
+    [
+      'a misspelled banner field',
+      upload({de: {...texts('de'), banner: {titel: 'a'}}}),
+    ],
     ['a locale that is not a code', upload({German: texts('de')})],
     ['a list instead of an object', upload([texts('de')])],
   ])('refuses %s', (_, json) => {
@@ -179,30 +217,26 @@ describe('translations upload', () => {
 })
 
 describe('translation prompt', () => {
-  it('detects when English documents or summary changed', () => {
+  it('detects when English documents changed or the banner lacks translations', () => {
     const untouched = draftFromLatest(Option.some(latest))
+    const editedBanner = setBannerText(withBanner(untouched), 'title', 'New')
 
-    expect(hasEnglishChanges(untouched, Option.some(latest))).toBe(false)
+    expect(needsTranslation(untouched, Option.some(latest))).toBe(false)
     expect(
-      hasEnglishChanges(
-        withEnglishPrivacyPolicy(untouched),
-        Option.some(latest)
-      )
+      needsTranslation(withEnglishPrivacyPolicy(untouched), Option.some(latest))
     ).toBe(true)
+    expect(needsTranslation(withBanner(untouched), Option.some(latest))).toBe(
+      false
+    )
+    expect(needsTranslation(editedBanner, Option.some(latest))).toBe(true)
+    expect(untranslatedBannerLocales(editedBanner)).toEqual(APP_LOCALES)
     expect(
-      hasEnglishChanges(
-        {...untouched, changesSummary: {en: 'Updated privacy rules'}},
-        Option.some(latest)
+      untranslatedBannerLocales(
+        setBannerText(withBanner(untouched), 'leftButton', '')
       )
-    ).toBe(true)
+    ).toEqual([])
     expect(
-      hasEnglishChanges(
-        {...untouched, changesSummary: {en: '   '}},
-        Option.some(latest)
-      )
-    ).toBe(false)
-    expect(
-      hasEnglishChanges(
+      needsTranslation(
         {
           ...untouched,
           documents: {...untouched.documents, de: texts('de v2')},
@@ -211,7 +245,7 @@ describe('translation prompt', () => {
       )
     ).toBe(false)
     expect(
-      hasEnglishChanges(draftFromLatest(Option.none()), Option.none())
+      needsTranslation(draftFromLatest(Option.none()), Option.none())
     ).toBe(true)
   })
 
@@ -227,7 +261,7 @@ describe('translation prompt', () => {
       translationTargetLocales(draftFromLatest(Option.some(latest)))
     ).toEqual(['cs', 'de'])
     expect(translationTargetLocales(draftFromLatest(Option.none()))).toEqual(
-      DEFAULT_TARGET_LOCALES
+      APP_LOCALES
     )
   })
 
@@ -247,20 +281,31 @@ describe('translation prompt', () => {
     expect(prompt).toContain('en terms')
     expect(prompt).toContain('en privacy v2')
     expect(prompt).toContain('en child safety')
-    expect(prompt).toContain('omit `changesSummary`')
-    expect(prompt).not.toContain('### What changed')
+    expect(prompt).toContain('omit `banner`')
+    expect(prompt).not.toContain('### App banner')
   })
 
-  it('includes changesSummary when English summary is provided', () => {
-    const draft: LegalDocumentsDraft = {
-      ...draftFromLatest(Option.some(latest)),
-      changesSummary: {en: '  Clarified [fees](https://vexl.it).  '},
-    }
+  it('includes the shown banner texts when the banner is on', () => {
+    const draft = setBannerText(
+      setBannerText(
+        withBanner(draftFromLatest(Option.some(latest))),
+        'description',
+        '  Clarified [fees](https://vexl.it).  '
+      ),
+      'rightButton',
+      ''
+    )
     const prompt = buildTranslationPrompt(draft)
 
-    expect(prompt).toContain('"changesSummary": "<translated summary>"')
-    expect(prompt).toContain('### What changed (`changesSummary`)')
+    expect(prompt).toContain('"title": "<translated text>"')
+    expect(prompt).toContain(
+      '`banner` (an object with ONLY `title`, `description`, `leftButton`)'
+    )
+    expect(prompt).toContain(
+      '### App banner: Description (`banner.description`)'
+    )
     expect(prompt).toContain('Clarified [fees](https://vexl.it).')
+    expect(prompt).not.toContain('banner.rightButton')
   })
 
   it('widens markdown fences when a document contains triple backticks', () => {

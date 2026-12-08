@@ -21,7 +21,7 @@ const EXAMPLE = `{
     "termsOfUse": "# Nutzungsbedingungen\\n…",
     "privacyPolicy": "# Datenschutzerklärung\\n…",
     "childSafety": "# Kinderschutzrichtlinie\\n…",
-    "changesSummary": "Optional: what changed"
+    "banner": {"title": "Optional: translated banner title"}
   }
 }`
 

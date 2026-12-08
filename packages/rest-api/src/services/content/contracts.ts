@@ -9,7 +9,6 @@ import {
 import {
   LegalDocuments,
   LegalDocumentsVersion,
-  LegalDocumentType,
 } from '@vexl-next/domain/src/general/legalDocuments'
 import {
   VexlProductNotification,
@@ -138,12 +137,29 @@ export const FullScreenWarning = Schema.Struct({
 })
 export type FullScreenWarning = typeof FullScreenWarning.Type
 
-/** A legal documents version users should be told about. */
+export const LegalDocumentsUpdateNoticeButton = Schema.Struct({
+  text: Schema.String,
+  /** Without a link the button only closes the banner. */
+  link: Schema.optionalWith(HttpsUrlString, {as: 'Option'}),
+})
+export type LegalDocumentsUpdateNoticeButton =
+  typeof LegalDocumentsUpdateNoticeButton.Type
+
+/**
+ * The banner of a legal documents version users should be told about. Texts
+ * are in the language from the request headers, falling back to English.
+ */
 export const LegalDocumentsUpdateNotice = Schema.Struct({
   publishedAt: UnixMilliseconds,
-  documents: Schema.NonEmptyArray(LegalDocumentType),
-  /** In the language from the request headers, falling back to English. */
-  changesSummary: Schema.optionalWith(Schema.String, {as: 'Option'}),
+  title: Schema.String,
+  /** May contain Markdown links. */
+  description: Schema.String,
+  leftButton: Schema.optionalWith(LegalDocumentsUpdateNoticeButton, {
+    as: 'Option',
+  }),
+  rightButton: Schema.optionalWith(LegalDocumentsUpdateNoticeButton, {
+    as: 'Option',
+  }),
 })
 export type LegalDocumentsUpdateNotice = typeof LegalDocumentsUpdateNotice.Type
 

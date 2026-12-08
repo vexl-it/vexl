@@ -104,23 +104,24 @@ export async function LegalPage({
 export function LegalIndexPage(): React.JSX.Element {
   return (
     <LegalPageLayout heading={legalIndexPage.heading}>
-      <ul className="rich-text-block-2 w-richtext">
+      <div className="legal-index-links">
         {pipe(
           Record.values(legalPages),
           Array.flatMap(({path, documents}) =>
             pipe(
               documents,
               Array.map(({id, title}) => (
-                <li key={id}>
-                  <a href={documents.length > 1 ? `${path}#${id}` : path}>
-                    {title}
-                  </a>
-                </li>
+                <a
+                  key={id}
+                  href={documents.length > 1 ? `${path}#${id}` : path}
+                >
+                  {title}
+                </a>
               ))
             )
           )
         )}
-      </ul>
+      </div>
     </LegalPageLayout>
   )
 }

@@ -24,13 +24,6 @@ export const DOCUMENT_NAMES: Readonly<Record<LegalDocumentType, string>> = {
 }
 export const DOCUMENT_TYPES = Record.keys(DOCUMENT_NAMES)
 
-export type EditedLocale = 'en' | 'cs'
-export const EDITED_LOCALES: readonly EditedLocale[] = ['en', 'cs']
-export const LOCALE_NAMES: Readonly<Record<EditedLocale, string>> = {
-  en: 'English',
-  cs: 'Czech',
-}
-
 type DocumentsByLocale = Readonly<Record<string, LegalDocuments>>
 
 /** The whole set to publish as the next version. */
@@ -52,7 +45,6 @@ export const draftFromLatest = (
 ): LegalDocumentsDraft => ({
   documents: {
     en: EMPTY_DOCUMENTS,
-    cs: EMPTY_DOCUMENTS,
     ...Option.match(latest, {
       onNone: () => ({}),
       onSome: (version) => version.documents,

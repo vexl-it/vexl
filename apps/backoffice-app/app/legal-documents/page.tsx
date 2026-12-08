@@ -47,14 +47,13 @@ export default function LegalDocumentsPage() {
     <Page>
       <PageHeader
         title="Legal documents"
-        description="Terms of use, privacy policy and child safety policy shown in the Vexl app and on the website. Edit English and Czech here and upload the other locales as translations."
+        description="Terms of use, privacy policy and child safety policy shown in the Vexl app and on the website. Edit English here and upload the other locales as translations."
       />
       {success ? <Alert tone="success">{success}</Alert> : null}
       {Option.match(latest, {
         onNone: () => (
           <Alert tone="warning">
-            Nothing is published yet. The first version needs English and Czech
-            texts.
+            Nothing is published yet. The first version needs English texts.
           </Alert>
         ),
         onSome: (version) => <CurrentVersionCard version={version} />,

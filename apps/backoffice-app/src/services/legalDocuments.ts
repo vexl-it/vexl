@@ -177,7 +177,7 @@ export const differsFromLatest = (
   Option.exists(latest, (version) => !isSameText(draft, version)(locale, type))
 
 /** False when only the banner changed, so the documents keep their translations. */
-export const documentsNeedTranslation = (
+const documentsNeedTranslation = (
   draft: LegalDocumentsDraft,
   latest: Option.Option<LegalDocumentsVersion>
 ): boolean =>

@@ -1,3 +1,4 @@
+import {HttpBody} from '@effect/platform'
 import {
   type LegalDocuments,
   type LegalDocumentsBanner,
@@ -18,12 +19,14 @@ import {
   type LegalDocumentsUpdateNotice,
 } from '@vexl-next/rest-api/src/services/content/contracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
+import {InternalServerTestClient} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
 import {Array, Effect, Option, Schema} from 'effect'
 import legalDocumentsSnapshot from '../../db/migrations/legalDocumentsSnapshot.json'
 import {
   NodeTestingApp,
   NodeTestingInternalApp,
   NodeTestingInternalAppWithoutToken,
+  TEST_ADMIN_TOKEN,
 } from '../utils/NodeTestingApp'
 import {
   runPromiseInMockedEnvironment,
@@ -41,6 +44,7 @@ const makeDocuments = (label: string): LegalDocuments => ({
 const makeBanner = (title: string): LegalDocumentsBanner => ({
   title: {en: title},
   description: {en: `${title} description`},
+  rightButton: {text: {en: 'Close'}},
 })
 
 const publish = (
@@ -212,7 +216,7 @@ describe('legal documents', () => {
             title: 'Second',
             description: 'Second description',
             leftButton: Option.none(),
-            rightButton: Option.none(),
+            rightButton: Option.some({text: 'Close', link: Option.none()}),
           },
         ])
       })
@@ -238,6 +242,25 @@ describe('legal documents', () => {
             (one) => one.publishedAt
           )
         )
+      })
+    )
+  })
+
+  it('refuses a banner users cannot close', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const internalClient = yield* _(InternalServerTestClient)
+        const response = yield* _(
+          internalClient.post('/content/admin/legal-documents', {
+            headers: {'x-admin-token': TEST_ADMIN_TOKEN},
+            body: HttpBody.unsafeJson({
+              documents: {en: makeDocuments('no buttons')},
+              banner: {title: {en: 'Title'}, description: {en: 'Text'}},
+            }),
+          })
+        )
+
+        expect(response.status).toBe(400)
       })
     )
   })

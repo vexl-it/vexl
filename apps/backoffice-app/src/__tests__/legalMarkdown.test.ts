@@ -1,7 +1,12 @@
 /** @jest-environment jsdom */
+import * as Array from 'effect/Array'
+import {pipe} from 'effect/Function'
 import {readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {htmlToLegalMarkdown} from '../components/legalDocuments/legalMarkdown'
+import {
+  htmlToLegalMarkdown,
+  parseLegalMarkdown,
+} from '../components/legalDocuments/legalMarkdown'
 
 describe('htmlToLegalMarkdown', () => {
   it('keeps the formatting of text copied from Google Docs', () => {
@@ -29,11 +34,46 @@ describe('htmlToLegalMarkdown', () => {
     )
   })
 
-  it('keeps paragraphs that start like a list or heading as paragraphs', () => {
-    expect(
-      htmlToLegalMarkdown(
-        '<p>4. Fees</p><p>- note<br># tag</p><ol start="7"><li>Termination</li></ol>'
-      )
-    ).toBe('4\\. Fees\n\n\\- note\n\\# tag\n\n7. Termination')
+  it('keeps paragraphs that start like a list, heading or rule as paragraphs', () => {
+    const lines = [
+      '4. Fees',
+      '\u00a04. Fees',
+      '7) Termination',
+      '- note',
+      '# tag',
+      '* star',
+      '+ plus',
+      '---',
+      '===',
+      '___',
+      '```',
+      '~~~',
+      '## heading',
+      '- - -',
+      '#hashtag',
+      '-5 °C',
+    ]
+    const html = pipe(
+      lines,
+      Array.map((line) => `<p>Terms<br>${line}</p>`),
+      Array.join('')
+    )
+
+    expect(parseLegalMarkdown(htmlToLegalMarkdown(html)).content).toEqual(
+      Array.map(lines, (line) => ({
+        type: 'paragraph',
+        content: [
+          {type: 'text', text: 'Terms'},
+          {type: 'hardBreak'},
+          {type: 'text', text: line},
+        ],
+      }))
+    )
+  })
+
+  it('keeps real ordered lists', () => {
+    expect(htmlToLegalMarkdown('<ol start="7"><li>Termination</li></ol>')).toBe(
+      '7. Termination'
+    )
   })
 })

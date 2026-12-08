@@ -3,7 +3,7 @@ import React from 'react'
 import {type CopyKey} from '../copy/copyFiles'
 import {pageCopy} from '../copy/pageCopy'
 import {type Locale, localizedPath} from '../i18n/locales'
-import {legalPagePath} from '../views/legal/legalPages'
+import {legalPages} from '../views/legal/legalPages'
 import {ArrowIcon} from './ArrowIcon'
 
 const socialLinks = [
@@ -113,16 +113,10 @@ export function FooterBar({
     <footer className="section is-footer-icon">
       <div className="container is-footer-icon">
         <div className="footer-legal-links">
-          <a
-            href={localizedPath(locale, legalPagePath('terms'))}
-            className="p terms-link"
-          >
+          <a href={legalPages.terms.path} className="p terms-link">
             {t('footer.terms')}
           </a>
-          <a
-            href={localizedPath(locale, legalPagePath('privacy'))}
-            className="p terms-link"
-          >
+          <a href={legalPages.privacy.path} className="p terms-link">
             {t('footer.privacy')}
           </a>
         </div>

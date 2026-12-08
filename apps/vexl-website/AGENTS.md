@@ -30,7 +30,9 @@ When the person you work with is not a developer, follow the
 - **Blog posts, community events and the legal documents** (terms of use,
   privacy policy, child safety policy) come from content-service and are
   edited in the backoffice (<https://backoffice.vexl.it>), not in this repo.
-  The app shows the same legal documents.
+  The app shows the same legal documents. The site shows them in English
+  only (the binding version); their page headings live in
+  `src/views/legal/legalPages.ts`.
 - **Images, fonts and PDFs** are in `public/wf/`.
 
 ## Rules

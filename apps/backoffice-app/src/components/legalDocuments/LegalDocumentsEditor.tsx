@@ -295,17 +295,18 @@ export function LegalDocumentsEditor({
                       markdown={draftText(draft, locale, type)}
                     />
                   </div>
-                ) : (
-                  <Textarea
-                    rows={14}
-                    className="font-mono text-xs"
-                    value={draftText(draft, locale, type)}
-                    onChange={(event) => {
-                      setText(type, event.target.value)
-                    }}
-                    onPaste={pasteAsMarkdown}
-                  />
-                )}
+                ) : null}
+                {/* Stays mounted in Preview so switching back keeps undo history. */}
+                <Textarea
+                  hidden={mode === 'preview'}
+                  rows={14}
+                  className="font-mono text-xs"
+                  value={draftText(draft, locale, type)}
+                  onChange={(event) => {
+                    setText(type, event.target.value)
+                  }}
+                  onPaste={pasteAsMarkdown}
+                />
               </Field>
             ))}
           </div>

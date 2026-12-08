@@ -1,3 +1,4 @@
+import {legalDocumentAppLink} from '@vexl-next/domain/src/general/legalDocuments'
 import {type LegalDocumentsBannerDraft} from './legalDocuments'
 
 export const DEFAULT_BANNER: LegalDocumentsBannerDraft = {
@@ -68,7 +69,7 @@ export const DEFAULT_BANNER: LegalDocumentsBannerDraft = {
     },
   },
   links: {
-    leftButton: 'https://vexl.it/terms-privacy',
+    leftButton: legalDocumentAppLink('termsOfUse'),
     rightButton: '',
   },
 }

@@ -18,5 +18,7 @@ export const MINIMAL_VERSION_REQUEST_CLUB_ADMITION =
 export const MINIMAL_VERSION_LOAD_PR_PREVIEW =
   Schema.decodeSync(VersionString)('1.44.2')
 
-export const VEXL_LINK_ORIGIN = 'https://app.vexl.it'
-export const VEXL_LINK_PATHNAME = 'link/'
+export {
+  VEXL_LINK_ORIGIN,
+  VEXL_LINK_PATHNAME,
+} from '@vexl-next/domain/src/general/appLinks'

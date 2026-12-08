@@ -3,6 +3,10 @@ import {
   ClubAdmitionRequest,
   ClubCode,
 } from '@vexl-next/domain/src/general/clubs'
+import {
+  LegalDocumentType,
+  LINK_TYPE_LEGAL_DOCUMENT,
+} from '@vexl-next/domain/src/general/legalDocuments'
 import {parseUrlWithSearchParams} from '@vexl-next/domain/src/utility/parseUrlWithSearchParams'
 import {
   compare,
@@ -21,6 +25,7 @@ import {
   LINK_TYPE_OPEN_CHAT,
   LINK_TYPE_REQUEST_CLUB_ADMITION,
   VEXL_LINK_ORIGIN,
+  VEXL_LINK_PATHNAME,
 } from './domain'
 
 export class InvalidDeepLinkError extends Schema.TaggedError<InvalidDeepLinkError>(
@@ -103,6 +108,12 @@ export const DeepLinkOpenChat = Schema.Struct({
   sender: PublicKeyPemBase64,
 })
 
+export const DeepLinkLegalDocument = Schema.Struct({
+  ...DeeplinkPayloadVersion.fields,
+  type: Schema.Literal(LINK_TYPE_LEGAL_DOCUMENT),
+  document: LegalDocumentType,
+})
+
 export const DeepLinkData = parseUrlWithSearchParams(
   Schema.Union(
     DeepLinkGoldenGlasses,
@@ -111,7 +122,8 @@ export const DeepLinkData = parseUrlWithSearchParams(
     DeepLinkImportContactV2,
     DeepLinkRequestClubAdmition,
     DeepLinkLoadPrPreview,
-    DeepLinkOpenChat
+    DeepLinkOpenChat,
+    DeepLinkLegalDocument
   )
 )
 export type DeepLinkData = typeof DeepLinkData.Type
@@ -139,6 +151,9 @@ function normalizeAppLink(link: string): string {
     ? link.replace(VEXL_STAGING_APP_LINK_PREFIX, `${VEXL_LINK_ORIGIN}/`)
     : link
 }
+
+export const isVexlAppLink = (link: string): boolean =>
+  normalizeAppLink(link).startsWith(`${VEXL_LINK_ORIGIN}/${VEXL_LINK_PATHNAME}`)
 
 export const parseDeepLink = (
   link: string

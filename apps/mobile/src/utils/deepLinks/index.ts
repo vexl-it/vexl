@@ -103,6 +103,11 @@ export const handleDeepLinkActionAtom = atom(
         const keys = {otherSideKey: linkData.sender, inboxKey: linkData.inbox}
         if (!isOnSpecificChat(keys)) navigationRef.navigate('ChatDetail', keys)
         return true
+      } else if (linkData.type === 'legal-document') {
+        navigationRef.navigate('TermsAndConditions', {
+          activeTab: linkData.document,
+        })
+        return true
       }
 
       return yield* _(

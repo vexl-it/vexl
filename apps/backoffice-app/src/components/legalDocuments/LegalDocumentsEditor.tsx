@@ -5,7 +5,6 @@ import {
   Badge,
   Button,
   Card,
-  Checkbox,
   Field,
   FormMessage,
   SegmentedControl,
@@ -17,19 +16,17 @@ import {legalDocumentsErrorMessage} from '@/src/hooks/useLegalDocuments'
 import {useWarnBeforeLeaving} from '@/src/hooks/useWarnBeforeLeaving'
 import {
   applyTranslationsUpload,
-  changedDocuments,
+  bannerText,
   changedLocales,
   differsFromLatest,
   DOCUMENT_NAMES,
   DOCUMENT_TYPES,
-  documentNames,
   draftFromLatest,
-  draftSummary,
   draftText,
-  hasEnglishChanges,
-  setNotifyAbout,
+  needsTranslation,
   staleTranslations,
   toVersionInput,
+  untranslatedBannerLocales,
   type LegalDocumentsDraft,
 } from '@/src/services/legalDocuments'
 import {
@@ -37,8 +34,9 @@ import {
   type LegalDocumentsVersionInput,
   type LegalDocumentType,
 } from '@vexl-next/domain/src/general/legalDocuments'
-import {Array, Either, Option, pipe, Record} from 'effect'
+import {Array, Either, Option} from 'effect'
 import {useState, type ClipboardEvent} from 'react'
+import {BannerCard} from './BannerCard'
 import {LegalDocumentPreview} from './LegalDocumentPreview'
 import {htmlToLegalMarkdown} from './legalMarkdown'
 import {TranslationPromptCard} from './TranslationPromptCard'
@@ -68,7 +66,6 @@ function PublishCard({
   dirty,
   publishing,
   error,
-  setNotify,
   onPublish,
   onDiscard,
 }: {
@@ -77,14 +74,13 @@ function PublishCard({
   readonly dirty: boolean
   readonly publishing: boolean
   readonly error: string | null
-  readonly setNotify: (type: LegalDocumentType, notify: boolean) => void
   readonly onPublish: () => void
   readonly onDiscard: () => void
 }) {
   const changed = Option.map(latest, (version) =>
     changedLocales(draft, version)
   )
-  const changedTypes = changedDocuments(draft, latest)
+  const untranslatedBanner = untranslatedBannerLocales(draft)
   const stale = Option.match(latest, {
     onNone: () => [],
     onSome: (version) => staleTranslations(draft, version),
@@ -132,32 +128,12 @@ function PublishCard({
             </ul>
           </Alert>
         ) : null}
-        <div className="space-y-3">
-          <p className="text-sm text-ink-muted">
-            Users see a banner in the app naming the documents you tick. Leave
-            them off for typo fixes.
-          </p>
-          {Array.map(DOCUMENT_TYPES, (type) => {
-            const checked = Array.contains(draft.notifyAbout, type)
-            return (
-              <Checkbox
-                key={type}
-                label={`Notify users that the ${DOCUMENT_NAMES[type].toLowerCase()} changed`}
-                description={
-                  checked && !Array.contains(changedTypes, type) ? (
-                    <span className="text-warning-ink">
-                      Its text is the same as in the current version.
-                    </span>
-                  ) : undefined
-                }
-                checked={checked}
-                onChange={(event) => {
-                  setNotify(type, event.target.checked)
-                }}
-              />
-            )
-          })}
-        </div>
+        {Array.isNonEmptyReadonlyArray(untranslatedBanner) ? (
+          <Alert tone="warning" title="Banner not translated">
+            Users in {Array.join(untranslatedBanner, ', ')} see the banner in
+            English until translations are uploaded.
+          </Alert>
+        ) : null}
         <FormMessage error={error} />
         <div className="grid gap-2">
           <Button variant="primary" loading={publishing} onClick={onPublish}>
@@ -205,13 +181,6 @@ export function LegalDocumentsEditor({
     }))
   }
 
-  const setSummary = (summary: string) => {
-    setDraft((current) => ({
-      ...current,
-      changesSummary: {...current.changesSummary, en: summary},
-    }))
-  }
-
   const handlePublish = async () => {
     setError(null)
     const input = toVersionInput(draft)
@@ -221,8 +190,8 @@ export function LegalDocumentsEditor({
     }
     const confirmed = await confirm({
       title: 'Publish a new version?',
-      message: Array.isNonEmptyReadonlyArray(draft.notifyAbout)
-        ? `It goes live in the app and on the website right away, and users see a banner that the ${documentNames(draft.notifyAbout)} changed.`
+      message: draft.showBanner
+        ? `It goes live in the app and on the website right away, and users see the banner “${bannerText(draft, 'title', 'en').trim()}”.`
         : 'It goes live in the app and on the website right away, without telling users.',
       confirmLabel: 'Publish',
       tone: 'primary',
@@ -238,11 +207,6 @@ export function LegalDocumentsEditor({
       setPublishing(false)
     }
   }
-
-  const translatedSummaryLocales = pipe(
-    Record.keys(draft.changesSummary),
-    Array.filter((locale) => locale !== 'en')
-  )
 
   return (
     <div
@@ -297,27 +261,7 @@ export function LegalDocumentsEditor({
             ))}
           </div>
         </Card>
-        <Card
-          title="What changed"
-          description="Optional. Shown in the app's update banner when users are notified. Add links as [text](https://example.com)."
-        >
-          <Field
-            label="English"
-            hint={
-              Array.isNonEmptyReadonlyArray(translatedSummaryLocales)
-                ? `Also uploaded for ${Array.join(translatedSummaryLocales, ', ')}.`
-                : undefined
-            }
-          >
-            <Textarea
-              rows={3}
-              value={draftSummary(draft, 'en')}
-              onChange={(event) => {
-                setSummary(event.target.value)
-              }}
-            />
-          </Field>
-        </Card>
+        <BannerCard draft={draft} update={setDraft} />
       </div>
       <aside className="min-w-0 space-y-6">
         <PublishCard
@@ -326,9 +270,6 @@ export function LegalDocumentsEditor({
           dirty={dirty}
           publishing={publishing}
           error={error}
-          setNotify={(type, notify) => {
-            setDraft((current) => setNotifyAbout(current, type, notify))
-          }}
           onPublish={() => {
             void handlePublish()
           }}
@@ -337,7 +278,7 @@ export function LegalDocumentsEditor({
             setError(null)
           }}
         />
-        {hasEnglishChanges(draft, latest) ? (
+        {needsTranslation(draft, latest) ? (
           <TranslationPromptCard draft={draft} />
         ) : null}
         <TranslationsUploadCard

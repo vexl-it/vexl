@@ -1,25 +1,19 @@
 import {Badge, Card, Table, Td, Th, Tr} from '@/src/components/ui'
 import {formatDateTime} from '@/src/services/format'
-import {DOCUMENT_NAMES, sortedLocales} from '@/src/services/legalDocuments'
+import {sortedLocales} from '@/src/services/legalDocuments'
 import {
+  type LegalDocumentsBanner,
   type LegalDocumentsVersion,
-  type LegalDocumentType,
 } from '@vexl-next/domain/src/general/legalDocuments'
-import {Array, Option, pipe, Record} from 'effect'
+import {Array, Option} from 'effect'
 
-function NotifiedDocuments({
-  notifyAbout,
+function BannerBadge({
+  banner,
 }: {
-  readonly notifyAbout: readonly LegalDocumentType[]
+  readonly banner: Option.Option<LegalDocumentsBanner>
 }) {
-  return Array.isNonEmptyReadonlyArray(notifyAbout) ? (
-    <div className="flex flex-wrap gap-1">
-      {Array.map(notifyAbout, (type) => (
-        <Badge key={type} tone="info">
-          {DOCUMENT_NAMES[type]}
-        </Badge>
-      ))}
-    </div>
+  return Option.isSome(banner) ? (
+    <Badge tone="info">Banner shown</Badge>
   ) : (
     <Badge>Silent update</Badge>
   )
@@ -38,7 +32,7 @@ export function CurrentVersionCard({
           <span className="font-semibold text-ink">
             {formatDateTime(version.publishedAt)}
           </span>
-          <NotifiedDocuments notifyAbout={version.notifyAbout} />
+          <BannerBadge banner={version.banner} />
         </div>
         <p className="text-ink-muted">{locales.length} locales</p>
         <div className="flex flex-wrap gap-1">
@@ -51,13 +45,6 @@ export function CurrentVersionCard({
   )
 }
 
-const summaryOf = (version: LegalDocumentsVersion): string =>
-  pipe(
-    Record.get(version.changesSummary, 'en'),
-    Option.orElse(() => Array.head(Record.values(version.changesSummary))),
-    Option.getOrElse(() => '—')
-  )
-
 export function VersionHistory({
   versions,
 }: {
@@ -69,22 +56,17 @@ export function VersionHistory({
         head={
           <>
             <Th>Published</Th>
-            <Th>Users notified about</Th>
             <Th>Locales</Th>
-            <Th>What changed</Th>
+            <Th>App banner</Th>
           </>
         }
       >
         {Array.map(versions, (version) => {
           const locales = sortedLocales(version.documents)
-          const summaryLocales = sortedLocales(version.changesSummary)
           return (
             <Tr key={version.id}>
               <Td className="whitespace-nowrap tabular-nums">
                 {formatDateTime(version.publishedAt)}
-              </Td>
-              <Td>
-                <NotifiedDocuments notifyAbout={version.notifyAbout} />
               </Td>
               <Td
                 className="whitespace-nowrap text-ink-muted"
@@ -93,14 +75,17 @@ export function VersionHistory({
                 {locales.length} locales
               </Td>
               <Td className="min-w-64 max-w-xl">
-                <p className="line-clamp-3 whitespace-pre-line">
-                  {summaryOf(version)}
-                </p>
-                {Array.isNonEmptyReadonlyArray(summaryLocales) ? (
-                  <p className="mt-0.5 text-xs text-ink-subtle">
-                    In {Array.join(summaryLocales, ', ')}
-                  </p>
-                ) : null}
+                {Option.match(version.banner, {
+                  onNone: () => <Badge>Silent update</Badge>,
+                  onSome: ({title, description}) => (
+                    <>
+                      <p className="font-semibold text-ink">{title.en}</p>
+                      <p className="line-clamp-3 whitespace-pre-line text-ink-muted">
+                        {description.en}
+                      </p>
+                    </>
+                  ),
+                })}
               </Td>
             </Tr>
           )

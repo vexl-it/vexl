@@ -1,45 +1,8 @@
-import {type LegalDocumentType} from '@vexl-next/domain/src/general/legalDocuments'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
-import {type TranslationKey} from '@vexl-next/localization/src/translations'
 import {type LegalDocumentsUpdateNotice} from '@vexl-next/rest-api/src/services/content/contracts'
 import {Array, Option, Order, Schema} from 'effect'
 import {atom} from 'jotai'
 import {atomWithParsedMmkvStorageWithImmediateSaveOption} from '../utils/atomUtils/atomWithParsedMmkvStorage'
-
-export const legalDocumentsInTabOrder: readonly LegalDocumentType[] = [
-  'termsOfUse',
-  'privacyPolicy',
-  'childSafety',
-]
-
-export interface LegalDocumentsUpdate {
-  /** In tab order. */
-  readonly documents: Array.NonEmptyReadonlyArray<LegalDocumentType>
-  readonly changesSummary: Option.Option<string>
-}
-
-/** Keyed by the changed documents in tab order, joined with '+'. */
-const titleByDocuments: Record<string, TranslationKey> = {
-  termsOfUse: 'marketplace.legalDocumentsUpdateSuggestion.titleTermsOfUse',
-  privacyPolicy:
-    'marketplace.legalDocumentsUpdateSuggestion.titlePrivacyPolicy',
-  childSafety: 'marketplace.legalDocumentsUpdateSuggestion.titleChildSafety',
-  'termsOfUse+privacyPolicy':
-    'marketplace.legalDocumentsUpdateSuggestion.titleTermsOfUseAndPrivacyPolicy',
-  'termsOfUse+childSafety':
-    'marketplace.legalDocumentsUpdateSuggestion.titleTermsOfUseAndChildSafety',
-  'privacyPolicy+childSafety':
-    'marketplace.legalDocumentsUpdateSuggestion.titlePrivacyPolicyAndChildSafety',
-}
-
-export function legalDocumentsUpdateTitleKey({
-  documents,
-}: LegalDocumentsUpdate): TranslationKey {
-  return (
-    titleByDocuments[documents.join('+')] ??
-    'marketplace.legalDocumentsUpdateSuggestion.titleSeveralDocuments'
-  )
-}
 
 const noUpdateSeen = {publishedAt: Schema.decodeSync(UnixMilliseconds)(0)}
 
@@ -84,22 +47,13 @@ const pendingNoticesAtom = atom((get) => {
   )
 })
 
+/** The newest pending notice; it supersedes the older ones. */
 export const legalDocumentsUpdateToShowAtom = atom(
-  (get): Option.Option<LegalDocumentsUpdate> => {
+  (get): Option.Option<LegalDocumentsUpdateNotice> => {
     const pending = get(pendingNoticesAtom)
-    if (!Array.isNonEmptyReadonlyArray(pending)) return Option.none()
-
-    const documents = Array.filter(legalDocumentsInTabOrder, (document) =>
-      Array.some(pending, (notice) =>
-        Array.contains(notice.documents, document)
-      )
-    )
-    if (!Array.isNonEmptyReadonlyArray(documents)) return Option.none()
-
-    return Option.some({
-      documents,
-      changesSummary: newest(pending).changesSummary,
-    })
+    return Array.isNonEmptyReadonlyArray(pending)
+      ? Option.some(newest(pending))
+      : Option.none()
   }
 )
 

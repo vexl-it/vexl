@@ -4,6 +4,7 @@ import {
   type LegalDocumentsVersion,
   type LegalDocumentType,
 } from '@vexl-next/domain/src/general/legalDocuments'
+import {HttpsUrlString} from '@vexl-next/domain/src/utility/HttpsUrlString.brand'
 import {
   Array,
   Either,
@@ -16,6 +17,7 @@ import {
   Schema,
   Struct,
 } from 'effect'
+import {DEFAULT_BANNER} from './legalDocumentsBannerDefaults'
 
 export const DOCUMENT_NAMES: Readonly<Record<LegalDocumentType, string>> = {
   termsOfUse: 'Terms of use',
@@ -24,8 +26,19 @@ export const DOCUMENT_NAMES: Readonly<Record<LegalDocumentType, string>> = {
 }
 export const DOCUMENT_TYPES = Record.keys(DOCUMENT_NAMES)
 
-/** Fallback when publishing the very first version with no prior locales. */
-export const DEFAULT_TARGET_LOCALES: readonly string[] = [
+export type BannerButtonField = 'leftButton' | 'rightButton'
+export type BannerTextField = 'title' | 'description' | BannerButtonField
+
+export const BANNER_FIELD_NAMES: Readonly<Record<BannerTextField, string>> = {
+  title: 'Title',
+  description: 'Description',
+  leftButton: 'Left button',
+  rightButton: 'Right button',
+}
+const BANNER_TEXT_FIELDS = Record.keys(BANNER_FIELD_NAMES)
+
+/** Non-English locales the app ships, so the only ones that see the banner. */
+export const APP_LOCALES: readonly string[] = [
   'bg',
   'cs',
   'de',
@@ -45,12 +58,20 @@ export const TRANSLATION_OUTPUT_PATH =
   '~/Downloads/vexl-legal-documents-translations.json'
 
 type DocumentsByLocale = Readonly<Record<string, LegalDocuments>>
+type TextByLocale = Readonly<Record<string, string>>
+
+export interface LegalDocumentsBannerDraft {
+  /** A button with a blank English text is hidden. */
+  readonly texts: Readonly<Record<BannerTextField, TextByLocale>>
+  /** Blank for a button that only closes the banner. */
+  readonly links: Readonly<Record<BannerButtonField, string>>
+}
 
 /** The whole set to publish as the next version. */
 export interface LegalDocumentsDraft {
   readonly documents: DocumentsByLocale
-  readonly changesSummary: Readonly<Record<string, string>>
-  readonly notifyAbout: readonly LegalDocumentType[]
+  readonly showBanner: boolean
+  readonly banner: LegalDocumentsBannerDraft
 }
 
 const EMPTY_DOCUMENTS: LegalDocuments = {
@@ -59,7 +80,7 @@ const EMPTY_DOCUMENTS: LegalDocuments = {
   childSafety: '',
 }
 
-/** Every locale of the latest version; the summary starts empty. */
+/** Every locale of the latest version; the banner starts off, with the defaults. */
 export const draftFromLatest = (
   latest: Option.Option<LegalDocumentsVersion>
 ): LegalDocumentsDraft => ({
@@ -70,8 +91,8 @@ export const draftFromLatest = (
       onSome: (version) => version.documents,
     }),
   },
-  changesSummary: {},
-  notifyAbout: [],
+  showBanner: false,
+  banner: DEFAULT_BANNER,
 })
 
 export const sortedLocales = (
@@ -99,11 +120,53 @@ export const draftText = (
   type: LegalDocumentType
 ): string => Option.getOrElse(textOf(draft.documents, locale, type), () => '')
 
-export const draftSummary = (
+export const bannerText = (
   draft: LegalDocumentsDraft,
+  field: BannerTextField,
   locale: string
 ): string =>
-  Option.getOrElse(Record.get(draft.changesSummary, locale), () => '')
+  Option.getOrElse(Record.get(draft.banner.texts[field], locale), () => '')
+
+/** Drops the translations, as they translate the previous English text. */
+export const setBannerText = (
+  draft: LegalDocumentsDraft,
+  field: BannerTextField,
+  text: string
+): LegalDocumentsDraft => ({
+  ...draft,
+  banner: {
+    ...draft.banner,
+    texts: {...draft.banner.texts, [field]: {en: text}},
+  },
+})
+
+export const setBannerLink = (
+  draft: LegalDocumentsDraft,
+  field: BannerButtonField,
+  link: string
+): LegalDocumentsDraft => ({
+  ...draft,
+  banner: {...draft.banner, links: {...draft.banner.links, [field]: link}},
+})
+
+/** Banner texts users see: none when the banner is off, no hidden buttons. */
+const shownBannerFields = (draft: LegalDocumentsDraft): BannerTextField[] =>
+  draft.showBanner
+    ? Array.filter(
+        BANNER_TEXT_FIELDS,
+        (field) => !isBlank(bannerText(draft, field, 'en'))
+      )
+    : []
+
+/** App locales missing a translation of a shown banner text. They show English instead. */
+export const untranslatedBannerLocales = (
+  draft: LegalDocumentsDraft
+): string[] =>
+  Array.filter(APP_LOCALES, (locale) =>
+    Array.some(shownBannerFields(draft), (field) =>
+      isBlank(bannerText(draft, field, locale))
+    )
+  )
 
 export const differsFromLatest = (
   draft: LegalDocumentsDraft,
@@ -113,7 +176,7 @@ export const differsFromLatest = (
 ): boolean =>
   Option.exists(latest, (version) => !isSameText(draft, version)(locale, type))
 
-export const hasEnglishChanges = (
+export const needsTranslation = (
   draft: LegalDocumentsDraft,
   latest: Option.Option<LegalDocumentsVersion>
 ): boolean =>
@@ -121,7 +184,7 @@ export const hasEnglishChanges = (
   Array.some(DOCUMENT_TYPES, (type) =>
     differsFromLatest(draft, latest, 'en', type)
   ) ||
-  !isBlank(draftSummary(draft, 'en'))
+  Array.isNonEmptyReadonlyArray(untranslatedBannerLocales(draft))
 
 export const hasBlankEnglishDocument = (draft: LegalDocumentsDraft): boolean =>
   Array.some(DOCUMENT_TYPES, (type) => isBlank(draftText(draft, 'en', type)))
@@ -136,39 +199,6 @@ export const changedLocales = (
       DOCUMENT_TYPES,
       (type) => !isSameText(draft, latest)(locale, type)
     )
-  )
-
-/** Documents with a text that differs from the latest version in any locale. */
-export const changedDocuments = (
-  draft: LegalDocumentsDraft,
-  latest: Option.Option<LegalDocumentsVersion>
-): LegalDocumentType[] =>
-  Array.filter(DOCUMENT_TYPES, (type) =>
-    Option.match(latest, {
-      onNone: () => true,
-      onSome: (version) =>
-        Array.some(
-          sortedLocales(draft.documents),
-          (locale) => !isSameText(draft, version)(locale, type)
-        ),
-    })
-  )
-
-export const setNotifyAbout = (
-  draft: LegalDocumentsDraft,
-  type: LegalDocumentType,
-  notify: boolean
-): LegalDocumentsDraft => ({
-  ...draft,
-  notifyAbout: Array.filter(DOCUMENT_TYPES, (one) =>
-    one === type ? notify : Array.contains(draft.notifyAbout, one)
-  ),
-})
-
-export const documentNames = (types: readonly LegalDocumentType[]): string =>
-  Array.join(
-    Array.map(types, (type) => DOCUMENT_NAMES[type].toLowerCase()),
-    ', '
   )
 
 export interface StaleTranslations {
@@ -213,24 +243,71 @@ const blankDocumentError = (
     )
   )
 
+const bannerError = (draft: LegalDocumentsDraft): Option.Option<string> => {
+  const blankEnglish = (field: BannerTextField): boolean =>
+    isBlank(bannerText(draft, field, 'en'))
+  if (!draft.showBanner) return Option.none()
+  if (blankEnglish('title') || blankEnglish('description'))
+    return Option.some('The banner needs an English title and description.')
+
+  const shownButtons = Array.filter(
+    ['leftButton', 'rightButton'] satisfies BannerButtonField[],
+    (field) => !blankEnglish(field)
+  )
+  if (!Array.isNonEmptyReadonlyArray(shownButtons))
+    return Option.some('The banner needs a button, or users cannot close it.')
+
+  return Array.findFirst(shownButtons, (field) => {
+    const link = draft.banner.links[field].trim()
+    return link === '' || Schema.is(HttpsUrlString)(link)
+      ? Option.none()
+      : Option.some(
+          `${BANNER_FIELD_NAMES[field]} link must be a full https:// URL.`
+        )
+  })
+}
+
+const trimmedTexts = (texts: TextByLocale): TextByLocale =>
+  Record.filterMap(texts, (text) =>
+    Option.liftPredicate(text.trim(), (trimmed) => trimmed !== '')
+  )
+
+const bannerInput = (draft: LegalDocumentsDraft): unknown => {
+  const {texts, links} = draft.banner
+  const button = (field: BannerButtonField): unknown => {
+    if (isBlank(bannerText(draft, field, 'en'))) return undefined
+    const link = links[field].trim()
+    return {
+      text: trimmedTexts(texts[field]),
+      link: link === '' ? undefined : link,
+    }
+  }
+  return {
+    title: trimmedTexts(texts.title),
+    description: trimmedTexts(texts.description),
+    leftButton: button('leftButton'),
+    rightButton: button('rightButton'),
+  }
+}
+
 /** Left is the reason the draft cannot be published. */
 export const toVersionInput = (
   draft: LegalDocumentsDraft
 ): Either.Either<LegalDocumentsVersionInput, string> =>
-  Option.match(blankDocumentError(draft), {
-    onSome: Either.left,
-    onNone: () =>
-      pipe(
-        Schema.decodeUnknownEither(LegalDocumentsVersionInput)({
-          documents: draft.documents,
-          changesSummary: Record.filterMap(draft.changesSummary, (summary) =>
-            Option.liftPredicate(summary.trim(), (trimmed) => trimmed !== '')
-          ),
-          notifyAbout: draft.notifyAbout,
-        }),
-        Either.mapLeft(ParseResult.TreeFormatter.formatErrorSync)
-      ),
-  })
+  Option.match(
+    Option.orElse(blankDocumentError(draft), () => bannerError(draft)),
+    {
+      onSome: Either.left,
+      onNone: () =>
+        pipe(
+          Schema.decodeUnknownEither(LegalDocumentsVersionInput)({
+            documents: draft.documents,
+            banner: draft.showBanner ? bannerInput(draft) : null,
+          }),
+          Either.mapLeft(ParseResult.TreeFormatter.formatErrorSync)
+        ),
+    }
+  )
 
 const NonBlankString = Schema.String.pipe(
   Schema.filter((text) => !isBlank(text) || 'must not be empty')
@@ -247,7 +324,18 @@ const TranslationsUpload = Schema.parseJson(
       termsOfUse: NonBlankString,
       privacyPolicy: NonBlankString,
       childSafety: NonBlankString,
-      changesSummary: Schema.optionalWith(Schema.String, {exact: true}),
+      banner: Schema.optionalWith(
+        Schema.partialWith(
+          Schema.Struct({
+            title: NonBlankString,
+            description: NonBlankString,
+            leftButton: NonBlankString,
+            rightButton: NonBlankString,
+          }),
+          {exact: true}
+        ),
+        {exact: true}
+      ),
     }),
   }).annotations({
     message: () =>
@@ -284,13 +372,16 @@ export const applyTranslationsUpload = (
   ...draft,
   documents: {
     ...draft.documents,
-    ...Record.map(upload, (locale) => Struct.omit(locale, 'changesSummary')),
+    ...Record.map(upload, (locale) => Struct.omit(locale, 'banner')),
   },
-  changesSummary: {
-    ...draft.changesSummary,
-    ...Record.filterMap(upload, ({changesSummary}) =>
-      Option.fromNullable(changesSummary)
-    ),
+  banner: {
+    ...draft.banner,
+    texts: Record.map(draft.banner.texts, (byLocale, field) => ({
+      ...byLocale,
+      ...Record.filterMap(upload, ({banner}) =>
+        Option.fromNullable(banner?.[field])
+      ),
+    })),
   },
 })
 
@@ -301,9 +392,7 @@ export const translationTargetLocales = (
     sortedLocales(draft.documents),
     (locale) => locale !== 'en'
   )
-  return Array.isNonEmptyReadonlyArray(existing)
-    ? existing
-    : DEFAULT_TARGET_LOCALES
+  return Array.isNonEmptyReadonlyArray(existing) ? existing : APP_LOCALES
 }
 
 const languageNames = (() => {
@@ -340,8 +429,8 @@ const fencedMarkdown = (content: string): string => {
 /** Builds a copy-paste prompt for an AI agent to translate the English draft into all target locales. */
 export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
   const locales = translationTargetLocales(draft)
-  const summary = draftSummary(draft, 'en').trim()
-  const includeSummary = summary !== ''
+  const bannerFields = shownBannerFields(draft)
+  const includeBanner = Array.isNonEmptyReadonlyArray(bannerFields)
   const exampleLocale = Option.getOrElse(Array.head(locales), () => 'cs')
 
   const localeFieldsExample = JSON.stringify(
@@ -349,15 +438,24 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
       termsOfUse: '<translated Markdown>',
       privacyPolicy: '<translated Markdown>',
       childSafety: '<translated Markdown>',
-      ...(includeSummary ? {changesSummary: '<translated summary>'} : {}),
+      ...(includeBanner
+        ? {
+            banner: Record.fromEntries(
+              Array.map(bannerFields, (field) => [field, '<translated text>'])
+            ),
+          }
+        : {}),
     },
     null,
     2
   )
 
-  const requiredKeys = includeSummary
-    ? '`termsOfUse`, `privacyPolicy`, `childSafety`, and `changesSummary`'
-    : '`termsOfUse`, `privacyPolicy`, and `childSafety` (omit `changesSummary`)'
+  const requiredKeys = includeBanner
+    ? `\`termsOfUse\`, \`privacyPolicy\`, \`childSafety\`, and \`banner\` (an object with ONLY ${Array.join(
+        Array.map(bannerFields, (field) => `\`${field}\``),
+        ', '
+      )})`
+    : '`termsOfUse`, `privacyPolicy`, and `childSafety` (omit `banner`)'
 
   const sourceSections = pipe(
     DOCUMENT_TYPES,
@@ -369,12 +467,13 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
     )
   )
 
-  const allSections = includeSummary
-    ? Array.append(
-        sourceSections,
-        `### What changed (\`changesSummary\`)\n\n${fencedMarkdown(summary)}`
-      )
-    : sourceSections
+  const bannerSections = Array.map(
+    bannerFields,
+    (field) =>
+      `### App banner: ${BANNER_FIELD_NAMES[field]} (\`banner.${field}\`)\n\n${fencedMarkdown(
+        bannerText(draft, field, 'en').trim()
+      )}`
+  )
 
   return Array.join(
     [
@@ -409,10 +508,15 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
       '- Preserve the Markdown structure: headings, bullet/numbered lists, bold/italic emphasis, line breaks, and links (`[translated link text](original-url)`).',
       '- Keep brand names, legal entity names, acronyms, URLs, and email addresses untranslated (e.g. `Vexl`, `Vexl Foundation`, `Vexl s.r.o.`, `Bitcoin`, `BTC`, `KYC`).',
       '- If `docs/brand-narrative/translator-brief.md` is available in your workspace, follow its glossary for Vexl terms while keeping legal phrasing accurate.',
+      ...(includeBanner
+        ? [
+            '- The `banner` texts are short copy of a banner in the Vexl mobile app telling users the documents changed. Keep them short and in the app’s friendly tone, not legal language.',
+          ]
+        : []),
       '',
       '## English source documents',
       '',
-      Array.join(allSections, '\n\n'),
+      Array.join([...sourceSections, ...bannerSections], '\n\n'),
     ],
     '\n'
   )

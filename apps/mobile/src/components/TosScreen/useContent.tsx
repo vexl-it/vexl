@@ -1,10 +1,15 @@
 import {type LegalDocumentType} from '@vexl-next/domain/src/general/legalDocuments'
 import {Array} from 'effect'
 import {useMemo} from 'react'
-import {legalDocumentsInTabOrder} from '../../state/legalDocumentsUpdate'
 import {useTranslation} from '../../utils/localization/I18nProvider'
 
 export type TabType = LegalDocumentType
+
+const tabOrder: readonly TabType[] = [
+  'termsOfUse',
+  'privacyPolicy',
+  'childSafety',
+]
 
 export interface TosTab {
   readonly title: string
@@ -21,7 +26,7 @@ export default function useContent(): TosTab[] {
       childSafety: t('termsOfUse.childSafety'),
     }
 
-    return Array.map(legalDocumentsInTabOrder, (type) => ({
+    return Array.map(tabOrder, (type) => ({
       type,
       title: titles[type],
     }))

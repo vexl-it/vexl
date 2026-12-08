@@ -1,8 +1,10 @@
 import {
   type LegalDocuments,
+  type LegalDocumentsBanner,
   type LegalDocumentsVersion,
   type LegalDocumentsVersionInput,
 } from '@vexl-next/domain/src/general/legalDocuments'
+import {HttpsUrlString} from '@vexl-next/domain/src/utility/HttpsUrlString.brand'
 import {PLATFORM_IOS} from '@vexl-next/domain/src/utility/PlatformName'
 import {VersionCode} from '@vexl-next/domain/src/utility/VersionCode.brand'
 import {VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
@@ -34,6 +36,11 @@ const makeDocuments = (label: string): LegalDocuments => ({
   termsOfUse: `${label} terms`,
   privacyPolicy: `${label} privacy`,
   childSafety: `${label} child safety`,
+})
+
+const makeBanner = (title: string): LegalDocumentsBanner => ({
+  title: {en: title},
+  description: {en: `${title} description`},
 })
 
 const publish = (
@@ -75,7 +82,7 @@ const getUpdateNotices = (
   )
 
 describe('legal documents', () => {
-  it('serves the seeded snapshot without notifying users', async () => {
+  it('serves the seeded snapshot without a banner', async () => {
     await runPromiseInMockedEnvironment(
       Effect.gen(function* (_) {
         const websiteApp = yield* _(NodeTestingInternalAppWithoutToken)
@@ -99,15 +106,13 @@ describe('legal documents', () => {
         const first = yield* _(
           publish({
             documents: {en: makeDocuments('first')},
-            changesSummary: {},
-            notifyAbout: [],
+            banner: Option.none(),
           })
         )
         const second = yield* _(
           publish({
             documents: {en: makeDocuments('second')},
-            changesSummary: {en: 'Second'},
-            notifyAbout: ['privacyPolicy'],
+            banner: Option.some(makeBanner('Second')),
           })
         )
 
@@ -134,8 +139,7 @@ describe('legal documents', () => {
               en: makeDocuments('en'),
               cs: {...makeDocuments('cs'), childSafety: '  '},
             },
-            changesSummary: {},
-            notifyAbout: [],
+            banner: Option.none(),
           })
         )
         const czech = {...makeDocuments('cs'), childSafety: 'en child safety'}
@@ -152,69 +156,77 @@ describe('legal documents', () => {
     )
   })
 
-  it('announces the recent versions that notify about some document', async () => {
+  it('announces the recent versions with a banner in the requested language', async () => {
     await runPromiseInMockedEnvironment(
       Effect.gen(function* (_) {
         const second = Array.unsafeGet(yield* _(getUpdateNotices('de')), 0)
-        const notified = yield* _(
+        const customized = yield* _(
           publish({
-            documents: {en: makeDocuments('notified')},
-            changesSummary: {en: 'What changed', cs: 'Co se změnilo'},
-            notifyAbout: ['privacyPolicy', 'privacyPolicy'],
+            documents: {en: makeDocuments('customized')},
+            banner: Option.some({
+              title: {en: 'Updated', cs: 'Aktualizováno'},
+              description: {en: 'What changed', cs: 'Co se změnilo'},
+              leftButton: {
+                text: {en: 'Read', cs: 'Číst'},
+                link: Schema.decodeSync(HttpsUrlString)(
+                  'https://vexl.it/terms-privacy'
+                ),
+              },
+              rightButton: {text: {en: 'Close'}},
+            }),
           })
         )
-        expect(notified.notifyAbout).toEqual(['privacyPolicy'])
         yield* _(
           publish({
             documents: {en: makeDocuments('typo fix')},
-            changesSummary: {},
-            notifyAbout: [],
-          })
-        )
-        const withoutSummary = yield* _(
-          publish({
-            documents: {en: makeDocuments('no summary')},
-            changesSummary: {},
-            notifyAbout: ['termsOfUse', 'childSafety'],
+            banner: Option.none(),
           })
         )
 
         expect(yield* _(getUpdateNotices('cs-CZ'))).toEqual([
           {
-            publishedAt: withoutSummary.publishedAt,
-            documents: ['termsOfUse', 'childSafety'],
-            changesSummary: Option.none(),
-          },
-          {
-            publishedAt: notified.publishedAt,
-            documents: ['privacyPolicy'],
-            changesSummary: Option.some('Co se změnilo'),
+            publishedAt: customized.publishedAt,
+            title: 'Aktualizováno',
+            description: 'Co se změnilo',
+            leftButton: Option.some({
+              text: 'Číst',
+              link: Option.some('https://vexl.it/terms-privacy'),
+            }),
+            rightButton: Option.some({text: 'Close', link: Option.none()}),
           },
           second,
         ])
-        expect(
-          Array.map(
-            yield* _(getUpdateNotices('de')),
-            (one) => one.changesSummary
-          )
-        ).toEqual([
-          Option.none(),
-          Option.some('What changed'),
-          Option.some('Second'),
+        expect(yield* _(getUpdateNotices('de'))).toEqual([
+          {
+            publishedAt: customized.publishedAt,
+            title: 'Updated',
+            description: 'What changed',
+            leftButton: Option.some({
+              text: 'Read',
+              link: Option.some('https://vexl.it/terms-privacy'),
+            }),
+            rightButton: Option.some({text: 'Close', link: Option.none()}),
+          },
+          {
+            publishedAt: second.publishedAt,
+            title: 'Second',
+            description: 'Second description',
+            leftButton: Option.none(),
+            rightButton: Option.none(),
+          },
         ])
       })
     )
   })
 
-  it('announces at most the 10 most recent notifying versions', async () => {
+  it('announces at most the 10 most recent versions with a banner', async () => {
     await runPromiseInMockedEnvironment(
       Effect.gen(function* (_) {
         const published = yield* _(
           Effect.forEach(Array.range(1, 11), (i) =>
             publish({
               documents: {en: makeDocuments(`bulk ${i}`)},
-              changesSummary: {},
-              notifyAbout: ['termsOfUse'],
+              banner: Option.some(makeBanner('bulk')),
             })
           )
         )
@@ -245,8 +257,7 @@ describe('legal documents', () => {
             websiteApp.LegalDocuments.publishLegalDocumentsVersion({
               payload: {
                 documents: {en: makeDocuments('unauthorized')},
-                changesSummary: {},
-                notifyAbout: ['termsOfUse'],
+                banner: Option.some(makeBanner('unauthorized')),
               },
             }),
             Effect.either

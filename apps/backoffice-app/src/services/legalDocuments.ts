@@ -389,6 +389,7 @@ export const applyTranslationsUpload = (
   },
 })
 
+/** Existing document locales plus app locales the banner lacks a translation for. */
 export const translationTargetLocales = (
   draft: LegalDocumentsDraft
 ): readonly string[] => {
@@ -396,7 +397,12 @@ export const translationTargetLocales = (
     sortedLocales(draft.documents),
     (locale) => locale !== 'en'
   )
-  return Array.isNonEmptyReadonlyArray(existing) ? existing : APP_LOCALES
+  return Array.isNonEmptyReadonlyArray(existing)
+    ? Array.sort(
+        Array.union(existing, untranslatedBannerLocales(draft)),
+        Order.string
+      )
+    : APP_LOCALES
 }
 
 const languageNames = (() => {

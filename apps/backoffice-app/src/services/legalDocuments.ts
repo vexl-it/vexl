@@ -1,6 +1,6 @@
 import {
+  LegalDocuments,
   LegalDocumentsVersionInput,
-  type LegalDocuments,
   type LegalDocumentsVersion,
   type LegalDocumentType,
 } from '@vexl-next/domain/src/general/legalDocuments'
@@ -176,14 +176,21 @@ export const differsFromLatest = (
 ): boolean =>
   Option.exists(latest, (version) => !isSameText(draft, version)(locale, type))
 
-export const needsTranslation = (
+/** False when only the banner changed, so the documents keep their translations. */
+export const documentsNeedTranslation = (
   draft: LegalDocumentsDraft,
   latest: Option.Option<LegalDocumentsVersion>
 ): boolean =>
   Option.isNone(latest) ||
   Array.some(DOCUMENT_TYPES, (type) =>
     differsFromLatest(draft, latest, 'en', type)
-  ) ||
+  )
+
+export const needsTranslation = (
+  draft: LegalDocumentsDraft,
+  latest: Option.Option<LegalDocumentsVersion>
+): boolean =>
+  documentsNeedTranslation(draft, latest) ||
   Array.isNonEmptyReadonlyArray(untranslatedBannerLocales(draft))
 
 export const hasBlankEnglishDocument = (draft: LegalDocumentsDraft): boolean =>
@@ -317,27 +324,39 @@ const LocaleCode = Schema.String.pipe(
   Schema.pattern(/^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$/)
 )
 
+const TranslatedDocument = Schema.optionalWith(NonBlankString, {exact: true})
+
+/** All three documents, a banner, or both. */
+const TranslatedLocale = Schema.Struct({
+  termsOfUse: TranslatedDocument,
+  privacyPolicy: TranslatedDocument,
+  childSafety: TranslatedDocument,
+  banner: Schema.optionalWith(
+    Schema.partialWith(
+      Schema.Struct({
+        title: NonBlankString,
+        description: NonBlankString,
+        leftButton: NonBlankString,
+        rightButton: NonBlankString,
+      }),
+      {exact: true}
+    ),
+    {exact: true}
+  ),
+}).pipe(
+  Schema.filter((locale) => {
+    const missing = Array.filter(
+      DOCUMENT_TYPES,
+      (type) => locale[type] === undefined
+    )
+    return missing.length === DOCUMENT_TYPES.length
+      ? locale.banner !== undefined || 'needs the documents, a banner, or both'
+      : Array.map(missing, (type) => ({path: [type], message: 'is missing'}))
+  })
+)
+
 const TranslationsUpload = Schema.parseJson(
-  Schema.Record({
-    key: LocaleCode,
-    value: Schema.Struct({
-      termsOfUse: NonBlankString,
-      privacyPolicy: NonBlankString,
-      childSafety: NonBlankString,
-      banner: Schema.optionalWith(
-        Schema.partialWith(
-          Schema.Struct({
-            title: NonBlankString,
-            description: NonBlankString,
-            leftButton: NonBlankString,
-            rightButton: NonBlankString,
-          }),
-          {exact: true}
-        ),
-        {exact: true}
-      ),
-    }),
-  }).annotations({
+  Schema.Record({key: LocaleCode, value: TranslatedLocale}).annotations({
     message: () =>
       'Expected an object with locale codes as keys, like {"de": {"termsOfUse": "…", …}}',
   })
@@ -364,7 +383,7 @@ export const parseTranslationsUpload = (
     )
   )
 
-/** Uploaded locales replace the draft's; the others stay as they are, unless the upload changes the English banner text they translate. */
+/** Uploaded texts replace the draft's; the others stay as they are, unless the upload changes the English banner text they translate. */
 export const applyTranslationsUpload = (
   draft: LegalDocumentsDraft,
   upload: TranslationsUpload
@@ -372,7 +391,12 @@ export const applyTranslationsUpload = (
   ...draft,
   documents: {
     ...draft.documents,
-    ...Record.map(upload, (locale) => Struct.omit(locale, 'banner')),
+    ...Record.filterMap(upload, (locale) =>
+      Option.liftPredicate(
+        Struct.omit(locale, 'banner'),
+        Schema.is(LegalDocuments)
+      )
+    ),
   },
   banner: {
     ...draft.banner,
@@ -389,10 +413,13 @@ export const applyTranslationsUpload = (
   },
 })
 
-/** Existing document locales plus app locales the banner lacks a translation for. */
+/** Existing document locales plus app locales the banner lacks a translation for. Only the latter when the documents keep their translations. */
 export const translationTargetLocales = (
-  draft: LegalDocumentsDraft
+  draft: LegalDocumentsDraft,
+  latest: Option.Option<LegalDocumentsVersion>
 ): readonly string[] => {
+  if (!documentsNeedTranslation(draft, latest))
+    return untranslatedBannerLocales(draft)
   const existing = Array.filter(
     sortedLocales(draft.documents),
     (locale) => locale !== 'en'
@@ -436,18 +463,23 @@ const fencedMarkdown = (content: string): string => {
   return `${fence}markdown\n${content}\n${fence}`
 }
 
-/** Builds a copy-paste prompt for an AI agent to translate the English draft into all target locales. */
-export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
-  const locales = translationTargetLocales(draft)
+/** Builds a copy-paste prompt for an AI agent to translate the English draft into all target locales, leaving out unchanged documents. */
+export const buildTranslationPrompt = (
+  draft: LegalDocumentsDraft,
+  latest: Option.Option<LegalDocumentsVersion>
+): string => {
+  const includeDocuments = documentsNeedTranslation(draft, latest)
+  const documentTypes = includeDocuments ? DOCUMENT_TYPES : []
+  const locales = translationTargetLocales(draft, latest)
   const bannerFields = shownBannerFields(draft)
   const includeBanner = Array.isNonEmptyReadonlyArray(bannerFields)
   const exampleLocale = Option.getOrElse(Array.head(locales), () => 'cs')
 
   const localeFieldsExample = JSON.stringify(
     {
-      termsOfUse: '<translated Markdown>',
-      privacyPolicy: '<translated Markdown>',
-      childSafety: '<translated Markdown>',
+      ...Record.fromEntries(
+        Array.map(documentTypes, (type) => [type, '<translated Markdown>'])
+      ),
       ...(includeBanner
         ? {
             banner: Record.fromEntries(
@@ -460,15 +492,18 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
     2
   )
 
-  const requiredKeys = includeBanner
-    ? `\`termsOfUse\`, \`privacyPolicy\`, \`childSafety\`, and \`banner\` (an object with ONLY ${Array.join(
-        Array.map(bannerFields, (field) => `\`${field}\``),
-        ', '
-      )})`
-    : '`termsOfUse`, `privacyPolicy`, and `childSafety` (omit `banner`)'
+  const bannerKey = `\`banner\` (an object with ONLY ${Array.join(
+    Array.map(bannerFields, (field) => `\`${field}\``),
+    ', '
+  )})`
+  const requiredKeys = includeDocuments
+    ? includeBanner
+      ? `\`termsOfUse\`, \`privacyPolicy\`, \`childSafety\`, and ${bannerKey}`
+      : '`termsOfUse`, `privacyPolicy`, and `childSafety` (omit `banner`)'
+    : bannerKey
 
   const sourceSections = pipe(
-    DOCUMENT_TYPES,
+    documentTypes,
     Array.map(
       (type) =>
         `### ${DOCUMENT_NAMES[type]} (\`${type}\`)\n\n${fencedMarkdown(
@@ -487,7 +522,7 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
 
   return Array.join(
     [
-      'Translate the Vexl English legal documents below into every target locale and save a single JSON file ready to upload to the Vexl backoffice at:',
+      `Translate the Vexl English ${includeDocuments ? 'legal documents' : 'app banner texts'} below into every target locale and save a single JSON file ready to upload to the Vexl backoffice at:`,
       '',
       `\`${TRANSLATION_OUTPUT_PATH}\``,
       '',
@@ -499,7 +534,7 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
       '',
       '1. Before spawning any subagents, ask the user which model should be used for the translation subagents and wait for their answer.',
       '2. Once the user picks a model, spawn one subagent per target locale (run them in parallel) using that model.',
-      '3. Pass each subagent the full English source documents below and have it write its single-locale JSON object to `/tmp/vexl-legal-translations/<locale>.json` with this exact shape:',
+      '3. Pass each subagent the full English source texts below and have it write its single-locale JSON object to `/tmp/vexl-legal-translations/<locale>.json` with this exact shape:',
       '',
       '```json',
       localeFieldsExample,
@@ -514,7 +549,11 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
       '',
       '## Translation guidelines',
       '',
-      '- Translate accurately and naturally into clear legal language for each locale. Do not omit, summarize, or invent clauses.',
+      ...(includeDocuments
+        ? [
+            '- Translate accurately and naturally into clear legal language for each locale. Do not omit, summarize, or invent clauses.',
+          ]
+        : []),
       '- Preserve the Markdown structure: headings, bullet/numbered lists, bold/italic emphasis, line breaks, and links (`[translated link text](original-url)`).',
       '- Keep brand names, legal entity names, acronyms, URLs, and email addresses untranslated (e.g. `Vexl`, `Vexl Foundation`, `Vexl s.r.o.`, `Bitcoin`, `BTC`, `KYC`).',
       '- If `docs/brand-narrative/translator-brief.md` is available in your workspace, follow its glossary for Vexl terms while keeping legal phrasing accurate.',
@@ -524,7 +563,7 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
           ]
         : []),
       '',
-      '## English source documents',
+      '## English source texts',
       '',
       Array.join([...sourceSections, ...bannerSections], '\n\n'),
     ],

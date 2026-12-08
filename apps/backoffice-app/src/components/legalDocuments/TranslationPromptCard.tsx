@@ -8,25 +8,31 @@ import {
   translationTargetLocales,
   type LegalDocumentsDraft,
 } from '@/src/services/legalDocuments'
-import {Array} from 'effect'
+import {type LegalDocumentsVersion} from '@vexl-next/domain/src/general/legalDocuments'
+import {Array, type Option} from 'effect'
 import {useMemo} from 'react'
 
 export function TranslationPromptCard({
   draft,
+  latest,
 }: {
   readonly draft: LegalDocumentsDraft
+  readonly latest: Option.Option<LegalDocumentsVersion>
 }) {
   const blankEnglish = hasBlankEnglishDocument(draft)
-  const locales = useMemo(() => translationTargetLocales(draft), [draft])
+  const locales = useMemo(
+    () => translationTargetLocales(draft, latest),
+    [draft, latest]
+  )
   const prompt = useMemo(
-    () => (blankEnglish ? '' : buildTranslationPrompt(draft)),
-    [blankEnglish, draft]
+    () => (blankEnglish ? '' : buildTranslationPrompt(draft, latest)),
+    [blankEnglish, draft, latest]
   )
 
   return (
     <Card
       title="Translation prompt"
-      description="Paste into an AI coding agent to translate the updated English documents and save the JSON for upload."
+      description="Paste into an AI coding agent to translate the updated English texts and save the JSON for upload."
       actions={
         blankEnglish ? undefined : (
           <CopyButton value={prompt} label="Copy prompt" variant="primary" />

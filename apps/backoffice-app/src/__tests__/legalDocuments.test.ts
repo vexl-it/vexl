@@ -2,7 +2,7 @@ import {
   LegalDocumentsVersion,
   type LegalDocuments,
 } from '@vexl-next/domain/src/general/legalDocuments'
-import {Either, Option, Record, Schema} from 'effect'
+import {Array, Either, Option, Record, Schema} from 'effect'
 import {
   APP_LOCALES,
   applyTranslationsUpload,
@@ -206,6 +206,11 @@ describe('translations upload', () => {
   it.each([
     ['invalid JSON', '{"de": '],
     ['a missing document', upload({de: {termsOfUse: 'a', privacyPolicy: 'b'}})],
+    [
+      'a missing document next to a banner',
+      upload({de: {termsOfUse: 'a', banner: {title: 'b'}}}),
+    ],
+    ['neither documents nor a banner', upload({de: {}})],
     ['a blank document', upload({de: {...texts('de'), childSafety: '  '}})],
     ['a misspelled field', upload({de: {...texts('de'), termsOfUze: 'a'}})],
     [
@@ -220,11 +225,28 @@ describe('translations upload', () => {
     expect(Either.isLeft(result)).toBe(true)
   })
 
+  it('accepts a banner-only locale and keeps its documents', () => {
+    const draft = draftFromLatest(Option.some(latest))
+    const parsed = parseTranslationsUpload(
+      upload({de: {banner: {title: 'Neue Regeln'}}, sw: {banner: {title: 'X'}}})
+    )
+    if (Either.isLeft(parsed)) throw new Error(parsed.left.join('\n'))
+
+    const merged = applyTranslationsUpload(draft, parsed.right)
+
+    expect(merged.documents).toEqual(latest.documents)
+    expect(merged.banner.texts.title).toMatchObject({
+      de: 'Neue Regeln',
+      sw: 'X',
+    })
+  })
+
   it('names the locale and field of each problem', () => {
     const result = parseTranslationsUpload(
       upload({
         de: {termsOfUse: 'a', privacyPolicy: 'b'},
         fr: {...texts('fr'), childSafety: ''},
+        it: {},
       })
     )
 
@@ -232,6 +254,7 @@ describe('translations upload', () => {
       Either.left([
         'de.childSafety: is missing',
         'fr.childSafety: must not be empty',
+        'it: needs the documents, a banner, or both',
       ])
     )
   })
@@ -279,27 +302,62 @@ describe('translation prompt', () => {
 
   it('uses existing non-English locales and falls back to default locales on first version', () => {
     expect(
-      translationTargetLocales(draftFromLatest(Option.some(latest)))
+      translationTargetLocales(
+        withEnglishPrivacyPolicy(draftFromLatest(Option.some(latest))),
+        Option.some(latest)
+      )
     ).toEqual(['cs', 'de'])
-    expect(translationTargetLocales(draftFromLatest(Option.none()))).toEqual(
-      APP_LOCALES
-    )
+    expect(
+      translationTargetLocales(draftFromLatest(Option.none()), Option.none())
+    ).toEqual(APP_LOCALES)
   })
 
   it('adds app locales missing a translation of the shown banner', () => {
-    const draft = draftFromLatest(Option.some(latest))
+    const draft = withEnglishPrivacyPolicy(draftFromLatest(Option.some(latest)))
 
-    expect(translationTargetLocales(withBanner(draft))).toEqual(['cs', 'de'])
+    expect(
+      translationTargetLocales(withBanner(draft), Option.some(latest))
+    ).toEqual(['cs', 'de'])
     expect(
       translationTargetLocales(
-        setBannerText(withBanner(draft), 'title', 'New title')
+        setBannerText(withBanner(draft), 'title', 'New title'),
+        Option.some(latest)
       )
     ).toEqual(APP_LOCALES)
   })
 
+  it('translates only the banner, into the locales lacking it, when the documents did not change', () => {
+    const draft = setBannerText(
+      withBanner(draftFromLatest(Option.some(latest))),
+      'title',
+      'New title'
+    )
+    const parsed = parseTranslationsUpload(
+      upload({de: {banner: {title: 'Neuer Titel'}}})
+    )
+    if (Either.isLeft(parsed)) throw new Error(parsed.left.join('\n'))
+    const prompt = buildTranslationPrompt(draft, Option.some(latest))
+
+    expect(
+      translationTargetLocales(
+        applyTranslationsUpload(draft, parsed.right),
+        Option.some(latest)
+      )
+    ).toEqual(Array.filter(APP_LOCALES, (locale) => locale !== 'de'))
+    expect(prompt).toContain('Translate the Vexl English app banner texts')
+    expect(prompt).toContain('- `sw` (Swahili)')
+    expect(prompt).toContain(
+      'has ONLY `banner` (an object with ONLY `title`, `description`, `leftButton`, `rightButton`)'
+    )
+    expect(prompt).toContain('### App banner: Title (`banner.title`)')
+    expect(prompt).not.toContain('termsOfUse')
+    expect(prompt).not.toContain('en privacy')
+    expect(prompt).not.toContain('legal language for each locale')
+  })
+
   it('builds an agent-agnostic prompt asking for the subagent model, with English markdown and Downloads output', () => {
     const draft = withEnglishPrivacyPolicy(draftFromLatest(Option.some(latest)))
-    const prompt = buildTranslationPrompt(draft)
+    const prompt = buildTranslationPrompt(draft, Option.some(latest))
 
     expect(prompt).toContain(TRANSLATION_OUTPUT_PATH)
     expect(prompt).toContain(
@@ -327,7 +385,7 @@ describe('translation prompt', () => {
       'rightButton',
       ''
     )
-    const prompt = buildTranslationPrompt(draft)
+    const prompt = buildTranslationPrompt(draft, Option.some(latest))
 
     expect(prompt).toContain('"title": "<translated text>"')
     expect(prompt).toContain(
@@ -351,7 +409,7 @@ describe('translation prompt', () => {
         },
       },
     }
-    const prompt = buildTranslationPrompt(draft)
+    const prompt = buildTranslationPrompt(draft, Option.some(latest))
 
     expect(prompt).toContain(
       '````markdown\nBefore\n```\ncode\n```\nAfter\n````'

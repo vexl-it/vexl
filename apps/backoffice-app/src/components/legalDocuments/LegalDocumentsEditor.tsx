@@ -279,7 +279,7 @@ export function LegalDocumentsEditor({
           }}
         />
         {needsTranslation(draft, latest) ? (
-          <TranslationPromptCard draft={draft} />
+          <TranslationPromptCard draft={draft} latest={latest} />
         ) : null}
         <TranslationsUploadCard
           disabled={publishing}

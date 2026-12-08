@@ -22,7 +22,8 @@ const EXAMPLE = `{
     "privacyPolicy": "# Datenschutzerklärung\\n…",
     "childSafety": "# Kinderschutzrichtlinie\\n…",
     "banner": {"title": "Optional: translated banner title"}
-  }
+  },
+  "cs": {"banner": {"title": "Banner only, the documents stay as they are"}}
 }`
 
 type Outcome =

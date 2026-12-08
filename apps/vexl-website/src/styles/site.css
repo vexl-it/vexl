@@ -67,26 +67,94 @@
   }
 }
 
-/* Legal pages: the back link stays on screen while reading, below the old
-   navbar where that shows */
+/* Legal pages: a centered reading column with fixed (not viewport-scaled)
+   type, and the back link staying on screen while reading */
+.container.is-terms {
+  max-width: 48rem;
+}
 .legal-back-bar {
   position: sticky;
   top: 0;
   z-index: 2;
-  padding: 1.5em 0 1em;
+  padding: 1.25rem 0 1rem;
   background-color: var(--black);
 }
-/* Hash links to a document land below the bar */
+.legal-back-bar .button-text {
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+.h1.hero.legal-heading {
+  font-size: 4rem;
+}
 .legal-document {
-  scroll-margin-top: 4em;
+  /* Hash links to a document land below the bar */
+  scroll-margin-top: 4.5rem;
+  font-family:
+    TT Satoshi,
+    sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.65;
+}
+.legal-document + .legal-document {
+  margin-top: 4rem;
+}
+.legal-document p,
+.legal-document ul,
+.legal-document ol {
+  margin: 0 0 1rem;
+  font: inherit;
+}
+.legal-document ul,
+.legal-document ol {
+  padding-left: 1.5rem;
+}
+.legal-document li + li {
+  margin-top: 0.375rem;
+}
+.legal-document strong {
+  font-weight: 700;
+}
+.legal-document a {
+  color: var(--gold);
+  overflow-wrap: anywhere;
+}
+.legal-document h1,
+.legal-document h2 {
+  margin: 2.5rem 0 1rem;
+  font-family:
+    Monument Extended,
+    sans-serif;
+  letter-spacing: 0.02em;
+}
+.legal-document h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+.legal-document h2 {
+  font-size: 1.25rem;
+  line-height: 1.35;
+}
+.legal-document > :first-child {
+  margin-top: 0;
+}
+@media screen and (max-width: 767px) {
+  .h1.hero.legal-heading {
+    font-size: 2.5rem;
+  }
 }
 @media screen and (max-width: 479px) {
-  .legal-back-bar {
-    top: 3.5rem;
-    margin-top: 3.5rem;
+  .h1.hero.legal-heading {
+    font-size: 1.875rem;
   }
   .legal-document {
-    scroll-margin-top: calc(3.5rem + 4em);
+    font-size: 0.9375rem;
+  }
+  .legal-document h1 {
+    font-size: 1.375rem;
+  }
+  .legal-document h2 {
+    font-size: 1.0625rem;
   }
 }
 

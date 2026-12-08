@@ -286,6 +286,17 @@ describe('translation prompt', () => {
     )
   })
 
+  it('adds app locales missing a translation of the shown banner', () => {
+    const draft = draftFromLatest(Option.some(latest))
+
+    expect(translationTargetLocales(withBanner(draft))).toEqual(['cs', 'de'])
+    expect(
+      translationTargetLocales(
+        setBannerText(withBanner(draft), 'title', 'New title')
+      )
+    ).toEqual(APP_LOCALES)
+  })
+
   it('builds an agent-agnostic prompt asking for the subagent model, with English markdown and Downloads output', () => {
     const draft = withEnglishPrivacyPolicy(draftFromLatest(Option.some(latest)))
     const prompt = buildTranslationPrompt(draft)

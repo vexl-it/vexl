@@ -2,7 +2,7 @@ import React from 'react'
 import {pageCopy} from '../../copy/pageCopy'
 import {type Locale, localizedPath} from '../../i18n/locales'
 
-/** The header the older pages (audit, terms) still use instead of the Navbar. */
+/** The header the older pages (audit) still use instead of the Navbar. */
 export function OldNav({locale}: {readonly locale: Locale}): React.JSX.Element {
   const t = pageCopy(locale, 'shared')
   return (

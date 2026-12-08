@@ -2801,10 +2801,6 @@ figcaption {
   display: flex;
 }
 
-.container.is-terms {
-  max-width: 80em;
-}
-
 .container.is-donate {
   grid-row-gap: 4em;
   flex-direction: column;
@@ -6609,10 +6605,6 @@ figcaption {
   width: 100%;
   max-width: 100%;
   display: flex;
-}
-
-.rich-text-block-2 {
-  font-weight: 700;
 }
 
 .body-light {

@@ -4,7 +4,6 @@ import {loadLegalDocuments} from '@/src/content/contentService'
 import {renderMarkdown} from '@/src/content/renderMarkdown'
 import {pageCopy} from '@/src/copy/pageCopy'
 import {pageMetadata} from '@/src/metadata'
-import {OldNav} from '@/src/views/oldNav/OldNav'
 import {Array, pipe, Record} from 'effect'
 import {type Metadata} from 'next'
 import React from 'react'
@@ -40,7 +39,6 @@ function LegalPageLayout({
   return (
     <div className="page-wrapper">
       <GlobalStyles />
-      <OldNav locale="en" />
       <div className="main-wrapper">
         <div className="legal-back-bar">
           <div className="container is-terms">
@@ -63,7 +61,7 @@ function LegalPageLayout({
                 className="glasses-image"
               />
             </div>
-            <h1 className="h1 hero">{heading}</h1>
+            <h1 className="h1 hero legal-heading">{heading}</h1>
           </div>
         </div>
         <div className="section is-terms">
@@ -88,11 +86,7 @@ export async function LegalPage({
       {pipe(
         legalPages[kind].documents,
         Array.map(({type, id}) => (
-          <div
-            key={id}
-            id={id}
-            className="rich-text-block-2 w-richtext legal-document"
-          >
+          <div key={id} id={id} className="legal-document">
             {renderMarkdown(texts[type])}
           </div>
         ))

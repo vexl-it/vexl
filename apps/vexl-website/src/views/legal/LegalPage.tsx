@@ -5,13 +5,21 @@ import {renderMarkdown} from '@/src/content/renderMarkdown'
 import {pageCopy} from '@/src/copy/pageCopy'
 import {pageMetadata} from '@/src/metadata'
 import {OldNav} from '@/src/views/oldNav/OldNav'
-import {Array, pipe} from 'effect'
+import {Array, pipe, Record} from 'effect'
 import {type Metadata} from 'next'
 import React from 'react'
-import {legalPages, type LegalPageKind} from './legalPages'
+import {
+  legalIndexPage,
+  legalPages,
+  type LegalPageInfo,
+  type LegalPageKind,
+} from './legalPages'
 
-export function legalPageMetadata(kind: LegalPageKind): Metadata {
-  const {path, title, description} = legalPages[kind]
+export function legalPageMetadata({
+  path,
+  title,
+  description,
+}: LegalPageInfo): Metadata {
   return pageMetadata({
     locale: 'en',
     path,
@@ -21,13 +29,14 @@ export function legalPageMetadata(kind: LegalPageKind): Metadata {
   })
 }
 
-export async function LegalPage({
-  kind,
+function LegalPageLayout({
+  heading,
+  children,
 }: {
-  readonly kind: LegalPageKind
-}): Promise<React.JSX.Element> {
+  readonly heading: string
+  readonly children: React.ReactNode
+}): React.JSX.Element {
   const t = pageCopy('en', 'shared')
-  const texts = await loadLegalDocuments()
   return (
     <div className="page-wrapper">
       <GlobalStyles />
@@ -54,29 +63,64 @@ export async function LegalPage({
                 className="glasses-image"
               />
             </div>
-            <h1 className="h1 hero">{legalPages[kind].heading}</h1>
+            <h1 className="h1 hero">{heading}</h1>
           </div>
         </div>
         <div className="section is-terms">
-          <div className="container is-terms">
-            {pipe(
-              legalPages[kind].documents,
-              Array.map(([document, id]) => (
-                <div
-                  key={id}
-                  id={id}
-                  className="rich-text-block-2 w-richtext legal-document"
-                >
-                  {renderMarkdown(texts[document])}
-                </div>
-              ))
-            )}
-          </div>
+          <div className="container is-terms">{children}</div>
         </div>
       </div>
       <div className="background-dark">
         <FooterBar locale="en" />
       </div>
     </div>
+  )
+}
+
+export async function LegalPage({
+  kind,
+}: {
+  readonly kind: LegalPageKind
+}): Promise<React.JSX.Element> {
+  const texts = await loadLegalDocuments()
+  return (
+    <LegalPageLayout heading={legalPages[kind].heading}>
+      {pipe(
+        legalPages[kind].documents,
+        Array.map(({type, id}) => (
+          <div
+            key={id}
+            id={id}
+            className="rich-text-block-2 w-richtext legal-document"
+          >
+            {renderMarkdown(texts[type])}
+          </div>
+        ))
+      )}
+    </LegalPageLayout>
+  )
+}
+
+export function LegalIndexPage(): React.JSX.Element {
+  return (
+    <LegalPageLayout heading={legalIndexPage.heading}>
+      <ul className="rich-text-block-2 w-richtext">
+        {pipe(
+          Record.values(legalPages),
+          Array.flatMap(({path, documents}) =>
+            pipe(
+              documents,
+              Array.map(({id, title}) => (
+                <li key={id}>
+                  <a href={documents.length > 1 ? `${path}#${id}` : path}>
+                    {title}
+                  </a>
+                </li>
+              ))
+            )
+          )
+        )}
+      </ul>
+    </LegalPageLayout>
   )
 }

@@ -503,7 +503,7 @@ export const buildTranslationPrompt = (draft: LegalDocumentsDraft): string => {
       '5. Validate the merged JSON before saving:',
       '   - Valid UTF-8 JSON.',
       '   - Contains every target locale listed above and does not contain `"en"`.',
-      `   - Every locale object has ONLY ${requiredKeys}, with no extra keys and every value a non-empty string.`,
+      `   - Every locale object has ONLY ${requiredKeys}, with no extra keys. Every text, including each \`banner\` value, is a non-empty string.`,
       `6. Write the validated JSON to \`${TRANSLATION_OUTPUT_PATH}\`, remove \`/tmp/vexl-legal-translations\`, and report the final file path.`,
       '',
       '## Translation guidelines',

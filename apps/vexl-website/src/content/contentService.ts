@@ -3,7 +3,6 @@ import {type BlogPost, type CmsEvent} from '@vexl-next/domain/src/general/cms'
 import {type LegalDocuments} from '@vexl-next/domain/src/general/legalDocuments'
 import {ContentInternalApiSpecification} from '@vexl-next/rest-api/src/services/content/internalSpecification'
 import {Config, Duration, Effect, Schema} from 'effect'
-import {type Locale} from '../i18n/locales'
 
 const CACHE_TTL = Duration.seconds(60)
 
@@ -59,22 +58,12 @@ export const loadPublishedEvents: () => Promise<readonly CmsEvent[]> =
     Effect.map(website.getPublishedEvents({}), (res) => res.events)
   )
 
-const cachedLegalDocuments = (
-  locale: Locale
-): (() => Promise<LegalDocuments>) =>
-  cachedContent(`legal documents (${locale})`, (website) =>
+/** The English documents, the binding ones; the site shows no translations. */
+export const loadLegalDocuments: () => Promise<LegalDocuments> = cachedContent(
+  'legal documents',
+  (website) =>
     Effect.map(
-      website.getLegalDocuments({urlParams: {locale}}),
+      website.getLegalDocuments({urlParams: {locale: 'en'}}),
       (res) => res.documents
     )
-  )
-
-const legalDocuments: Record<Locale, () => Promise<LegalDocuments>> = {
-  en: cachedLegalDocuments('en'),
-  cs: cachedLegalDocuments('cs'),
-}
-
-/** Each document in the locale, or in English when it has no translation. */
-export const loadLegalDocuments = async (
-  locale: Locale
-): Promise<LegalDocuments> => await legalDocuments[locale]()
+)

@@ -17,7 +17,14 @@ const nextConfig = {
     {source: '/cs/download-old2', destination: '/cs/download', permanent: true},
     // The legal documents were one page before; links keep their #section
     {source: '/terms-privacy', destination: '/terms', permanent: true},
-    {source: '/cs/terms-privacy', destination: '/cs/terms', permanent: true},
+    // The legal pages are English only; the English documents are the binding ones
+    {source: '/cs/terms-privacy', destination: '/terms', permanent: true},
+    {source: '/cs/terms', destination: '/terms', permanent: true},
+    {
+      source: '/cs/privacy-policy',
+      destination: '/privacy-policy',
+      permanent: true,
+    },
     // Webflow's paginated CMS lists used query parameters; page 1 needs none
     ...[
       ['blog', '27a9a69d_page'],

@@ -96,9 +96,13 @@ Weglot translated.
 - `content/copy/<locale>/<page>.json`: every text on the pages, the FAQ
   included.
 - **Legal documents** (terms of use, privacy policy, child safety policy) come
-  from content-service's `/content/legal-documents?locale=` endpoint, edited
-  in the backoffice and shared with the app. They are Markdown, each in the
-  page's language or English when it has no translation, rendered per request
+  from content-service's `/content/legal-documents?locale=en` endpoint, edited
+  in the backoffice and shared with the app. The site shows them in English
+  only, because the English documents are the binding ones: `/terms` and
+  `/privacy-policy` have no Czech version, `/cs/terms` and `/cs/privacy-policy`
+  redirect to them, and their headings and meta live in
+  `src/views/legal/legalPages.ts` instead of the copy files. They are
+  Markdown, rendered per request
   through `src/content/renderMarkdown.ts` and the same sanitizer as post
   bodies. A new line inside a paragraph is a line break, as in the app.
 - `public/wf/`: every image, font and PDF from the Webflow CDN. Post and event

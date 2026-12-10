@@ -8,7 +8,7 @@ import {
 import {createShortLivedTokenForErasingUser} from '@vexl-next/server-utils/src/shortLivedTokenForErasingUserUtils'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
 import {setAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
-import {Array, Effect, Option} from 'effect'
+import {Array, Deferred, Effect, Fiber, Option, Schedule} from 'effect'
 import {
   addExtraNumber,
   checkExtraNumbers,
@@ -520,6 +520,258 @@ describe('Existing endpoints with an extra number', () => {
         expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
         expect(yield* _(findUserRows(me))).toBe(1)
         expect(yield* _(countContactsFrom(me.serverHashedNumber))).toBe(1)
+      })
+    )
+  })
+})
+
+describe('Database keeps a number in either users or user_extra_number', () => {
+  const insertUser = (
+    hash: string
+  ): Effect.Effect<number, unknown, SqlClient.SqlClient> =>
+    Effect.flatMap(SqlClient.SqlClient, (sql) =>
+      Effect.map(
+        sql<{id: unknown}>`
+          INSERT INTO
+            users (public_key, hash)
+          VALUES
+            ('publicKey', ${hash})
+          RETURNING
+            id
+        `,
+        (rows) => Number(rows[0]?.id)
+      )
+    )
+
+  const insertExtraNumber = (
+    hash: string,
+    userId: number
+  ): Effect.Effect<unknown, unknown, SqlClient.SqlClient> =>
+    Effect.flatMap(
+      SqlClient.SqlClient,
+      (sql) => sql`
+        INSERT INTO
+          user_extra_number (hash, user_id)
+        VALUES
+          (
+            ${hash},
+            ${userId}
+          )
+      `
+    )
+
+  const countHashIn = (
+    table: 'users' | 'user_extra_number',
+    hash: string
+  ): Effect.Effect<number, unknown, SqlClient.SqlClient> =>
+    Effect.flatMap(SqlClient.SqlClient, (sql) =>
+      countRows(sql<{count: unknown}>`
+        SELECT
+          count(*) AS COUNT
+        FROM
+          ${sql(table)}
+        WHERE
+          hash = ${hash}
+      `)
+    )
+
+  const expectUniqueViolation = <A, R>(
+    effect: Effect.Effect<A, unknown, R>
+  ): Effect.Effect<void, unknown, R> =>
+    Effect.flip(effect).pipe(
+      Effect.andThen((error) =>
+        Effect.sync(() => {
+          expect(error).toMatchObject({cause: {code: '23505'}})
+        })
+      )
+    )
+
+  const waitUntilAdvisoryLockIsAwaited = (
+    pid: number
+  ): Effect.Effect<number, unknown, SqlClient.SqlClient> =>
+    Effect.flatMap(SqlClient.SqlClient, (sql) =>
+      countRows(sql<{count: unknown}>`
+        SELECT
+          count(*) AS COUNT
+        FROM
+          pg_locks
+        WHERE
+          pid = ${pid}
+          AND locktype = 'advisory'
+          AND NOT granted
+      `).pipe(
+        Effect.filterOrFail((waiting) => waiting > 0),
+        Effect.retry(
+          Schedule.spaced('20 millis').pipe(Schedule.upTo('5 seconds'))
+        )
+      )
+    )
+
+  it('Rejects an extra number that is a main number', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const ownerId = yield* _(insertUser('guard-owner-1'))
+        yield* _(insertUser('guard-taken-1'))
+
+        yield* _(
+          expectUniqueViolation(insertExtraNumber('guard-taken-1', ownerId))
+        )
+        expect(
+          yield* _(countHashIn('user_extra_number', 'guard-taken-1'))
+        ).toBe(0)
+      })
+    )
+  })
+
+  it('Rejects a main number that is an extra number', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const ownerId = yield* _(insertUser('guard-owner-2'))
+        yield* _(insertExtraNumber('guard-taken-2', ownerId))
+
+        yield* _(expectUniqueViolation(insertUser('guard-taken-2')))
+        expect(yield* _(countHashIn('users', 'guard-taken-2'))).toBe(0)
+      })
+    )
+  })
+
+  it('Rejects updating a hash to one used in the other table', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const sql = yield* _(SqlClient.SqlClient)
+        const ownerId = yield* _(insertUser('guard-owner-3'))
+        yield* _(insertExtraNumber('guard-extra-3', ownerId))
+
+        yield* _(
+          expectUniqueViolation(sql`
+            UPDATE users
+            SET
+              hash = 'guard-extra-3'
+            WHERE
+              id = ${ownerId}
+          `)
+        )
+        yield* _(
+          expectUniqueViolation(sql`
+            UPDATE user_extra_number
+            SET
+              hash = 'guard-owner-3'
+            WHERE
+              hash = 'guard-extra-3'
+          `)
+        )
+        // Rewriting the same hash is not a collision
+        yield* _(sql`
+          UPDATE users
+          SET
+            hash = hash
+          WHERE
+            id = ${ownerId}
+        `)
+      })
+    )
+  })
+
+  const raceUserInsertWithExtraNumberInsert = (
+    hash: string,
+    firstTransactionEnd: 'commit' | 'rollback'
+  ): Effect.Effect<void, unknown, SqlClient.SqlClient> =>
+    Effect.gen(function* (_) {
+      const sql = yield* _(SqlClient.SqlClient)
+      const ownerId = yield* _(insertUser(`${hash}-owner`))
+      const userInserted = yield* _(Deferred.make<undefined>())
+      const finishFirst = yield* _(Deferred.make<undefined>())
+
+      const first = yield* _(
+        insertUser(hash).pipe(
+          Effect.zipRight(Deferred.succeed(userInserted, undefined)),
+          Effect.zipRight(Deferred.await(finishFirst)),
+          Effect.zipRight(
+            firstTransactionEnd === 'rollback'
+              ? Effect.fail('rollback' as const)
+              : Effect.void
+          ),
+          sql.withTransaction,
+          Effect.either,
+          Effect.fork
+        )
+      )
+      yield* _(Deferred.await(userInserted))
+
+      const secondPid = yield* _(Deferred.make<number>())
+      const second = yield* _(
+        sql<{pid: unknown}>`
+          SELECT
+            pg_backend_pid() AS pid
+        `.pipe(
+          Effect.flatMap((rows) =>
+            Deferred.succeed(secondPid, Number(rows[0]?.pid))
+          ),
+          Effect.zipRight(insertExtraNumber(hash, ownerId)),
+          sql.withTransaction,
+          Effect.either,
+          Effect.fork
+        )
+      )
+      yield* _(
+        waitUntilAdvisoryLockIsAwaited(yield* _(Deferred.await(secondPid)))
+      )
+      expect(Option.isNone(yield* _(Fiber.poll(second)))).toBe(true)
+
+      yield* _(Deferred.succeed(finishFirst, undefined))
+      yield* _(Fiber.join(first))
+      const secondResult = yield* _(Fiber.join(second))
+
+      const inUsers = yield* _(countHashIn('users', hash))
+      const inExtraNumbers = yield* _(countHashIn('user_extra_number', hash))
+      if (firstTransactionEnd === 'commit') {
+        expect(secondResult).toMatchObject({left: {cause: {code: '23505'}}})
+        expect([inUsers, inExtraNumbers]).toEqual([1, 0])
+      } else {
+        expect(secondResult._tag).toBe('Right')
+        expect([inUsers, inExtraNumbers]).toEqual([0, 1])
+      }
+    })
+
+  it('Rejects an extra number racing an uncommitted main number', async () => {
+    await runPromiseInMockedEnvironment(
+      raceUserInsertWithExtraNumberInsert('guard-race-commit', 'commit')
+    )
+  })
+
+  it('Accepts an extra number when the racing main number rolls back', async () => {
+    await runPromiseInMockedEnvironment(
+      raceUserInsertWithExtraNumberInsert('guard-race-rollback', 'rollback')
+    )
+  })
+
+  it('Rejects hash writes under REPEATABLE READ isolation', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const sql = yield* _(SqlClient.SqlClient)
+        const ownerId = yield* _(insertUser('guard-rr-owner'))
+
+        const userError = yield* _(
+          sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`.pipe(
+            Effect.zipRight(insertUser('guard-rr-main')),
+            sql.withTransaction,
+            Effect.flip
+          )
+        )
+        expect(userError).toMatchObject({cause: {code: '0A000'}})
+        expect(yield* _(countHashIn('users', 'guard-rr-main'))).toBe(0)
+
+        const extraError = yield* _(
+          sql`SET TRANSACTION ISOLATION LEVEL REPEATABLE READ`.pipe(
+            Effect.zipRight(insertExtraNumber('guard-rr-extra', ownerId)),
+            sql.withTransaction,
+            Effect.flip
+          )
+        )
+        expect(extraError).toMatchObject({cause: {code: '0A000'}})
+        expect(
+          yield* _(countHashIn('user_extra_number', 'guard-rr-extra'))
+        ).toBe(0)
       })
     )
   })

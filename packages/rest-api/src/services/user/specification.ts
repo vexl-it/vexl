@@ -47,6 +47,8 @@ import {
   VerifyAndEraseUserResponse,
   VerifyChallengeRequest,
   VerifyChallengeResponse,
+  VerifyExtraPhoneNumberRequest,
+  VerifyExtraPhoneNumberResponse,
   VerifyPhoneNumberRequest,
   VerifyPhoneNumberResponse,
 } from './contracts'
@@ -217,12 +219,35 @@ const BackupGroup = HttpApiGroup.make('Backup')
   .add(GetBackupPublicKeyEndpoint)
   .add(GetBackupKeyPairEndpoint)
 
+export const VerifyExtraPhoneNumberEndpoint = HttpApiEndpoint.post(
+  'verifyExtraPhoneNumber',
+  '/api/v1/user/extra-phone-number/verify'
+)
+  .annotate(
+    OpenApi.Description,
+    'Consume phone verification started with initVerification and receive a short lived token for adding the number to the account of the caller'
+  )
+  .setHeaders(CommonAndSecurityHeaders)
+  .middleware(ServerSecurityMiddleware)
+  .setPayload(VerifyExtraPhoneNumberRequest)
+  .addSuccess(VerifyExtraPhoneNumberResponse)
+  .addError(VerificationNotFoundError, {status: 400})
+  .addError(InvalidVerificationIdError, {status: 400})
+  .addError(UnableToVerifySmsCodeError, {status: 400})
+  .addError(InvalidVerificationError, {status: 400})
+  .annotate(MaxExpectedDailyCall, 10)
+
+const ExtraPhoneNumberGroup = HttpApiGroup.make('ExtraPhoneNumber').add(
+  VerifyExtraPhoneNumberEndpoint
+)
+
 export const UserApiSpecification = HttpApi.make('User API')
   .middleware(RateLimitingMiddleware)
   .add(LoginGroup)
   .add(EraseUserGroup)
   .add(UpgradeAuthGroup)
   .add(BackupGroup)
+  .add(ExtraPhoneNumberGroup)
   .add(RootGroup)
   .addError(NotFoundError, {status: 404})
   .addError(UnexpectedServerError, {status: 500})

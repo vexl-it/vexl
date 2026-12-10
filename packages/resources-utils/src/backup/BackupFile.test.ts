@@ -75,7 +75,7 @@ describe('backup file encryption', () => {
         extraPhoneNumbers: [
           {
             phoneNumber: '+420777777777',
-            sessionCredentials: backup.session.sessionCredentials,
+            hash: 'extra-hash',
           },
         ],
       },

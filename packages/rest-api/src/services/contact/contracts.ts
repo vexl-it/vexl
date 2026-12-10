@@ -20,6 +20,7 @@ import {VexlNotificationToken} from '@vexl-next/domain/src/general/notifications
 import {ConnectionLevel, OfferId} from '@vexl-next/domain/src/general/offers'
 import {SERVER_HASH_PREFIX} from '@vexl-next/domain/src/general/ServerHashedNumber'
 import {ServerToClientHashedNumber} from '@vexl-next/domain/src/general/ServerToClientHashedNumber'
+import {ShortLivedTokenForAddingExtraPhoneNumber} from '@vexl-next/domain/src/general/ShortLivedTokenForAddingExtraPhoneNumber'
 import {ShortLivedTokenForErasingUserOnContactService} from '@vexl-next/domain/src/general/ShortLivedTokenForErasingUserOnContactService'
 import {Base64String} from '@vexl-next/domain/src/utility/Base64String.brand'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
@@ -171,16 +172,17 @@ export class InvalidExtraPhoneNumberProofError extends Schema.TaggedError<Invali
   status: Schema.optionalWith(Schema.Literal(403), {default: () => 403}),
 }) {}
 
-/**
- * `signature` is the one user-service issued for the account's public key and
- * this number's hash, the same pair the security headers carry for the main
- * number.
- */
 export const AddExtraPhoneNumberRequest = Schema.Struct({
-  hash: ClientHashedPhoneNumber,
-  signature: EcdsaSignature,
+  token: ShortLivedTokenForAddingExtraPhoneNumber,
 })
 export type AddExtraPhoneNumberRequest = typeof AddExtraPhoneNumberRequest.Type
+
+export const CheckExtraPhoneNumberExistsRequest = Schema.Struct({
+  token: ShortLivedTokenForAddingExtraPhoneNumber,
+  notifyExistingUserAboutLogin: Schema.Boolean,
+})
+export type CheckExtraPhoneNumberExistsRequest =
+  typeof CheckExtraPhoneNumberExistsRequest.Type
 
 export const RemoveExtraPhoneNumberRequest = Schema.Struct({
   hash: ClientHashedPhoneNumber,

@@ -10,25 +10,19 @@ import {
 const privateKey = KeyHolder.generatePrivateKey()
 const publicKeyV2 = 'V2_PUB_p6FxgibooVetxEQ0EcrVLVJCvJq0cmeNnENs00Y9Z3U'
 
-const encodedCredentials = (
-  hash: string,
-  {
-    authHash = hash,
-    publicKey = privateKey.publicKeyPemBase64,
-  }: {authHash?: string; publicKey?: string} = {}
-): Record<string, string> => ({
-  publicKey,
-  hash,
-  signature: `signature-${hash}`,
-  vexlAuthHeader: `VexlAuth ${Buffer.from(
-    JSON.stringify({pk: publicKeyV2, hash: authHash})
-  ).toString('base64')}.CBSig-signature`,
-})
+const mainHash = 'main-hash'
 
 const encodedSession = {
   version: 1,
   phoneNumber: '+420733733733',
-  sessionCredentials: encodedCredentials('main-hash'),
+  sessionCredentials: {
+    publicKey: privateKey.publicKeyPemBase64,
+    hash: mainHash,
+    signature: `signature-${mainHash}`,
+    vexlAuthHeader: `VexlAuth ${Buffer.from(
+      JSON.stringify({pk: publicKeyV2, hash: mainHash})
+    ).toString('base64')}.CBSig-signature`,
+  },
   privateKey,
   keyPairV2: {
     publicKey: publicKeyV2,
@@ -45,14 +39,7 @@ const decodeSessionV2 = (encoded: unknown): SessionV2 => {
   return session
 }
 
-const withExtraNumber = (
-  credentials: Record<string, string>
-): Record<string, unknown> => ({
-  ...encodedSession,
-  extraPhoneNumbers: [
-    {phoneNumber: '+420777777777', sessionCredentials: credentials},
-  ],
-})
+const extraPhoneNumber = {phoneNumber: '+420777777777', hash: 'extra-hash'}
 
 it('decodes a session stored before extra phone numbers existed', () => {
   const session = decodeSessionV2(encodedSession)
@@ -62,9 +49,10 @@ it('decodes a session stored before extra phone numbers existed', () => {
 })
 
 it('keeps extra phone numbers through storage encoding', () => {
-  const session = decodeSessionV2(
-    withExtraNumber(encodedCredentials('extra-hash'))
-  )
+  const session = decodeSessionV2({
+    ...encodedSession,
+    extraPhoneNumbers: [extraPhoneNumber],
+  })
 
   const reloaded = decodeSessionV2(
     Schema.decodeUnknownSync(Schema.parseJson())(
@@ -72,35 +60,6 @@ it('keeps extra phone numbers through storage encoding', () => {
     )
   )
 
-  expect(reloaded.extraPhoneNumbers).toEqual([
-    {
-      phoneNumber: '+420777777777',
-      sessionCredentials: session.extraPhoneNumbers?.[0]?.sessionCredentials,
-    },
-  ])
+  expect(reloaded.extraPhoneNumbers).toEqual([extraPhoneNumber])
   expect(sanityCheckSessionV2(reloaded)).toBe(true)
-})
-
-it('fails the sanity check when extra credentials do not belong to the session', () => {
-  expect(
-    sanityCheckSessionV2(
-      decodeSessionV2(
-        withExtraNumber(
-          encodedCredentials('extra-hash', {authHash: 'other-hash'})
-        )
-      )
-    )
-  ).toBe(false)
-
-  expect(
-    sanityCheckSessionV2(
-      decodeSessionV2(
-        withExtraNumber(
-          encodedCredentials('extra-hash', {
-            publicKey: KeyHolder.generatePrivateKey().publicKeyPemBase64,
-          })
-        )
-      )
-    )
-  ).toBe(false)
 })

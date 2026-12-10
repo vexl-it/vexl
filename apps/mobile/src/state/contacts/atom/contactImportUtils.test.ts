@@ -13,10 +13,7 @@ const session: SessionV2 = {
   extraPhoneNumbers: [
     {
       phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420777777777'),
-      sessionCredentials: {
-        ...dummySession.sessionCredentials,
-        hash: hash('extra'),
-      },
+      hash: hash('extra'),
     },
   ],
 }

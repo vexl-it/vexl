@@ -1,20 +1,35 @@
 import {SqlClient} from '@effect/sql'
 import {
+  ShortLivedTokenForAddingExtraPhoneNumber,
+  ShortLivedTokenForAddingExtraPhoneNumberEncodedPayload,
+  type ShortLivedTokenForAddingExtraPhoneNumberPayload,
+} from '@vexl-next/domain/src/general/ShortLivedTokenForAddingExtraPhoneNumber'
+import {
+  BadShortLivedTokenForErasingUserOnContactServiceError,
+  ShortLivedTokenForErasingUserOnContactService,
+} from '@vexl-next/domain/src/general/ShortLivedTokenForErasingUserOnContactService'
+import {unixMillisecondsFromNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
+import {
   InvalidExtraPhoneNumberProofError,
   MAX_PHONE_NUMBERS_PER_ACCOUNT,
   PhoneNumberLimitReachedError,
   UserNotFoundError,
 } from '@vexl-next/rest-api/src/services/contact/contracts'
+import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {createShortLivedTokenForErasingUser} from '@vexl-next/server-utils/src/shortLivedTokenForErasingUserUtils'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
 import {setAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
-import {Array, Deferred, Effect, Fiber, Option, Schedule} from 'effect'
+import {Array, Deferred, Effect, Fiber, Option, Schedule, Schema} from 'effect'
 import {
   addExtraNumber,
+  addExtraNumberWithToken,
+  checkExtraNumberExists,
   checkExtraNumbers,
-  extraNumberProof,
+  extraNumberToken,
   fetchAllContacts,
   findExtraNumbersInDb,
+  generatePublicKeyV2,
+  makeV2Headers,
   removeExtraNumber,
   restoreAccount,
   serverHashesOf,
@@ -45,6 +60,28 @@ const numbers = (
       )
     )
   )
+
+const encryptTokenPayload = (
+  payload: ShortLivedTokenForAddingExtraPhoneNumberPayload
+): Effect.Effect<
+  ShortLivedTokenForAddingExtraPhoneNumber,
+  unknown,
+  ServerCrypto
+> =>
+  Effect.gen(function* (_) {
+    const crypto = yield* _(ServerCrypto)
+    const encodedPayload = yield* _(
+      Schema.encode(ShortLivedTokenForAddingExtraPhoneNumberEncodedPayload)(
+        payload
+      )
+    )
+    const signature = yield* _(crypto.cryptoBoxSign(encodedPayload))
+    return yield* _(
+      Schema.decode(ShortLivedTokenForAddingExtraPhoneNumber)(
+        `${encodedPayload}.${signature}`
+      )
+    )
+  })
 
 const countRows = <E, R>(
   query: Effect.Effect<ReadonlyArray<{count: unknown}>, E, R>
@@ -100,52 +137,101 @@ describe('Add extra phone number', () => {
     )
   })
 
-  it('Rejects a signature issued for a different number', async () => {
+  it('Rejects an expired token', async () => {
     await runPromiseInMockedEnvironment(
       Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const [me, extra, other] = yield* _(numbers('734101', 3))
+        const [me, extra] = yield* _(numbers('734101', 2))
         yield* _(createUserOnNetwork(me))
 
-        const proofForOther = yield* _(extraNumberProof(me, other))
-        yield* _(setAuthHeaders(me.authHeaders))
-        const result = yield* _(
-          app.User.addExtraPhoneNumber({
-            payload: {
-              hash: extra.hashedNumber,
-              signature: proofForOther.signature,
-            },
-            headers: makeTestCommonAndSecurityHeaders(me.authHeaders),
-          }),
-          Effect.either
+        const publicKeyV2 = yield* _(generatePublicKeyV2)
+        const token = yield* _(
+          encryptTokenPayload({
+            purpose: 'addExtraPhoneNumber',
+            phoneNumberHash: extra.hashedNumber,
+            publicKeyV2,
+            expiresAt: unixMillisecondsFromNow(-1000),
+          })
         )
 
-        expectErrorResponse(InvalidExtraPhoneNumberProofError)(result)
+        expectErrorResponse(InvalidExtraPhoneNumberProofError)(
+          yield* _(
+            addExtraNumberWithToken(me, token, Option.some(publicKeyV2)),
+            Effect.either
+          )
+        )
         expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
       })
     )
   })
 
-  it('Rejects a signature issued for a different public key', async () => {
+  it('Rejects a token issued for a different publicKeyV2', async () => {
     await runPromiseInMockedEnvironment(
       Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const [me, extra, someoneElse] = yield* _(numbers('734102', 3))
+        const [me, extra] = yield* _(numbers('734102', 2))
         yield* _(createUserOnNetwork(me))
 
-        const proofForSomeoneElse = yield* _(
-          extraNumberProof(someoneElse, extra)
-        )
-        yield* _(setAuthHeaders(me.authHeaders))
-        const result = yield* _(
-          app.User.addExtraPhoneNumber({
-            payload: proofForSomeoneElse,
-            headers: makeTestCommonAndSecurityHeaders(me.authHeaders),
-          }),
-          Effect.either
+        const token = yield* _(
+          extraNumberToken(extra, yield* _(generatePublicKeyV2))
         )
 
-        expectErrorResponse(InvalidExtraPhoneNumberProofError)(result)
+        expectErrorResponse(InvalidExtraPhoneNumberProofError)(
+          yield* _(
+            addExtraNumberWithToken(
+              me,
+              token,
+              Option.some(yield* _(generatePublicKeyV2))
+            ),
+            Effect.either
+          )
+        )
+        expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
+      })
+    )
+  })
+
+  it('Rejects a token for erasing a user', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, extra] = yield* _(numbers('734104', 2))
+        yield* _(createUserOnNetwork(me))
+
+        const eraseToken = yield* _(
+          createShortLivedTokenForErasingUser(extra.hashedNumber)
+        )
+
+        expectErrorResponse(InvalidExtraPhoneNumberProofError)(
+          yield* _(
+            addExtraNumberWithToken(
+              me,
+              Schema.decodeSync(ShortLivedTokenForAddingExtraPhoneNumber)(
+                eraseToken
+              ),
+              Option.some(yield* _(generatePublicKeyV2))
+            ),
+            Effect.either
+          )
+        )
+        expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
+      })
+    )
+  })
+
+  it('Rejects a caller without publicKeyV2', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, extra] = yield* _(numbers('734105', 2))
+        yield* _(createUserOnNetwork(me))
+
+        const token = yield* _(
+          extraNumberToken(extra, yield* _(generatePublicKeyV2))
+        )
+
+        expectErrorResponse(InvalidExtraPhoneNumberProofError)(
+          yield* _(
+            addExtraNumberWithToken(me, token, Option.none()),
+            Effect.either
+          )
+        )
         expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
       })
     )
@@ -262,6 +348,129 @@ describe('Add extra phone number', () => {
 
         expectErrorResponse(UserNotFoundError)(result)
         expect(yield* _(findExtraNumbersInDb(notRegistered))).toEqual([])
+      })
+    )
+  })
+})
+
+describe('Check whether an extra phone number exists', () => {
+  const loginNotifications = Effect.map(getEnqueuedNotifications, (all) =>
+    Array.filterMap(all, (one) =>
+      one.task._tag === 'UserLoginOnDifferentDeviceNotificationMqEntry'
+        ? Option.some(one.task.token)
+        : Option.none()
+    )
+  )
+
+  it('Reports and notifies the account with the number as its main number', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, owner] = yield* _(numbers('734140', 2))
+        yield* _(createUserOnNetwork(me))
+        yield* _(createUserOnNetwork(owner))
+        yield* _(clearEnqueuedNotifications)
+
+        expect(yield* _(checkExtraNumberExists(me, owner))).toEqual({
+          exists: true,
+        })
+        expect(yield* _(loginNotifications)).toEqual([
+          Option.getOrThrow(owner.vexlNotificationToken),
+        ])
+      })
+    )
+  })
+
+  it('Reports and notifies the account with the number as its extra number', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, owner, extra] = yield* _(numbers('734141', 3))
+        yield* _(createUserOnNetwork(me))
+        yield* _(createUserOnNetwork(owner))
+        yield* _(addExtraNumber(owner, extra))
+        yield* _(clearEnqueuedNotifications)
+
+        expect(yield* _(checkExtraNumberExists(me, extra))).toEqual({
+          exists: true,
+        })
+        expect(yield* _(loginNotifications)).toEqual([
+          Option.getOrThrow(owner.vexlNotificationToken),
+        ])
+      })
+    )
+  })
+
+  it('Does not report a number of my own account', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, extra] = yield* _(numbers('734142', 2))
+        yield* _(createUserOnNetwork(me))
+        yield* _(addExtraNumber(me, extra))
+        yield* _(clearEnqueuedNotifications)
+
+        expect(yield* _(checkExtraNumberExists(me, extra))).toEqual({
+          exists: false,
+        })
+        expect(yield* _(checkExtraNumberExists(me, me))).toEqual({
+          exists: false,
+        })
+        expect(yield* _(loginNotifications)).toEqual([])
+      })
+    )
+  })
+
+  it('Does not report a free number', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, free] = yield* _(numbers('734143', 2))
+        yield* _(createUserOnNetwork(me))
+        yield* _(clearEnqueuedNotifications)
+
+        expect(yield* _(checkExtraNumberExists(me, free))).toEqual({
+          exists: false,
+        })
+        expect(yield* _(loginNotifications)).toEqual([])
+      })
+    )
+  })
+
+  it('Rejects an invalid or expired token', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const app = yield* _(NodeTestingApp)
+        const [me, owner] = yield* _(numbers('734144', 2))
+        yield* _(createUserOnNetwork(me))
+        yield* _(createUserOnNetwork(owner))
+
+        const publicKeyV2 = yield* _(generatePublicKeyV2)
+        const headers = yield* _(makeV2Headers(me, publicKeyV2))
+        const expiredToken = yield* _(
+          encryptTokenPayload({
+            purpose: 'addExtraPhoneNumber',
+            phoneNumberHash: owner.hashedNumber,
+            publicKeyV2,
+            expiresAt: unixMillisecondsFromNow(-1000),
+          })
+        )
+        const otherKeyToken = yield* _(
+          extraNumberToken(owner, yield* _(generatePublicKeyV2))
+        )
+
+        yield* _(setAuthHeaders(me.authHeaders))
+        for (const token of [
+          expiredToken,
+          otherKeyToken,
+          Schema.decodeSync(ShortLivedTokenForAddingExtraPhoneNumber)('bad'),
+        ]) {
+          expectErrorResponse(InvalidExtraPhoneNumberProofError)(
+            yield* _(
+              app.User.checkExtraPhoneNumberExists({
+                payload: {token, notifyExistingUserAboutLogin: true},
+                headers,
+              }),
+              Effect.either
+            )
+          )
+        }
       })
     )
   })
@@ -520,6 +729,40 @@ describe('Existing endpoints with an extra number', () => {
         expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
         expect(yield* _(findUserRows(me))).toBe(1)
         expect(yield* _(countContactsFrom(me.serverHashedNumber))).toBe(1)
+      })
+    )
+  })
+
+  it('eraseUserFromNetwork rejects a token for adding an extra phone number', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const app = yield* _(NodeTestingApp)
+        const [me, extra] = yield* _(numbers('734132', 2))
+        yield* _(createUserOnNetwork(me))
+        yield* _(addExtraNumber(me, extra))
+
+        const addToken = yield* _(
+          extraNumberToken(extra, yield* _(generatePublicKeyV2))
+        )
+        expectErrorResponse(
+          BadShortLivedTokenForErasingUserOnContactServiceError
+        )(
+          yield* _(
+            app.User.eraseUserFromNetwork({
+              payload: {
+                token: Schema.decodeSync(
+                  ShortLivedTokenForErasingUserOnContactService
+                )(addToken),
+              },
+            }),
+            Effect.either
+          )
+        )
+
+        expect(yield* _(findExtraNumbersInDb(me))).toEqual(
+          serverHashesOf([extra])
+        )
+        expect(yield* _(findUserRows(me))).toBe(1)
       })
     )
   })

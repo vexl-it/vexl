@@ -21,19 +21,13 @@ export const findDetachedExtraPhoneNumbers = (
 
   return contactApi
     .checkExtraPhoneNumbers({
-      hashes: Array.map(
-        extraPhoneNumbers,
-        (one) => one.sessionCredentials.hash
-      ),
+      hashes: Array.map(extraPhoneNumbers, (one) => one.hash),
     })
     .pipe(
       Effect.map(({attachedHashes}) =>
         pipe(
           extraPhoneNumbers,
-          Array.filter(
-            (one) =>
-              !Array.contains(attachedHashes, one.sessionCredentials.hash)
-          ),
+          Array.filter((one) => !Array.contains(attachedHashes, one.hash)),
           Array.map((one) => one.phoneNumber)
         )
       )

@@ -16,6 +16,7 @@ import {
 import {
   type AddExtraPhoneNumberRequest,
   type AddUserToTheClubRequest,
+  type CheckExtraPhoneNumberExistsRequest,
   type CheckExtraPhoneNumbersRequest,
   type CheckUserExistsRequest,
   type ConvertPhoneNumberHashesToServerHashesRequest,
@@ -141,6 +142,10 @@ export function api({
       checkExtraPhoneNumbers: (body: CheckExtraPhoneNumbersRequest) =>
         withSecurityHeaders((headers) =>
           client.User.checkExtraPhoneNumbers({payload: body, headers})
+        ),
+      checkExtraPhoneNumberExists: (body: CheckExtraPhoneNumberExistsRequest) =>
+        withSecurityHeaders((headers) =>
+          client.User.checkExtraPhoneNumberExists({payload: body, headers})
         ),
       importContacts: (body: ImportContactsRequest) =>
         withSecurityHeaders((headers) =>

@@ -1,4 +1,6 @@
 import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
+import {type HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
+import {type ShortLivedTokenForAddingExtraPhoneNumber} from '@vexl-next/domain/src/general/ShortLivedTokenForAddingExtraPhoneNumber'
 import {
   type InitPhoneVerificationResponse,
   type PhoneNumberVerificationId,
@@ -6,14 +8,11 @@ import {
 import {Effect, Schema} from 'effect'
 import {atom} from 'jotai'
 import {apiAtom} from '../../api'
-import {contactApiForSession} from '../../api/contactApiForSession'
-import {
-  type SessionPhoneNumber,
-  type SessionV2,
-} from '../../brands/Session.brand'
+import {type SessionV2} from '../../brands/Session.brand'
 import {withLoadingOverlayAtom} from '../../components/LoadingOverlayProvider'
 import {initPhoneVerificationAtom} from '../../components/LoginFlow/api/initPhoneVerificationAtom'
-import {verifyPhoneNumberAtom} from '../../components/LoginFlow/api/verifyPhoneNumberAtom'
+import {verificationCodeErrorMessage} from '../../components/LoginFlow/api/verificationCodeErrorMessage'
+import {translationAtom} from '../../utils/localization/I18nProvider'
 import {updateAndReencryptAllConnectionsActionAtom} from '../connections/atom/updateAndReencryptAllConnectionsActionAtom'
 import {sessionDataOrDummyAtom} from '../session'
 import {
@@ -21,8 +20,6 @@ import {
   PhoneNumberAlreadyInAccountError,
   sessionHasPhoneNumber,
 } from '../session/sessionPhoneNumbers'
-import {upgradeSessionCredentials} from '../session/upgradeSession'
-import {verifyLoginChallenge} from '../session/verifyLoginChallenge'
 
 // `message` is translated and ready to show
 export class SendVerificationSmsError extends Schema.TaggedError<SendVerificationSmsError>(
@@ -34,7 +31,11 @@ export class VerificationCodeError extends Schema.TaggedError<VerificationCodeEr
   'VerificationCodeError'
 )('VerificationCodeError', {message: Schema.String}) {}
 
-export interface VerifiedPhoneNumber extends SessionPhoneNumber {
+export interface VerifiedPhoneNumber {
+  readonly phoneNumber: E164PhoneNumber
+  readonly hash: HashedPhoneNumber
+  // Short lived, kept only in memory until the number is added
+  readonly token: ShortLivedTokenForAddingExtraPhoneNumber
   // Adding the number replaces that account, warn the user first
   readonly hasExistingVexlAccount: boolean
 }
@@ -70,14 +71,14 @@ export const startPhoneNumberVerificationActionAtom = atom(
 )
 
 /**
- * Step 2 of adding a phone number: verifies the SMS code with the account's
- * key and gets credentials for the number. Nothing is stored yet.
+ * Step 2 of adding a phone number: verifies the SMS code and gets a token
+ * for adding the number to the account. Nothing is stored yet.
  */
 export const verifyPhoneNumberToAddActionAtom = atom(
   null,
   (
     get,
-    set,
+    _set,
     {
       phoneNumber,
       verificationId,
@@ -89,39 +90,31 @@ export const verifyPhoneNumberToAddActionAtom = atom(
     }
   ) =>
     Effect.gen(function* (_) {
-      const session = get(sessionDataOrDummyAtom)
-      yield* _(ensureNotInAccount(session, phoneNumber))
+      yield* _(ensureNotInAccount(get(sessionDataOrDummyAtom), phoneNumber))
+      const api = get(apiAtom)
 
-      const {challenge} = yield* _(
-        set(verifyPhoneNumberAtom, {
-          code,
-          id: verificationId,
-          userPublicKey: session.privateKey.publicKeyPemBase64,
-        }),
-        Effect.mapError((message) => new VerificationCodeError({message}))
+      const {hash, token} = yield* _(
+        api.user.verifyExtraPhoneNumber({id: verificationId, code}),
+        Effect.mapError(
+          (e) =>
+            new VerificationCodeError({
+              message: verificationCodeErrorMessage(e, get(translationAtom).t),
+            })
+        )
       )
-
-      return yield* _(
-        verifyLoginChallenge({
-          userApi: get(apiAtom).user,
-          privateKey: session.privateKey,
-          challenge,
-        }),
-        Effect.flatMap((credentials) =>
-          upgradeSessionCredentials(credentials, session.keyPairV2)
-        ),
-        Effect.flatMap((sessionCredentials) => {
-          const verified = {phoneNumber, sessionCredentials}
-          return contactApiForSession(get, {...session, ...verified})
-            .checkUserExists({notifyExistingUserAboutLogin: true})
-            .pipe(
-              Effect.map(({exists}) => ({
-                ...verified,
-                hasExistingVexlAccount: exists,
-              }))
-            )
+      const {exists} = yield* _(
+        api.contact.checkExtraPhoneNumberExists({
+          token,
+          notifyExistingUserAboutLogin: true,
         })
       )
+
+      return {
+        phoneNumber,
+        hash,
+        token,
+        hasExistingVexlAccount: exists,
+      } satisfies VerifiedPhoneNumber
     })
 )
 
@@ -132,23 +125,25 @@ export const verifyPhoneNumberToAddActionAtom = atom(
  */
 export const addVerifiedPhoneNumberActionAtom = atom(
   null,
-  (get, set, verified: SessionPhoneNumber) =>
+  (get, set, verified: VerifiedPhoneNumber) =>
     Effect.gen(function* (_) {
       yield* _(
         ensureNotInAccount(get(sessionDataOrDummyAtom), verified.phoneNumber)
       )
 
       yield* _(
-        get(apiAtom).contact.addExtraPhoneNumber({
-          hash: verified.sessionCredentials.hash,
-          signature: verified.sessionCredentials.signature,
-        }),
+        get(apiAtom).contact.addExtraPhoneNumber({token: verified.token}),
         set(withLoadingOverlayAtom)
       )
 
       set(
         sessionDataOrDummyAtom,
-        yield* _(addPhoneNumberToSession(get(sessionDataOrDummyAtom), verified))
+        yield* _(
+          addPhoneNumberToSession(get(sessionDataOrDummyAtom), {
+            phoneNumber: verified.phoneNumber,
+            hash: verified.hash,
+          })
+        )
       )
 
       // People who saved the number are connections now

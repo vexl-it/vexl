@@ -1,5 +1,8 @@
 import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
+import {HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
+import {ShortLivedTokenForAddingExtraPhoneNumber} from '@vexl-next/domain/src/general/ShortLivedTokenForAddingExtraPhoneNumber'
 import {PhoneNumberLimitReachedError} from '@vexl-next/rest-api/src/services/contact/contracts'
+import {PhoneNumberVerificationId} from '@vexl-next/rest-api/src/services/user/contracts'
 import {Effect, Either, Schema} from 'effect'
 import {createStore} from 'jotai'
 
@@ -7,19 +10,26 @@ const mockAddExtraPhoneNumber = jest.fn(
   (_body: unknown): Effect.Effect<void, PhoneNumberLimitReachedError> =>
     Effect.void
 )
+const mockVerifyExtraPhoneNumber = jest.fn()
+const mockCheckExtraPhoneNumberExists = jest.fn()
 const mockReencrypt = jest.fn()
 
 jest.mock('../../api', () => {
   const {atom} = jest.requireActual('jotai')
   return {
     apiAtom: atom({
+      user: {
+        verifyExtraPhoneNumber: (body: unknown) =>
+          mockVerifyExtraPhoneNumber(body),
+      },
       contact: {
         addExtraPhoneNumber: (body: unknown) => mockAddExtraPhoneNumber(body),
+        checkExtraPhoneNumberExists: (body: unknown) =>
+          mockCheckExtraPhoneNumberExists(body),
       },
     }),
   }
 })
-jest.mock('../../api/contactApiForSession', () => ({}))
 jest.mock('../../components/LoadingOverlayProvider', () => {
   const {atom} = jest.requireActual('jotai')
   return {
@@ -29,9 +39,16 @@ jest.mock('../../components/LoadingOverlayProvider', () => {
 jest.mock('../../components/LoginFlow/api/initPhoneVerificationAtom', () => ({
   initPhoneVerificationAtom: null,
 }))
-jest.mock('../../components/LoginFlow/api/verifyPhoneNumberAtom', () => ({
-  verifyPhoneNumberAtom: null,
-}))
+jest.mock(
+  '../../components/LoginFlow/api/verificationCodeErrorMessage',
+  () => ({
+    verificationCodeErrorMessage: (e: {_tag: string}) => e._tag,
+  })
+)
+jest.mock('../../utils/localization/I18nProvider', () => {
+  const {atom} = jest.requireActual('jotai')
+  return {translationAtom: atom({t: (key: string) => key})}
+})
 jest.mock(
   '../connections/atom/updateAndReencryptAllConnectionsActionAtom',
   () => {
@@ -50,19 +67,22 @@ jest.mock('../session', () => {
   const {dummySession} = jest.requireActual('../session/dummySesssion')
   return {sessionDataOrDummyAtom: atom(dummySession)}
 })
-jest.mock('../session/upgradeSession', () => ({}))
-jest.mock('../session/verifyLoginChallenge', () => ({}))
 
 // eslint-disable-next-line import/first
 import {sessionDataOrDummyAtom} from '../session'
 // eslint-disable-next-line import/first
 import {dummySession} from '../session/dummySesssion'
 // eslint-disable-next-line import/first
-import {addVerifiedPhoneNumberActionAtom} from './addPhoneNumberActionAtoms'
+import {
+  addVerifiedPhoneNumberActionAtom,
+  verifyPhoneNumberToAddActionAtom,
+} from './addPhoneNumberActionAtoms'
 
 const numberToAdd = {
   phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420777777777'),
-  sessionCredentials: dummySession.sessionCredentials,
+  hash: Schema.decodeSync(HashedPhoneNumber)('extra-hash'),
+  token: Schema.decodeSync(ShortLivedTokenForAddingExtraPhoneNumber)('token'),
+  hasExistingVexlAccount: false,
 }
 
 beforeEach(() => {
@@ -77,11 +97,10 @@ it('attaches the number on contact-service and stores it in the session', async 
   )
 
   expect(mockAddExtraPhoneNumber).toHaveBeenCalledWith({
-    hash: numberToAdd.sessionCredentials.hash,
-    signature: numberToAdd.sessionCredentials.signature,
+    token: numberToAdd.token,
   })
   expect(store.get(sessionDataOrDummyAtom).extraPhoneNumbers).toEqual([
-    numberToAdd,
+    {phoneNumber: numberToAdd.phoneNumber, hash: numberToAdd.hash},
   ])
   expect(mockReencrypt).toHaveBeenCalled()
 })
@@ -115,4 +134,34 @@ it('does not call contact-service for a number the account already has', async (
 
   expect(Either.isLeft(result)).toBe(true)
   expect(mockAddExtraPhoneNumber).not.toHaveBeenCalled()
+})
+
+it('verifies the code and checks whether another account has the number', async () => {
+  const store = createStore()
+  mockVerifyExtraPhoneNumber.mockReturnValueOnce(
+    Effect.succeed({hash: numberToAdd.hash, token: numberToAdd.token})
+  )
+  mockCheckExtraPhoneNumberExists.mockReturnValueOnce(
+    Effect.succeed({exists: true})
+  )
+  const verificationId = Schema.decodeSync(PhoneNumberVerificationId)(1)
+
+  const verified = await Effect.runPromise(
+    store.set(verifyPhoneNumberToAddActionAtom, {
+      phoneNumber: numberToAdd.phoneNumber,
+      verificationId,
+      code: '123456',
+    })
+  )
+
+  expect(mockVerifyExtraPhoneNumber).toHaveBeenCalledWith({
+    id: verificationId,
+    code: '123456',
+  })
+  expect(mockCheckExtraPhoneNumberExists).toHaveBeenCalledWith({
+    token: numberToAdd.token,
+    notifyExistingUserAboutLogin: true,
+  })
+  expect(verified).toEqual({...numberToAdd, hasExistingVexlAccount: true})
+  expect(store.get(sessionDataOrDummyAtom)).toBe(dummySession)
 })

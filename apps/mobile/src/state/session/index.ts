@@ -39,8 +39,7 @@ function removeSensitiveData(string: string): string {
     session.masterSeed,
     ...Array.flatMap(session.extraPhoneNumbers ?? [], (one) => [
       one.phoneNumber,
-      one.sessionCredentials.hash,
-      one.sessionCredentials.signature,
+      one.hash,
     ]),
     // Strip V2 key material if present
     ...(session.keyPairV2

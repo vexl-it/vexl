@@ -31,7 +31,7 @@ export const removePhoneNumberActionAtom = atom(
       )
       yield* _(
         get(apiAtom).contact.removeExtraPhoneNumber({
-          hash: toRemove.sessionCredentials.hash,
+          hash: toRemove.hash,
         })
       )
 

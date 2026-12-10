@@ -18,6 +18,7 @@ import {
   type SubmitUpgradeAuthRequest,
   type VerifyAndEraseUserRequest,
   type VerifyChallengeRequest,
+  type VerifyExtraPhoneNumberRequest,
   type VerifyPhoneNumberRequest,
 } from './contracts'
 import {UserApiSpecification} from './specification'
@@ -131,6 +132,13 @@ export function api({
         ),
       getBackupKeyPair: (request: GetBackupKeyPairRequest) =>
         client.Backup.getBackupKeyPair({payload: request}),
+      verifyExtraPhoneNumber: (request: VerifyExtraPhoneNumberRequest) =>
+        withSecurityHeaders((headers) =>
+          client.ExtraPhoneNumber.verifyExtraPhoneNumber({
+            payload: request,
+            headers,
+          })
+        ),
     }
   })
 }

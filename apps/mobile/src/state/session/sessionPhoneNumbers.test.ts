@@ -15,10 +15,7 @@ import {
 
 const phoneNumber = (number: string, hash: string): SessionPhoneNumber => ({
   phoneNumber: Schema.decodeSync(E164PhoneNumber)(number),
-  sessionCredentials: {
-    ...dummySession.sessionCredentials,
-    hash: Schema.decodeSync(HashedPhoneNumber)(hash),
-  },
+  hash: Schema.decodeSync(HashedPhoneNumber)(hash),
 })
 
 const main = phoneNumber('+420733733733', 'main')
@@ -28,7 +25,7 @@ const third = phoneNumber('+421905123456', 'third')
 const session: SessionV2 = {
   ...dummySession,
   phoneNumber: main.phoneNumber,
-  sessionCredentials: main.sessionCredentials,
+  sessionCredentials: {...dummySession.sessionCredentials, hash: main.hash},
   extraPhoneNumbers: [second, third],
 }
 
@@ -66,7 +63,7 @@ it('removes an extra number and keeps the main one', () => {
     removePhoneNumbersFromSession(session, [second.phoneNumber])
   )
   expect(result.phoneNumber).toBe(main.phoneNumber)
-  expect(result.sessionCredentials).toBe(main.sessionCredentials)
+  expect(result.sessionCredentials).toBe(session.sessionCredentials)
   expect(result.extraPhoneNumbers).toEqual([third])
 })
 

@@ -1,14 +1,21 @@
 import {SqlClient} from '@effect/sql'
 import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/brands'
+import {type PublicKeyV2} from '@vexl-next/cryptography/src/KeyHolder/brandsV2'
+import {generateKeyPair} from '@vexl-next/cryptography/src/operations/cryptobox'
 import {generateLoginSessionId} from '@vexl-next/domain/src/general/LoginSessionId.brand'
 import {type ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
+import {type ShortLivedTokenForAddingExtraPhoneNumber} from '@vexl-next/domain/src/general/ShortLivedTokenForAddingExtraPhoneNumber'
 import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {ecdsaSignE} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
+import {makeCommonAndSecurityHeaders} from '@vexl-next/rest-api/src/apiSecurity'
 import {loginSessionProofMessage} from '@vexl-next/rest-api/src/services/contact/contracts'
-import {createDummyAuthHeadersForUser} from '@vexl-next/server-utils/src/tests/createDummyAuthHeaders'
+import {type ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
+import {createShortLivedTokenForAddingExtraPhoneNumber} from '@vexl-next/server-utils/src/shortLivedTokenForAddingExtraPhoneNumberUtils'
 import {setAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
 import {Array, Effect, Option, Order, pipe} from 'effect'
 import {
+  commonHeaders,
+  createVexlAuthHeader,
   makeTestCommonAndSecurityHeaders,
   type DummyUser,
 } from '../routes/contacts/utils'
@@ -18,19 +25,64 @@ import {
 } from './mockEnqueueUserNotification'
 import {NodeTestingApp} from './NodeTestingApp'
 
+export const generatePublicKeyV2 = Effect.promise(generateKeyPair).pipe(
+  Effect.map(({publicKey}) => publicKey)
+)
+
+export const makeV2Headers = (
+  user: DummyUser,
+  publicKeyV2: PublicKeyV2
+): Effect.Effect<
+  ReturnType<typeof makeCommonAndSecurityHeaders>,
+  unknown,
+  ServerCrypto
+> =>
+  Effect.map(
+    createVexlAuthHeader({hash: user.authHeaders.hash, publicKeyV2}),
+    (vexlAuthHeader) =>
+      makeCommonAndSecurityHeaders(
+        () => ({
+          publicKey: user.authHeaders['public-key'],
+          hash: user.authHeaders.hash,
+          signature: user.authHeaders.signature,
+          vexlAuthHeader,
+        }),
+        commonHeaders
+      )
+  )
+
 // `number` is any DummyUser: only its phone number is used
-export const extraNumberProof = (
+export const extraNumberToken = (
+  number: DummyUser,
+  publicKeyV2: PublicKeyV2
+): Effect.Effect<
+  ShortLivedTokenForAddingExtraPhoneNumber,
+  unknown,
+  ServerCrypto
+> =>
+  createShortLivedTokenForAddingExtraPhoneNumber({
+    phoneNumberHash: number.hashedNumber,
+    publicKeyV2,
+  })
+
+export const addExtraNumberWithToken = (
   owner: DummyUser,
-  number: DummyUser
+  token: ShortLivedTokenForAddingExtraPhoneNumber,
+  publicKeyV2: Option.Option<PublicKeyV2>
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.map(
-    createDummyAuthHeadersForUser({
-      phoneNumber: number.phoneNumber,
-      publicKey: owner.keys.publicKeyPemBase64,
-    }),
-    ({hash, signature}) => ({hash, signature})
-  )
+  Effect.gen(function* (_) {
+    const app = yield* _(NodeTestingApp)
+    yield* _(setAuthHeaders(owner.authHeaders))
+    return yield* _(
+      app.User.addExtraPhoneNumber({
+        payload: {token},
+        headers: Option.isSome(publicKeyV2)
+          ? yield* _(makeV2Headers(owner, publicKeyV2.value))
+          : makeTestCommonAndSecurityHeaders(owner.authHeaders),
+      })
+    )
+  })
 
 export const addExtraNumber = (
   owner: DummyUser,
@@ -38,13 +90,27 @@ export const addExtraNumber = (
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
   Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    const payload = yield* _(extraNumberProof(owner, number))
-    yield* _(setAuthHeaders(owner.authHeaders))
+    const publicKeyV2 = yield* _(generatePublicKeyV2)
+    const token = yield* _(extraNumberToken(number, publicKeyV2))
     return yield* _(
-      app.User.addExtraPhoneNumber({
-        payload,
-        headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
+      addExtraNumberWithToken(owner, token, Option.some(publicKeyV2))
+    )
+  })
+
+export const checkExtraNumberExists = (
+  caller: DummyUser,
+  number: DummyUser
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+) =>
+  Effect.gen(function* (_) {
+    const app = yield* _(NodeTestingApp)
+    const publicKeyV2 = yield* _(generatePublicKeyV2)
+    const token = yield* _(extraNumberToken(number, publicKeyV2))
+    yield* _(setAuthHeaders(caller.authHeaders))
+    return yield* _(
+      app.User.checkExtraPhoneNumberExists({
+        payload: {token, notifyExistingUserAboutLogin: true},
+        headers: yield* _(makeV2Headers(caller, publicKeyV2)),
       })
     )
   })

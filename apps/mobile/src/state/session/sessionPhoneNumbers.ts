@@ -25,7 +25,7 @@ export const phoneNumbersOfSession = (
 ): Array.NonEmptyReadonlyArray<SessionPhoneNumber> => [
   {
     phoneNumber: session.phoneNumber,
-    sessionCredentials: session.sessionCredentials,
+    hash: session.sessionCredentials.hash,
   },
   ...(session.extraPhoneNumbers ?? []),
 ]

@@ -25,6 +25,7 @@ import {getBackupKeyPairHandler} from './routes/backup/getBackupKeyPair'
 import {getBackupPublicKeyHandler} from './routes/backup/getBackupPublicKey'
 import {initEraseUserEndpoint} from './routes/eraseUser/handlers/initEraseUser'
 import {verifyAndEraseUser} from './routes/eraseUser/handlers/verifyAndEraseUser'
+import {verifyExtraPhoneNumberHandler} from './routes/extraPhoneNumber/verifyExtraPhoneNumber'
 import {generateLoginChallengeHandler} from './routes/generateLoginChallenge'
 import {getVersionServiceInfoHandler} from './routes/getVersionServiceInfo'
 import {initVerificationHandler} from './routes/login/handlers/initVerificationHandler'
@@ -89,11 +90,18 @@ const BackupApiGroupLive = HttpApiBuilder.group(
       .handle('getBackupKeyPair', getBackupKeyPairHandler)
 )
 
+const ExtraPhoneNumberApiGroupLive = HttpApiBuilder.group(
+  UserApiSpecification,
+  'ExtraPhoneNumber',
+  (h) => h.handle('verifyExtraPhoneNumber', verifyExtraPhoneNumberHandler)
+)
+
 export const UserApiLive = HttpApiBuilder.api(UserApiSpecification).pipe(
   Layer.provide(LoginApiGroupLive),
   Layer.provide(EraseUserApiGroupLive),
   Layer.provide(UpgradeAuthApiGroupLive),
   Layer.provide(BackupApiGroupLive),
+  Layer.provide(ExtraPhoneNumberApiGroupLive),
   Layer.provide(RootApiGroupLive),
   Layer.provide(rateLimitingMiddlewareLayer(UserApiSpecification)),
   Layer.provide(ServerSecurityMiddlewareLive)

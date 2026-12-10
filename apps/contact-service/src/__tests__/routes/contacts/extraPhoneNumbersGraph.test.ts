@@ -1,4 +1,5 @@
 import {Array, Effect} from 'effect'
+import {banNumbers} from '../../utils/bannedNumbers'
 import {
   addExtraNumber,
   collectNewUserNotificationTokens,
@@ -16,6 +17,7 @@ import {
   createUserOnNetwork,
   generateKeysAndHasheForNumber,
   importUsersFromNetwork,
+  withPublicImportCountThreshold,
 } from './utils'
 
 const numbers = (
@@ -335,5 +337,75 @@ describe('New user notifications with extra numbers', () => {
         expect(tokens).toEqual([tokenOf(friend)])
       })
     )
+  })
+})
+
+describe('Public and banned extra numbers', () => {
+  const expectExtraNumberConnectsUntilRemoved = async ({
+    prefix,
+    banned,
+  }: {
+    prefix: string
+    banned: boolean
+  }): Promise<void> => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [owner, ownerExtra, me, bob, carol, lateImporter] = yield* _(
+          numbers(prefix, 6)
+        )
+        yield* _(createUserOnNetwork(owner))
+        yield* _(addExtraNumber(owner, ownerExtra))
+        yield* _(createAndImportUsersFromNetwork(bob, [ownerExtra]))
+        yield* _(createAndImportUsersFromNetwork(carol, [ownerExtra]))
+        yield* _(createUserOnNetwork(me))
+        if (banned) yield* _(banNumbers([ownerExtra.phoneNumber]))
+
+        expect(
+          yield* _(
+            collectNewUserNotificationTokens(
+              importUsersFromNetwork(me, [ownerExtra])
+            )
+          )
+        ).toEqual(sorted(Array.map([bob, carol], tokenOf)))
+        expect(sorted(yield* _(fetchAllContacts(me, 'SECOND')))).toEqual(
+          keysOf([bob, carol])
+        )
+        expect(
+          commonWith(yield* _(fetchCommonConnections(me, [bob])), bob).hashes
+        ).toEqual([ownerExtra.serverHashedNumberForClient])
+
+        yield* _(removeExtraNumber(owner, ownerExtra))
+
+        expect(yield* _(fetchAllContacts(me, 'SECOND'))).toEqual([])
+        expect(
+          commonWith(yield* _(fetchCommonConnections(me, [bob])), bob).hashes
+        ).toEqual([])
+        yield* _(createUserOnNetwork(lateImporter))
+        expect(
+          yield* _(
+            collectNewUserNotificationTokens(
+              importUsersFromNetwork(lateImporter, [ownerExtra])
+            )
+          )
+        ).toEqual([])
+      })
+    )
+  }
+
+  it('Connect through an extra number imported by more users than the public threshold until it is removed', async () => {
+    // Three importers, including me, put the number above the threshold
+    await withPublicImportCountThreshold(2, async () => {
+      await expectExtraNumberConnectsUntilRemoved({
+        prefix: '735500',
+        banned: false,
+      })
+    })
+  })
+
+  it('Connect through a banned extra number until it is removed', async () => {
+    await expectExtraNumberConnectsUntilRemoved({
+      prefix: '735501',
+      banned: true,
+    })
   })
 })

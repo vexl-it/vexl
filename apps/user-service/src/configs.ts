@@ -91,6 +91,10 @@ export const backupEnabledConfig = Config.boolean('BACKUP_ENABLED').pipe(
   Config.withDefault(false)
 )
 
+export const multiplePhoneNumbersEnabledConfig = Config.boolean(
+  'MULTIPLE_PHONE_NUMBERS_ENABLED'
+).pipe(Config.withDefault(false))
+
 export const reportGaugesCronConfig = Config.string('REPORT_GAUGES_CRON').pipe(
   Config.withDefault('0 * * * *')
 )

@@ -13,6 +13,7 @@ const preferencesToEdit = [
   'runTasksInParallel',
   'notesBoardEnabled',
   'enableBackupDevMode',
+  'enableMultiplePhoneNumbersDevMode',
 ] as const
 
 type PreferenceKey = (typeof preferencesToEdit)[number]

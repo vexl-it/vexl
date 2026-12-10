@@ -9,4 +9,5 @@ export const VERSION_SERVICE_STATE_DEFAULT_VALUE: VersionServiceState = {
   offerRerequestLimitDays: 2,
   maintenanceUntil: Option.none(),
   backupEnabled: false,
+  multiplePhoneNumbersEnabled: false,
 }

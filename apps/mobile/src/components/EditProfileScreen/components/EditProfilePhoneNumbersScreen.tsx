@@ -20,6 +20,7 @@ import {userPhoneNumbersAtom} from '../../../state/session/userDataAtoms'
 import {getInternationalPhoneNumber} from '../../../utils/getInternationalPhoneNumber'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import useSafeGoBack from '../../../utils/useSafeGoBack'
+import {multiplePhoneNumbersEnabledAtom} from '../../../utils/versionService/atoms'
 import {removePhoneNumberWithUiFeedbackActionAtom} from '../phoneNumbersUiActionAtoms'
 
 function EditProfilePhoneNumbersScreen({
@@ -29,6 +30,9 @@ function EditProfilePhoneNumbersScreen({
   const {t} = useTranslation()
   const theme = useTheme()
   const phoneNumbers = useAtomValue(userPhoneNumbersAtom)
+  const multiplePhoneNumbersEnabled = useAtomValue(
+    multiplePhoneNumbersEnabledAtom
+  )
   const [mainPhoneNumber] = phoneNumbers
   const removePhoneNumber = useSetAtom(
     removePhoneNumberWithUiFeedbackActionAtom
@@ -45,16 +49,18 @@ function EditProfilePhoneNumbersScreen({
         />
       }
       footer={
-        <Button
-          variant="primary"
-          size="large"
-          disabled={phoneNumbers.length >= MAX_PHONE_NUMBERS_PER_ACCOUNT}
-          onPress={() => {
-            navigation.navigate('AddPhoneNumberIntro')
-          }}
-        >
-          {t('editProfileScreen.phoneNumbers.add')}
-        </Button>
+        multiplePhoneNumbersEnabled ? (
+          <Button
+            variant="primary"
+            size="large"
+            disabled={phoneNumbers.length >= MAX_PHONE_NUMBERS_PER_ACCOUNT}
+            onPress={() => {
+              navigation.navigate('AddPhoneNumberIntro')
+            }}
+          >
+            {t('editProfileScreen.phoneNumbers.add')}
+          </Button>
+        ) : undefined
       }
     >
       <YStack gap="$5" paddingTop="$4">

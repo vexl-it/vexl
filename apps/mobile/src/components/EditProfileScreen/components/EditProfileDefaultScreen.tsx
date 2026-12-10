@@ -26,6 +26,7 @@ import {useTranslation} from '../../../utils/localization/I18nProvider'
 import {lastUsedOfferSpokenLanguagesAtom} from '../../../utils/preferences'
 import resolveLocalUri from '../../../utils/resolveLocalUri'
 import useSafeGoBack from '../../../utils/useSafeGoBack'
+import {multiplePhoneNumbersEnabledAtom} from '../../../utils/versionService/atoms'
 import AddIdentityBanner from '../../AddIdentityBanner'
 
 function Card({
@@ -99,6 +100,9 @@ function EditProfileDefaultScreen({
   const phoneNumbers = useAtomValue(userPhoneNumbersAtom)
   const realUserData = useAtomValue(realUserDataAtom)
   const spokenLanguages = useAtomValue(lastUsedOfferSpokenLanguagesAtom)
+  const multiplePhoneNumbersEnabled = useAtomValue(
+    multiplePhoneNumbersEnabledAtom
+  )
   const spokenLanguagesText = pipe(
     spokenLanguages,
     Array.map((language) => t(`offerForm.spokenLanguages.${language}`)),
@@ -178,11 +182,13 @@ function EditProfileDefaultScreen({
                 ))
               )}
             </YStack>
-            <EditButton
-              onPress={() => {
-                navigation.navigate('EditProfilePhoneNumbers')
-              }}
-            />
+            {multiplePhoneNumbersEnabled || phoneNumbers.length > 1 ? (
+              <EditButton
+                onPress={() => {
+                  navigation.navigate('EditProfilePhoneNumbers')
+                }}
+              />
+            ) : null}
           </XStack>
         </Card>
         <Card

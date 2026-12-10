@@ -15,6 +15,12 @@ export const backupEnabledAtom = atom(
     get(preferencesAtom).enableBackupDevMode
 )
 
+export const multiplePhoneNumbersEnabledAtom = atom(
+  (get) =>
+    get(versionServiceAtom).multiplePhoneNumbersEnabled ||
+    get(preferencesAtom).enableMultiplePhoneNumbersDevMode
+)
+
 export const offerRerequestLimitDaysAtom = atom((get) => {
   const disableRerequestLimit = get(preferencesAtom).disableOfferRerequestLimit
 

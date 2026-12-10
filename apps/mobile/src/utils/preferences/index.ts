@@ -46,6 +46,7 @@ export const preferencesAtom = atomWithParsedMmkvStorage(
     showAccountIdentityDot: true,
     notesBoardEnabled: false,
     enableBackupDevMode: false,
+    enableMultiplePhoneNumbersDevMode: false,
     lastUsedOfferSpokenLanguages: getDefaultSpokenLanguage(getDeviceLanguage()),
   },
   Preferences

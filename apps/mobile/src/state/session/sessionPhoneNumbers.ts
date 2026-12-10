@@ -1,5 +1,5 @@
 import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
-import {Array, Either, Schema} from 'effect'
+import {Array, Either, Option, Schema} from 'effect'
 import {
   type SessionPhoneNumber,
   type SessionV2,
@@ -76,12 +76,16 @@ export const removePhoneNumbersFromSession = (
 }
 
 /**
- * The picked number while it is still in the account, otherwise the main one.
+ * The picked number while it is still in the account, the main one when
+ * nothing is picked. A picked number that left the account is never swapped
+ * for another one, so the user has to pick again.
  */
-export const pickedPhoneNumberOrMain = (
+export const pickedPhoneNumberInAccount = (
   accountPhoneNumbers: Array.NonEmptyReadonlyArray<E164PhoneNumber>,
   picked: E164PhoneNumber | undefined
-): E164PhoneNumber =>
-  picked !== undefined && Array.contains(accountPhoneNumbers, picked)
-    ? picked
-    : Array.headNonEmpty(accountPhoneNumbers)
+): Option.Option<E164PhoneNumber> =>
+  picked === undefined
+    ? Option.some(Array.headNonEmpty(accountPhoneNumbers))
+    : Option.liftPredicate(picked, (one) =>
+        Array.contains(accountPhoneNumbers, one)
+      )

@@ -1,6 +1,6 @@
 import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
-import {Array, Either, Schema} from 'effect'
+import {Array, Either, Option, Schema} from 'effect'
 import {
   type SessionPhoneNumber,
   type SessionV2,
@@ -9,7 +9,7 @@ import {dummySession} from './dummySesssion'
 import {
   addPhoneNumberToSession,
   phoneNumbersOfSession,
-  pickedPhoneNumberOrMain,
+  pickedPhoneNumberInAccount,
   removePhoneNumbersFromSession,
 } from './sessionPhoneNumbers'
 
@@ -86,24 +86,24 @@ it('refuses to remove a number the account does not have', () => {
   )
 })
 
-describe('pickedPhoneNumberOrMain', () => {
+describe('pickedPhoneNumberInAccount', () => {
   const accountPhoneNumbers = Array.make(main.phoneNumber, second.phoneNumber)
 
   it('keeps the picked number while it is in the account', () => {
     expect(
-      pickedPhoneNumberOrMain(accountPhoneNumbers, second.phoneNumber)
-    ).toBe(second.phoneNumber)
+      pickedPhoneNumberInAccount(accountPhoneNumbers, second.phoneNumber)
+    ).toEqual(Option.some(second.phoneNumber))
   })
 
-  it('falls back to the main number when nothing is picked', () => {
-    expect(pickedPhoneNumberOrMain(accountPhoneNumbers, undefined)).toBe(
-      main.phoneNumber
+  it('defaults to the main number when nothing is picked', () => {
+    expect(pickedPhoneNumberInAccount(accountPhoneNumbers, undefined)).toEqual(
+      Option.some(main.phoneNumber)
     )
   })
 
-  it('falls back to the main number when the picked one was removed', () => {
+  it('does not fall back to the main number when the picked one was removed', () => {
     expect(
-      pickedPhoneNumberOrMain(accountPhoneNumbers, third.phoneNumber)
-    ).toBe(main.phoneNumber)
+      pickedPhoneNumberInAccount(accountPhoneNumbers, third.phoneNumber)
+    ).toEqual(Option.none())
   })
 })

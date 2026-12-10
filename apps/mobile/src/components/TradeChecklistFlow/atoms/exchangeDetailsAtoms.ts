@@ -4,8 +4,9 @@ import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMillisecond
 import {type UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {Array, Option, pipe, Schema} from 'effect/index'
 import {atom} from 'jotai'
+import anonymizePhoneNumber from '../../../state/chat/utils/anonymizePhoneNumber'
 import {selectImageActionAtom} from '../../../state/selectImageActionAtom'
-import {pickedPhoneNumberOrMain} from '../../../state/session/sessionPhoneNumbers'
+import {pickedPhoneNumberInAccount} from '../../../state/session/sessionPhoneNumbers'
 import {
   invalidUsernameUIFeedbackAtom,
   realUserImageAtom,
@@ -39,19 +40,39 @@ export const exchangeDetailsNicknameAtom = atom<string>('')
 export const exchangeDetailsPhotoUriAtom = atom<UriString | undefined>(
   undefined
 )
-const pickedPhoneNumberAtom = atom<E164PhoneNumber | undefined>(undefined)
+// `undefined` = nothing picked yet (defaults to main); `Option.some(n)` = picked
+// number `n`; `Option.none()` = previously drafted number is no longer in account.
+const pickedPhoneNumberAtom = atom<Option.Option<E164PhoneNumber> | undefined>(
+  undefined
+)
+// Exact number stored when saving a reveal into `updatesToBeSentAtom`, so
+// reopening or restoring the draft still checks membership of that number.
+const draftedPhoneNumberAtom = atom<E164PhoneNumber | undefined>(undefined)
 
 // One number for both the nickname's partial number and the full number.
 export const exchangeDetailsPhoneNumberAtom = atom(
-  (get) =>
-    pickedPhoneNumberOrMain(
-      get(userPhoneNumbersAtom),
-      get(pickedPhoneNumberAtom)
-    ),
+  (get) => {
+    const picked = get(pickedPhoneNumberAtom)
+    if (picked !== undefined && Option.isNone(picked)) return undefined
+    return Option.getOrUndefined(
+      pickedPhoneNumberInAccount(
+        get(userPhoneNumbersAtom),
+        picked === undefined ? undefined : picked.value
+      )
+    )
+  },
   (_get, set, phoneNumber: E164PhoneNumber) => {
-    set(pickedPhoneNumberAtom, phoneNumber)
+    set(pickedPhoneNumberAtom, Option.some(phoneNumber))
   }
 )
+
+const phoneNumberToRevealMissingAtom = atom((get) => {
+  const selection = get(exchangeDetailsSelectionAtom)
+  return (
+    (selection.nickname || selection.phoneNumber) &&
+    !get(exchangeDetailsPhoneNumberAtom)
+  )
+})
 
 export const requestedDetailsAtom = atom((get) =>
   pendingRequestFromThem(get(chatWithMessagesAtom))
@@ -146,6 +167,7 @@ export const canSubmitExchangeDetailsAtom = atom((get) => {
   const selection = get(exchangeDetailsSelectionAtom)
 
   if (!isAnyDetailSelected(selection)) return false
+  if (get(phoneNumberToRevealMissingAtom)) return false
   if (selection.nickname && !get(exchangeDetailsNicknameAtom).trim())
     return false
   if (selection.photo && !get(exchangeDetailsPhotoUriAtom)) return false
@@ -160,15 +182,38 @@ export const prepareExchangeDetailsDraftActionAtom = atom(null, (get, set) => {
       ? selectionFromReveal(updates)
       : get(requestedDetailsAtom)
 
+  const accountPhoneNumbers = get(userPhoneNumbersAtom)
+  const draftedPhoneNumber = get(draftedPhoneNumberAtom)
+  const draftPartialPhoneNumber =
+    updates.identity?.deanonymizedUser?.partialPhoneNumber ??
+    updates.identity?.partialPhoneNumber
+
+  let nextPicked: Option.Option<E164PhoneNumber>
+  if (updates.contact?.fullPhoneNumber !== undefined) {
+    nextPicked = Option.some(updates.contact.fullPhoneNumber)
+  } else if (draftPartialPhoneNumber !== undefined) {
+    nextPicked =
+      draftedPhoneNumber !== undefined &&
+      anonymizePhoneNumber(draftedPhoneNumber) === draftPartialPhoneNumber
+        ? Option.some(draftedPhoneNumber)
+        : Array.findFirst(
+            accountPhoneNumbers,
+            (phoneNumber) =>
+              anonymizePhoneNumber(phoneNumber) === draftPartialPhoneNumber
+          )
+  } else {
+    set(draftedPhoneNumberAtom, undefined)
+    nextPicked = Option.some(
+      defaultPhoneNumberToReveal({
+        accountPhoneNumbers,
+        chat: get(chatWithMessagesAtom),
+        draft: updates,
+      })
+    )
+  }
+
   set(exchangeDetailsSelectionAtom, draftedSelection)
-  set(
-    pickedPhoneNumberAtom,
-    defaultPhoneNumberToReveal({
-      accountPhoneNumbers: get(userPhoneNumbersAtom),
-      chat: get(chatWithMessagesAtom),
-      draft: updates,
-    })
-  )
+  set(pickedPhoneNumberAtom, nextPicked)
   set(
     exchangeDetailsNicknameAtom,
     updates.identity?.deanonymizedUser?.name ?? get(realUserNameAtom) ?? ''
@@ -194,6 +239,7 @@ export const restoreExchangeDetailsDraftAfterFailedSubmitActionAtom = atom(
   (_get, set) => {
     set(prepareExchangeDetailsDraftActionAtom)
     set(clearUpdatesToBeSentActionAtom)
+    set(draftedPhoneNumberAtom, undefined)
   }
 )
 
@@ -201,6 +247,7 @@ export const saveExchangeDetailsDraftActionAtom = atom(
   null,
   (get, set): boolean => {
     const selection = get(exchangeDetailsSelectionAtom)
+    if (get(phoneNumberToRevealMissingAtom)) return false
 
     const name = selection.nickname
       ? Schema.decodeUnknownOption(UserName)(
@@ -216,15 +263,20 @@ export const saveExchangeDetailsDraftActionAtom = atom(
     if (Option.isSome(name)) set(realUserNameAtom, name.value)
     if (photo) set(realUserImageAtom, {type: 'imageUri', imageUri: photo})
 
+    const phoneNumber = get(exchangeDetailsPhoneNumberAtom)
     const {identity, contact} = revealFromSelection({
       selection,
       requested: get(requestedDetailsAtom),
       name: Option.getOrUndefined(name),
       photo,
-      phoneNumber: get(exchangeDetailsPhoneNumberAtom),
+      phoneNumber,
       timestamp: unixMillisecondsNow(),
     })
 
+    set(
+      draftedPhoneNumberAtom,
+      selection.nickname || selection.phoneNumber ? phoneNumber : undefined
+    )
     set(
       updatesToBeSentAtom,
       ({identity: _identity, contact: _contact, ...updates}) => ({
@@ -243,6 +295,7 @@ export const declineExchangeDetailsActionAtom = atom(null, (get, set) => {
   const requested = get(requestedDetailsAtom)
   const timestamp = unixMillisecondsNow()
 
+  set(draftedPhoneNumberAtom, undefined)
   set(updatesToBeSentAtom, (updates) => ({
     ...updates,
     ...(requested.nickname || requested.photo

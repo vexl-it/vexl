@@ -114,7 +114,7 @@ export function revealFromSelection({
   requested: ExchangeDetailsSelection
   name: UserName | undefined
   photo: UriString | undefined
-  phoneNumber: E164PhoneNumber
+  phoneNumber: E164PhoneNumber | undefined
   timestamp: UnixMilliseconds
 }): RevealUpdate {
   const identityRequested = requested.nickname || requested.photo
@@ -122,24 +122,26 @@ export function revealFromSelection({
     selection.nickname || selection.photo
       ? {
           status: answerStatus(identityRequested),
-          deanonymizedUser: name
-            ? {name, partialPhoneNumber: anonymizePhoneNumber(phoneNumber)}
-            : undefined,
+          deanonymizedUser:
+            name && phoneNumber
+              ? {name, partialPhoneNumber: anonymizePhoneNumber(phoneNumber)}
+              : undefined,
           image: photo,
           timestamp,
         }
       : identityRequested
         ? {status: 'DISAPPROVE_REVEAL', timestamp}
         : undefined
-  const contact: ContactRevealChatMessage | undefined = selection.phoneNumber
-    ? {
-        status: answerStatus(requested.phoneNumber),
-        fullPhoneNumber: phoneNumber,
-        timestamp,
-      }
-    : requested.phoneNumber
-      ? {status: 'DISAPPROVE_REVEAL', timestamp}
-      : undefined
+  const contact: ContactRevealChatMessage | undefined =
+    selection.phoneNumber && phoneNumber
+      ? {
+          status: answerStatus(requested.phoneNumber),
+          fullPhoneNumber: phoneNumber,
+          timestamp,
+        }
+      : requested.phoneNumber
+        ? {status: 'DISAPPROVE_REVEAL', timestamp}
+        : undefined
 
   return {identity, contact}
 }

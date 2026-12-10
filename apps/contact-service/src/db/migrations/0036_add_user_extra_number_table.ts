@@ -8,6 +8,9 @@ import {Effect} from 'effect'
 export default Effect.flatMap(
   SqlClient.SqlClient,
   (sql) => sql`
+    SET
+      LOCAL lock_timeout = '5s';
+
     CREATE TABLE user_extra_number (
       hash varchar NOT NULL CONSTRAINT pk_user_extra_number PRIMARY KEY,
       user_id bigint NOT NULL CONSTRAINT fk_user_extra_number_user REFERENCES users (id) ON DELETE CASCADE

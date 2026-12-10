@@ -28,7 +28,6 @@ export const notifyOthersAboutNewUserForked = ({
     Effect.withSpan('Notify others about new user', {
       attributes: {
         hashesLength: Array.length(importedHashes),
-        userHash: ownerHash,
       },
     }),
     Effect.forkDaemon,

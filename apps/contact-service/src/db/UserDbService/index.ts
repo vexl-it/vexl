@@ -9,6 +9,7 @@ import {
 } from './queries/createClearVexlNotificationTokenHeldByOtherUsers'
 import {createDeleteExtraNumber} from './queries/createDeleteExtraNumber'
 import {createDeleteExtraNumberOfUser} from './queries/createDeleteExtraNumberOfUser'
+import {createDeleteExtraNumbersOfUser} from './queries/createDeleteExtraNumbersOfUser'
 import {createDeleteUserByPublicKeyAndHash} from './queries/createDeleteUserByPublicKeyAndHash'
 import {createFindExtraNumbersOfUser} from './queries/createFindExtraNumbersOfUser'
 import {createFindUserByExtraNumber} from './queries/createFindUserByExtraNumber'
@@ -99,6 +100,10 @@ export interface UserDbOperations {
     args: ExtraNumberParams
   ) => Effect.Effect<void, UnexpectedServerError>
 
+  deleteExtraNumbersOfUser: (
+    userId: UserRecordId
+  ) => Effect.Effect<void, UnexpectedServerError>
+
   findUserByPublicKeyAndHash: (args: {
     hash: ServerHashedNumber
     publicKey: PublicKeyPemBase64
@@ -182,6 +187,7 @@ export class UserDbService extends Context.Tag('UserDbService')<
       const insertExtraNumber = yield* _(createInsertExtraNumber)
       const deleteExtraNumber = yield* _(createDeleteExtraNumber)
       const deleteExtraNumberOfUser = yield* _(createDeleteExtraNumberOfUser)
+      const deleteExtraNumbersOfUser = yield* _(createDeleteExtraNumbersOfUser)
       const deleteUserByPublicKeyAndHash = yield* _(
         createDeleteUserByPublicKeyAndHash
       )
@@ -225,6 +231,7 @@ export class UserDbService extends Context.Tag('UserDbService')<
         insertExtraNumber,
         deleteExtraNumber,
         deleteExtraNumberOfUser,
+        deleteExtraNumbersOfUser,
         deleteUserByPublicKeyAndHash,
         updateRefreshUser,
         updateLoginSessionId,

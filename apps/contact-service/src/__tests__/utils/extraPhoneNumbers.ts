@@ -1,6 +1,10 @@
 import {SqlClient} from '@effect/sql'
 import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/brands'
+import {generateLoginSessionId} from '@vexl-next/domain/src/general/LoginSessionId.brand'
 import {type ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
+import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
+import {ecdsaSignE} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
+import {loginSessionProofMessage} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {createDummyAuthHeadersForUser} from '@vexl-next/server-utils/src/tests/createDummyAuthHeaders'
 import {setAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
 import {Array, Effect, Option, Order, pipe} from 'effect'
@@ -56,6 +60,32 @@ export const removeExtraNumber = (
     return yield* _(
       app.User.removeExtraPhoneNumber({
         payload: {hash: number.hashedNumber},
+        headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
+      })
+    )
+  })
+
+export const restoreAccount = (
+  owner: DummyUser
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+) =>
+  Effect.gen(function* (_) {
+    const app = yield* _(NodeTestingApp)
+    const loginSessionId = generateLoginSessionId()
+    const signedAt = unixMillisecondsNow()
+    const signature = yield* _(
+      ecdsaSignE(owner.keys.privateKeyPemBase64)(
+        loginSessionProofMessage({loginSessionId, signedAt})
+      )
+    )
+    yield* _(setAuthHeaders(owner.authHeaders))
+    return yield* _(
+      app.User.restoreUser({
+        payload: {
+          loginSessionId,
+          loginSessionProof: {signedAt, signature},
+          vexlNotificationToken: owner.vexlNotificationToken,
+        },
         headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
       })
     )

@@ -1,6 +1,5 @@
 import {
   Button,
-  InfoBox,
   InfoList,
   InfoListItem,
   RestoredAccountGraphic,
@@ -8,12 +7,10 @@ import {
   ScreenHeading,
   YStack,
 } from '@vexl-next/ui'
-import {Array, Option, pipe} from 'effect'
-import {useAtom} from 'jotai'
+import {useSetAtom} from 'jotai'
 import React from 'react'
 import {type PostLoginFlowStackScreenProps} from '../../../navigationTypes'
-import {restoredAccountInfoAtom} from '../../../state/backup/restoreFromBackup'
-import {getInternationalPhoneNumber} from '../../../utils/getInternationalPhoneNumber'
+import {showRestoredAccountInfoAtom} from '../../../state/backup/restoreFromBackup'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 
 type Props = PostLoginFlowStackScreenProps<'RestoredAccountInfo'>
@@ -22,13 +19,7 @@ export default function RestoredAccountInfoScreen({
   navigation,
 }: Props): React.ReactElement {
   const {t} = useTranslation()
-  const [restoredAccountInfo, setRestoredAccountInfo] = useAtom(
-    restoredAccountInfoAtom
-  )
-  const notRestoredPhoneNumbers = Option.match(restoredAccountInfo, {
-    onNone: () => [],
-    onSome: (info) => info.notRestoredPhoneNumbers,
-  })
+  const setShowRestoredAccountInfo = useSetAtom(showRestoredAccountInfoAtom)
 
   return (
     <Screen
@@ -37,7 +28,7 @@ export default function RestoredAccountInfoScreen({
       footer={
         <Button
           onPress={() => {
-            setRestoredAccountInfo(Option.none())
+            setShowRestoredAccountInfo(false)
             navigation.replace('ContactsImport')
           }}
         >
@@ -53,18 +44,6 @@ export default function RestoredAccountInfoScreen({
             text={t('loginFlow.restoreFromBackup.restored.text')}
           />
         </YStack>
-        {Array.isNonEmptyReadonlyArray(notRestoredPhoneNumbers) ? (
-          <InfoBox variant="pink">
-            {t('loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers', {
-              count: notRestoredPhoneNumbers.length,
-              phoneNumbers: pipe(
-                notRestoredPhoneNumbers,
-                Array.map(getInternationalPhoneNumber),
-                Array.join(', ')
-              ),
-            })}
-          </InfoBox>
-        ) : null}
         <InfoList>
           <InfoListItem
             title={t('loginFlow.restoreFromBackup.restored.chats.title')}

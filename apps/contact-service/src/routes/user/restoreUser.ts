@@ -14,7 +14,8 @@ import {
   refreshUserRecord,
 } from './utils/refreshUserRecord'
 
-// Unlike createUser, keeps the user row and their imported contacts.
+// Unlike createUser, keeps the user row and their imported contacts. Backups
+// hold only the main number, so the restored account drops its extra numbers.
 export const restoreUser = HttpApiBuilder.handler(
   ContactApiSpecification,
   'User',
@@ -33,6 +34,7 @@ export const restoreUser = HttpApiBuilder.handler(
           )
           const userDb = yield* _(UserDbService)
           const existingUser = yield* _(findUserOrFail(security))
+          yield* _(userDb.deleteExtraNumbersOfUser(existingUser.id))
 
           const refreshedUser = yield* _(
             refreshUserRecord({

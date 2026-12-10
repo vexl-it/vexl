@@ -71,8 +71,6 @@
   "loginFlow.restoreFromBackup.restoring.text": "Lass Vexl geöffnet. Das kann eine Minute dauern.",
   "loginFlow.restoreFromBackup.restored.title": "Du bist zurück!",
   "loginFlow.restoreFromBackup.restored.text": "Dein Profil, deine Angebote und Vexl Clubs sind wieder da.",
-  "loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers_one": "{{phoneNumbers}} konnten wir nicht zurückholen. Nachdem du das Backup erstellt hast, wurde die Nummer aus deinem Account entfernt oder jemand hat sich damit bei Vexl angemeldet. Du kannst sie in deinem Profil wieder hinzufügen.",
-  "loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers_other": "{{phoneNumbers}} konnten wir nicht zurückholen. Nachdem du das Backup erstellt hast, wurden die Nummern aus deinem Account entfernt oder jemand hat sich damit bei Vexl angemeldet. Du kannst sie in deinem Profil wieder hinzufügen.",
   "loginFlow.restoreFromBackup.restored.chats.title": "Chats kommen zurück, wenn dir jemand schreibt",
   "loginFlow.restoreFromBackup.restored.chats.text": "Sobald dir die andere Person schreibt, kommt der Chat mit seinem Verlauf zurück.",
   "loginFlow.restoreFromBackup.restored.contacts.title": "Importiere deine Kontakte",

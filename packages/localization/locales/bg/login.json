@@ -71,8 +71,6 @@
   "loginFlow.restoreFromBackup.restoring.text": "Остави Vexl отворен. Може да отнеме минута.",
   "loginFlow.restoreFromBackup.restored.title": "Отново си тук!",
   "loginFlow.restoreFromBackup.restored.text": "Профилът, офертите и Vexl Clubs ти отново са тук.",
-  "loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers_one": "Не успяхме да върнем {{phoneNumbers}}. След като направи копието, номерът е премахнат от акаунта ти или някой е влязъл с него във Vexl. Можеш да го добавиш отново в профила си.",
-  "loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers_other": "Не успяхме да върнем {{phoneNumbers}}. След като направи копието, номерата са премахнати от акаунта ти или някой е влязъл с тях във Vexl. Можеш да ги добавиш отново в профила си.",
   "loginFlow.restoreFromBackup.restored.chats.title": "Чатовете се връщат, щом ти пишат",
   "loginFlow.restoreFromBackup.restored.chats.text": "Щом събеседникът ти пише, чатът се връща с цялата история.",
   "loginFlow.restoreFromBackup.restored.contacts.title": "Импортирай контактите си",

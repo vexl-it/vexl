@@ -4,9 +4,10 @@ import {Array} from 'effect'
 
 /**
  * Decides whether a shared contact hash may connect two users. A hash is
- * allowed if it belongs to a registered user, or if it is neither banned by an
- * admin (see the banned_number table) nor "public" - imported by more than
- * `publicImportCountThreshold` users (typically businesses, service numbers).
+ * allowed if it is the main or an extra number of a registered user, or if it
+ * is neither banned by an admin (see the banned_number table) nor "public" -
+ * imported by more than `publicImportCountThreshold` users (typically
+ * businesses, service numbers).
  *
  * A threshold of -1 disables the public number filtering, leaving only the
  * ban check.
@@ -30,16 +31,28 @@ export const createIsAllowedSharedContactHashFragment = ({
         banned_number.hash = ${hashColumn}
     )
   `
-  const isRegisteredUser = sql`
-    EXISTS (
-      SELECT
-        1
-      FROM
-        users logged_in_shared_contact
-      WHERE
-        logged_in_shared_contact.hash = ${hashColumn}
-    )
-  `
+  const isRegisteredUser = sql.or([
+    sql`
+      EXISTS (
+        SELECT
+          1
+        FROM
+          users logged_in_shared_contact
+        WHERE
+          logged_in_shared_contact.hash = ${hashColumn}
+      )
+    `,
+    sql`
+      EXISTS (
+        SELECT
+          1
+        FROM
+          user_extra_number extra_number_shared_contact
+        WHERE
+          extra_number_shared_contact.hash = ${hashColumn}
+      )
+    `,
+  ])
 
   if (publicImportCountThreshold === -1)
     return sql.or([isNotBanned, isRegisteredUser])

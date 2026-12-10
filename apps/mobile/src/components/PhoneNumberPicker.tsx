@@ -1,18 +1,19 @@
 import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {Button, SelectableItem, YStack} from '@vexl-next/ui'
-import {Array, pipe} from 'effect'
+import {Array, Option, pipe} from 'effect'
 import {useAtomValue} from 'jotai'
 import React, {useState} from 'react'
-import {pickedPhoneNumberOrMain} from '../state/session/sessionPhoneNumbers'
+import {pickedPhoneNumberInAccount} from '../state/session/sessionPhoneNumbers'
 import {userPhoneNumbersAtom} from '../state/session/userDataAtoms'
 import {getInternationalPhoneNumber} from '../utils/getInternationalPhoneNumber'
 import {useTranslation} from '../utils/localization/I18nProvider'
 import {EditIconButton} from './EditIconButton'
 
-// Main number until the user picks another one.
+// Main number until the user picks another one. Undefined once the picked
+// number leaves the account, until the user picks again.
 export function usePickedPhoneNumber(): {
   readonly phoneNumbers: Array.NonEmptyReadonlyArray<E164PhoneNumber>
-  readonly phoneNumber: E164PhoneNumber
+  readonly phoneNumber: E164PhoneNumber | undefined
   readonly pickPhoneNumber: (phoneNumber: E164PhoneNumber) => void
 } {
   const phoneNumbers = useAtomValue(userPhoneNumbersAtom)
@@ -20,13 +21,16 @@ export function usePickedPhoneNumber(): {
 
   return {
     phoneNumbers,
-    phoneNumber: pickedPhoneNumberOrMain(phoneNumbers, picked),
+    phoneNumber: Option.getOrUndefined(
+      pickedPhoneNumberInAccount(phoneNumbers, picked)
+    ),
     pickPhoneNumber,
   }
 }
 
 // `children` places the "Change number" button, which is null for an account
-// with a single number. The list of numbers opens below whatever it renders.
+// with a single number. The list of numbers opens below whatever it renders,
+// and stays open while no number is picked.
 export function ChangePhoneNumber({
   phoneNumbers,
   value,
@@ -35,7 +39,7 @@ export function ChangePhoneNumber({
   children,
 }: {
   readonly phoneNumbers: readonly E164PhoneNumber[]
-  readonly value: E164PhoneNumber
+  readonly value: E164PhoneNumber | undefined
   readonly onValueChange: (phoneNumber: E164PhoneNumber) => void
   readonly iconOnly?: boolean
   readonly children: (
@@ -44,6 +48,7 @@ export function ChangePhoneNumber({
 }): React.ReactElement {
   const {t} = useTranslation()
   const [choosing, setChoosing] = useState(false)
+  const listShown = choosing || value === undefined
   const toggleChoosing = (): void => {
     setChoosing((prev) => !prev)
   }
@@ -51,14 +56,14 @@ export function ChangePhoneNumber({
   const changeButton = iconOnly ? (
     <EditIconButton
       aria-label={t('common.changePhoneNumber')}
-      aria-expanded={choosing}
+      aria-expanded={listShown}
       onPress={toggleChoosing}
     />
   ) : (
     <Button
       variant="secondary"
       size="small"
-      aria-expanded={choosing}
+      aria-expanded={listShown}
       onPress={toggleChoosing}
     >
       {t('common.changePhoneNumber')}
@@ -67,8 +72,10 @@ export function ChangePhoneNumber({
 
   return (
     <>
-      {children(phoneNumbers.length > 1 ? changeButton : null)}
-      {choosing ? (
+      {children(
+        phoneNumbers.length > 1 && value !== undefined ? changeButton : null
+      )}
+      {listShown ? (
         <YStack>
           {pipe(
             phoneNumbers,

@@ -100,7 +100,13 @@ function NicknameRow(): React.ReactElement {
   const checkbox = (
     <RowCheckbox
       label={t('tradeChecklist.exchangeDetails.nickname')}
-      description={`${nickname || t('tradeChecklist.exchangeDetails.nicknameNotSet')} · ${anonymizePhoneNumber(phoneNumber)}`}
+      description={Array.join(
+        [
+          nickname || t('tradeChecklist.exchangeDetails.nicknameNotSet'),
+          ...(phoneNumber ? [anonymizePhoneNumber(phoneNumber)] : []),
+        ],
+        ' · '
+      )}
       checked={selected}
       onCheckedChange={() => {
         if (selected) setEditing(false)
@@ -160,7 +166,9 @@ function PhoneNumberRow(): React.ReactElement {
         {(changeButton) => (
           <RowCheckbox
             label={t('tradeChecklist.exchangeDetails.phoneNumber')}
-            description={getInternationalPhoneNumber(phoneNumber)}
+            description={
+              phoneNumber ? getInternationalPhoneNumber(phoneNumber) : undefined
+            }
             checked={selected}
             onCheckedChange={() => {
               toggle('phoneNumber')

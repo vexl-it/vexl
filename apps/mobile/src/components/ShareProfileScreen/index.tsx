@@ -32,7 +32,7 @@ function ProfileCard({
   onPhoneNumberPick,
 }: {
   readonly phoneNumbers: readonly E164PhoneNumber[]
-  readonly phoneNumber: E164PhoneNumber
+  readonly phoneNumber: E164PhoneNumber | undefined
   readonly onPhoneNumberPick: (phoneNumber: E164PhoneNumber) => void
 }): React.ReactElement {
   const userData = useAtomValue(userDataRealOrAnonymizedAtom)
@@ -74,13 +74,15 @@ function ProfileCard({
               >
                 {displayName}
               </Typography>
-              <Typography
-                variant="micro"
-                color="$foregroundSecondary"
-                numberOfLines={1}
-              >
-                {getInternationalPhoneNumber(phoneNumber)}
-              </Typography>
+              {phoneNumber ? (
+                <Typography
+                  variant="micro"
+                  color="$foregroundSecondary"
+                  numberOfLines={1}
+                >
+                  {getInternationalPhoneNumber(phoneNumber)}
+                </Typography>
+              ) : null}
             </YStack>
             {changeButton}
           </XStack>
@@ -129,20 +131,22 @@ function ShareProfileScreen(): React.ReactElement {
           phoneNumber={phoneNumber}
           onPhoneNumberPick={pickPhoneNumber}
         />
-        <Stack
-          alignItems="center"
-          backgroundColor="$backgroundSecondary"
-          borderRadius="$5"
-          justifyContent="center"
-          padding="$8"
-        >
-          <SharableQrCode
-            backgroundColor={theme.backgroundSecondary.get()}
-            color={theme.foregroundPrimary.get()}
-            size={qrCodeSize}
-            value={createImportContactLink({phoneNumber, userData})}
-          />
-        </Stack>
+        {phoneNumber ? (
+          <Stack
+            alignItems="center"
+            backgroundColor="$backgroundSecondary"
+            borderRadius="$5"
+            justifyContent="center"
+            padding="$8"
+          >
+            <SharableQrCode
+              backgroundColor={theme.backgroundSecondary.get()}
+              color={theme.foregroundPrimary.get()}
+              size={qrCodeSize}
+              value={createImportContactLink({phoneNumber, userData})}
+            />
+          </Stack>
+        ) : null}
       </YStack>
     </Screen>
   )

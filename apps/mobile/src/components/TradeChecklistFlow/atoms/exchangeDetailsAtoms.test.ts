@@ -1,15 +1,23 @@
+import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
-import {Schema} from 'effect/index'
-import {createStore, type WritableAtom} from 'jotai'
+import {Schema, type Array} from 'effect/index'
+import {createStore, type PrimitiveAtom, type WritableAtom} from 'jotai'
 import {
   dummyChatWithMessages,
   type ChatWithMessages,
 } from '../../../state/chat/domain'
 import {chatWithMessagesAtom} from '../../../state/tradeChecklist/atoms/fromChatAtoms'
+import {updatesToBeSentAtom} from '../../../state/tradeChecklist/atoms/updatesToBeSentAtom'
 import {
+  canSubmitExchangeDetailsAtom,
+  exchangeDetailsNicknameAtom,
+  exchangeDetailsPhoneNumberAtom,
   exchangeDetailsPhotoUriAtom,
   exchangeDetailsSelectionAtom,
+  prepareExchangeDetailsDraftActionAtom,
+  restoreExchangeDetailsDraftAfterFailedSubmitActionAtom,
+  saveExchangeDetailsDraftActionAtom,
   toggleExchangeDetailActionAtom,
 } from './exchangeDetailsAtoms'
 
@@ -205,4 +213,95 @@ describe('toggleExchangeDetailActionAtom', () => {
       photo: false,
     })
   })
+})
+
+describe('a picked number that leaves the account', () => {
+  const {userPhoneNumbersAtom} = jest.requireMock<{
+    userPhoneNumbersAtom: PrimitiveAtom<
+      Array.NonEmptyReadonlyArray<E164PhoneNumber>
+    >
+  }>('../../../state/session/userDataAtoms')
+  const MAIN = Schema.decodeSync(E164PhoneNumber)('+420777111222')
+  const EXTRA = Schema.decodeSync(E164PhoneNumber)('+420733733733')
+
+  function storeWithDetachedExtraNumber(
+    selection: Partial<{nickname: boolean; phoneNumber: boolean}>
+  ): ReturnType<typeof createStore> {
+    const store = createStore()
+    store.set(userPhoneNumbersAtom, [MAIN, EXTRA])
+    store.set(exchangeDetailsPhoneNumberAtom, EXTRA)
+    store.set(exchangeDetailsNicknameAtom, 'Satoshi')
+    store.set(exchangeDetailsSelectionAtom, {
+      nickname: false,
+      phoneNumber: false,
+      photo: false,
+      ...selection,
+    })
+    store.set(userPhoneNumbersAtom, [MAIN])
+    return store
+  }
+
+  it.each([{phoneNumber: true}, {nickname: true}])(
+    'is not replaced by the main number when sharing %o',
+    (selection) => {
+      const store = storeWithDetachedExtraNumber(selection)
+
+      expect(store.get(exchangeDetailsPhoneNumberAtom)).toBeUndefined()
+      expect(store.get(canSubmitExchangeDetailsAtom)).toBe(false)
+      expect(store.set(saveExchangeDetailsDraftActionAtom)).toBe(false)
+      expect(store.get(updatesToBeSentAtom)).toEqual({})
+    }
+  )
+
+  it('saves the number the user picks again', () => {
+    const store = storeWithDetachedExtraNumber({phoneNumber: true})
+
+    store.set(exchangeDetailsPhoneNumberAtom, MAIN)
+
+    expect(store.get(canSubmitExchangeDetailsAtom)).toBe(true)
+    expect(store.set(saveExchangeDetailsDraftActionAtom)).toBe(true)
+    expect(store.get(updatesToBeSentAtom).contact?.fullPhoneNumber).toBe(MAIN)
+  })
+
+  const savedDraftCases: ReadonlyArray<{
+    readonly selection: Partial<{nickname: boolean; phoneNumber: boolean}>
+    readonly action: 'reopen' | 'restoreAfterFailure'
+  }> = [
+    {selection: {phoneNumber: true}, action: 'reopen'},
+    {selection: {nickname: true}, action: 'reopen'},
+    {selection: {phoneNumber: true}, action: 'restoreAfterFailure'},
+    {selection: {nickname: true}, action: 'restoreAfterFailure'},
+  ]
+
+  it.each(savedDraftCases)(
+    'requires reselection when $action runs on a saved draft whose extra number left the account ($selection)',
+    ({selection, action}) => {
+      const store = createStore()
+      // Same prefix & suffix as MAIN so nickname mask collides unless exact pick is kept
+      const SAME_MASK_EXTRA =
+        Schema.decodeSync(E164PhoneNumber)('+420777999222')
+      store.set(userPhoneNumbersAtom, [MAIN, SAME_MASK_EXTRA])
+      store.set(exchangeDetailsPhoneNumberAtom, SAME_MASK_EXTRA)
+      store.set(exchangeDetailsNicknameAtom, 'Satoshi')
+      store.set(exchangeDetailsSelectionAtom, {
+        nickname: false,
+        phoneNumber: false,
+        photo: false,
+        ...selection,
+      })
+      expect(store.set(saveExchangeDetailsDraftActionAtom)).toBe(true)
+
+      store.set(userPhoneNumbersAtom, [MAIN])
+
+      if (action === 'reopen') {
+        store.set(prepareExchangeDetailsDraftActionAtom)
+      } else {
+        store.set(restoreExchangeDetailsDraftAfterFailedSubmitActionAtom)
+      }
+
+      expect(store.get(exchangeDetailsPhoneNumberAtom)).toBeUndefined()
+      expect(store.get(canSubmitExchangeDetailsAtom)).toBe(false)
+      expect(store.set(saveExchangeDetailsDraftActionAtom)).toBe(false)
+    }
+  )
 })

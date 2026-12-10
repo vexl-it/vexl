@@ -5,8 +5,9 @@ import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/
 import {DashboardReportsService} from '@vexl-next/server-utils/src/DashboardReportsService'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Array, Effect, flow, pipe} from 'effect'
+import {Array, Effect, flow, Option, pipe} from 'effect'
 import {ContactDbService} from '../../db/ContactDbService'
+import {UserDbService} from '../../db/UserDbService'
 import {
   hashForClient,
   serverHashPhoneNumber,
@@ -25,6 +26,7 @@ export const importContacts = HttpApiBuilder.handler(
       Effect.flatMap((security) =>
         Effect.gen(function* (_) {
           const contactDb = yield* _(ContactDbService)
+          const userDb = yield* _(UserDbService)
           const importContactsQuotaService = yield* _(
             ImportContactsQuotaService
           )
@@ -38,6 +40,16 @@ export const importContacts = HttpApiBuilder.handler(
                 hashFrom: contact.hashFrom,
                 hashTo: contact.hashTo,
               }))
+            )
+          )
+
+          const ownExtraNumbers = yield* _(
+            userDb.findUserByHash(userServerHash),
+            Effect.flatMap(
+              Option.match({
+                onNone: () => Effect.succeed([]),
+                onSome: (user) => userDb.findExtraNumbersOfUser(user.id),
+              })
             )
           )
 
@@ -57,7 +69,13 @@ export const importContacts = HttpApiBuilder.handler(
                 }))
               )
             ),
-            Effect.allWith({concurrency: 'unbounded'})
+            Effect.allWith({concurrency: 'unbounded'}),
+            // Do not allow importing my own extra numbers
+            Effect.map(
+              Array.filter(
+                (contact) => !Array.contains(ownExtraNumbers, contact.hashTo)
+              )
+            )
           )
 
           const newContacts = Array.differenceWith<{

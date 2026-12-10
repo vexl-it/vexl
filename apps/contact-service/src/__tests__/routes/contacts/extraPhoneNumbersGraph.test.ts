@@ -1,3 +1,5 @@
+import {SqlClient} from '@effect/sql'
+import {addTestHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
 import {Array, Effect} from 'effect'
 import {banNumbers} from '../../utils/bannedNumbers'
 import {
@@ -8,16 +10,20 @@ import {
   fetchCommonConnections,
   keysOf,
   removeExtraNumber,
+  serverHashesOf,
   sorted,
   tokenOf,
 } from '../../utils/extraPhoneNumbers'
+import {NodeTestingApp} from '../../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../../utils/runPromiseInMockedEnvironment'
 import {
   createAndImportUsersFromNetwork,
   createUserOnNetwork,
   generateKeysAndHasheForNumber,
   importUsersFromNetwork,
+  makeTestCommonAndSecurityHeaders,
   withPublicImportCountThreshold,
+  type DummyUser,
 } from './utils'
 
 const numbers = (
@@ -97,6 +103,94 @@ describe('First level contacts with extra numbers', () => {
         // The owner saved the other number, so that direction stays
         expect(sorted(yield* _(fetchAllContacts(owner, 'FIRST')))).toEqual(
           keysOf([savedOnlyExtra])
+        )
+      })
+    )
+  })
+})
+
+const importContacts = (
+  user: DummyUser,
+  contacts: readonly DummyUser[],
+  replace: boolean
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+) =>
+  Effect.gen(function* (_) {
+    const app = yield* _(NodeTestingApp)
+    yield* _(addTestHeaders(user.authHeaders))
+    yield* _(
+      app.Contact.importContacts({
+        payload: {
+          contacts: Array.map(contacts, (one) => one.hashedNumber),
+          replace,
+        },
+        headers: makeTestCommonAndSecurityHeaders(user.authHeaders),
+      })
+    )
+  })
+
+const storedContactsOf = (
+  user: DummyUser
+  // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
+) =>
+  Effect.gen(function* (_) {
+    const sql = yield* _(SqlClient.SqlClient)
+    const rows = yield* _(sql`
+      SELECT
+        hash_to
+      FROM
+        user_contact
+      WHERE
+        hash_from = ${user.serverHashedNumber}
+    `)
+    return sorted(Array.map(rows, (row) => String(row.hashTo)))
+  })
+
+describe('Importing my own extra number', () => {
+  it.each([false, true])(
+    'Is skipped while the number is attached (replace: %s)',
+    async (replace) => {
+      await runPromiseInMockedEnvironment(
+        Effect.gen(function* (_) {
+          const [me, myExtra, savedMyExtra, friend] = yield* _(
+            numbers(replace ? '735601' : '735600', 4)
+          )
+          yield* _(createUserOnNetwork(me))
+          yield* _(addExtraNumber(me, myExtra))
+          yield* _(createAndImportUsersFromNetwork(savedMyExtra, [myExtra]))
+          yield* _(createUserOnNetwork(friend))
+
+          yield* _(importContacts(me, [myExtra, friend], replace))
+
+          expect(yield* _(storedContactsOf(me))).toEqual(
+            serverHashesOf([friend])
+          )
+          expect(yield* _(fetchAllContacts(me, 'SECOND'))).toEqual([])
+          expect(
+            commonWith(
+              yield* _(fetchCommonConnections(me, [savedMyExtra])),
+              savedMyExtra
+            ).hashes
+          ).toEqual([])
+        })
+      )
+    }
+  )
+
+  it('Is stored once the number is removed', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, myExtra, friend] = yield* _(numbers('735602', 3))
+        yield* _(createUserOnNetwork(me))
+        yield* _(addExtraNumber(me, myExtra))
+        yield* _(createUserOnNetwork(friend))
+        yield* _(importContacts(me, [myExtra, friend], true))
+
+        yield* _(removeExtraNumber(me, myExtra))
+        yield* _(importContacts(me, [myExtra, friend], false))
+
+        expect(yield* _(storedContactsOf(me))).toEqual(
+          serverHashesOf([myExtra, friend])
         )
       })
     )

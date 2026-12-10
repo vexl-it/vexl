@@ -71,7 +71,6 @@
   "loginFlow.restoreFromBackup.restoring.text": "Vexlを開いたままにしてね。少し時間がかかることがあります。",
   "loginFlow.restoreFromBackup.restored.title": "おかえりなさい！",
   "loginFlow.restoreFromBackup.restored.text": "プロフィール、オファー、Vexl Clubsが戻りました。",
-  "loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers_other": "{{phoneNumbers}}は復元できませんでした。バックアップを作ったあとに、アカウントから削除されたか、誰かがその番号でVexlにログインしたためです。プロフィールからもう一度追加できます。",
   "loginFlow.restoreFromBackup.restored.chats.title": "メッセージが届くとチャットが戻ります",
   "loginFlow.restoreFromBackup.restored.chats.text": "相手からメッセージが届くと、これまでの履歴ごとチャットが戻ります。",
   "loginFlow.restoreFromBackup.restored.contacts.title": "連絡先をインポート",

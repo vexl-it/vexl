@@ -101,20 +101,21 @@ describe('createBackupFile', () => {
     expect(json).not.toContain(dummySession.loginSessionId)
   })
 
-  it('exports every phone number of the account', async () => {
-    const extraPhoneNumbers = [
-      {
-        phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420777777777'),
-        sessionCredentials: {
-          ...session.sessionCredentials,
-          hash: Schema.decodeSync(HashedPhoneNumber)('second'),
-        },
-      },
-    ]
-
+  it('exports only the main phone number', async () => {
     const backupFile = await Effect.runPromise(
       createBackupFile({
-        session: {...session, extraPhoneNumbers},
+        session: {
+          ...session,
+          extraPhoneNumbers: [
+            {
+              phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420777777777'),
+              sessionCredentials: {
+                ...session.sessionCredentials,
+                hash: Schema.decodeSync(HashedPhoneNumber)('second'),
+              },
+            },
+          ],
+        },
         counters: {nextInboxIndex: index(0), nextClubIndex: index(0)},
         inboxKeys: [],
         clubs: {},
@@ -123,6 +124,9 @@ describe('createBackupFile', () => {
     )
 
     expect(backupFile.session.phoneNumber).toBe(session.phoneNumber)
-    expect(backupFile.session.extraPhoneNumbers).toEqual(extraPhoneNumbers)
+    expect(backupFile.session).not.toHaveProperty('extraPhoneNumbers')
+    expect(Schema.encodeSync(BackupFileFromJson)(backupFile)).not.toContain(
+      '+420777777777'
+    )
   })
 })

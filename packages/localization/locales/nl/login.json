@@ -71,8 +71,6 @@
   "loginFlow.restoreFromBackup.restoring.text": "Houd Vexl open. Dit kan een minuutje duren.",
   "loginFlow.restoreFromBackup.restored.title": "Je bent terug!",
   "loginFlow.restoreFromBackup.restored.text": "Je profiel, aanbiedingen en Vexl Clubs zijn terug.",
-  "loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers_one": "We konden {{phoneNumbers}} niet terughalen. Nadat je de back-up maakte, is het nummer uit je account gehaald of heeft iemand ermee ingelogd op Vexl. Je kunt het opnieuw toevoegen in je profiel.",
-  "loginFlow.restoreFromBackup.restored.notRestoredPhoneNumbers_other": "We konden {{phoneNumbers}} niet terughalen. Nadat je de back-up maakte, zijn de nummers uit je account gehaald of heeft iemand ermee ingelogd op Vexl. Je kunt ze opnieuw toevoegen in je profiel.",
   "loginFlow.restoreFromBackup.restored.chats.title": "Chats komen terug zodra iemand je schrijft",
   "loginFlow.restoreFromBackup.restored.chats.text": "Zodra de ander je een bericht stuurt, komt de chat terug met de hele geschiedenis.",
   "loginFlow.restoreFromBackup.restored.contacts.title": "Importeer je contacten",

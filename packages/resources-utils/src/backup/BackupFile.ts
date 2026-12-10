@@ -45,16 +45,9 @@ export const BackupNotificationSecret = Schema.Struct({
 })
 export type BackupNotificationSecret = typeof BackupNotificationSecret.Type
 
-const BackupPhoneNumber = Schema.Struct({
+export const BackupSession = Schema.Struct({
   phoneNumber: E164PhoneNumber,
   sessionCredentials: UserSessionCredentialsV2,
-})
-
-// `phoneNumber` + `sessionCredentials` are the main number. Older app versions
-// ignore `extraPhoneNumbers` and restore only the main number.
-export const BackupSession = Schema.Struct({
-  ...BackupPhoneNumber.fields,
-  extraPhoneNumbers: Schema.optional(Schema.Array(BackupPhoneNumber)),
   privateKey: PrivateKeyHolder,
   keyPairV2: KeyPairV2,
   isLiquidityProvider: Schema.Boolean,

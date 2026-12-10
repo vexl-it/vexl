@@ -16,6 +16,7 @@ import {
   fetchAllContacts,
   findExtraNumbersInDb,
   removeExtraNumber,
+  restoreAccount,
   serverHashesOf,
 } from '../../utils/extraPhoneNumbers'
 import {
@@ -381,6 +382,91 @@ describe('Removing the account removes its extra numbers', () => {
 
         expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
         expect(yield* _(findExtraNumbersInDb(newOwner))).toEqual([])
+      })
+    )
+  })
+})
+
+describe('Restoring the account from a backup', () => {
+  // Backups hold only the main number
+  it('Removes every extra number of the account', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const app = yield* _(NodeTestingApp)
+        const [me, extra, otherExtra, friend] = yield* _(numbers('734140', 4))
+        yield* _(createUserOnNetwork(me))
+        yield* _(addExtraNumber(me, extra))
+        yield* _(addExtraNumber(me, otherExtra))
+        yield* _(createAndImportUsersFromNetwork(friend, [extra]))
+        expect(yield* _(fetchAllContacts(friend, 'FIRST'))).toEqual([
+          me.keys.publicKeyPemBase64,
+        ])
+
+        yield* _(restoreAccount(me))
+
+        expect(yield* _(findExtraNumbersInDb(me))).toEqual([])
+        expect(yield* _(checkExtraNumbers(me, [extra, otherExtra]))).toEqual([])
+        yield* _(setAuthHeaders(extra.authHeaders))
+        const {exists} = yield* _(
+          app.User.checkUserExists({
+            urlParams: {notifyExistingUserAboutLogin: false},
+            headers: makeTestCommonAndSecurityHeaders(extra.authHeaders),
+          })
+        )
+        expect(exists).toBe(false)
+        expect(yield* _(fetchAllContacts(friend, 'FIRST'))).toEqual([])
+      })
+    )
+  })
+
+  it('Keeps extra numbers of other accounts, including one taken over', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, other, takenOver, othersExtra] = yield* _(
+          numbers('734141', 4)
+        )
+        yield* _(createUserOnNetwork(me))
+        yield* _(createUserOnNetwork(other))
+        yield* _(addExtraNumber(me, takenOver))
+        yield* _(addExtraNumber(other, takenOver))
+        yield* _(addExtraNumber(other, othersExtra))
+
+        yield* _(restoreAccount(me))
+
+        expect(yield* _(findExtraNumbersInDb(other))).toEqual(
+          serverHashesOf([takenOver, othersExtra])
+        )
+        expect(
+          yield* _(checkExtraNumbers(other, [takenOver, othersExtra]))
+        ).toEqual([takenOver.hashedNumber, othersExtra.hashedNumber])
+      })
+    )
+  })
+
+  it('Keeps the main number and contacts, and the number can be added again', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const [me, extra, friend] = yield* _(numbers('734142', 3))
+        yield* _(createUserOnNetwork(friend))
+        yield* _(createAndImportUsersFromNetwork(me, [friend]))
+        yield* _(addExtraNumber(me, extra))
+
+        yield* _(restoreAccount(me))
+
+        expect(yield* _(findUserRows(me))).toBe(1)
+        expect(yield* _(countContactsFrom(me.serverHashedNumber))).toBe(1)
+        expect(yield* _(fetchAllContacts(me, 'FIRST'))).toEqual([
+          friend.keys.publicKeyPemBase64,
+        ])
+
+        yield* _(addExtraNumber(me, extra))
+
+        expect(yield* _(findExtraNumbersInDb(me))).toEqual(
+          serverHashesOf([extra])
+        )
+        expect(yield* _(checkExtraNumbers(me, [extra]))).toEqual([
+          extra.hashedNumber,
+        ])
       })
     )
   })

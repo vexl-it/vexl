@@ -34,44 +34,43 @@ export const createFindVexlNotificationTokensOfUsersWhoDirectlyImportedHash =
         SELECT DISTINCT
           friend.vexl_notification_token
         FROM
-          (
+          user_contact
+          INNER JOIN users friend ON friend.hash = user_contact.hash_from
+          CROSS JOIN (
             SELECT
-              id
-            FROM
-              users
-            WHERE
-              ${sql.in('hash', params.importedHashes)}
-            UNION
-            SELECT
-              user_id
-            FROM
-              user_extra_number
-            WHERE
-              ${sql.in('hash', params.importedHashes)}
-          ) imported_account
-          INNER JOIN users friend ON friend.id = imported_account.id
+              ${params.importedHashes}::VARCHAR[] AS hashes
+          ) imported
         WHERE
-          friend.vexl_notification_token IS NOT NULL
+          ${params.savedNumber === undefined
+          ? sql`
+              user_contact.hash_to = ANY (${createAccountHashesFragment({
+                mainHash: params.userHash,
+                sql,
+              })})
+            `
+          : sql`user_contact.hash_to = ${params.savedNumber}`}
+          AND friend.vexl_notification_token IS NOT NULL
           AND friend.hash != ${params.userHash}
-          AND EXISTS (
-            SELECT
-              1
-            FROM
-              user_contact
-            WHERE
-              user_contact.hash_from = friend.hash
-              AND user_contact.hash_to = ANY (${params.savedNumber === undefined
-          ? createAccountHashesFragment({
-              mainHash: params.userHash,
-              sql,
-            })
-          : sql`ARRAY[${params.savedNumber}::VARCHAR]`})
+          AND (
+            friend.hash = ANY (imported.hashes)
+            OR EXISTS (
+              SELECT
+                1
+              FROM
+                user_extra_number
+              WHERE
+                user_extra_number.user_id = friend.id
+                AND user_extra_number.hash = ANY (imported.hashes)
+            )
           )
       `,
     })
 
     return flow(
-      query,
+      (
+        params: FindVexlNotificationTokensOfUsersWhoDirectlyImportedHashParams
+      ) =>
+        params.importedHashes.length === 0 ? Effect.succeed([]) : query(params),
       UnexpectedServerError.wrapErrors(
         'Error in findVexlNotificationTokensOfUsersWhoDirectlyImportedHash'
       ),

@@ -53,8 +53,31 @@ export const createFindCommonFriendsByOwnerHashAndPublicKeysPaginated =
           COALESCE(
             array_agg(DISTINCT imported_my_contact.hash_to) FILTER (
               WHERE
-                reverse_to_requester.hash_from IS NOT NULL
-                AND reverse_to_other.hash_from IS NOT NULL
+                EXISTS (
+                  SELECT
+                    1
+                  FROM
+                    user_contact AS reverse_to_requester
+                    INNER JOIN user_contact AS reverse_to_other ON reverse_to_other.hash_from = reverse_to_requester.hash_from
+                  WHERE
+                    reverse_to_requester.hash_from = ${sharedNumberAccountHash}
+                    AND reverse_to_requester.hash_to = ANY (${createAccountHashesFragment(
+          {mainHash: hash.ownerHash, sql}
+        )})
+                    AND reverse_to_other.hash_to = ANY (
+                      ARRAY(
+                        SELECT
+                          other_side.hash
+                        UNION ALL
+                        SELECT
+                          other_side_extra_number.hash
+                        FROM
+                          user_extra_number AS other_side_extra_number
+                        WHERE
+                          other_side_extra_number.user_id = other_side.id
+                      )
+                    )
+                )
             ),
             ARRAY[]::VARCHAR[]
           ) AS verified_friends
@@ -62,24 +85,6 @@ export const createFindCommonFriendsByOwnerHashAndPublicKeysPaginated =
           user_contact AS my_contact
           INNER JOIN user_contact AS imported_my_contact ON my_contact.hash_to = imported_my_contact.hash_to
           INNER JOIN users AS other_side ON other_side.hash = imported_my_contact.hash_from
-          LEFT JOIN user_contact AS reverse_to_requester ON reverse_to_requester.hash_from = ${sharedNumberAccountHash}
-          AND reverse_to_requester.hash_to = ANY (${createAccountHashesFragment(
-          {mainHash: hash.ownerHash, sql}
-        )})
-          LEFT JOIN user_contact AS reverse_to_other ON reverse_to_other.hash_from = ${sharedNumberAccountHash}
-          AND reverse_to_other.hash_to = ANY (
-            ARRAY(
-              SELECT
-                other_side.hash
-              UNION ALL
-              SELECT
-                other_side_extra_number.hash
-              FROM
-                user_extra_number AS other_side_extra_number
-              WHERE
-                other_side_extra_number.user_id = other_side.id
-            )
-          )
         WHERE
           ${sql.and([
           sql`my_contact.hash_from = ${hash.ownerHash}`,

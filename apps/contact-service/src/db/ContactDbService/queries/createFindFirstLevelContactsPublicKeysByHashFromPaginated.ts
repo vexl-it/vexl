@@ -1,11 +1,11 @@
 import {SqlSchema} from '@effect/sql'
 import {PgClient} from '@effect/sql-pg'
+import {type Fragment} from '@effect/sql/Statement'
 import {PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/brands'
 import {PublicKeyV2} from '@vexl-next/cryptography/src/KeyHolder/brandsV2'
 import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
 import {Array, Effect, flow, Schema} from 'effect'
-import {createAccountMainHashFragment} from '../../utils/createAccountHashesFragment'
 import {createIsVisibleContactFragment} from '../../utils/createIsVisibleContactFragment'
 
 export const FindFirstLevelContactsPublicKeysByHashFromPaginatedParams =
@@ -35,6 +35,21 @@ export const createFindFirstLevelContactsPublicKeysByHashFromPaginated =
   Effect.gen(function* (_) {
     const sql = yield* _(PgClient.PgClient)
 
+    const contactFilter = (
+      params: typeof FindFirstLevelContactsPublicKeysByHashFromPaginatedParams.Encoded
+    ): Fragment =>
+      sql.and([
+        sql`users.id > ${params.userId}`,
+        sql`user_contact.hash_from = ${params.hashFrom}`,
+        sql`users.hash != ${params.hashFrom}`,
+        createIsVisibleContactFragment({
+          usersTable: sql`users`,
+          activeWithinDays: params.activeWithinDays,
+          hideUsersWithoutPublicKeyV2: params.hideUsersWithoutPublicKeyV2,
+          sql,
+        }),
+      ])
+
     const query = SqlSchema.findAll({
       Request: FindFirstLevelContactsPublicKeysByHashFromPaginatedParams,
       Result: FindFirstLevelContactsPublicKeysByHashFromPaginatedResult,
@@ -45,28 +60,22 @@ export const createFindFirstLevelContactsPublicKeysByHashFromPaginated =
           users.public_key_v2
         FROM
           user_contact
-          INNER JOIN users ON users.hash = ${createAccountMainHashFragment({
-          hashColumn: sql`user_contact.hash_to`,
-          sql,
-        })}
+          INNER JOIN users ON users.hash = user_contact.hash_to
         WHERE
-          ${sql.and([
-          sql`users.id > ${params.userId}`,
-          sql`user_contact.hash_from = ${params.hashFrom}`,
-          sql`users.hash != ${params.hashFrom}`,
-          createIsVisibleContactFragment({
-            usersTable: sql`users`,
-            activeWithinDays: params.activeWithinDays,
-            hideUsersWithoutPublicKeyV2: params.hideUsersWithoutPublicKeyV2,
-            sql,
-          }),
-        ])}
-        GROUP BY
-          users.id,
+          ${contactFilter(params)}
+        UNION
+        SELECT
+          users.id AS user_id,
           users.public_key,
           users.public_key_v2
+        FROM
+          user_contact
+          INNER JOIN user_extra_number ON user_extra_number.hash = user_contact.hash_to
+          INNER JOIN users ON users.id = user_extra_number.user_id
+        WHERE
+          ${contactFilter(params)}
         ORDER BY
-          users.id ASC
+          user_id ASC
         LIMIT
           ${params.limit}
       `,

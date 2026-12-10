@@ -23,6 +23,7 @@ import {
   AddExtraPhoneNumberRequest,
   AddUserToTheClubRequest,
   AddUserToTheClubResponse,
+  CheckExtraPhoneNumberExistsRequest,
   CheckExtraPhoneNumbersRequest,
   CheckExtraPhoneNumbersResponse,
   CheckUserExistsRequest,
@@ -173,6 +174,17 @@ export const CheckExtraPhoneNumbersEndpoint = HttpApiEndpoint.post(
   .setPayload(CheckExtraPhoneNumbersRequest)
   .addSuccess(CheckExtraPhoneNumbersResponse)
   .addError(UserNotFoundError, {status: 404})
+  .annotate(MaxExpectedDailyCall, 10)
+
+export const CheckExtraPhoneNumberExistsEndpoint = HttpApiEndpoint.post(
+  'checkExtraPhoneNumberExists',
+  '/api/v1/users/me/extra-numbers/check-exists'
+)
+  .setHeaders(CommonAndSecurityHeaders)
+  .middleware(ServerSecurityMiddleware)
+  .setPayload(CheckExtraPhoneNumberExistsRequest)
+  .addSuccess(UserExistsResponse)
+  .addError(InvalidExtraPhoneNumberProofError, {status: 403})
   .annotate(MaxExpectedDailyCall, 10)
 
 export const EraseUserFromNetworkEndpoint = HttpApiEndpoint.del(
@@ -356,6 +368,7 @@ const UserApiGroup = HttpApiGroup.make('User')
   .add(AddExtraPhoneNumberEndpoint)
   .add(RemoveExtraPhoneNumberEndpoint)
   .add(CheckExtraPhoneNumbersEndpoint)
+  .add(CheckExtraPhoneNumberExistsEndpoint)
   .add(EraseUserFromNetworkEndpoint)
 
 const ContactApiGroup = HttpApiGroup.make('Contact')

@@ -109,10 +109,7 @@ describe('createBackupFile', () => {
           extraPhoneNumbers: [
             {
               phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420777777777'),
-              sessionCredentials: {
-                ...session.sessionCredentials,
-                hash: Schema.decodeSync(HashedPhoneNumber)('second'),
-              },
+              hash: Schema.decodeSync(HashedPhoneNumber)('second'),
             },
           ],
         },

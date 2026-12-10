@@ -10,6 +10,7 @@ import {
   LoginChallengeRequestEncoded,
   LoginChallengeServerSignature,
 } from '@vexl-next/domain/src/general/loginChallenge'
+import {ShortLivedTokenForAddingExtraPhoneNumber} from '@vexl-next/domain/src/general/ShortLivedTokenForAddingExtraPhoneNumber'
 import {ShortLivedTokenForErasingUserOnContactService} from '@vexl-next/domain/src/general/ShortLivedTokenForErasingUserOnContactService'
 import {IsoDatetimeString} from '@vexl-next/domain/src/utility/IsoDatetimeString.brand'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
@@ -348,3 +349,17 @@ export const GetBackupKeyPairResponse = Schema.Struct({
   keyPair: KeyPairV2,
 })
 export type GetBackupKeyPairResponse = typeof GetBackupKeyPairResponse.Type
+
+export const VerifyExtraPhoneNumberRequest = Schema.Struct({
+  id: PhoneNumberVerificationId,
+  code: VerifyPhoneNumberRequest.fields.code,
+})
+export type VerifyExtraPhoneNumberRequest =
+  typeof VerifyExtraPhoneNumberRequest.Type
+
+export const VerifyExtraPhoneNumberResponse = Schema.Struct({
+  hash: HashedPhoneNumber,
+  token: ShortLivedTokenForAddingExtraPhoneNumber,
+})
+export type VerifyExtraPhoneNumberResponse =
+  typeof VerifyExtraPhoneNumberResponse.Type

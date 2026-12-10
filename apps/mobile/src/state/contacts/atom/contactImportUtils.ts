@@ -33,10 +33,7 @@ export function withoutOwnPhoneNumbers(
   contacts: readonly HashedPhoneNumber[],
   session: SessionV2
 ): HashedPhoneNumber[] {
-  const ownHashes = Array.map(
-    phoneNumbersOfSession(session),
-    (one) => one.sessionCredentials.hash
-  )
+  const ownHashes = Array.map(phoneNumbersOfSession(session), (one) => one.hash)
   return Array.filter(contacts, (one) => !Array.contains(ownHashes, one))
 }
 

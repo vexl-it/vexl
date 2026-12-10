@@ -49,6 +49,7 @@ import {fetchMyContactsPaginated} from './routes/contacts/fetchMyContactsPaginat
 import {importContacts} from './routes/contacts/importContacts'
 import {ImportContactsQuotaService} from './routes/contacts/importContactsQuotaService'
 import {addExtraPhoneNumber} from './routes/user/addExtraPhoneNumber'
+import {checkExtraPhoneNumberExists} from './routes/user/checkExtraPhoneNumberExists'
 import {checkExtraPhoneNumbers} from './routes/user/checkExtraPhoneNumbers'
 import {checkUserExists} from './routes/user/checkUserExists'
 import {createUser} from './routes/user/createUser'
@@ -74,6 +75,7 @@ const UserApiGroupLive = HttpApiBuilder.group(
       .handle('addExtraPhoneNumber', addExtraPhoneNumber)
       .handle('removeExtraPhoneNumber', removeExtraPhoneNumber)
       .handle('checkExtraPhoneNumbers', checkExtraPhoneNumbers)
+      .handle('checkExtraPhoneNumberExists', checkExtraPhoneNumberExists)
       .handle('eraseUserFromNetwork', eraseUserFromNetwork)
       .handle('updateNotificationToken', updateNotificationToken)
 )

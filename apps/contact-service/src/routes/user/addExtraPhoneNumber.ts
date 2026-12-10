@@ -1,13 +1,11 @@
 import {HttpApiBuilder} from '@effect/platform/index'
 import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {
-  InvalidExtraPhoneNumberProofError,
   MAX_PHONE_NUMBERS_PER_ACCOUNT,
   PhoneNumberLimitReachedError,
 } from '@vexl-next/rest-api/src/services/contact/contracts'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {verifyOldAuthHeaders} from '@vexl-next/server-utils/src/serverSecurity'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect} from 'effect'
 import {ContactDbService} from '../../db/ContactDbService'
@@ -17,6 +15,7 @@ import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
 import {notifyOthersAboutNewUserForked} from '../contacts/utils/notifyOthersAboutNewUser'
 import {findUserOrFail} from './utils/refreshUserRecord'
 import {releasePhoneNumber} from './utils/releasePhoneNumber'
+import {verifyExtraPhoneNumberToken} from './utils/verifyExtraPhoneNumberToken'
 
 export const addExtraPhoneNumber = HttpApiBuilder.handler(
   ContactApiSpecification,
@@ -25,25 +24,17 @@ export const addExtraPhoneNumber = HttpApiBuilder.handler(
   (req) =>
     CurrentSecurity.pipe(
       Effect.bind('serverHash', (s) => serverHashPhoneNumber(s.hash)),
+      Effect.bind('extraNumberClientHash', (s) =>
+        verifyExtraPhoneNumberToken(s, req.payload.token)
+      ),
       Effect.flatMap((security) =>
         Effect.gen(function* (_) {
           const userDb = yield* _(UserDbService)
           const contactDb = yield* _(ContactDbService)
 
           const account = yield* _(findUserOrFail(security))
-          yield* _(
-            verifyOldAuthHeaders({
-              publicKey: security.publicKey,
-              hash: req.payload.hash,
-              signature: req.payload.signature,
-            }),
-            Effect.catchTag('UnauthorizedError', () =>
-              Effect.fail(new InvalidExtraPhoneNumberProofError())
-            )
-          )
-
           const extraNumberHash = yield* _(
-            serverHashPhoneNumber(req.payload.hash)
+            serverHashPhoneNumber(security.extraNumberClientHash)
           )
           const extraNumbers = yield* _(
             userDb.findExtraNumbersOfUser(account.id)
@@ -80,7 +71,10 @@ export const addExtraPhoneNumber = HttpApiBuilder.handler(
           return {extraNumberHash, contactsToNotify}
         }).pipe(
           withDbTransaction,
-          withUserActionRedisLock(security.hash, req.payload.hash),
+          withUserActionRedisLock(
+            security.hash,
+            security.extraNumberClientHash
+          ),
           Effect.tap(({extraNumberHash, contactsToNotify}) =>
             Array.isNonEmptyReadonlyArray(contactsToNotify)
               ? notifyOthersAboutNewUserForked({

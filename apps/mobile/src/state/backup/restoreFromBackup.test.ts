@@ -422,7 +422,7 @@ describe('restore from backup', () => {
           extraPhoneNumbers: [
             {
               phoneNumber: '+420777777777',
-              sessionCredentials: encoded.session.sessionCredentials,
+              hash: 'extra-hash',
             },
           ],
         },

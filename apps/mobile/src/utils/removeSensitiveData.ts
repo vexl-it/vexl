@@ -20,8 +20,7 @@ export default function removeSensitiveData(string: string): string {
     session.masterSeed,
     ...Array.flatMap(session.extraPhoneNumbers ?? [], (one) => [
       one.phoneNumber,
-      one.sessionCredentials.hash,
-      one.sessionCredentials.signature,
+      one.hash,
     ]),
   ].filter((one) => Boolean(one.trim()))
 

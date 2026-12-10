@@ -76,10 +76,7 @@ const extraPhoneNumber = (
   hash: string
 ): SessionPhoneNumber => ({
   phoneNumber: Schema.decodeSync(E164PhoneNumber)(number),
-  sessionCredentials: {
-    ...dummySession.sessionCredentials,
-    hash: Schema.decodeSync(HashedPhoneNumber)(hash),
-  },
+  hash: Schema.decodeSync(HashedPhoneNumber)(hash),
 })
 const kept = extraPhoneNumber('+420601100001', 'kept-hash')
 const takenOver = extraPhoneNumber('+420601100002', 'taken-over-hash')

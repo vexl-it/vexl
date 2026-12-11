@@ -333,12 +333,6 @@ export const contactSelectMolecule = molecule((_, getScope) => {
         )
       )
       set(selectedNumbersStateAtom, next)
-      if (
-        Array.every(get(normalizedContactsAtom), (contact) =>
-          next.has(contact.computedValues.normalizedNumber)
-        )
-      )
-        set(chosenReachBannerPageAtom, undefined)
     }
   )
   // Large contact sets are processed in chunks behind the stepped progress

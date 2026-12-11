@@ -178,14 +178,8 @@ export const SERVICES: readonly RunnableApp[] = [
     healthPortKey: 'contactService',
     needs: {db: dbn.contact, redis: true, s3: true},
     run: tsxService('src/index.ts'),
-    secretKeys: [
-      'EXPO_ACCESS_TOKEN',
-      'AWS_ACCESS_KEY_ID',
-      'AWS_SECRET_ACCESS_KEY',
-    ],
+    secretKeys: ['AWS_ACCESS_KEY_ID', 'AWS_SECRET_ACCESS_KEY'],
     buildEnv: (ctx) => ({
-      // Optional feature; real token via .env.local enables Expo push.
-      EXPO_ACCESS_TOKEN: '',
       // Notify the dashboard's updates server when contacts are imported, so
       // its connection metrics update live.
       DASHBOARD_UPDATES_URL: httpUrl(ctx, 'dashboardUpdates'),
@@ -247,7 +241,9 @@ export const SERVICES: readonly RunnableApp[] = [
     run: tsxService('src/index.ts'),
     secretKeys: ['EXPO_ACCESS_TOKEN', 'NOTIFICATION_THROTTLE_TTL_MINUTES'],
     buildEnv: () => ({
-      EXPO_ACCESS_TOKEN: '',
+      // Fake placeholder so the service boots; a real token via .env.local
+      // enables Expo push.
+      EXPO_ACCESS_TOKEN: 'dev-placeholder-not-a-real-expo-token',
     }),
   },
   {

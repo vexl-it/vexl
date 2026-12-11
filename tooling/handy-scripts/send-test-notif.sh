@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
 #
 # Send a test push notification to a device via the Expo push API.
-# Used while developing notification handling — see
-# docs/notification-rewrite-context.md.
+# Used while developing notification handling — see docs/notifications.md.
+#
+# Requires EXPO_ACCESS_TOKEN (an Expo access token for the project): Expo
+# rejects push requests without it.
 #
 # Grab the device token from the app: Debug screen -> "Copy notification token"
 # (it copies an ExponentPushToken[...]).
 #
 # Usage:
-#   ./send-test-notif.sh <token> <silent|system> [--ack]
+#   EXPO_ACCESS_TOKEN=... ./send-test-notif.sh <token> <silent|system> [--ack]
 #
-# Or set the token once and just pass the mode:
+# Or set the tokens once and just pass the mode:
+#   export EXPO_ACCESS_TOKEN="..."
 #   export EXPO_PUSH_TOKEN="ExponentPushToken[xxx]"
 #   ./send-test-notif.sh silent
 #   ./send-test-notif.sh system --ack
@@ -25,8 +28,8 @@
 set -euo pipefail
 
 usage() {
-  echo "Usage: $0 <token> <silent|system> [--ack]" >&2
-  echo "   or: EXPO_PUSH_TOKEN=... $0 <silent|system> [--ack]" >&2
+  echo "Usage: EXPO_ACCESS_TOKEN=... $0 <token> <silent|system> [--ack]" >&2
+  echo "   or: EXPO_ACCESS_TOKEN=... EXPO_PUSH_TOKEN=... $0 <silent|system> [--ack]" >&2
 }
 
 ACKNOWLEADGE_ON_RECEIVE=false
@@ -75,6 +78,12 @@ fi
 
 if [[ -z "$TOKEN" ]]; then
   echo "No token. Pass one as the first arg or set EXPO_PUSH_TOKEN." >&2
+  usage
+  exit 1
+fi
+
+if [[ -z "${EXPO_ACCESS_TOKEN:-}" ]]; then
+  echo "No access token. Set EXPO_ACCESS_TOKEN to an Expo access token." >&2
   usage
   exit 1
 fi
@@ -128,6 +137,7 @@ echo "→ Sending $MODE notification to ${TOKEN:0:24}… ack=$ACKNOWLEADGE_ON_RE
 RESPONSE="$(curl -sS -X POST https://exp.host/--/api/v2/push/send \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
+  -H "Authorization: Bearer $EXPO_ACCESS_TOKEN" \
   -d "$BODY")"
 
 if command -v jq >/dev/null 2>&1; then

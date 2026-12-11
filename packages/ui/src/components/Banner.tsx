@@ -51,7 +51,7 @@ const BannerFrame = styled(YStack, {
         flexGrow: 1,
       },
     },
-  } as const,
+  },
 
   defaultVariants: {
     color: 'green',

@@ -20,6 +20,7 @@ function Demos(): React.JSX.Element {
         }
         action={
           <Pressable
+            accessibilityRole="button"
             onPress={() => {
               setUsed(used < total ? total : 0)
             }}

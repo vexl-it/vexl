@@ -33,15 +33,23 @@ export function BannerCarousel({
   const didPositionRef = useRef(false)
   const positionedLayoutRef = useRef('')
   const initialPageIndex = useRef(activeIndex)
+  const scrolledIndexRef = useRef(activeIndex)
   const tokens = getTokens()
   const gap = tokens.space.$3.val
   const pageWidth = Math.max(0, width - tokens.space.$7.val)
   const interval = pageWidth + gap
+  const contentWidth = pages.length * interval - gap + width - pageWidth
 
   const layoutKey = `${width}:${Array.map(pages, (page) => page.key).join('|')}`
   useEffect(() => {
-    if (width === 0 || positionedLayoutRef.current === layoutKey) return
+    if (
+      width === 0 ||
+      (positionedLayoutRef.current === layoutKey &&
+        scrolledIndexRef.current === activeIndex)
+    )
+      return
     positionedLayoutRef.current = layoutKey
+    scrolledIndexRef.current = activeIndex
     scrollRef.current?.scrollTo({x: activeIndex * interval, animated: false})
     didPositionRef.current = true
   }, [activeIndex, interval, layoutKey, width])
@@ -75,11 +83,24 @@ export function BannerCarousel({
             contentOffset={{x: initialPageIndex.current * interval, y: 0}}
             scrollEventThrottle={16}
             onScroll={(event) => {
-              if (!didPositionRef.current) return
-              const index = Math.round(
-                event.nativeEvent.contentOffset.x / interval
+              const {contentOffset, contentSize} = event.nativeEvent
+              // Events queued before pages were added or removed carry the old
+              // content width; their offset would point at a different page.
+              if (
+                !didPositionRef.current ||
+                Math.abs(contentSize.width - contentWidth) > 1
               )
-              const page = pages[Math.max(0, Math.min(pages.length - 1, index))]
+                return
+              const index = Math.max(
+                0,
+                Math.min(
+                  pages.length - 1,
+                  Math.round(contentOffset.x / interval)
+                )
+              )
+              if (index === scrolledIndexRef.current) return
+              scrolledIndexRef.current = index
+              const page = pages[index]
               if (page !== undefined && page.key !== activeKey)
                 onActiveKeyChange(page.key)
             }}

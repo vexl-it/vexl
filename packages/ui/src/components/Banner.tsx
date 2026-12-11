@@ -1,5 +1,5 @@
 import React from 'react'
-import {styled, useTheme} from 'tamagui'
+import {getTokens, styled, useTheme} from 'tamagui'
 
 import {InfoCircle} from '../icons/InfoCircle'
 import {Stack, XStack, YStack} from '../primitives'
@@ -155,7 +155,10 @@ export function StatBanner({
           {label}
         </Typography>
         {onPress != null ? (
-          <InfoCircle size={16} color={theme.foregroundSecondary.get()} />
+          <InfoCircle
+            size={getTokens().size.$5.val}
+            color={theme.foregroundSecondary.get()}
+          />
         ) : null}
       </XStack>
       <Typography

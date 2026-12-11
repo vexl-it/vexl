@@ -9,6 +9,11 @@ import {createStore, type ExtractAtomArgs} from 'jotai'
 import {Alert} from 'react-native'
 
 jest.mock('react-native-mmkv')
+let mockOwnNumbers: readonly string[] = []
+jest.mock('../../session/userDataAtoms', () => {
+  const {atom} = jest.requireActual('jotai')
+  return {userPhoneNumbersAtom: atom(() => mockOwnNumbers)}
+})
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {
@@ -183,6 +188,8 @@ jest.mock('../../../api', () => {
 })
 
 // eslint-disable-next-line import/first
+import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
+// eslint-disable-next-line import/first
 import {ConnectionsState} from '../../connections/domain'
 // eslint-disable-next-line import/first
 import connectionStateAtom, {
@@ -197,6 +204,8 @@ import {
 } from '../../connections/atom/reachNumberWithoutClubsConnectionsMmkvAtom'
 // eslint-disable-next-line import/first
 import {updateAndReencryptAllConnectionsActionAtom} from '../../connections/atom/updateAndReencryptAllConnectionsActionAtom'
+// eslint-disable-next-line import/first
+import {importedContactsCountAtom} from './contactsStore'
 // eslint-disable-next-line import/first
 import {submitContactsActionAtom} from './submitContactsActionAtom'
 
@@ -242,6 +251,7 @@ async function expectGuardArmed(
 }
 
 beforeEach(() => {
+  mockOwnNumbers = []
   const {storage} = jest.requireActual('../../../utils/mmkv/effectMmkv')
   storage._storage.clearAll()
   jest.spyOn(Alert, 'alert').mockImplementation(() => {})
@@ -362,4 +372,33 @@ it('keeps the guard armed when the confirmed re-import fails to upload', async (
 
   expect(result).toBe('otherError')
   await expectGuardArmed(store, previous)
+})
+
+it("accepts an empty graph once every contact but the account's own number is switched off", async () => {
+  mockOwnNumbers = ['+420601100002']
+  const store = storeWithLostNetwork()
+  await Effect.runPromise(store.set(submitContactsActionAtom, reimportParams))
+  expect(mockImportContacts).toHaveBeenCalledWith(
+    expect.objectContaining({contacts: expect.objectContaining({length: 2})})
+  )
+  expect(store.get(importedContactsCountAtom)).toBe(2)
+  store.set(unexpectedReachDropDetectedAtom, false)
+  mockImportContacts.mockClear()
+
+  const result = await Effect.runPromise(
+    store.set(submitContactsActionAtom, {
+      normalizeAndImportAll: false,
+      numbersToImport: [
+        Schema.decodeUnknownSync(E164PhoneNumber)('+420601100002'),
+      ],
+      showOfferReencryptionDialog: false,
+    })
+  )
+
+  expect(result).toBe('success')
+  expect(mockImportContacts).toHaveBeenCalledTimes(1)
+  expect(mockImportContacts).toHaveBeenCalledWith({contacts: [], replace: true})
+  expect(store.get(importedContactsCountAtom)).toBe(0)
+  expect(store.get(unexpectedReachDropDetectedAtom)).toBe(false)
+  expect(store.get(connectionStateAtom).firstLevel).toEqual([])
 })

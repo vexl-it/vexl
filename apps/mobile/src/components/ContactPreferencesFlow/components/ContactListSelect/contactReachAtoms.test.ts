@@ -321,6 +321,38 @@ it('shows named gain only for new common-friend people after one addition, never
   expect(store.get(toastNotificationAtom)).toContain('139')
 })
 
+it("names the single added contact even when the account's own number is selected too", async () => {
+  const {store, selected} = setup()
+  mockOwnNumbers = [anna]
+  store.set(storedContactsAtom, [
+    contact(anna, annaHash, false),
+    contact(petr, petrHash, false),
+  ])
+  store.set(connectionStateAtom, initial)
+  const submit = createSubmitSelectedContactsAtom({
+    selectedNumbersAtom: selected,
+    shouldShowContactImportProgressDialogAtom: atom(false),
+  })
+  mockSubmit.mockImplementation((_get, set, params) =>
+    Effect.sync(() => {
+      set(connectionStateAtom, {
+        ...initial,
+        lastUpdate: Schema.decodeUnknownSync(UnixMilliseconds)(2),
+        commonFriends: HashMap.make([alice, [petrHash]]),
+      })
+      params.onConnectionsRefresh?.(true)
+      return 'success'
+    })
+  )
+  await Effect.runPromise(store.set(submit))
+  expect(store.get(toastNotificationAtom)).toBe(
+    JSON.stringify({
+      key: 'contacts.contactsSubmittedGain',
+      values: {count: 1, localizedString: '1', name: 'petr'},
+    })
+  )
+})
+
 it('falls back to the existing toast on refresh failure and shows no toast for failed import', async () => {
   const {store, selected} = setup()
   const submit = createSubmitSelectedContactsAtom({

@@ -30,7 +30,7 @@ import {
 import {updateAndReencryptAllConnectionsActionAtom} from '../../connections/atom/updateAndReencryptAllConnectionsActionAtom'
 import {areThereAnyMyOffersAtom} from '../../marketplace/atoms/myOffers'
 import {areThereAnyMyNotesAtom} from '../../notes/atoms/notesState'
-import {sessionDataOrDummyAtom} from '../../session'
+import {userPhoneNumbersAtom} from '../../session/userDataAtoms'
 import {type StoredContactWithComputedValues} from '../domain'
 import {
   CONTACT_IMPORT_BATCH_SIZE,
@@ -38,7 +38,6 @@ import {
   determineContactsImportUpdatePlan,
   percentageFromProgress,
   updateStoredContactImportState,
-  withoutOwnPhoneNumbers,
 } from './contactImportUtils'
 import {
   lastImportOfContactsAtom,
@@ -46,6 +45,7 @@ import {
   normalizedContactsAtom,
   storedContactsAtom,
 } from './contactsStore'
+import {contactsWithoutOwnNumbersAtom} from './contactsWithoutOwnNumbersAtom'
 import loadAndNormalizeContactsFromDeviceActionAtom from './loadAndNormalizeContactsFromDeviceActionAtom'
 
 type ContactsImportSource =
@@ -284,12 +284,16 @@ const determineContactsImportUpdatePlanActionAtom = atom(
       const needsFullContactsReplaceAfterContactEdit = get(
         needsFullContactsReplaceAfterContactEditAtom
       )
-      const numbersToImport = !contactsImportSource.normalizeAndImportAll
-        ? contactsImportSource.numbersToImport
-        : pipe(
-            allContacts,
-            Array.map((one) => one.computedValues.normalizedNumber)
-          )
+      const ownNumbers = get(userPhoneNumbersAtom)
+      const numbersToImport = pipe(
+        !contactsImportSource.normalizeAndImportAll
+          ? contactsImportSource.numbersToImport
+          : Array.map(
+              allContacts,
+              (one) => one.computedValues.normalizedNumber
+            ),
+        Array.filter((number) => !Array.contains(ownNumbers, number))
+      )
       const numbersToImportSet = HashSet.fromIterable(numbersToImport)
       const contactsToCheckTotal = allContacts.length + numbersToImport.length
 
@@ -482,9 +486,9 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
               const replace = i === 0 && !doIncrementalUpdate
               return contactApi
                 .importContacts({
-                  contacts: withoutOwnPhoneNumbers(
-                    Array.map(chunkToImport, (one) => one.computedValues.hash),
-                    get(sessionDataOrDummyAtom)
+                  contacts: Array.map(
+                    chunkToImport,
+                    (one) => one.computedValues.hash
                   ),
                   replace,
                 })
@@ -837,7 +841,7 @@ export const submitContactsActionAtom = atom(
         onSuccess: (): 'success' | 'noContactsSelected' => {
           if (
             params.normalizeAndImportAll &&
-            get(normalizedContactsAtom).length === 0
+            get(contactsWithoutOwnNumbersAtom).length === 0
           ) {
             return 'noContactsSelected'
           }

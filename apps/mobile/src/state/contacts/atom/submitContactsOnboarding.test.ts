@@ -8,6 +8,10 @@ import {Effect} from 'effect'
 import {createStore} from 'jotai'
 
 jest.mock('react-native-mmkv')
+jest.mock('../../session/userDataAtoms', () => {
+  const {atom} = jest.requireActual('jotai')
+  return {userPhoneNumbersAtom: atom([])}
+})
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,

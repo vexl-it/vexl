@@ -1,6 +1,6 @@
 import {Config} from 'effect'
 
-export const expoAccessToken = Config.string('EXPO_ACCESS_TOKEN')
+export const expoAccessToken = Config.nonEmptyString('EXPO_ACCESS_TOKEN')
 
 export const notificationThrottleTtlMinutesConfig = Config.number(
   'NOTIFICATION_THROTTLE_TTL_MINUTES'

@@ -42,7 +42,6 @@ export const createInsertUser = Effect.gen(function* (_) {
           clientVersion: params.clientVersion ?? null,
           platform: params.platform ?? null,
           refreshedAt: new Date(),
-          lastNewContentNotificationSentAt: null,
           appSource: params.appSource ?? null,
           publicKeyV2: params.publicKeyV2 ?? null,
           loginSessionId: params.loginSessionId ?? null,

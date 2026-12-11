@@ -1,7 +1,11 @@
 import {Effect, HashMap, Layer, Option, Ref, Schema} from 'effect'
 import {isNonEmptyReadonlyArray} from 'effect/Array'
 import {NoSuchElementException} from 'effect/Cause'
-import {RedisService, type RedisOperations} from '../RedisService'
+import {
+  decodeSortedSetMembers,
+  RedisService,
+  type RedisOperations,
+} from '../RedisService'
 
 export const mockedRedisLayer = Layer.effect(
   RedisService,
@@ -187,7 +191,7 @@ export const mockedRedisLayer = Layer.effect(
               )
               .map((v) => v.item)
           ),
-          Effect.flatMap(Schema.decode(Schema.Array(Schema.parseJson(schema)))),
+          Effect.flatMap(decodeSortedSetMembers(schema)),
           Effect.catchTag('NoSuchElementException', () => Effect.succeed([]))
         ),
 
@@ -227,7 +231,7 @@ export const mockedRedisLayer = Layer.effect(
               )
               .map((v) => v.item)
           ),
-          Effect.flatMap(Schema.decode(Schema.Array(Schema.parseJson(schema)))),
+          Effect.flatMap(decodeSortedSetMembers(schema)),
           Effect.zipLeft(Ref.update(sortedSetState, HashMap.remove(key))),
           Effect.catchTag('NoSuchElementException', () => Effect.succeed([]))
         ),

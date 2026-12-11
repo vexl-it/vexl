@@ -14,7 +14,6 @@ import {
   ClubFlaggedNotificationMqEntry,
   EnqueueUserNotification,
   NewClubUserNotificationMqEntry,
-  NewContentNotificationMqEntry,
   NewUserNotificationMqEntry,
   ScheduleUserNotificationProducerLayer,
   UserAdmittedToClubNotificationMqEntry,
@@ -37,7 +36,6 @@ import {
   inactivityNotificationAfterDaysConfig,
   inactivityNotificationFollowUpAfterDaysConfig,
   inactivityNotificationRecurringIntervalDaysConfig,
-  newContentNotificationAfterConfig,
 } from '../configs'
 import {ClubMembersDbService} from '../db/ClubMemberDbService'
 import {ClubsDbService} from '../db/ClubsDbService'
@@ -79,7 +77,6 @@ export interface UserNotificationServiceOperations {
   notifyUserAboutLoginOnDifferentDevice: (
     token: VexlNotificationToken
   ) => Effect.Effect<void>
-  notifyUsersAboutNewContent: () => Effect.Effect<void, UnexpectedServerError>
 }
 
 export class UserNotificationService extends Context.Tag(
@@ -509,63 +506,6 @@ export class UserNotificationService extends Context.Tag(
                 e
               )
             )
-          ),
-        notifyUsersAboutNewContent: () =>
-          Effect.gen(function* (_) {
-            const notifyBeforeDate = dayjs()
-              .subtract(yield* _(newContentNotificationAfterConfig), 'day')
-              .toDate()
-
-            const tokensToNofify = yield* _(
-              userDbService.findVexlNotificationTokensForNewContentNotification(
-                notifyBeforeDate
-              )
-            )
-
-            yield* _(
-              tokensToNofify,
-              Array.map((entry) =>
-                pipe(
-                  enqueueUserNotification(
-                    new NewContentNotificationMqEntry({
-                      token: entry.vexlNotificationToken,
-                    }),
-                    {delay: 0}
-                  ),
-                  Effect.catchAll((e) =>
-                    Effect.logWarning(
-                      'Failed to enqueue new content notification',
-                      e
-                    )
-                  )
-                )
-              ),
-              Effect.all,
-              Effect.withSpan(
-                'Enqueue new content notifications via VexlNotificationToken'
-              )
-            )
-
-            yield* _(
-              Effect.log('Sent new content notification', {
-                VexlNotificationToken: tokensToNofify.length,
-                total: tokensToNofify.length,
-              })
-            )
-          }).pipe(
-            Effect.tapError((e) =>
-              Effect.logError('Error processing new content notification', e)
-            ),
-            Effect.catchTags({
-              'ConfigError': (e) =>
-                new UnexpectedServerError({
-                  status: 500,
-                  cause: e,
-                  message:
-                    'Config error while processing new content notification. Make sure newContentNotificationAfterConfig is set in the config',
-                }),
-            }),
-            Effect.withSpan('processNewContentNotification')
           ),
       }
     })

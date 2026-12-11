@@ -116,21 +116,24 @@ export default function sendMessage({
     )
 
     const serverMessage = yield* _(
-      callWithNotificationService(api.sendMessage, {
-        message: encryptedMessage,
-        messagePreview: encryptedPreview,
-        messageType: toServerVisibleMessageType(message.messageType),
-        receiverPublicKey,
-        senderPublicKey: senderKeypair.publicKeyPemBase64,
-        keyPair: senderKeypair,
-      })({
-        notificationToken: theirNotificationToken,
-        notificationApi,
-        sendSystemNotification: sendSystemNotification({
-          messageType: message.messageType,
-          reaction: message.reaction,
+      callWithNotificationService(
+        api.sendMessage({
+          message: encryptedMessage,
+          messagePreview: encryptedPreview,
+          messageType: toServerVisibleMessageType(message.messageType),
+          receiverPublicKey,
+          senderPublicKey: senderKeypair.publicKeyPemBase64,
+          keyPair: senderKeypair,
         }),
-      })
+        {
+          notificationToken: theirNotificationToken,
+          notificationApi,
+          sendSystemNotification: sendSystemNotification({
+            messageType: message.messageType,
+            reaction: message.reaction,
+          }),
+        }
+      )
     )
 
     return {

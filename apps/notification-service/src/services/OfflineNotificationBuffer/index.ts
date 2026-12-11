@@ -162,11 +162,7 @@ export class OfflineNotificationBuffer extends Context.Tag(
           ),
 
         getAndClearBufferedTasks: (secret) =>
-          getAndDropSortedSet(createRedisKey(secret), 'asc').pipe(
-            Effect.catchTag('ParseError', (e) =>
-              Effect.fail(new RedisError({cause: e}))
-            )
-          ),
+          getAndDropSortedSet(createRedisKey(secret), 'asc'),
 
         clearBufferedTasks: (secret) =>
           redis.clearSortedSet(createRedisKey(secret)),

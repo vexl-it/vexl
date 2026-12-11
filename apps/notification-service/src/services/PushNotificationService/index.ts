@@ -14,7 +14,6 @@ import {
   generatePushNotificationsFromClubFlaggedNoticeSendTask,
   generatePushNotificationsFromNewChatMessageNoticeSendTask,
   generatePushNotificationsFromNewClubUserNoticeSendTask,
-  generatePushNotificationsFromNewContentNoticeSendTask,
   generatePushNotificationsFromNewUserNoticeSendTask,
   generatePushNotificationsFromUserAdmittedToClubNoticeSendTask,
   generatePushNotificationsFromUserInactivityNoticeSendTask,
@@ -90,10 +89,6 @@ export class PushNotificationService extends Context.Tag(
                   Match.tag(
                     'ClubExpiredNoticeSendTask',
                     generatePushNotificationsFromClubExpiredNoticeSendTask
-                  ),
-                  Match.tag(
-                    'NewContentNoticeSendTask',
-                    generatePushNotificationsFromNewContentNoticeSendTask
                   ),
                   Match.tag(
                     'VexlProductNotificationSendTask',

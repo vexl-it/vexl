@@ -134,11 +134,12 @@ fi
 
 echo "→ Sending $MODE notification to ${TOKEN:0:24}… ack=$ACKNOWLEADGE_ON_RECEIVE" >&2
 
+# The auth header goes through stdin so the token stays out of curl's arguments.
 RESPONSE="$(curl -sS -X POST https://exp.host/--/api/v2/push/send \
   -H "Content-Type: application/json" \
   -H "Accept: application/json" \
-  -H "Authorization: Bearer $EXPO_ACCESS_TOKEN" \
-  -d "$BODY")"
+  -H @- \
+  -d "$BODY" <<<"Authorization: Bearer $EXPO_ACCESS_TOKEN")"
 
 if command -v jq >/dev/null 2>&1; then
   echo "$RESPONSE" | jq .

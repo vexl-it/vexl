@@ -28,10 +28,17 @@ export function getReachBannerPages({
     : [...offers, 'network', 'reach']
 }
 
-export function getOpeningReachBannerPage(
-  reach: number,
-  pages: readonly ReachBannerPage[]
-): ReachBannerPage {
+export function getActiveReachBannerPage({
+  reach,
+  pages,
+  chosenPage,
+}: {
+  readonly reach: number
+  readonly pages: readonly ReachBannerPage[]
+  readonly chosenPage: ReachBannerPage | undefined
+}): ReachBannerPage {
+  if (chosenPage !== undefined && Array.contains(pages, chosenPage))
+    return chosenPage
   return reach <= 100
     ? 'network'
     : Array.contains(pages, 'offers')

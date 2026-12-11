@@ -50,7 +50,9 @@ describe('public offer stats', () => {
             },
           })
         )
-        return yield* _(offerApi.getOfferStats())
+        return yield* _(
+          offerApi.getOfferStats().pipe(Effect.withSpan('parent-span'))
+        )
       }).pipe(Effect.provideService(HttpClient.HttpClient, client))
     )
 
@@ -69,6 +71,8 @@ describe('public offer stats', () => {
       'public-key',
       'hash',
       'signature',
+      'traceparent',
+      'b3',
     ]) {
       expect(request.headers[header]).toBeUndefined()
     }

@@ -33,9 +33,11 @@ function Demos(): React.JSX.Element {
             </Typography>
           </Pressable>
         }
-        linkLabel="Review unused contacts"
-        onLinkPress={() => {
-          setUsed(Math.min(total, used + 1))
+        link={{
+          label: 'Review unused contacts',
+          onPress: () => {
+            setUsed(Math.min(total, used + 1))
+          },
         }}
       />
     </YStack>

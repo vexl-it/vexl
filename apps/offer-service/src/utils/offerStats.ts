@@ -20,7 +20,7 @@ export class OfferStatsService extends Context.Tag('OfferStatsService')<
       const cache = yield* _(
         Cache.make({
           capacity: 1,
-          timeToLive: Duration.days(1),
+          timeToLive: Duration.hours(1),
           lookup: (_key: typeof OFFER_STATS_CACHE_KEY) =>
             offerDb.queryActiveOffersPerCountry(),
         })

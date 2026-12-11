@@ -1,9 +1,11 @@
 import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {type InitPhoneVerificationResponse} from '@vexl-next/rest-api/src/services/user/contracts'
-import {YStack} from '@vexl-next/ui'
-import {useSetAtom} from 'jotai'
+import {InfoBox, YStack} from '@vexl-next/ui'
+import {Option} from 'effect'
+import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'
 import {type LoginFlowStackScreenProps} from '../../../navigationTypes'
+import {backupPhoneNumberLastDigitsAtom} from '../../../state/backup/backupToRestore'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import PhoneNumberInput from '../../PhoneVerification/PhoneNumberInput'
 import {usePhoneNumberEntry} from '../../PhoneVerification/usePhoneNumberEntry'
@@ -19,6 +21,9 @@ export default function PhoneNumberScreen({
   const {t} = useTranslation()
   const restore = route.params?.restore === true
   const initPhoneVerification = useSetAtom(initPhoneVerificationAtom)
+  const backupPhoneNumberLastDigits = useAtomValue(
+    backupPhoneNumberLastDigitsAtom
+  )
 
   const {canSubmit, submit, inputProps} = usePhoneNumberEntry({
     sendCode: initPhoneVerification,
@@ -66,6 +71,13 @@ export default function PhoneNumberScreen({
           </LoginFlowText>
         </YStack>
         <PhoneNumberInput {...inputProps} />
+        {restore && Option.isSome(backupPhoneNumberLastDigits) ? (
+          <InfoBox>
+            {t('loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint', {
+              digits: backupPhoneNumberLastDigits.value,
+            })}
+          </InfoBox>
+        ) : null}
       </YStack>
     </LoginFlowScreen>
   )

@@ -13,6 +13,12 @@ export const backupFileToRestoreAtom = atom<Option.Option<EncryptedBackupFile>>(
 )
 export const backupKeyPairAtom = atom<Option.Option<KeyPairV2>>(Option.none())
 
+export const backupPhoneNumberLastDigitsAtom = atom((get) =>
+  Option.flatMap(get(backupFileToRestoreAtom), (file) =>
+    Option.fromNullable(file.phoneNumberLastDigits)
+  )
+)
+
 export const clearBackupToRestoreActionAtom = atom(null, (_, set) => {
   set(backupFileToRestoreAtom, Option.none())
   set(backupKeyPairAtom, Option.none())

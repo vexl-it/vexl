@@ -58,6 +58,7 @@
   "loginFlow.restoreFromBackup.intro.chooseFile": "Elegir archivo de copia",
   "loginFlow.restoreFromBackup.phoneNumber.title": "¿Qué número era?",
   "loginFlow.restoreFromBackup.phoneNumber.text": "El número que tenías cuando hiciste la copia. Si tu cuenta tenía varios números, usa el principal, el primero de tu perfil.",
+  "loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint": "Esta copia se hizo con un número que termina en {{digits}}.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.title": "Esta copia es de otro número",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.text": "Elige una copia hecha con este número o introduce el número que usabas entonces.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.fileAlsoWrong": "Ese archivo también es de otro número.",

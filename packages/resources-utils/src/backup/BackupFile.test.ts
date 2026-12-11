@@ -8,6 +8,7 @@ import {
   decryptBackupFile,
   encryptBackupFile,
   EncryptedBackupFileFromJson,
+  type EncryptedBackupFile,
 } from './BackupFile'
 
 const pin = Schema.decodeSync(BackupPin)('1234')
@@ -56,6 +57,7 @@ describe('backup file encryption', () => {
       )
     )
     expect(json).not.toContain(backup.masterSeed)
+    expect(json).not.toContain(backup.session.phoneNumber)
 
     const decrypted = await Effect.runPromise(
       Schema.decode(EncryptedBackupFileFromJson)(json).pipe(
@@ -64,6 +66,48 @@ describe('backup file encryption', () => {
     )
     expect(decrypted).toEqual(backup)
   })
+
+  it('stores only the last two digits of the phone number in the clear', async () => {
+    const file = await Effect.runPromise(
+      encryptBackupFile({
+        backup: await makeBackup(),
+        pin,
+        publicKey: (await generateKeyPair()).publicKey,
+      })
+    )
+    expect(file.phoneNumberLastDigits).toBe('33')
+
+    const json = Schema.encodeSync(EncryptedBackupFileFromJson)(file)
+    expect(Schema.decodeSync(EncryptedBackupFileFromJson)(json)).toEqual(file)
+  })
+
+  it('decodes a backup file without the phone number hint', async () => {
+    const {publicKey} = await generateKeyPair()
+    const file: EncryptedBackupFile = {
+      version: 1,
+      publicKey,
+      ciphertext: 'abcd',
+    }
+    expect(
+      Schema.decodeSync(EncryptedBackupFileFromJson)(JSON.stringify(file))
+    ).toEqual(file)
+  })
+
+  it.each(['3', '333', '+4', 'ab', '<b>'])(
+    'rejects phone number hint %p',
+    async (phoneNumberLastDigits) => {
+      const {publicKey} = await generateKeyPair()
+      const content = JSON.stringify({
+        version: 1,
+        publicKey,
+        ciphertext: 'abcd',
+        phoneNumberLastDigits,
+      })
+      expect(
+        Either.isLeft(Schema.decodeEither(EncryptedBackupFileFromJson)(content))
+      ).toBe(true)
+    }
+  )
 
   it('ignores extra phone numbers in a backup file', async () => {
     const backup = await makeBackup()

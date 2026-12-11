@@ -89,6 +89,12 @@ export const EncryptedBackupFile = Schema.Struct({
   version: Schema.Literal(1),
   publicKey: PublicKeyV2,
   ciphertext: Schema.String,
+  // Readable without the PIN, so the restore flow can hint which number to
+  // enter. Only two digits, to reveal as little as possible. Missing in
+  // backups of early builds.
+  phoneNumberLastDigits: Schema.optional(
+    Schema.String.pipe(Schema.pattern(/^\d{2}$/))
+  ),
 })
 export type EncryptedBackupFile = typeof EncryptedBackupFile.Type
 
@@ -135,7 +141,12 @@ export const encryptBackupFile = ({
       })
     )
 
-    const encrypted: EncryptedBackupFile = {version: 1, publicKey, ciphertext}
+    const encrypted: EncryptedBackupFile = {
+      version: 1,
+      publicKey,
+      ciphertext,
+      phoneNumberLastDigits: backup.session.phoneNumber.slice(-2),
+    }
     return encrypted
   })
 

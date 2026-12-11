@@ -58,6 +58,7 @@
   "loginFlow.restoreFromBackup.intro.chooseFile": "Choose backup file",
   "loginFlow.restoreFromBackup.phoneNumber.title": "Which number was it?",
   "loginFlow.restoreFromBackup.phoneNumber.text": "The number you had when you made the backup. If your account had several numbers, use your main one, the first in your profile.",
+  "loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint": "This backup was made with a number ending in {{digits}}.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.title": "This backup is for a different number",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.text": "Pick a backup made with this number, or enter the number you used then.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.fileAlsoWrong": "That file is for another number too.",

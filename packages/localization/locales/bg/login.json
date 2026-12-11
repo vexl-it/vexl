@@ -58,6 +58,7 @@
   "loginFlow.restoreFromBackup.intro.chooseFile": "Избери файл с резервно копие",
   "loginFlow.restoreFromBackup.phoneNumber.title": "Кой беше номерът?",
   "loginFlow.restoreFromBackup.phoneNumber.text": "Номерът, който имаше, когато направи резервното копие. Ако акаунтът ти имаше няколко номера, използвай основния, първия в профила ти.",
+  "loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint": "Това резервно копие е направено с номер, завършващ на {{digits}}.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.title": "Това резервно копие е за друг номер",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.text": "Избери копие, направено с този номер, или въведи номера, който използваше тогава.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.fileAlsoWrong": "И този файл е за друг номер.",

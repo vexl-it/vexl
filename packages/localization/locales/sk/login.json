@@ -58,6 +58,7 @@
   "loginFlow.restoreFromBackup.intro.chooseFile": "Vybrať záložný súbor",
   "loginFlow.restoreFromBackup.phoneNumber.title": "Ktoré číslo to bolo?",
   "loginFlow.restoreFromBackup.phoneNumber.text": "Číslo, ktoré si mal pri vytváraní zálohy. Ak mal tvoj účet viac čísel, použi to hlavné, ktoré máš v profile ako prvé.",
+  "loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint": "Táto záloha vznikla s číslom končiacim na {{digits}}.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.title": "Táto záloha patrí k inému číslu",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.text": "Vyber zálohu vytvorenú s týmto číslom alebo zadaj číslo, ktoré si vtedy používal.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.fileAlsoWrong": "Aj tento súbor patrí k inému číslu.",

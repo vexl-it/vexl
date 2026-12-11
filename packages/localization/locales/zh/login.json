@@ -58,6 +58,7 @@
   "loginFlow.restoreFromBackup.intro.chooseFile": "选择备份文件",
   "loginFlow.restoreFromBackup.phoneNumber.title": "是哪个号码？",
   "loginFlow.restoreFromBackup.phoneNumber.text": "创建备份时你使用的号码。如果你的账户有多个号码，请使用你的主号码，也就是个人资料里的第一个号码。",
+  "loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint": "这个备份是用尾号为 {{digits}} 的号码创建的。",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.title": "这个备份属于另一个号码",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.text": "请选择用这个号码创建的备份，或者输入你当时使用的号码。",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.fileAlsoWrong": "那个文件也属于另一个号码。",

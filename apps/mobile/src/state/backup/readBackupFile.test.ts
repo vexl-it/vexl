@@ -26,6 +26,13 @@ describe('decodeBackupFile', () => {
     expect(await decode(backupJson)).toEqual(Either.right(backupFile))
   })
 
+  it('decodes a backup with the phone number hint', async () => {
+    const withHint = {...backupFile, phoneNumberLastDigits: '44'}
+    expect(
+      await decode(Schema.encodeSync(EncryptedBackupFileFromJson)(withHint))
+    ).toEqual(Either.right(withHint))
+  })
+
   it.each([
     ['not json', 'definitely not json'],
     ['json without a version', JSON.stringify({hello: 'there'})],

@@ -58,6 +58,7 @@
   "loginFlow.restoreFromBackup.intro.chooseFile": "Back-upbestand kiezen",
   "loginFlow.restoreFromBackup.phoneNumber.title": "Welk nummer was het?",
   "loginFlow.restoreFromBackup.phoneNumber.text": "Het nummer dat je had toen je de back-up maakte. Had je account meerdere nummers? Gebruik dan je hoofdnummer, het eerste in je profiel.",
+  "loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint": "Deze back-up is gemaakt met een nummer dat eindigt op {{digits}}.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.title": "Deze back-up hoort bij een ander nummer",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.text": "Kies een back-up die met dit nummer is gemaakt, of vul het nummer in dat je toen gebruikte.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.fileAlsoWrong": "Dat bestand hoort ook bij een ander nummer.",

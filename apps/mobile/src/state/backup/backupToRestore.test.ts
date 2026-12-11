@@ -11,6 +11,7 @@ import {dummySession} from '../session/dummySesssion'
 import {
   backupFileToRestoreAtom,
   backupKeyPairAtom,
+  backupPhoneNumberLastDigitsAtom,
   decryptBackupToRestoreActionAtom,
   isBackupForKeyPair,
 } from './backupToRestore'
@@ -79,5 +80,29 @@ describe('decryptBackupToRestoreActionAtom', () => {
         expect.objectContaining({_tag: 'BackupFileWrongPhoneNumberError'})
       )
     )
+  })
+})
+
+describe('backupPhoneNumberLastDigitsAtom', () => {
+  it('reads the hint of the picked backup', async () => {
+    const {publicKey} = await generateKeyPair()
+    const store = createStore()
+    expect(store.get(backupPhoneNumberLastDigitsAtom)).toEqual(Option.none())
+
+    store.set(
+      backupFileToRestoreAtom,
+      Option.some(
+        await Effect.runPromise(encryptBackupFile({backup, pin, publicKey}))
+      )
+    )
+    expect(store.get(backupPhoneNumberLastDigitsAtom)).toEqual(
+      Option.some(dummySession.phoneNumber.slice(-2))
+    )
+
+    store.set(
+      backupFileToRestoreAtom,
+      Option.some({version: 1, publicKey, ciphertext: 'ciphertext'})
+    )
+    expect(store.get(backupPhoneNumberLastDigitsAtom)).toEqual(Option.none())
   })
 })

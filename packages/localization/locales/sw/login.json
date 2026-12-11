@@ -58,6 +58,7 @@
   "loginFlow.restoreFromBackup.intro.chooseFile": "Chagua faili ya nakala rudufu",
   "loginFlow.restoreFromBackup.phoneNumber.title": "Ilikuwa nambari gani?",
   "loginFlow.restoreFromBackup.phoneNumber.text": "Nambari uliyokuwa nayo ulipotengeneza nakala rudufu. Ikiwa akaunti yako ilikuwa na nambari kadhaa, tumia nambari yako kuu, ile ya kwanza kwenye wasifu wako.",
+  "loginFlow.restoreFromBackup.phoneNumber.lastDigitsHint": "Nakala rudufu hii ilitengenezwa kwa nambari inayoishia na {{digits}}.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.title": "Nakala rudufu hii ni ya nambari nyingine",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.text": "Chagua nakala rudufu iliyotengenezwa kwa nambari hii, au weka nambari uliyotumia wakati huo.",
   "loginFlow.restoreFromBackup.wrongPhoneNumber.fileAlsoWrong": "Faili hiyo pia ni ya nambari nyingine.",

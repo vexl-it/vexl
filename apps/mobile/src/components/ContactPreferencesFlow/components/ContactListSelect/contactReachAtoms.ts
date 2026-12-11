@@ -6,8 +6,7 @@ import {atomFamily} from 'jotai/utils'
 import connectionStateAtom, {
   fistAndSecondLevelConnectionsReachAtom,
 } from '../../../../state/connections/atom/connectionStateAtom'
-import {normalizedContactsAtom} from '../../../../state/contacts/atom/contactsStore'
-import {userPhoneNumbersAtom} from '../../../../state/session/userDataAtoms'
+import {contactsWithoutOwnNumbersAtom} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
 import {
   buildContactReachGraph,
   getContactReachCounts,
@@ -36,14 +35,6 @@ export function createContactReachAtoms({
   readonly contactLossTotalAtom: Atom<number>
   readonly contactUsageAtom: Atom<{used: number; total: number}>
 } {
-  const contactsWithoutOwnNumbersAtom = atom((get) => {
-    const ownNumbers = get(userPhoneNumbersAtom)
-    return Array.filter(
-      get(normalizedContactsAtom),
-      (contact) =>
-        !Array.contains(ownNumbers, contact.computedValues.normalizedNumber)
-    )
-  })
   const importedByNumberAtom = atom(
     (get) =>
       new Map(

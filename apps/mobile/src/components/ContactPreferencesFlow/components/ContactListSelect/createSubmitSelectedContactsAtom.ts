@@ -4,7 +4,7 @@ import {atom, type Atom, type WritableAtom} from 'jotai'
 import connectionStateAtom, {
   reachNumberAtom,
 } from '../../../../state/connections/atom/connectionStateAtom'
-import {normalizedContactsAtom} from '../../../../state/contacts/atom/contactsStore'
+import {contactsWithoutOwnNumbersAtom} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
 import {submitContactsActionAtom} from '../../../../state/contacts/atom/submitContactsActionAtom'
 import {translationAtom} from '../../../../utils/localization/I18nProvider'
 import {formatInteger} from '../../../../utils/localization/formatting'
@@ -27,7 +27,7 @@ export function createSubmitSelectedContactsAtom({
       const {t} = get(translationAtom)
       const locale = get(formattingLocaleAtom)
       const selected = get(selectedNumbersAtom)
-      const contacts = get(normalizedContactsAtom)
+      const contacts = get(contactsWithoutOwnNumbersAtom)
       const before = get(connectionStateAtom)
       const added = pipe(
         contacts,

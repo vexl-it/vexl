@@ -22,4 +22,7 @@ Sentry.init({
   environment: __DEV__ ? 'dev' : isStaging ? 'staging' : 'production',
   release: commitHash,
   tracesSampleRate: 0.2,
+  // React Native defaults to propagating sentry-trace to every URL, which
+  // would link anonymous requests to authenticated ones. Backends ignore it.
+  tracePropagationTargets: [],
 })

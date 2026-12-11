@@ -7,6 +7,7 @@ import connectionStateAtom, {
   fistAndSecondLevelConnectionsReachAtom,
 } from '../../../../state/connections/atom/connectionStateAtom'
 import {normalizedContactsAtom} from '../../../../state/contacts/atom/contactsStore'
+import {userPhoneNumbersAtom} from '../../../../state/session/userDataAtoms'
 import {
   buildContactReachGraph,
   getContactReachCounts,
@@ -35,11 +36,19 @@ export function createContactReachAtoms({
   readonly contactLossTotalAtom: Atom<number>
   readonly contactUsageAtom: Atom<{used: number; total: number}>
 } {
+  const contactsWithoutOwnNumbersAtom = atom((get) => {
+    const ownNumbers = get(userPhoneNumbersAtom)
+    return Array.filter(
+      get(normalizedContactsAtom),
+      (contact) =>
+        !Array.contains(ownNumbers, contact.computedValues.normalizedNumber)
+    )
+  })
   const importedByNumberAtom = atom(
     (get) =>
       new Map(
         pipe(
-          get(normalizedContactsAtom),
+          get(contactsWithoutOwnNumbersAtom),
           Array.filter((contact) => contact.flags.imported),
           Array.map(
             (contact): readonly [E164PhoneNumber, HashedPhoneNumber] => [
@@ -106,7 +115,7 @@ export function createContactReachAtoms({
       : get(lossAtom).total
   })
   const contactUsageAtom = atom((get) => {
-    const contacts = get(normalizedContactsAtom)
+    const contacts = get(contactsWithoutOwnNumbersAtom)
     const selected = get(selectedNumbersAtom)
     return {
       total: contacts.length,

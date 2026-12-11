@@ -11,10 +11,10 @@ export default function useContactListSelectLifecycle(): StoredContactWithComput
   const {
     importContactsFromPhoneActionAtom,
     syncDefaultSelectedContactsActionAtom,
-    normalizedContactsAtom,
+    contactsWithoutOwnNumbersAtom,
     loadOfferStatsActionAtom,
   } = useMolecule(contactSelectMolecule)
-  const normalizedContacts = useAtomValue(normalizedContactsAtom)
+  const contacts = useAtomValue(contactsWithoutOwnNumbersAtom)
   const loadOfferStats = useSetAtom(loadOfferStatsActionAtom)
   useEffect(() => {
     const fiber = Effect.runFork(loadOfferStats())
@@ -44,7 +44,7 @@ export default function useContactListSelectLifecycle(): StoredContactWithComput
 
   useEffect(() => {
     syncDefaultSelectedContacts()
-  }, [normalizedContacts, syncDefaultSelectedContacts])
+  }, [contacts, syncDefaultSelectedContacts])
 
-  return normalizedContacts
+  return contacts
 }

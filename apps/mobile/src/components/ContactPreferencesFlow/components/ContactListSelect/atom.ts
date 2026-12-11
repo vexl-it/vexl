@@ -18,9 +18,9 @@ import {
 } from '../../../../state/contacts/atom/contactImportUtils'
 import {
   importedContactsCountAtom,
-  normalizedContactsAtom,
   storedContactsAtom,
 } from '../../../../state/contacts/atom/contactsStore'
+import {contactsWithoutOwnNumbersAtom} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
 import loadAndNormalizeContactsFromDeviceActionAtom from '../../../../state/contacts/atom/loadAndNormalizeContactsFromDeviceActionAtom'
 import {
   StoredContactWithComputedValues,
@@ -33,6 +33,7 @@ import {
   hashPhoneNumberE,
 } from '../../../../state/contacts/utils'
 import {myOffersAtom} from '../../../../state/marketplace/atoms/myOffers'
+import {userPhoneNumbersAtom} from '../../../../state/session/userDataAtoms'
 import getValueFromSetStateActionOfAtom from '../../../../utils/atomUtils/getValueFromSetStateActionOfAtom'
 import {translationAtom} from '../../../../utils/localization/I18nProvider'
 import {
@@ -155,7 +156,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
   const searchedContactsToDisplayAtom = atom((get) => {
     const searchText = get(searchTextAtom)
 
-    return matchSorter(get(normalizedContactsAtom), searchText, {
+    return matchSorter(get(contactsWithoutOwnNumbersAtom), searchText, {
       keys: matchSorterKeys,
       threshold: matchSorterThreshold,
     })
@@ -298,7 +299,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     (get) =>
       new Set(
         pipe(
-          get(normalizedContactsAtom),
+          get(contactsWithoutOwnNumbersAtom),
           Array.filter(isContactDefaultSelected),
           Array.map((one) => one.computedValues.normalizedNumber)
         )
@@ -318,7 +319,15 @@ export const contactSelectMolecule = molecule((_, getScope) => {
       contactsInOrder?: readonly E164PhoneNumber[]
     ): void => {
       const previous = get(selectedNumbersAtom)
-      const next = getValueFromSetStateActionOfAtom(value)(() => previous)
+      const ownNumbers = get(userPhoneNumbersAtom)
+      const next = new Set(
+        Array.filter(
+          Array.fromIterable(
+            getValueFromSetStateActionOfAtom(value)(() => previous)
+          ),
+          (number) => !Array.contains(ownNumbers, number)
+        )
+      )
       set(
         pendingOffOrderAtom,
         updatePendingOffOrder(
@@ -342,7 +351,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     (get) =>
       get(selectedNumbersAtom).size >=
         CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS ||
-      get(normalizedContactsAtom).length >=
+      get(contactsWithoutOwnNumbersAtom).length >=
         CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS
   )
   const knownContactNumbersAtom = atom(new Set<E164PhoneNumber>())
@@ -351,7 +360,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
       set(selectedNumbersStateAtom, get(defaultSelectedNumbersAtom))
     }
 
-    const latestNormalizedContacts = get(normalizedContactsAtom)
+    const latestNormalizedContacts = get(contactsWithoutOwnNumbersAtom)
     const knownContactNumbers = get(knownContactNumbersAtom)
     const currentContactNumbers = new Set(
       pipe(
@@ -988,7 +997,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     confirmSubmitHidingOffersActionAtom,
     submitAllSelectedContactsActionAtom,
     importContactsFromPhoneActionAtom,
-    normalizedContactsAtom,
+    contactsWithoutOwnNumbersAtom,
     nonSubmittedContactsToDisplayAtomsAtom,
     submittedContactsToDisplayAtomsAtom,
     newContactsToDisplayAtomsAtom,

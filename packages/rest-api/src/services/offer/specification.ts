@@ -203,7 +203,7 @@ export const ReportClubOfferEndpoint = HttpApiEndpoint.post(
 
 export const GetOfferStatsEndpoint = HttpApiEndpoint.get(
   'getOfferStats',
-  '/offers/stats'
+  '/api/v1/offers/stats'
 )
   .annotate(OpenApi.Summary, 'Get active offer counts per country prefix')
   .addSuccess(OfferStatsResponse)

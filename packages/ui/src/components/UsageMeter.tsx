@@ -12,8 +12,7 @@ export interface UsageMeterProps {
   readonly total: number
   readonly label: string
   readonly action?: React.ReactNode
-  readonly linkLabel: string
-  readonly onLinkPress: () => void
+  readonly link?: {readonly label: string; readonly onPress: () => void}
 }
 
 export function UsageMeter({
@@ -21,8 +20,7 @@ export function UsageMeter({
   total,
   label,
   action,
-  linkLabel,
-  onLinkPress,
+  link,
 }: UsageMeterProps): React.JSX.Element {
   const theme = useTheme()
   return (
@@ -40,17 +38,22 @@ export function UsageMeter({
             accessibilityLabel={label}
             accessibilityValue={{min: 0, max: total, now: used, text: label}}
           />
-          <Pressable accessibilityRole="button" onPress={onLinkPress}>
-            <XStack ai="center" gap="$1">
-              <Typography variant="descriptionBold" color="$foregroundPrimary">
-                {linkLabel}
-              </Typography>
-              <ChevronRight
-                size={getTokens().size.$5.val}
-                color={theme.foregroundPrimary.get()}
-              />
-            </XStack>
-          </Pressable>
+          {link ? (
+            <Pressable accessibilityRole="button" onPress={link.onPress}>
+              <XStack ai="center" gap="$1">
+                <Typography
+                  variant="descriptionBold"
+                  color="$foregroundPrimary"
+                >
+                  {link.label}
+                </Typography>
+                <ChevronRight
+                  size={getTokens().size.$5.val}
+                  color={theme.foregroundPrimary.get()}
+                />
+              </XStack>
+            </Pressable>
+          ) : null}
         </>
       ) : null}
     </YStack>

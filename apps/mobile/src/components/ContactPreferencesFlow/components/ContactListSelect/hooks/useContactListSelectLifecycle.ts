@@ -1,5 +1,5 @@
 import {useMolecule} from 'bunshi/dist/react'
-import {Effect} from 'effect'
+import {Effect, Fiber} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import {useCallback, useEffect} from 'react'
 import {resolveAllContactsAsSeenActionAtom} from '../../../../../state/contacts/atom/contactsStore'
@@ -11,9 +11,17 @@ export default function useContactListSelectLifecycle(): StoredContactWithComput
   const {
     importContactsFromPhoneActionAtom,
     syncDefaultSelectedContactsActionAtom,
-    normalizedContactsAtom,
+    contactsWithoutOwnNumbersAtom,
+    loadOfferStatsActionAtom,
   } = useMolecule(contactSelectMolecule)
-  const normalizedContacts = useAtomValue(normalizedContactsAtom)
+  const contacts = useAtomValue(contactsWithoutOwnNumbersAtom)
+  const loadOfferStats = useSetAtom(loadOfferStatsActionAtom)
+  useEffect(() => {
+    const fiber = Effect.runFork(loadOfferStats())
+    return () => {
+      Effect.runFork(Fiber.interrupt(fiber))
+    }
+  }, [loadOfferStats])
   const resolveAllContactsAsSeen = useSetAtom(
     resolveAllContactsAsSeenActionAtom
   )
@@ -36,7 +44,7 @@ export default function useContactListSelectLifecycle(): StoredContactWithComput
 
   useEffect(() => {
     syncDefaultSelectedContacts()
-  }, [normalizedContacts, syncDefaultSelectedContacts])
+  }, [contacts, syncDefaultSelectedContacts])
 
-  return normalizedContacts
+  return contacts
 }

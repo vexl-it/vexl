@@ -18,11 +18,10 @@ import {
 } from '../../../../state/contacts/atom/contactImportUtils'
 import {
   importedContactsCountAtom,
-  normalizedContactsAtom,
   storedContactsAtom,
 } from '../../../../state/contacts/atom/contactsStore'
+import {contactsWithoutOwnNumbersAtom} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
 import loadAndNormalizeContactsFromDeviceActionAtom from '../../../../state/contacts/atom/loadAndNormalizeContactsFromDeviceActionAtom'
-import {submitContactsActionAtom} from '../../../../state/contacts/atom/submitContactsActionAtom'
 import {
   StoredContactWithComputedValues,
   type ContactsFilter,
@@ -34,6 +33,7 @@ import {
   hashPhoneNumberE,
 } from '../../../../state/contacts/utils'
 import {myOffersAtom} from '../../../../state/marketplace/atoms/myOffers'
+import {userPhoneNumbersAtom} from '../../../../state/session/userDataAtoms'
 import getValueFromSetStateActionOfAtom from '../../../../utils/atomUtils/getValueFromSetStateActionOfAtom'
 import {translationAtom} from '../../../../utils/localization/I18nProvider'
 import {
@@ -45,7 +45,12 @@ import {parseVcardString} from '../../../../utils/vCard'
 import {showErrorAlert} from '../../../ErrorAlert'
 import {askAreYouSureActionAtom, globalDialogAtom} from '../../../GlobalDialog'
 import {toastNotificationAtom} from '../../../ToastNotification/atom'
+import {updatePendingOffOrder} from './contactReach'
+import {createContactReachAtoms} from './contactReachAtoms'
+import {createOfferStatsAtoms} from './createOfferStatsAtoms'
+import {createSubmitSelectedContactsAtom} from './createSubmitSelectedContactsAtom'
 import {createUpdateContactActionAtom} from './createUpdateContactActionAtom'
+import {type ReachBannerPage} from './reachBannerPages'
 
 export const ContactsSelectScope = createScope<{
   reloadContacts: () => void
@@ -135,7 +140,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
       get(requestedSearchTextAtom) !== get(readyContactsQueryAtom).searchText
     )
   })
-  const resetContactsFilterFromRouteActionAtom = atom(
+  const selectContactsFilterActionAtom = atom(
     null,
     (get, set, contactsFilter: ContactsFilter) => {
       const readyContactsQuery = get(readyContactsQueryAtom)
@@ -151,7 +156,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
   const searchedContactsToDisplayAtom = atom((get) => {
     const searchText = get(searchTextAtom)
 
-    return matchSorter(get(normalizedContactsAtom), searchText, {
+    return matchSorter(get(contactsWithoutOwnNumbersAtom), searchText, {
       keys: matchSorterKeys,
       threshold: matchSorterThreshold,
     })
@@ -294,7 +299,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     (get) =>
       new Set(
         pipe(
-          get(normalizedContactsAtom),
+          get(contactsWithoutOwnNumbersAtom),
           Array.filter(isContactDefaultSelected),
           Array.map((one) => one.computedValues.normalizedNumber)
         )
@@ -303,13 +308,40 @@ export const contactSelectMolecule = molecule((_, getScope) => {
   const selectedNumbersStateAtom = atom<Set<E164PhoneNumber> | undefined>(
     undefined
   )
+  const pendingOffOrderAtom = atom<readonly E164PhoneNumber[]>([])
+  const chosenReachBannerPageAtom = atom<ReachBannerPage | undefined>(undefined)
   const selectedNumbersAtom = atom(
     (get) => get(selectedNumbersStateAtom) ?? get(defaultSelectedNumbersAtom),
-    (get, set, value: SetStateAction<Set<E164PhoneNumber>>): void => {
-      set(
-        selectedNumbersStateAtom,
-        getValueFromSetStateActionOfAtom(value)(() => get(selectedNumbersAtom))
+    (
+      get,
+      set,
+      value: SetStateAction<Set<E164PhoneNumber>>,
+      contactsInOrder?: readonly E164PhoneNumber[]
+    ): void => {
+      const previous = get(selectedNumbersAtom)
+      const ownNumbers = get(userPhoneNumbersAtom)
+      const next = new Set(
+        Array.filter(
+          Array.fromIterable(
+            getValueFromSetStateActionOfAtom(value)(() => previous)
+          ),
+          (number) => !Array.contains(ownNumbers, number)
+        )
       )
+      set(
+        pendingOffOrderAtom,
+        updatePendingOffOrder(
+          get(pendingOffOrderAtom),
+          previous,
+          next,
+          contactsInOrder ??
+            Array.map(
+              get(_contactsToDisplayAtom),
+              (contact) => contact.computedValues.normalizedNumber
+            )
+        )
+      )
+      set(selectedNumbersStateAtom, next)
     }
   )
   // Large contact sets are processed in chunks behind the stepped progress
@@ -319,7 +351,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     (get) =>
       get(selectedNumbersAtom).size >=
         CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS ||
-      get(normalizedContactsAtom).length >=
+      get(contactsWithoutOwnNumbersAtom).length >=
         CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS
   )
   const knownContactNumbersAtom = atom(new Set<E164PhoneNumber>())
@@ -328,7 +360,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
       set(selectedNumbersStateAtom, get(defaultSelectedNumbersAtom))
     }
 
-    const latestNormalizedContacts = get(normalizedContactsAtom)
+    const latestNormalizedContacts = get(contactsWithoutOwnNumbersAtom)
     const knownContactNumbers = get(knownContactNumbersAtom)
     const currentContactNumbers = new Set(
       pipe(
@@ -394,19 +426,26 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     set(isBulkSelectionPreparingAtom, true)
 
     let cancelScheduledWork = runAfterTwoAnimationFrames(() => {
-      set(selectedNumbersAtom, (value) => {
-        const newValue = new Set<E164PhoneNumber>(value)
-        pipe(
-          contactsToDisplay,
-          Array.forEach((contact) => {
-            const number = contact.computedValues.normalizedNumber
-            if (shouldSelectAll) newValue.add(number)
-            else newValue.delete(number)
-          })
-        )
+      set(
+        selectedNumbersAtom,
+        (value) => {
+          const newValue = new Set<E164PhoneNumber>(value)
+          pipe(
+            contactsToDisplay,
+            Array.forEach((contact) => {
+              const number = contact.computedValues.normalizedNumber
+              if (shouldSelectAll) newValue.add(number)
+              else newValue.delete(number)
+            })
+          )
 
-        return newValue
-      })
+          return newValue
+        },
+        Array.map(
+          contactsToDisplay,
+          (contact) => contact.computedValues.normalizedNumber
+        )
+      )
 
       cancelScheduledWork = runAfterTwoAnimationFrames(() => {
         set(isBulkSelectionPreparingAtom, false)
@@ -469,33 +508,14 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     }
   )
 
-  const submitAllSelectedContactsActionAtom = atom(
-    null,
-    (get, set): Effect.Effect<boolean> => {
-      const {t} = get(translationAtom)
-      const selectedNumbers = Array.fromIterable(get(selectedNumbersAtom))
-      const showContactImportProgressDialog = get(
-        shouldShowContactImportProgressDialogAtom
-      )
-
-      return Effect.gen(function* (_) {
-        const result = yield* _(
-          set(submitContactsActionAtom, {
-            numbersToImport: selectedNumbers,
-            normalizeAndImportAll: false,
-            showOfferReencryptionDialog: selectedNumbers.length > 0,
-            manageLoadingOverlay: false,
-            showContactImportProgressDialog,
-          })
-        )
-
-        if (result === 'success') {
-          set(toastNotificationAtom, t('contacts.contactsSubmitted'))
-        }
-        return result === 'success'
-      })
-    }
-  )
+  const contactReachAtoms = createContactReachAtoms({
+    selectedNumbersAtom,
+    pendingOffOrderAtom,
+  })
+  const submitAllSelectedContactsActionAtom = createSubmitSelectedContactsAtom({
+    selectedNumbersAtom,
+    shouldShowContactImportProgressDialogAtom,
+  })
 
   const importContactsFromPhoneActionAtom = atom(
     null,
@@ -952,6 +972,9 @@ export const contactSelectMolecule = molecule((_, getScope) => {
   })
 
   return {
+    ...createOfferStatsAtoms(),
+    ...contactReachAtoms,
+    chosenReachBannerPageAtom,
     areAllContactsToDisplaySelectedAtom,
     isBulkSelectionPreparingAtom,
     toggleAllContactsToDisplayActionAtom,
@@ -961,7 +984,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     readyContactsQueryAtom,
     isContactsPreparingAtom,
     isContactsSearchPreparingAtom,
-    resetContactsFilterFromRouteActionAtom,
+    selectContactsFilterActionAtom,
     selectContactAtom,
     addNewContactSelectedCountryCodeAtom,
     addNewContactActionAtom,
@@ -974,7 +997,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     confirmSubmitHidingOffersActionAtom,
     submitAllSelectedContactsActionAtom,
     importContactsFromPhoneActionAtom,
-    normalizedContactsAtom,
+    contactsWithoutOwnNumbersAtom,
     nonSubmittedContactsToDisplayAtomsAtom,
     submittedContactsToDisplayAtomsAtom,
     newContactsToDisplayAtomsAtom,

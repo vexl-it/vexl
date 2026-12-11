@@ -102,13 +102,11 @@ function ContactsList({
   const {t} = useTranslation()
   const hasUsageMeter =
     showUsageMeter && Array.isNonEmptyReadonlyArray(contacts)
-  const {nonSubmittedContactsToDisplayCountAtom, offerStatsAtom} = useMolecule(
+  const {nonSubmittedContactsToDisplayCountAtom} = useMolecule(
     contactSelectMolecule
   )
   const nonSubmittedCount = useAtomValue(nonSubmittedContactsToDisplayCountAtom)
-  const stats = useAtomValue(offerStatsAtom)
-  const hasReachBanner =
-    hasUsageMeter && nonSubmittedCount > 0 && stats !== undefined
+  const hasReachBanner = hasUsageMeter && nonSubmittedCount > 0
   const footerSpace = getTokens().space.$5.val
   const data = React.useMemo((): readonly ListItem[] => {
     const items = pipe(

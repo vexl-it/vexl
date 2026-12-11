@@ -9,7 +9,7 @@ import {userPhoneNumberAtom} from '../../../../../state/session/userDataAtoms'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
 import {contactSelectMolecule} from '../atom'
 import {
-  getOpeningReachBannerPage,
+  getActiveReachBannerPage,
   getPhonePrefixRegion,
   getReachBannerPages,
 } from '../reachBannerPages'
@@ -38,10 +38,11 @@ export default function ContactReachBanner(): React.JSX.Element {
     offersSeen,
   })
   const [chosenPage, setChosenPage] = useAtom(chosenReachBannerPageAtom)
-  const activePage =
-    chosenPage !== undefined && Array.contains(pages, chosenPage)
-      ? chosenPage
-      : getOpeningReachBannerPage(openingReach, pages)
+  const activePage = getActiveReachBannerPage({
+    reach: openingReach,
+    pages,
+    chosenPage,
+  })
 
   return (
     <Stack pb="$4">

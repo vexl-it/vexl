@@ -1,4 +1,4 @@
-import {HttpApiClient} from '@effect/platform'
+import {HttpApiClient, HttpClient} from '@effect/platform'
 import {type CountryPrefix} from '@vexl-next/domain/src/general/CountryPrefix.brand'
 import {type PlatformName} from '@vexl-next/domain/src/utility/PlatformName'
 import {type VersionCode} from '@vexl-next/domain/src/utility/VersionCode.brand'
@@ -91,7 +91,10 @@ export function api({
     )
 
     const publicClient = yield* _(
-      HttpApiClient.make(OfferApiSpecification, {baseUrl: url})
+      HttpApiClient.make(OfferApiSpecification, {
+        baseUrl: url,
+        transformClient: HttpClient.withTracerPropagation(false),
+      })
     )
 
     const commonHeaders = makeCommonHeaders({

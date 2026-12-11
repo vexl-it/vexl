@@ -1,6 +1,9 @@
 import {SqlClient, type SqlError} from '@effect/sql'
+import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {OfferStatsResponse} from '@vexl-next/rest-api/src/services/offer/offerStats'
-import {Effect, Schema} from 'effect'
+import {Effect, Schema, TestClock, TestContext} from 'effect'
+import {OfferDbService} from '../../db/OfferDbService'
+import {OfferStatsService} from '../../utils/offerStats'
 import {NodeTestingApp} from '../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../utils/runPromiseInMockedEnvironment'
 
@@ -110,6 +113,48 @@ describe('Get offer stats', () => {
 
         expect(yield* _(client.getOfferStats())).toEqual(activeOfferStats)
       })
+    )
+  })
+})
+
+describe('OfferStatsService', () => {
+  it('retries failed lookups after 10 seconds and refreshes stats after an hour', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const offerDb = yield* _(OfferDbService)
+        let lookups = 0
+        const offerStats = yield* _(
+          OfferStatsService,
+          Effect.provide(OfferStatsService.Live),
+          Effect.provideService(OfferDbService, {
+            ...offerDb,
+            queryActiveOffersPerCountry: () =>
+              Effect.suspend(() => {
+                lookups++
+                return lookups === 1
+                  ? Effect.fail(UnexpectedServerError.blindError())
+                  : Effect.succeed(activeOfferStats)
+              }),
+          })
+        )
+        const getStats = Effect.either(offerStats.getOfferStats)
+
+        expect((yield* _(getStats))._tag).toBe('Left')
+        expect((yield* _(getStats))._tag).toBe('Left')
+        expect(lookups).toBe(1)
+
+        yield* _(TestClock.adjust('11 seconds'))
+        expect(yield* _(offerStats.getOfferStats)).toEqual(activeOfferStats)
+        expect(lookups).toBe(2)
+
+        yield* _(TestClock.adjust('59 minutes'))
+        yield* _(offerStats.getOfferStats)
+        expect(lookups).toBe(2)
+
+        yield* _(TestClock.adjust('2 minutes'))
+        yield* _(offerStats.getOfferStats)
+        expect(lookups).toBe(3)
+      }).pipe(Effect.provide(TestContext.TestContext))
     )
   })
 })

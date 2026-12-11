@@ -31,6 +31,8 @@ export const createQueryActiveOffersPerCountry = Effect.gen(function* (_) {
       ])}
       GROUP BY
         country_prefix
+      HAVING
+        COUNT(*) >= 50
       ORDER BY
         country_prefix
     `,

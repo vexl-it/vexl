@@ -58,7 +58,7 @@ describe('public offer stats', () => {
     expect(credentialReads).toBe(0)
     expect(requests).toHaveLength(1)
     const request = Array.unsafeGet(requests, 0)
-    expect(request.url).toBe('https://offers.test/offers/stats')
+    expect(request.url).toBe('https://offers.test/api/v1/offers/stats')
     expect(request.method).toBe('GET')
     expect(request.urlParams).toEqual([])
     expect(request.body._tag).toBe('Empty')

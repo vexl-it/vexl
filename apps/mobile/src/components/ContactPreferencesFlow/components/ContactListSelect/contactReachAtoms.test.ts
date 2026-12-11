@@ -52,6 +52,11 @@ jest.mock('../../../../state/contacts/atom/contactsStore', () => {
     ),
   }
 })
+let mockOwnNumbers: readonly string[] = []
+jest.mock('../../../../state/session/userDataAtoms', () => {
+  const jotai: {atom: typeof atom} = jest.requireActual('jotai')
+  return {userPhoneNumbersAtom: jotai.atom(() => mockOwnNumbers)}
+})
 jest.mock('../../../../state/contacts/atom/submitContactsActionAtom', () => {
   const {atom} = jest.requireActual('jotai')
   return {
@@ -145,7 +150,10 @@ function setup(): {
   }
 }
 
-beforeEach(() => mockSubmit.mockReset())
+beforeEach(() => {
+  mockSubmit.mockReset()
+  mockOwnNumbers = []
+})
 
 it('updates usage, row costs and total together, without pending additions offsetting losses', () => {
   const {store, selected, order} = setup()
@@ -176,6 +184,24 @@ it('updates usage, row costs and total together, without pending additions offse
     loss: 1,
   })
   expect(store.get(state.contactUsageAtom)).toEqual({used: 1, total: 2})
+})
+
+it("leaves the account's own numbers out of usage and loss", () => {
+  const {store, selected, order} = setup()
+  mockOwnNumbers = [petr]
+  const carol = generatePrivateKey().publicKeyPemBase64
+  store.set(connectionStateAtom, {
+    ...store.get(connectionStateAtom),
+    firstLevel: [carol],
+  })
+  const state = createContactReachAtoms({
+    selectedNumbersAtom: selected,
+    pendingOffOrderAtom: order,
+  })
+  expect(store.get(state.contactUsageAtom)).toEqual({used: 1, total: 1})
+  store.set(selected, new Set([petr]))
+  store.set(order, [anna])
+  expect(store.get(state.contactLossTotalAtom)).toBe(3)
 })
 
 it('counts direct contacts in the total loss once every contact is switched off', () => {

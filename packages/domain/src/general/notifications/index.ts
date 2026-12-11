@@ -127,15 +127,6 @@ export class UserLoginOnDifferentDeviceNotificationData extends Schema.TaggedCla
     Schema.encodeSync(UserLoginOnDifferentDeviceNotificationData)(this)
 }
 
-export class NewContentNotificationData extends Schema.TaggedClass<NewContentNotificationData>(
-  'NewContentNotificationData'
-)('NewContentNotificationData', {
-  trackingId: Schema.optionalWith(NotificationTrackingId, {as: 'Option'}),
-}) {
-  toData = (): typeof NewContentNotificationData.Encoded =>
-    Schema.encodeSync(NewContentNotificationData)(this)
-}
-
 export class ClubDeactivatedNotificationData extends Schema.TaggedClass<ClubDeactivatedNotificationData>(
   'ClubDeactivatedNotificationData'
 )('ClubDeactivatedNotificationData', {

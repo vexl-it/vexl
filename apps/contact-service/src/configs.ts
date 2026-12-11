@@ -27,10 +27,6 @@ export const inactivityNotificationRecurringIntervalDaysConfig = Config.number(
   'INACTIVITY_NOTIFICATION_RECURRING_INTERVAL_DAYS'
 ).pipe(Config.withDefault(30))
 
-export const newContentNotificationAfterConfig = Config.number(
-  'NEW_CONTENT_NOTIFICATION_AFTER_DAYS'
-)
-
 export const initialImportContactsCountQuotaConfig = Config.number(
   'INITIAL_IMPORT_CONTACTS_COUNT_QUOTA'
 )
@@ -69,10 +65,6 @@ export const clubReportLimistCount = Config.number('CLUB_REPORT_LIMIT_COUNT')
 
 export const processUserInactivityCronConfig = Config.string(
   'PROCESS_USER_INACTIVITY_CRON'
-).pipe(Config.withDefault('0 0 * * *'))
-
-export const processNewContentNotificationCronConfig = Config.string(
-  'PROCESS_NEW_CONTENT_NOTIFICATION_CRON'
 ).pipe(Config.withDefault('0 0 * * *'))
 
 export const deleteInactiveClubMembersCronConfig = Config.string(

@@ -32,6 +32,24 @@ export class RedisLockError extends Schema.TaggedError<RedisLockError>(
   cause: Schema.Unknown,
 }) {}
 
+// Members are decoded one by one so that a member written by an older
+// version of the schema (e.g. a removed task type) is skipped instead of
+// making the whole set unreadable.
+export const decodeSortedSetMembers = <A, I, R>(
+  schema: Schema.Schema<A, I, R>
+): ((members: readonly string[]) => Effect.Effect<readonly A[], never, R>) => {
+  const decodeMember = Schema.decode(Schema.parseJson(schema))
+  return (members) =>
+    Effect.forEach(members, (member) =>
+      decodeMember(member).pipe(
+        Effect.tapError(() =>
+          Effect.logWarning('Skipping undecodable sorted set member')
+        ),
+        Effect.option
+      )
+    ).pipe(Effect.map(Array.getSomes))
+}
+
 export interface RedisOperations {
   get: <A, I, R>(
     schema: Schema.Schema<A, I, R>
@@ -130,7 +148,7 @@ export interface RedisOperations {
   ) => (
     key: string,
     order: 'asc' | 'desc'
-  ) => Effect.Effect<readonly A[], ParseResult.ParseError | RedisError, R>
+  ) => Effect.Effect<readonly A[], RedisError, R>
 
   clearSortedSet: (key: string) => Effect.Effect<void, RedisError>
 
@@ -152,7 +170,7 @@ export interface RedisOperations {
   ) => (
     key: string,
     order: 'asc' | 'desc'
-  ) => Effect.Effect<readonly A[], ParseResult.ParseError | RedisError, R>
+  ) => Effect.Effect<readonly A[], RedisError, R>
 }
 
 export class RedisService extends Context.Tag('RedisService')<
@@ -594,7 +612,7 @@ export class RedisService extends Context.Tag('RedisService')<
             )
         },
         getSortedSet: (schema) => {
-          const decode = Schema.decode(Schema.Array(Schema.parseJson(schema)))
+          const decode = decodeSortedSetMembers(schema)
           return (key, order) =>
             getSortedSet(key, order).pipe(Effect.flatMap(decode))
         },
@@ -608,7 +626,7 @@ export class RedisService extends Context.Tag('RedisService')<
             )
         },
         getAndDropSortedSet: (schema) => {
-          const decode = Schema.decode(Schema.Array(Schema.parseJson(schema)))
+          const decode = decodeSortedSetMembers(schema)
           return (key, order) =>
             getAndDropSortedSet(key, order).pipe(Effect.flatMap(decode))
         },

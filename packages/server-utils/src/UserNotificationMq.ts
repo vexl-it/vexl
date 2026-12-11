@@ -71,12 +71,6 @@ export class ClubExpiredNotificationMqEntry extends Schema.TaggedClass<ClubExpir
   clubUuid: ClubUuid,
 }) {}
 
-export class NewContentNotificationMqEntry extends Schema.TaggedClass<NewContentNotificationMqEntry>(
-  'NewContentNotificationMqEntry'
-)('NewContentNotificationMqEntry', {
-  token: VexlNotificationToken,
-}) {}
-
 export class VexlProductNotificationMqEntry extends Schema.TaggedClass<VexlProductNotificationMqEntry>(
   'VexlProductNotificationMqEntry'
 )('VexlProductNotificationMqEntry', {
@@ -92,7 +86,6 @@ export const UserNotificationMqEntry = Schema.Union(
   UserLoginOnDifferentDeviceNotificationMqEntry,
   ClubFlaggedNotificationMqEntry,
   ClubExpiredNotificationMqEntry,
-  NewContentNotificationMqEntry,
   VexlProductNotificationMqEntry
 )
 

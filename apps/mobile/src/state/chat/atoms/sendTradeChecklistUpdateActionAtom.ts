@@ -24,7 +24,6 @@ import {type ActionAtomType} from '../../../utils/atomUtils/ActionAtomType'
 import {type FocusAtomType} from '../../../utils/atomUtils/FocusAtomType'
 import {version} from '../../../utils/environment'
 import removeFile from '../../../utils/removeFile'
-import {tradeChecklistDataAtom} from '../../tradeChecklist/atoms/fromChatAtoms'
 import {updateTradeChecklistState} from '../../tradeChecklist/utils'
 import {type ChatMessageWithState, type ChatWithMessages} from '../domain'
 import {addMessagesToChat} from '../utils/addMessageToChat'
@@ -57,7 +56,7 @@ export default function createSubmitChecklistUpdateActionAtom(
   return atom(null, (get, set, update: TradeChecklistUpdate) => {
     const api = get(apiAtom)
     const chatWithMessages = get(chatWithMessagesAtom)
-    const tradeChecklistData = get(tradeChecklistDataAtom)
+    const tradeChecklistData = chatWithMessages.tradeChecklist
 
     return Effect.gen(function* (_) {
       const updateKeys = Struct.keys(update)
@@ -144,7 +143,7 @@ export default function createSubmitChecklistUpdateActionAtom(
           (chat) =>
             addRealLifeInfoToChat(chat, {
               update,
-              requested: chatWithMessages.tradeChecklist,
+              requested: tradeChecklistData,
             }),
           addMessagesToChat(successMessages)
         )

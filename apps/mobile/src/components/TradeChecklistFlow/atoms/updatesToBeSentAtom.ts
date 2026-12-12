@@ -6,18 +6,21 @@ import {
   type MeetingLocationData,
   type NetworkData,
   type PickedDateTimeOption,
+  type TradeChecklistUpdate,
 } from '@vexl-next/domain/src/general/tradeChecklist'
 import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {effectToTask} from '@vexl-next/resources-utils/src/effect-helpers/TaskEitherConverter'
-import {Effect, pipe} from 'effect'
+import {Array, Effect, Struct, pipe} from 'effect'
 import * as T from 'fp-ts/Task'
 import {atom} from 'jotai'
 import {focusAtom} from 'jotai-optics'
 import {Alert} from 'react-native'
 import {createCanSendMessagesAtom} from '../../../state/chat/atoms/createCanSendMessagesAtom'
 import createSubmitChecklistUpdateActionAtom from '../../../state/chat/atoms/sendTradeChecklistUpdateActionAtom'
+import {type ChatIds} from '../../../state/chat/domain'
 import {
-  chatWithMessagesAtom,
+  checklistChatIdsAtom,
+  parentChatAtomAtom,
   tradeChecklistDataAtom,
 } from '../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {
@@ -34,11 +37,13 @@ import {availableDateTimesAtom} from '../components/DateAndTimeFlow/atoms'
 
 export const askAreYouSureAndClearUpdatesToBeSentActionAtom = atom(
   null,
-  (get, set) => {
+  (get, set, chat: ChatIds | undefined, draft: TradeChecklistUpdate) => {
+    const isCurrentDraft = (): boolean =>
+      chat === get(checklistChatIdsAtom) && draft === get(updatesToBeSentAtom)
+    if (chat !== get(checklistChatIdsAtom)) return T.of(false)
+    if (!get(areThereUpdatesToBeSentAtom)) return T.of(true)
+    if (draft !== get(updatesToBeSentAtom)) return T.of(false)
     const {t} = get(translationAtom)
-    const areThereUpdatesToBeSent = get(areThereUpdatesToBeSentAtom)
-
-    if (!areThereUpdatesToBeSent) return T.of(true)
 
     return pipe(
       set(globalDialogAtom, {
@@ -50,7 +55,7 @@ export const askAreYouSureAndClearUpdatesToBeSentActionAtom = atom(
       }),
       effectToTask,
       T.map((confirmed) => {
-        if (!confirmed) return false
+        if (!confirmed || !isCurrentDraft()) return false
 
         set(clearUpdatesToBeSentActionAtom)
         return true
@@ -112,6 +117,9 @@ export const addAmountActionAtom = atom(
       ...updates,
       amount: {
         ...amountData,
+        ...(amountData.tradePriceType === 'custom'
+          ? {tradePriceType: 'your'}
+          : {}),
         timestamp: unixMillisecondsNow(),
       },
     }))
@@ -172,30 +180,45 @@ export const addMeetingLocationActionAtom = atom(
 
 export const submitTradeChecklistUpdatesActionAtom = atom(null, (get, set) => {
   const {t} = get(translationAtom)
-  return Effect.gen(function* (_) {
-    const submitTradeChecklistUpdateAtom =
-      createSubmitChecklistUpdateActionAtom(chatWithMessagesAtom)
+  const originatingChatAtom = get(parentChatAtomAtom)
+  const submittedUpdate = get(updatesToBeSentAtom)
+  const submittedKeys = Struct.keys(submittedUpdate)
 
+  return Effect.gen(function* (_) {
     const canSendMessagesAtom = createCanSendMessagesAtom(
-      focusAtom(chatWithMessagesAtom, (s) => s.prop('messages'))
+      focusAtom(originatingChatAtom, (s) => s.prop('messages'))
     )
 
     if (!get(canSendMessagesAtom)) {
-      Alert.alert(
-        t('tradeChecklist.cannotSendMessages'),
-        t('tradeChecklist.cannotSendMessagesDescription')
-      )
+      if (get(parentChatAtomAtom) === originatingChatAtom) {
+        Alert.alert(
+          t('tradeChecklist.cannotSendMessages'),
+          t('tradeChecklist.cannotSendMessagesDescription')
+        )
+      }
       return false
     }
 
-    if (Object.keys(get(updatesToBeSentAtom)).length === 0) return true // No updates to be sent
+    if (submittedKeys.length === 0) return true
 
+    const submitTradeChecklistUpdateAtom =
+      createSubmitChecklistUpdateActionAtom(originatingChatAtom)
     yield* _(
-      set(submitTradeChecklistUpdateAtom, get(updatesToBeSentAtom)),
+      set(submitTradeChecklistUpdateAtom, submittedUpdate),
       set(withLoadingOverlayAtom)
     )
 
-    set(clearUpdatesToBeSentActionAtom)
+    if (get(parentChatAtomAtom) === originatingChatAtom) {
+      set(updatesToBeSentAtom, (currentUpdate) =>
+        Struct.omit(
+          currentUpdate,
+          ...Array.filter(
+            submittedKeys,
+            (key) => currentUpdate[key] === submittedUpdate[key]
+          )
+        )
+      )
+    }
 
     return true
   }).pipe(
@@ -205,6 +228,9 @@ export const submitTradeChecklistUpdatesActionAtom = atom(null, (get, set) => {
         new Error('Error submitting trade checklist update'),
         {e}
       )
+
+      if (get(parentChatAtomAtom) !== originatingChatAtom)
+        return Effect.succeed(false)
 
       return set(globalDialogAtom, {
         title: t('common.somethingWentWrong'),

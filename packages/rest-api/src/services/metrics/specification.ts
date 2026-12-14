@@ -33,23 +33,43 @@ export const ReportNotificationInteractionEndpoint = HttpApiEndpoint.get(
  * OHTTP gateway: the app only calls it through an analytics relay, so the
  * client IP never reaches Vexl. Rate limiting therefore counts per relay.
  */
-export const RelayAnalyticsStateEndpoint = HttpApiEndpoint.post(
+const relayEndpoint = <Name extends string>(
+  name: Name,
+  path: `/${string}`
+): HttpApiEndpoint.HttpApiEndpoint<
+  Name,
+  'POST',
+  never,
+  never,
+  Uint8Array,
+  never,
+  Uint8Array,
+  InvalidAnalyticsStateError | AnalyticsGatewayKeyUnavailableError
+> =>
+  HttpApiEndpoint.post(name, path)
+    .setPayload(
+      HttpApiSchema.Uint8Array({contentType: OHTTP_REQUEST_CONTENT_TYPE})
+    )
+    .addSuccess(
+      HttpApiSchema.Uint8Array({contentType: OHTTP_RESPONSE_CONTENT_TYPE})
+    )
+    .addError(InvalidAnalyticsStateError, {status: 400})
+    .addError(AnalyticsGatewayKeyUnavailableError, {status: 503})
+    .annotate(MaxExpectedDailyCall, 1_000_000)
+
+export const RelayAnalyticsStateEndpoint = relayEndpoint(
   'relayAnalyticsState',
   '/analytics/ohttp'
 )
-  .setPayload(
-    HttpApiSchema.Uint8Array({contentType: OHTTP_REQUEST_CONTENT_TYPE})
-  )
-  .addSuccess(
-    HttpApiSchema.Uint8Array({contentType: OHTTP_RESPONSE_CONTENT_TYPE})
-  )
-  .addError(InvalidAnalyticsStateError, {status: 400})
-  .addError(AnalyticsGatewayKeyUnavailableError, {status: 503})
-  .annotate(MaxExpectedDailyCall, 1_000_000)
+const DiagnosticEndpoint = relayEndpoint(
+  'relayDiagnostic',
+  '/diagnostics/ohttp'
+)
 
 const RootGroup = HttpApiGroup.make('root', {topLevel: true})
   .add(ReportNotificationInteractionEndpoint)
   .add(RelayAnalyticsStateEndpoint)
+  .add(DiagnosticEndpoint)
 
 export const MetricsApiSpecification = HttpApi.make('Metrics Service')
   .middleware(RateLimitingMiddleware)

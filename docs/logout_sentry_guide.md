@@ -1,7 +1,7 @@
 # Verifying the "users logged out on startup" fix in Sentry
 
 > This guide applies to older builds that included Sentry. Current mobile
-> builds keep the diagnostic calls but send no reports.
+> builds use [user-approved diagnostics](mobile_diagnostics.md).
 
 This guide explains how to tell — from Sentry alone — whether the fix for the
 startup logout bug ([#2481](https://github.com/vexl-it/vexl/issues/2481), PR

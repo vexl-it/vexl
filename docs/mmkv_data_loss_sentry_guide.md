@@ -1,7 +1,7 @@
 # Diagnosing MMKV data loss from Sentry logs
 
 > This guide applies to older builds that included Sentry. Current mobile
-> builds keep the diagnostic calls but send no reports.
+> builds use [user-approved diagnostics](mobile_diagnostics.md).
 
 This guide covers the MMKV recovery, durability, and temporary diagnostics used
 by the mobile app. The reports distinguish three failure modes:

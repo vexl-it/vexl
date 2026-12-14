@@ -446,7 +446,7 @@ export const submitCodeToJoinClubActionAtom = atom(
           )
         }
 
-        // RequestError (offline) is excluded on purpose - not reported to Sentry
+        // Offline requests are expected to fail.
         if (
           e._tag === 'InvalidChallengeError' ||
           e._tag === 'HttpApiDecodeError' ||
@@ -499,7 +499,7 @@ export const validateCodeToJoinClubActionAtom = atom(
           })
         }
 
-        // RequestError (offline) is excluded on purpose - not reported to Sentry
+        // Offline requests are expected to fail.
         if (
           e._tag === 'InvalidChallengeError' ||
           e._tag === 'HttpApiDecodeError' ||

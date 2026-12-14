@@ -17,7 +17,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn()},
 }))
-jest.mock('@sentry/react-native', () => ({captureException: jest.fn()}))
 jest.mock('url-join', () => jest.fn((...parts: string[]) => parts.join('/')))
 
 const offerKey = generatePrivateKey()

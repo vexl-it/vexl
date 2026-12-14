@@ -22,13 +22,7 @@ export function alertAndReportInPersonOffersWithoutLocation(
 
   if (showAlert)
     alert(
-      `Found ${
-        inPersonOffersWithoutLocation.length
-      } in person offers without location. ${
-        inPersonOffersWithoutLocation.length > 0
-          ? 'Reporting to sentry.'
-          : 'Everything is cool! 👍'
-      }`
+      `Found ${inPersonOffersWithoutLocation.length} in-person offers without a location.`
     )
 
   if (inPersonOffersWithoutLocation.length > 0)

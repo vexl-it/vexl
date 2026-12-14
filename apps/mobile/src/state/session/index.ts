@@ -1,23 +1,12 @@
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import {captureException} from '@sentry/react-native'
-import {Array, Effect} from 'effect/index'
+import {Effect} from 'effect/index'
 import * as SecretStorage from 'expo-secure-store'
 import * as O from 'fp-ts/Option'
-import {
-  atom,
-  getDefaultStore,
-  useAtomValue,
-  type SetStateAction,
-  type WritableAtom,
-} from 'jotai'
+import {atom, useAtomValue, type SetStateAction, type WritableAtom} from 'jotai'
 import {focusAtom} from 'jotai-optics'
 import {type SessionV2} from '../../brands/Session.brand'
 import getValueFromSetStateActionOfAtom from '../../utils/atomUtils/getValueFromSetStateActionOfAtom'
-import {
-  makeErrorJsonWithRemovedSensitiveData,
-  makeErrorWithRemovedSensitiveData,
-} from '../../utils/errorSanitization'
-import {replaceAll} from '../../utils/replaceAll'
+import reportError from '../../utils/reportError'
 import {dummySession} from './dummySesssion'
 import {clearV2SecretWasWrittenFlag} from './utils/v2SecretStorageFlag'
 import writeSessionToStorage, {
@@ -25,77 +14,6 @@ import writeSessionToStorage, {
   SECRET_TOKEN_KEY_V2,
   SESSION_KEY,
 } from './utils/writeSessionToStorage'
-
-// duplicated code but we can not remove cyclic dependency otherwise
-// --------------
-function removeSensitiveData(string: string): string {
-  const session = getDefaultStore().get(sessionDataOrDummyAtom)
-  const toReplace = [
-    session.sessionCredentials.signature,
-    session.sessionCredentials.hash,
-    session.sessionCredentials.publicKey,
-    session.phoneNumber,
-    session.privateKey.privateKeyPemBase64,
-    session.masterSeed,
-    ...Array.flatMap(session.extraPhoneNumbers ?? [], (one) => [
-      one.phoneNumber,
-      one.hash,
-    ]),
-    // Strip V2 key material if present
-    ...(session.keyPairV2
-      ? [session.keyPairV2.publicKey, session.keyPairV2.privateKey]
-      : []),
-  ]
-  return replaceAll(string, toReplace, '[[stripped]]')
-}
-
-function toJsonWithRemovedSensitiveData(object: any): string {
-  try {
-    const jsonString = JSON.stringify(object)
-    return removeSensitiveData(jsonString)
-  } catch (e) {
-    captureException(
-      new Error('Error stringify-ing object for sentry', {cause: e})
-    )
-    return '[[Error stringify-ing object]]'
-  }
-}
-
-const toErrorWithRemovedSensitiveData =
-  makeErrorWithRemovedSensitiveData(removeSensitiveData)
-
-const toErrorJsonWithRemovedSensitiveData =
-  makeErrorJsonWithRemovedSensitiveData(toJsonWithRemovedSensitiveData)
-
-export function toExtraWithRemovedSensitiveData(
-  extra: Record<string, unknown>
-): Record<string, string> {
-  return Object.entries(extra).reduce((acc, [key, value]) => {
-    return {
-      ...acc,
-      [key]:
-        value instanceof Error
-          ? toErrorJsonWithRemovedSensitiveData(value)
-          : toJsonWithRemovedSensitiveData(value),
-    }
-  }, {})
-}
-
-function reportError(error: Error, extra: Record<string, unknown>): void {
-  const strippedError = toErrorWithRemovedSensitiveData(error)
-  const strippedExtra = toExtraWithRemovedSensitiveData(extra)
-
-  // We can not use reportError method because of circular require
-  if (!__DEV__) {
-    captureException(strippedError, {
-      level: 'error',
-      extra: strippedExtra,
-    })
-  }
-  console.error(toErrorJsonWithRemovedSensitiveData(error), strippedExtra)
-}
-
-// -------------- end of duplicated code
 
 type SessionAtomValueType =
   | {readonly state: 'initial'}
@@ -136,6 +54,7 @@ export const sessionAtom: WritableAtom<
         Effect.catchAll((error) =>
           Effect.sync(() => {
             reportError(
+              'error',
               new Error('‼️ Error while writing user data to secure storage.'),
               {error}
             )

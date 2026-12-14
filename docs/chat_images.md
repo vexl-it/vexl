@@ -69,9 +69,9 @@ S3 requests carry no Vexl session or common headers and no cookies.
   Cloudflare already sees sender and receiver inbox keys and IPs on
   `sendMessage` and `retrieveMessages`, so image downloads add only ciphertext
   sizes and download timing. Cloudflare must not cache the images.
-- Native iOS Sentry network breadcrumbs and network/file I/O spans are off
-  (`apps/mobile/src/utils/setupSentry.ts`). `expo/fetch` uses `NSURLSession`,
-  so they would record image URLs and attach them to error reports.
+- Keep image IDs and presigned URLs out of mobile diagnostics. On iOS,
+  `expo/fetch` uses `NSURLSession`, so native network logging can expose
+  these URLs even when JavaScript omits them.
 
 ## Retention
 

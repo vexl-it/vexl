@@ -9,7 +9,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   __esModule: true,
   default: {getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn()},
 }))
-jest.mock('@sentry/react-native', () => ({captureException: jest.fn()}))
 jest.mock('@bam.tech/react-native-image-resizer', () => ({
   __esModule: true,
   default: {

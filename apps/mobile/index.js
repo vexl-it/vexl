@@ -7,7 +7,6 @@ import './src/utils/backgroundTask/defineBackgroundTask'
 import './src/utils/notifications/displayLocalNotification'
 import './src/utils/setupCrypto'
 
-import './src/utils/setupSentry'
 // Order matters: runs before MMKV creates its directory on first use.
 import './src/utils/setupBackupExclusion'
 // INITIAL SETUP - KEEP THIS AT THE TOP
@@ -27,7 +26,6 @@ import './src/utils/backgroundTask'
 import './src/components/Map/utils/mapRequestUserAgent'
 // INITIAL SETUP DONE
 
-import * as Sentry from '@sentry/react-native'
 import {BACKGROUND_NOTIFICATION_HEADLESS_TASK} from '@vexl-next/expo-background-notification-socket'
 import {registerRootComponent} from 'expo'
 import {AppRegistry} from 'react-native'
@@ -56,4 +54,4 @@ AppRegistry.registerHeadlessTask(
   () => processBackgroundSocketNotification
 )
 
-registerRootComponent(Sentry.wrap(App))
+registerRootComponent(App)

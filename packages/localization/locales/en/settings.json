@@ -194,7 +194,7 @@
   "appSettings.allowScreencapture": "Allow screencapture",
   "appSettings.usageStatistics": "Share usage statistics",
   "appSettings.usageStatisticsLink": "How usage statistics work",
-  "diagnostics.ask": "Ask me about non-crash errors",
+  "diagnostics.ask": "Report non-crash errors",
   "diagnostics.crash": "Vexl closed unexpectedly",
   "diagnostics.error": "Something went wrong in Vexl",
   "diagnostics.description": "Send a report to help us fix it? It includes technical details about the error and your device, without an account or installation ID. You can review everything before sending.",

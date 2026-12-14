@@ -57,15 +57,56 @@ const localRelay = Schema.decodeUnknownOption(AnalyticsRelay)({
   gatewayKeyConfig: process.env.EXPO_PUBLIC_LOCAL_ANALYTICS_GATEWAY_KEY_CONFIG,
 })
 
-/** None disables uploads: there is no direct, non-relayed path. */
-export const analyticsRelayAtom = atom((get): Option.Option<AnalyticsRelay> => {
-  if (apiPreset === 'localEnv') return localRelay
+const signedRelayFile = Effect.tryPromise(async (signal) => {
+  const response = await fetch(RELAYS_URL, {
+    credentials: 'omit',
+    redirect: 'error',
+    signal,
+  })
+  if (!response.ok) throw new Error(`HTTP ${response.status}`)
+  const json: unknown = await response.json()
+  return json
+}).pipe(
+  Effect.filterOrFail((json) => isAnalyticsRelaysSignatureValid(json)),
+  Effect.flatMap(Schema.decodeUnknown(AnalyticsRelaysFile)),
+  Effect.timeout(Duration.seconds(10))
+)
 
-  const relays = currentRelays(get(fetchedRelaysAtom).file)
-  return Option.fromNullable(
-    apiPreset === 'prodEnv' ? relays.prod : relays.stage
-  )
+const relayFor = (file: AnalyticsRelaysFile): Option.Option<AnalyticsRelay> =>
+  apiPreset === 'localEnv'
+    ? localRelay
+    : Option.fromNullable(apiPreset === 'prodEnv' ? file.prod : file.stage)
+
+/** None disables uploads: there is no direct, non-relayed path. */
+export const analyticsRelayAtom = atom((get) =>
+  relayFor(currentRelays(get(fetchedRelaysAtom).file))
+)
+
+// A manual retry can use a newer key without persisting analytics state.
+const recoveredRelaysAtom = atom<AnalyticsRelaysFile | undefined>(undefined)
+const diagnosticRelaysAtom = atom((get) => {
+  const current = currentRelays(get(fetchedRelaysAtom).file)
+  const recovered = get(recoveredRelaysAtom)
+  return recovered && recovered.revision > current.revision
+    ? recovered
+    : current
 })
+export const diagnosticRelayAtom = atom((get) =>
+  relayFor(get(diagnosticRelaysAtom))
+)
+export const recoverDiagnosticRelayAtom = atom(null, (get, set) =>
+  apiPreset === 'localEnv'
+    ? Effect.void
+    : signedRelayFile.pipe(
+        Effect.tap((file) =>
+          Effect.sync(() => {
+            if (file.revision > get(diagnosticRelaysAtom).revision)
+              set(recoveredRelaysAtom, file)
+          })
+        ),
+        Effect.ignore
+      )
+)
 
 /**
  * At most once a day, failed attempts included, and only for opted-in installs.
@@ -85,19 +126,11 @@ export const refreshAnalyticsRelaysActionAtom = atom(
       return Effect.void
 
     set(fetchedRelaysAtom, (old) => ({...old, fetchedAt: Date.now()}))
-    return Effect.tryPromise(async () => {
-      const response = await fetch(RELAYS_URL)
-      if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      const json: unknown = await response.json()
-      return json
-    }).pipe(
-      Effect.filterOrFail((json) => isAnalyticsRelaysSignatureValid(json)),
-      Effect.flatMap(Schema.decodeUnknown(AnalyticsRelaysFile)),
+    return signedRelayFile.pipe(
       Effect.filterOrFail(
         (file) =>
           file.revision > currentRelays(get(fetchedRelaysAtom).file).revision
       ),
-      Effect.timeout(Duration.seconds(10)),
       Effect.tap((file) =>
         Effect.sync(() => {
           set(fetchedRelaysAtom, (old) => ({...old, file}))

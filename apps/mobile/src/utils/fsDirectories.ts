@@ -19,6 +19,10 @@ export function getAccountBackupDirectory(): Directory {
   return new Directory(Paths.cache, ACCOUNT_BACKUP_DIRECTORY)
 }
 
+export function getDiagnosticExportsDirectory(): Directory {
+  return new Directory(Paths.cache, 'diagnostic-exports')
+}
+
 export function deleteIfExists(path: Directory | File): void {
   if (path.exists) path.delete()
 }
@@ -31,6 +35,7 @@ export async function deleteAllFiles(): Promise<void> {
   deleteIfExists(new Directory(documentDirectory, PROFILE_PICTURE_DIRECTORY))
   deleteIfExists(getContactsBackupFile())
   deleteIfExists(getAccountBackupDirectory())
+  deleteIfExists(getDiagnosticExportsDirectory())
 }
 
 export interface ChatKeys {

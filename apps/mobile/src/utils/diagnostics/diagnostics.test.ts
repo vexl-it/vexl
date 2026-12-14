@@ -31,7 +31,7 @@ jest.mock('../mmkv/effectMmkv', () => ({
   },
 }))
 jest.mock('../analytics/relayConfig', () => ({
-  analyticsRelayAtom: jest.requireActual('jotai').atom(
+  diagnosticRelayAtom: jest.requireActual('jotai').atom(
     jest.requireActual('effect').Option.some({
       relayUrls: ['https://relay.test/diagnostics'],
       gatewayKeyConfig:

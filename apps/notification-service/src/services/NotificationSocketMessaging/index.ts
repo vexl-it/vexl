@@ -46,9 +46,9 @@ export class NotificationSocketMessaging extends Context.Tag(
 )<NotificationSocketMessaging, NotificationSocketMessagingOperations>() {
   static Live = Layer.effect(
     NotificationSocketMessaging,
-    Effect.gen(function* (_) {
-      const registry = yield* _(RedisConnectionRegistry)
-      const sendMessageTaskManager = yield* _(SendMessageTasksManager)
+    Effect.gen(function* () {
+      const registry = yield* RedisConnectionRegistry
+      const sendMessageTaskManager = yield* SendMessageTasksManager
 
       const emitToOpenConnections = (
         task: SendMessageTask

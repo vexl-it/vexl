@@ -4,7 +4,7 @@ import {InboxDoesNotExistError} from '@vexl-next/rest-api/src/services/contact/c
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {InboxDbService} from '../../db/InboxDbService'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {hashPublicKey} from '../../db/domain'
@@ -15,13 +15,13 @@ export const deleteInbox = HttpApiBuilder.handler(
   'Inboxes',
   'deleteInbox',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const hashedPublicKey = yield* _(hashPublicKey(req.payload.publicKey))
+      const hashedPublicKey = yield* hashPublicKey(req.payload.publicKey)
 
-      const inboxService = yield* _(InboxDbService)
-      const inbox = yield* _(
+      const inboxService = yield* InboxDbService
+      const inbox = yield* pipe(
         inboxService.findInboxByPublicKey(hashedPublicKey),
         Effect.flatten,
         Effect.catchTag(
@@ -30,10 +30,10 @@ export const deleteInbox = HttpApiBuilder.handler(
         )
       )
 
-      const messagesDb = yield* _(MessagesDbService)
-      yield* _(messagesDb.deleteAllMessagesByInboxId(inbox.id))
+      const messagesDb = yield* MessagesDbService
+      yield* messagesDb.deleteAllMessagesByInboxId(inbox.id)
 
-      yield* _(inboxService.deleteInboxByPublicKey(hashedPublicKey))
+      yield* inboxService.deleteInboxByPublicKey(hashedPublicKey)
 
       return {}
     }).pipe(

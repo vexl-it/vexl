@@ -12,8 +12,8 @@ export const UpdateSetClubsInactiveParams = Schema.Struct({
 export type UpdateSetClubsInactiveParams =
   typeof UpdateSetClubsInactiveParams.Type
 
-export const createUpdateSetClubsInactive = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateSetClubsInactive = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: UpdateSetClubsInactiveParams,

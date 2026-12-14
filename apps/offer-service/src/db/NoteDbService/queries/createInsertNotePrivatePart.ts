@@ -16,11 +16,12 @@ export const InsertNotePrivatePartRequest = Schema.Struct({
 export type InsertNotePrivatePartRequest =
   typeof InsertNotePrivatePartRequest.Type
 
-export const createInsertNotePrivatePart = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertNotePrivatePart = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const InsertNotePrivateParts = yield* _(
-    SqlResolver.void('InsertNotePrivatePart', {
+  const InsertNotePrivateParts = yield* SqlResolver.void(
+    'InsertNotePrivatePart',
+    {
       Request: InsertNotePrivatePartRequest,
       execute: (requests) => sql`
         INSERT INTO
@@ -28,7 +29,7 @@ export const createInsertNotePrivatePart = Effect.gen(function* (_) {
         RETURNING
           note_private.*
       `,
-    })
+    }
   )
 
   return flow(

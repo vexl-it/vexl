@@ -3,7 +3,7 @@ import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {type GenerateInviteLinkForAdminResponse} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {ContactInternalApiSpecification} from '@vexl-next/rest-api/src/services/contact/internalSpecification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {ClubInvitationLinkDbService} from '../../../db/ClubInvitationLinkDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
 import {createFullLink} from '../utils/createFullLink'
@@ -14,17 +14,17 @@ export const generateClubInviteLink = HttpApiBuilder.handler(
   'ClubsAdmin',
   'generateClubInviteLinkForAdmin',
   (req) =>
-    Effect.gen(function* (_) {
-      const clubsDb = yield* _(ClubsDbService)
-      const invitationDb = yield* _(ClubInvitationLinkDbService)
+    Effect.gen(function* () {
+      const clubsDb = yield* ClubsDbService
+      const invitationDb = yield* ClubInvitationLinkDbService
 
-      const club = yield* _(
+      const club = yield* pipe(
         clubsDb.findClubByUuid({uuid: req.payload.clubUuid}),
         Effect.flatten,
         Effect.catchTag('NoSuchElementException', (e) => new NotFoundError())
       )
 
-      const generatedLink = yield* _(
+      const generatedLink = yield* pipe(
         generateRandomInviteCode,
         Effect.flatMap((code) =>
           invitationDb.insertInvitationLink({
@@ -47,7 +47,7 @@ export const generateClubInviteLink = HttpApiBuilder.handler(
         clubUuid: club.uuid,
         link: {
           code: generatedLink.code,
-          fullLink: yield* _(createFullLink(generatedLink.code)),
+          fullLink: yield* createFullLink(generatedLink.code),
         },
       } satisfies GenerateInviteLinkForAdminResponse
     }).pipe(makeEndpointEffect)

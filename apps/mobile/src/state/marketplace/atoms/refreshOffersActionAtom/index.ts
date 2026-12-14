@@ -43,7 +43,7 @@ const NO_REMOVED_OFFERS: {
 export const refreshOffersActionAtom = atom(
   null,
   (get, set, options?: {readonly forceRemovedOffersReconciliation?: boolean}) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const api = get(apiAtom)
       const session = get(sessionDataOrDummyAtom)
       const myStoredClubs = get(clubsToKeyHolderAtom)
@@ -56,13 +56,14 @@ export const refreshOffersActionAtom = atom(
 
       console.log('🦋 Refreshing offers')
 
-      const {clubs: newClubsOffers, contact: newContactOffers} = yield* _(
-        set(fetchOffersReportErrorsActionAtom, {
+      const {clubs: newClubsOffers, contact: newContactOffers} = yield* set(
+        fetchOffersReportErrorsActionAtom,
+        {
           offersApi: api.offer,
           contactNetworkKeyPair: session.privateKey,
           contactNetworkKeyPairV2: session.keyPairV2,
           clubs: myStoredClubs,
-        })
+        }
       )
 
       // With no new club offers the update is a no-op that would only rewrite
@@ -78,8 +79,8 @@ export const refreshOffersActionAtom = atom(
         Date.now() - get(lastRemovedOffersReconciliationAtAtom) >=
           REMOVED_OFFERS_RECONCILIATION_INTERVAL_MS
 
-      const {removedClubsOfferIdsToClubUuid, removedContactOfferIds} = yield* _(
-        shouldReconcileRemovedOffers
+      const {removedClubsOfferIdsToClubUuid, removedContactOfferIds} =
+        yield* shouldReconcileRemovedOffers
           ? getRemovedOffersIds({
               offersApi: api.offer,
               storedOffers,
@@ -96,7 +97,6 @@ export const refreshOffersActionAtom = atom(
               )
             )
           : Effect.succeed(NO_REMOVED_OFFERS)
-      )
 
       const incomingOffers = pipe(
         [...newContactOffers, ...newClubsOffers],
@@ -126,8 +126,8 @@ export const refreshOffersActionAtom = atom(
       }
       set(anyMarketplaceSuggestionDismissedInThisSessionAtom, false)
 
-      yield* _(
-        set(ensureMyOffersHaveOwnershipInfoUploadedInPrivatepayloadForOwner)
+      yield* set(
+        ensureMyOffersHaveOwnershipInfoUploadedInPrivatepayloadForOwner
       )
 
       if (AppState.currentState === 'active') {

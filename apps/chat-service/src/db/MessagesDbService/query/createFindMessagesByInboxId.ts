@@ -4,8 +4,8 @@ import {Effect, flow} from 'effect'
 import {InboxRecordId} from '../../InboxDbService/domain'
 import {MessageRecord} from '../domain'
 
-export const createFindMessagesByInboxId = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
+export const createFindMessagesByInboxId = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
   const query = SqlSchema.findAll({
     Request: InboxRecordId,

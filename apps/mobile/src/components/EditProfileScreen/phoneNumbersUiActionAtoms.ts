@@ -3,7 +3,7 @@ import {
   type InitPhoneVerificationResponse,
   type PhoneNumberVerificationId,
 } from '@vexl-next/rest-api/src/services/user/contracts'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {atom} from 'jotai'
 import {
   addVerifiedPhoneNumberActionAtom,
@@ -99,23 +99,21 @@ const showErrorDialogActionAtom = atom(
 export const removePhoneNumberWithUiFeedbackActionAtom = atom(
   null,
   (get, set, phoneNumber: E164PhoneNumber): Effect.Effect<void> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {t} = get(translationAtom)
 
-      const confirmed = yield* _(
-        set(globalDialogAtom, {
-          title: t('editProfileScreen.phoneNumbers.remove.title', {
-            phoneNumber: getInternationalPhoneNumber(phoneNumber),
-          }),
-          subtitle: t('editProfileScreen.phoneNumbers.remove.text'),
-          positiveButtonText: t('editProfileScreen.phoneNumbers.remove.button'),
-          positiveButtonVariant: 'destructive',
-          negativeButtonText: t('common.cancel'),
-        })
-      )
+      const confirmed = yield* set(globalDialogAtom, {
+        title: t('editProfileScreen.phoneNumbers.remove.title', {
+          phoneNumber: getInternationalPhoneNumber(phoneNumber),
+        }),
+        subtitle: t('editProfileScreen.phoneNumbers.remove.text'),
+        positiveButtonText: t('editProfileScreen.phoneNumbers.remove.button'),
+        positiveButtonVariant: 'destructive',
+        negativeButtonText: t('common.cancel'),
+      })
       if (!confirmed) return
 
-      yield* _(
+      yield* pipe(
         set(removePhoneNumberActionAtom, phoneNumber),
         set(withLoadingOverlayAtom),
         Effect.catchAll((error) =>
@@ -138,27 +136,23 @@ export const removePhoneNumberWithUiFeedbackActionAtom = atom(
 export const addVerifiedPhoneNumberWithUiFeedbackActionAtom = atom(
   null,
   (get, set, verified: VerifiedPhoneNumber): Effect.Effect<void> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {t} = get(translationAtom)
 
       if (verified.hasExistingVexlAccount) {
-        const confirmed = yield* _(
-          set(globalDialogAtom, {
-            title: t('editProfileScreen.addPhoneNumber.existingAccount.title'),
-            subtitle: t(
-              'editProfileScreen.addPhoneNumber.existingAccount.text'
-            ),
-            positiveButtonText: t(
-              'editProfileScreen.addPhoneNumber.existingAccount.confirm'
-            ),
-            positiveButtonVariant: 'destructive',
-            negativeButtonText: t('common.cancel'),
-          })
-        )
+        const confirmed = yield* set(globalDialogAtom, {
+          title: t('editProfileScreen.addPhoneNumber.existingAccount.title'),
+          subtitle: t('editProfileScreen.addPhoneNumber.existingAccount.text'),
+          positiveButtonText: t(
+            'editProfileScreen.addPhoneNumber.existingAccount.confirm'
+          ),
+          positiveButtonVariant: 'destructive',
+          negativeButtonText: t('common.cancel'),
+        })
         if (!confirmed) return
       }
 
-      yield* _(
+      yield* pipe(
         set(addVerifiedPhoneNumberActionAtom, verified),
         Effect.catchAll((error) =>
           set(

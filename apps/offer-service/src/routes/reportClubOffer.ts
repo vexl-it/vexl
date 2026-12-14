@@ -18,46 +18,39 @@ export const reportClubOffer = HttpApiBuilder.handler(
   'root',
   'reportClubOffer',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      yield* validateChallengeInBody(req.payload)
 
-      const offerDbService = yield* _(OfferDbService)
-      const reportLimitCount = yield* _(reportLimitCountConfig)
+      const offerDbService = yield* OfferDbService
+      const reportLimitCount = yield* reportLimitCountConfig
 
-      const offerForMe = yield* _(
-        offerDbService.queryOfferByPublicKeyAndOfferId({
-          userPublicKey: req.payload.publicKey,
-          userPublicKeyV2: req.payload.publicKeyV2,
-          id: req.payload.offerId,
-        })
-      )
+      const offerForMe = yield* offerDbService.queryOfferByPublicKeyAndOfferId({
+        userPublicKey: req.payload.publicKey,
+        userPublicKeyV2: req.payload.publicKeyV2,
+        id: req.payload.offerId,
+      })
 
       if (Option.isNone(offerForMe)) {
-        return yield* _(Effect.fail(new NotFoundError()))
+        return yield* Effect.fail(new NotFoundError())
       }
 
-      const numberOfReportsForUser = yield* _(
-        offerDbService.queryNumberOfReportsForUser(security.publicKey)
-      )
+      const numberOfReportsForUser =
+        yield* offerDbService.queryNumberOfReportsForUser(security.publicKey)
 
       if (numberOfReportsForUser >= reportLimitCount) {
-        return yield* _(Effect.fail(new ReportOfferLimitReachedError()))
+        return yield* Effect.fail(new ReportOfferLimitReachedError())
       }
 
-      yield* _(
-        offerDbService.updateReportOffer({
-          userPublicKey: req.payload.publicKey,
-          offerId: req.payload.offerId,
-        })
-      )
+      yield* offerDbService.updateReportOffer({
+        userPublicKey: req.payload.publicKey,
+        offerId: req.payload.offerId,
+      })
 
-      yield* _(
-        offerDbService.insertOfferReportedRecord({
-          userPublicKey: security.publicKey,
-          reportedAt: new Date(),
-        })
-      )
+      yield* offerDbService.insertOfferReportedRecord({
+        userPublicKey: security.publicKey,
+        reportedAt: new Date(),
+      })
 
       return {}
     }).pipe(

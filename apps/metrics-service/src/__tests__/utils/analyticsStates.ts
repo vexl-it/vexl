@@ -89,9 +89,9 @@ const StoredAnalyticsState = Schema.Struct({
 })
 export type StoredAnalyticsState = typeof StoredAnalyticsState.Type
 
-export const readStoredStates = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
-  const rows = yield* _(sql`
+export const readStoredStates = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const rows = yield* sql`
     SELECT
       id,
       kind,
@@ -108,10 +108,8 @@ export const readStoredStates = Effect.gen(function* (_) {
       analytics_states
     ORDER BY
       pk
-  `)
-  return yield* _(
-    Schema.decodeUnknown(Schema.Array(StoredAnalyticsState))(rows)
-  )
+  `
+  return yield* Schema.decodeUnknown(Schema.Array(StoredAnalyticsState))(rows)
 })
 
 export const clearStoredStates = Effect.flatMap(

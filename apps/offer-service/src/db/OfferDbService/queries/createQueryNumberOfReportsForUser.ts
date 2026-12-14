@@ -5,41 +5,39 @@ import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {Array, Effect, flow, Option, Schema} from 'effect'
 import {reportLimitIntervalDaysConfig} from '../../../configs'
 
-export const createQueryNumberOfReportsForUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const reportLimitIntervalDays = yield* _(reportLimitIntervalDaysConfig)
+export const createQueryNumberOfReportsForUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const reportLimitIntervalDays = yield* reportLimitIntervalDaysConfig
 
-  const QueryOffers = yield* _(
-    SqlResolver.grouped('NumberOfReportsForUser', {
-      Request: PublicKeyPemBase64,
-      RequestGroupKey: (userPublicKey) => userPublicKey,
-      Result: Schema.Struct({
-        numberOfReports: Schema.Int,
-        userPublicKey: PublicKeyPemBase64,
-      }),
-      ResultGroupKey: (result) => result.userPublicKey,
-      execute: (query) => {
-        return sql`
-          SELECT
-            COUNT(*)::int AS "numberOfReports",
-            user_public_key
-          FROM
-            offer_reported_record
-          WHERE
-            ${sql.and([
-            sql.in('user_public_key', query),
-            sql`
-              reported_at >= (
-                now() - interval '1 DAY' * ${reportLimitIntervalDays}
-              )::date
-            `,
-          ])}
-          GROUP BY
-            user_public_key
-        `
-      },
-    })
-  )
+  const QueryOffers = yield* SqlResolver.grouped('NumberOfReportsForUser', {
+    Request: PublicKeyPemBase64,
+    RequestGroupKey: (userPublicKey) => userPublicKey,
+    Result: Schema.Struct({
+      numberOfReports: Schema.Int,
+      userPublicKey: PublicKeyPemBase64,
+    }),
+    ResultGroupKey: (result) => result.userPublicKey,
+    execute: (query) => {
+      return sql`
+        SELECT
+          COUNT(*)::int AS "numberOfReports",
+          user_public_key
+        FROM
+          offer_reported_record
+        WHERE
+          ${sql.and([
+          sql.in('user_public_key', query),
+          sql`
+            reported_at >= (
+              now() - interval '1 DAY' * ${reportLimitIntervalDays}
+            )::date
+          `,
+        ])}
+        GROUP BY
+          user_public_key
+      `
+    },
+  })
 
   return flow(
     QueryOffers.execute,

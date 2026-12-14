@@ -20,20 +20,21 @@ export const GET = () =>
 /** Registration options for the first passkey, which gets every section. */
 export const POST = (request: NextRequest) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(assertSameOrigin(request))
-      const {adminToken, label} = yield* _(
-        decodeBody(request, SetupOptionsRequest)
+    Effect.gen(function* () {
+      yield* assertSameOrigin(request)
+      const {adminToken, label} = yield* decodeBody(
+        request,
+        SetupOptionsRequest
       )
-      if (!(yield* _(isSetupRequired))) {
-        return yield* _(accessError(409, 'The first admin is already set up'))
+      if (!(yield* isSetupRequired)) {
+        return yield* accessError(409, 'The first admin is already set up')
       }
-      const expectedToken = Redacted.value(yield* _(adminTokenConfig))
+      const expectedToken = Redacted.value(yield* adminTokenConfig)
       if (!timingSafeStringEqual(adminToken, expectedToken)) {
-        return yield* _(accessError(401, 'Wrong admin token'))
+        return yield* accessError(401, 'Wrong admin token')
       }
 
-      const options = yield* _(makeRegistrationOptions(label))
-      return yield* _(respondWithChallenge(options, {kind: 'setup', label}))
+      const options = yield* makeRegistrationOptions(label)
+      return yield* respondWithChallenge(options, {kind: 'setup', label})
     })
   )

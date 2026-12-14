@@ -65,12 +65,10 @@ export function healthServerLayer<C = never>({
 }: {
   port: number | Config.Config<Option.Option<number>>
 }): Layer.Layer<never, HttpServerError.ServeError | ConfigError, C> {
-  return Effect.gen(function* (_) {
-    const portOption = yield* _(
-      Config.isConfig(portConfig)
-        ? portConfig
-        : Config.succeed(Option.some(portConfig))
-    )
+  return Effect.gen(function* () {
+    const portOption = yield* Config.isConfig(portConfig)
+      ? portConfig
+      : Config.succeed(Option.some(portConfig))
 
     if (Option.isNone(portOption))
       return Layer.tap(Layer.empty, () =>

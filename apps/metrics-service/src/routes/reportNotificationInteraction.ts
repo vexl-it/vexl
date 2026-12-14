@@ -10,7 +10,7 @@ export const reportNotificationInteraction = HttpApiBuilder.handler(
   'root',
   'reportNotificationInteraction',
   ({headers, urlParams: query}) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const dataToSave = {
         ...commonMetricAttributesFromHeaders(headers),
         clientVersion: Option.getOrElse(
@@ -36,17 +36,15 @@ export const reportNotificationInteraction = HttpApiBuilder.handler(
 
       const eventName = `NOTIFICATION_INTERACTION_${query.notificationType}_${query.type}`
 
-      const metricsDb = yield* _(MetricsDbService)
-      yield* _(
-        metricsDb.insertMetricRecord({
-          name: eventName,
-          timestamp: new Date(),
-          type: 'Increment',
-          uuid: query.uuid,
-          value: query.count,
-          attributes: dataToSave,
-        })
-      )
+      const metricsDb = yield* MetricsDbService
+      yield* metricsDb.insertMetricRecord({
+        name: eventName,
+        timestamp: new Date(),
+        type: 'Increment',
+        uuid: query.uuid,
+        value: query.count,
+        attributes: dataToSave,
+      })
 
       return {}
     }).pipe(makeEndpointEffect)

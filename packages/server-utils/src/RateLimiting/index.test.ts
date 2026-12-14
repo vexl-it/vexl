@@ -11,7 +11,7 @@ import * as NodeHttpServer from '@effect/platform-node/NodeHttpServer'
 import {RateLimitedError} from '@vexl-next/domain/src/general/commonErrors'
 import {MaxExpectedDailyCall} from '@vexl-next/rest-api/src/MaxExpectedDailyCountAnnotation'
 import {RateLimitingMiddleware} from '@vexl-next/rest-api/src/rateLimititing'
-import {Effect, Either, Layer} from 'effect/index'
+import {Effect, Either, Layer, pipe} from 'effect/index'
 import {RateLimitingService} from '.'
 import {rateLimitPerIpMultiplierConfig} from '../commonConfigs'
 import {expectErrorResponse} from '../tests/expectErrorResponse'
@@ -66,9 +66,9 @@ const runPromiseInMocked = async (
 
 beforeEach(async () => {
   await runPromiseInMocked(
-    Effect.gen(function* (_) {
-      const rateLimiting = yield* _(RateLimitingService)
-      yield* _(rateLimiting.clearRateLimitState)
+    Effect.gen(function* () {
+      const rateLimiting = yield* RateLimitingService
+      yield* rateLimiting.clearRateLimitState
     })
   )
 })
@@ -83,11 +83,11 @@ describe('Rate Limiting Middleware', () => {
 
   it('allows requests under the rate limit', async () => {
     await runPromiseInMocked(
-      Effect.gen(function* (_) {
-        yield* _(Effect.log(yield* _(rateLimitPerIpMultiplierConfig)))
+      Effect.gen(function* () {
+        yield* Effect.log(yield* rateLimitPerIpMultiplierConfig)
 
-        const client = yield* _(Client)
-        const result = yield* _(client.testEndpoint(), Effect.either)
+        const client = yield* Client
+        const result = yield* pipe(client.testEndpoint(), Effect.either)
         expect(Either.isRight(result))
       })
     )
@@ -95,19 +95,17 @@ describe('Rate Limiting Middleware', () => {
 
   it('Blocks requests over the rate limit', async () => {
     await runPromiseInMocked(
-      Effect.gen(function* (_) {
-        yield* _(Effect.log(yield* _(rateLimitPerIpMultiplierConfig)))
+      Effect.gen(function* () {
+        yield* Effect.log(yield* rateLimitPerIpMultiplierConfig)
 
-        const client = yield* _(Client)
+        const client = yield* Client
         const callTestEither = Effect.either(client.testEndpoint())
-        const results = yield* _(
-          Effect.all([
-            callTestEither,
-            callTestEither,
-            callTestEither,
-            callTestEither, // Should fail
-          ])
-        )
+        const results = yield* Effect.all([
+          callTestEither,
+          callTestEither,
+          callTestEither,
+          callTestEither, // Should fail
+        ])
 
         expect(Either.isRight(results[0]))
         expect(Either.isRight(results[1]))

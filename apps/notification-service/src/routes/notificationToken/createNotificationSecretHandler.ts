@@ -8,7 +8,7 @@ import {generateUuid} from '@vexl-next/domain/src/utility/Uuid.brand'
 import {MissingCommonHeadersError} from '@vexl-next/rest-api/src/services/notification/contract'
 import {NotificationApiSpecification} from '@vexl-next/rest-api/src/services/notification/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {NotificationTokensDb} from '../../services/NotificationTokensDb'
 
 const generateSecret = (): Effect.Effect<
@@ -34,11 +34,11 @@ export const createNotificationSecretHandler = HttpApiBuilder.handler(
   'CreateNotificationSecret',
   (req) =>
     makeEndpointEffect(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const {payload, headers} = req
 
         const {clientPlatform, clientVersion, clientAppSource, clientLanguage} =
-          yield* _(
+          yield* pipe(
             Option.all({
               clientPlatform: headers.clientPlatformOrNone,
               clientVersion: headers.clientVersionOrNone,
@@ -52,7 +52,7 @@ export const createNotificationSecretHandler = HttpApiBuilder.handler(
 
         const db = yield* NotificationTokensDb
 
-        const secret = yield* _(generateSecret())
+        const secret = yield* generateSecret()
 
         const now = new Date()
         yield* db.saveNotificationTokenSecret({

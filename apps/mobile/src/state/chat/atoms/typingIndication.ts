@@ -66,27 +66,23 @@ export const createSendTypingIndicationForChatAtom = (
   atom((get) => {
     const api = get(apiAtom)
     return (typing: boolean) =>
-      Effect.gen(function* (_) {
-        const encryptedMessage = yield* _(
-          encryptStreamOnlyChatMessagePayload(
-            new TypingMessage({
-              typing,
-              myPublicKey: chat.inbox.privateKey.publicKeyPemBase64,
-            }),
-            chat.otherSide.publicKey
-          )
+      Effect.gen(function* () {
+        const encryptedMessage = yield* encryptStreamOnlyChatMessagePayload(
+          new TypingMessage({
+            typing,
+            myPublicKey: chat.inbox.privateKey.publicKeyPemBase64,
+          }),
+          chat.otherSide.publicKey
         )
 
         if (!chat.otherSideVexlToken) {
           return
         }
 
-        yield* _(
-          api.notification.issueStreamOnlyMessage({
-            message: encryptedMessage,
-            notificationToken: chat.otherSideVexlToken,
-          })
-        )
+        yield* api.notification.issueStreamOnlyMessage({
+          message: encryptedMessage,
+          notificationToken: chat.otherSideVexlToken,
+        })
       }).pipe(
         Effect.tapError((e) =>
           Console.warn('Error sending typing indication', e)

@@ -14,15 +14,13 @@ export const getInvoiceHandler = HttpApiBuilder.handler(
   'Donations',
   'getInvoice',
   (req) =>
-    Effect.gen(function* (_) {
-      const btcPayServerService = yield* _(BtcPayServerService)
+    Effect.gen(function* () {
+      const btcPayServerService = yield* BtcPayServerService
 
-      const invoiceData = yield* _(
-        btcPayServerService.getInvoice({
-          invoiceId: req.urlParams.invoiceId,
-          storeId: req.urlParams.storeId,
-        })
-      )
+      const invoiceData = yield* btcPayServerService.getInvoice({
+        invoiceId: req.urlParams.invoiceId,
+        storeId: req.urlParams.storeId,
+      })
 
       return {
         invoiceId: Schema.decodeSync(InvoiceId)(invoiceData.id),

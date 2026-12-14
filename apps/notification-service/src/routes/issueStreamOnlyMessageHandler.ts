@@ -1,7 +1,7 @@
 import {HttpApiBuilder} from '@effect/platform/index'
 import {NotificationApiSpecification} from '@vexl-next/rest-api/src/services/notification/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {NotificationSocketMessaging} from '../services/NotificationSocketMessaging'
 import {StreamOnlyChatMessageSendTask} from '../services/NotificationSocketMessaging/domain'
 import {findSecretForNotificationToken} from '../services/NotificationTokensDb'
@@ -12,15 +12,13 @@ export const issueStreamOnlyMessageHandler = HttpApiBuilder.handler(
   'issueStreamOnlyMessage',
   (req) =>
     makeEndpointEffect(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const {notificationToken} = req.payload
-        const secret = yield* _(
-          findSecretForNotificationToken(notificationToken)
-        )
+        const secret = yield* findSecretForNotificationToken(notificationToken)
 
-        const socketMessaging = yield* _(NotificationSocketMessaging)
+        const socketMessaging = yield* NotificationSocketMessaging
 
-        yield* _(
+        yield* pipe(
           socketMessaging.sendStreamOnlyChatMessage(
             new StreamOnlyChatMessageSendTask({
               notificationToken: secret,

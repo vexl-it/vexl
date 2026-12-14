@@ -4,7 +4,7 @@ import {
   UnexpectedServerError,
 } from '@vexl-next/domain/src/general/commonErrors'
 import {RateLimitingMiddleware} from '@vexl-next/rest-api/src/rateLimititing'
-import {Effect, Layer, type ConfigError} from 'effect/index'
+import {Effect, Layer, pipe, type ConfigError} from 'effect/index'
 import {RateLimitingService} from '.'
 import {
   enableRateLimitingInDevelopmentConfig,
@@ -25,8 +25,8 @@ export const rateLimitingMiddlewareLayer = (
 > =>
   Layer.effect(
     RateLimitingMiddleware,
-    Effect.gen(function* (_) {
-      const disableRateLimitingInDev = yield* _(
+    Effect.gen(function* () {
+      const disableRateLimitingInDev = yield* pipe(
         Effect.all([
           isRunningInProductionConfig,
           enableRateLimitingInDevelopmentConfig,
@@ -38,20 +38,18 @@ export const rateLimitingMiddlewareLayer = (
       )
 
       if (disableRateLimitingInDev) {
-        yield* _(
-          Effect.logInfo('Rate limiting is disabled in development mode')
-        )
+        yield* Effect.logInfo('Rate limiting is disabled in development mode')
         return Effect.void
       }
 
       const {getEndpointLimit} = buildRateLimitingLimitsForEndpoints(
         spec,
-        yield* _(rateLimitPerIpMultiplierConfig)
+        yield* rateLimitPerIpMultiplierConfig
       )
-      const rateLimiting = yield* _(RateLimitingService)
+      const rateLimiting = yield* RateLimitingService
 
-      return Effect.gen(function* (_) {
-        const connectingIp = yield* _(
+      return Effect.gen(function* () {
+        const connectingIp = yield* pipe(
           getConnectingIp,
           Effect.flatten,
           Effect.mapError(
@@ -62,71 +60,59 @@ export const rateLimitingMiddlewareLayer = (
           )
         )
 
-        if (yield* _(rateLimiting.isIpWhitelisted(connectingIp))) {
+        if (yield* rateLimiting.isIpWhitelisted(connectingIp)) {
           return
         }
 
-        const request = yield* _(HttpServerRequest.HttpServerRequest)
+        const request = yield* HttpServerRequest.HttpServerRequest
         const route = normalizePath(request.url)
         const endpointLimit = getEndpointLimit(request.method, route)
 
         // This means that the endpoint is not defined in the API spec. Let it pass to return 404 (or docs)
         if (endpointLimit._tag === 'noRouteFound') {
-          yield* _(
-            Effect.logInfo('No rate limiting route found for endpoint', {
-              route,
-              method: request.method,
-            })
-          )
+          yield* Effect.logInfo('No rate limiting route found for endpoint', {
+            route,
+            method: request.method,
+          })
           return
         }
 
         // If the limit is defined in API spec as "no limit specified", we treat it as an error.
         if (endpointLimit._tag === 'noLimitSpecified') {
-          yield* _(
-            Effect.fail(
-              new UnexpectedServerError({
-                message: `Could not determine rate limit for endpoint ${request.method} ${route}`,
-              })
-            )
+          yield* Effect.fail(
+            new UnexpectedServerError({
+              message: `Could not determine rate limit for endpoint ${request.method} ${route}`,
+            })
           )
           return
         }
 
         const limit = endpointLimit.limit
 
-        const rateLimitResult = yield* _(
-          rateLimiting.incrementAndRateLimitIp({
-            ip: connectingIp,
-            route,
-            method: request.method,
-            limit,
-          })
-        )
+        const rateLimitResult = yield* rateLimiting.incrementAndRateLimitIp({
+          ip: connectingIp,
+          route,
+          method: request.method,
+          limit,
+        })
 
-        yield* _(
-          reportRateLimit({
-            allowed: rateLimitResult.allowed,
-            method: request.method,
-            route,
-            limit,
-          })
-        )
+        yield* reportRateLimit({
+          allowed: rateLimitResult.allowed,
+          method: request.method,
+          route,
+          limit,
+        })
 
         if (!rateLimitResult.allowed) {
-          yield* _(
-            Effect.logInfo('Rate limiting request', {
-              route,
-              method: request.method,
-            })
-          )
+          yield* Effect.logInfo('Rate limiting request', {
+            route,
+            method: request.method,
+          })
 
-          yield* _(
-            new RateLimitedError({
-              rateLimitResetAtMs: rateLimitResult.rateLimitResetAtMs,
-              retryAfterMs: rateLimitResult.retryAfterMs,
-            })
-          )
+          yield* new RateLimitedError({
+            rateLimitResetAtMs: rateLimitResult.rateLimitResetAtMs,
+            retryAfterMs: rateLimitResult.retryAfterMs,
+          })
         }
       }).pipe(
         makeMiddlewareEffect(RateLimitedError),

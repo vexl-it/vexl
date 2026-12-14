@@ -52,24 +52,22 @@ const sendMessage = (
   | RedisService
   | MetricsClientService
 > =>
-  Effect.gen(function* (_) {
-    const receiverInbox = yield* _(
-      findAndEnsureReceiverInbox(message.receiverPublicKey)
+  Effect.gen(function* () {
+    const receiverInbox = yield* findAndEnsureReceiverInbox(
+      message.receiverPublicKey
     )
 
     if (forbiddenMessageTypes.includes(message.messageType)) {
-      return yield* _(Effect.fail(new ForbiddenMessageTyperror()))
+      return yield* Effect.fail(new ForbiddenMessageTyperror())
     }
 
-    const messagesDb = yield* _(MessagesDbService)
-    const messageRecord = yield* _(
-      messagesDb.insertMessageForInbox({
-        message: message.message,
-        senderPublicKey: yield* _(encryptPublicKey(senderPublicKey)),
-        inboxId: receiverInbox.id,
-        type: message.messageType,
-      })
-    )
+    const messagesDb = yield* MessagesDbService
+    const messageRecord = yield* messagesDb.insertMessageForInbox({
+      message: message.message,
+      senderPublicKey: yield* encryptPublicKey(senderPublicKey),
+      inboxId: receiverInbox.id,
+      type: message.messageType,
+    })
 
     return {
       ...messageRecordToServerMessage({messageRecord, senderPublicKey}),
@@ -96,20 +94,18 @@ export const sendMessages = HttpApiBuilder.handler(
     pipe(
       req.payload.data,
       Array.map((oneMessage) =>
-        Effect.gen(function* (_) {
-          yield* _(
-            validateChallengeInBody({
-              publicKey: oneMessage.senderPublicKey,
-              publicKeyV2: Option.none(),
-              ...oneMessage,
-            })
-          )
+        Effect.gen(function* () {
+          yield* validateChallengeInBody({
+            publicKey: oneMessage.senderPublicKey,
+            publicKeyV2: Option.none(),
+            ...oneMessage,
+          })
 
-          const inboxDb = yield* _(InboxDbService)
-          const hashedSenderKey = yield* _(
-            hashPublicKey(oneMessage.senderPublicKey)
+          const inboxDb = yield* InboxDbService
+          const hashedSenderKey = yield* hashPublicKey(
+            oneMessage.senderPublicKey
           )
-          yield* _(
+          yield* pipe(
             inboxDb.findInboxByPublicKey(hashedSenderKey),
             Effect.flatten,
             Effect.catchTag(
@@ -118,7 +114,7 @@ export const sendMessages = HttpApiBuilder.handler(
             )
           )
 
-          const result = yield* _(
+          const result = yield* pipe(
             oneMessage.messages,
             Array.map((message) =>
               sendMessage(

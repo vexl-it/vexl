@@ -58,12 +58,14 @@ type PublishOfferResult = PublishOfferSuccess | PublishOfferFailure
 const getClubInfoByAccessCodeWithThrowawayKeysActionAtom = atom(
   null,
   (get, _, code: ClubCode) =>
-    Effect.gen(function* (_) {
-      const keyPair = yield* _(eitherToEffect(generateKeyPair()))
-      const keyPairV2 = yield* _(generateV2KeyPair())
-      return yield* _(
-        get(apiAtom).contact.getClubInfoByAccessCode({code, keyPair, keyPairV2})
-      )
+    Effect.gen(function* () {
+      const keyPair = yield* eitherToEffect(generateKeyPair())
+      const keyPairV2 = yield* generateV2KeyPair()
+      return yield* get(apiAtom).contact.getClubInfoByAccessCode({
+        code,
+        keyPair,
+        keyPairV2,
+      })
     })
 )
 
@@ -168,20 +170,18 @@ const publishSelectedOffersToJoinedClubActionAtom = atom(
       (get) => !Array.isNonEmptyReadonlyArray(get(selectedOfferAdminIdsAtom))
     )
 
-    return Effect.gen(function* (_) {
-      const confirmed = yield* _(
-        set(globalDialogAtom, {
-          title: t('clubs.publishOffersToJoinedClub.title', {clubName}),
-          subtitle: getJoinedClubSuccessSubtitle({isModerator, t}),
-          children: React.createElement(SelectOffersToPublishToClubComponent, {
-            offers: offersAvailableToPublish,
-            selectedOfferAdminIdsAtom,
-          }),
-          negativeButtonText: t('common.notNow'),
-          positiveButtonText: t('clubs.publishOffersToJoinedClub.action'),
-          positiveButtonDisabledAtom: publishButtonDisabledAtom,
-        })
-      )
+    return Effect.gen(function* () {
+      const confirmed = yield* set(globalDialogAtom, {
+        title: t('clubs.publishOffersToJoinedClub.title', {clubName}),
+        subtitle: getJoinedClubSuccessSubtitle({isModerator, t}),
+        children: React.createElement(SelectOffersToPublishToClubComponent, {
+          offers: offersAvailableToPublish,
+          selectedOfferAdminIdsAtom,
+        }),
+        negativeButtonText: t('common.notNow'),
+        positiveButtonText: t('clubs.publishOffersToJoinedClub.action'),
+        positiveButtonDisabledAtom: publishButtonDisabledAtom,
+      })
 
       if (!confirmed) return
 
@@ -200,7 +200,7 @@ const publishSelectedOffersToJoinedClubActionAtom = atom(
       ): Effect.Effect<void> => {
         if (!Array.isNonEmptyReadonlyArray(offersToPublish)) return Effect.void
 
-        return Effect.gen(function* (_) {
+        return Effect.gen(function* () {
           const totalToProcess = Array.length(offersToPublish)
           const formattedTotalToProcess = formatInteger(totalToProcess, locale)
 
@@ -219,47 +219,43 @@ const publishSelectedOffersToJoinedClubActionAtom = atom(
             indicateProgress: {type: 'intermediate'},
           })
 
-          const publishResults = yield* _(
-            Effect.forEach(
-              offersToPublish,
-              (offer, index) =>
-                set(updateOfferActionAtom, {
-                  payloadPublic: offer.offerInfo.publicPart,
-                  symmetricKey: offer.offerInfo.privatePart.symmetricKey,
-                  adminId: offer.ownershipInfo.adminId,
-                  intendedConnectionLevel:
-                    offer.ownershipInfo.intendedConnectionLevel,
-                  intendedClubs: appendClubUuidToIntendedClubs(offer, clubUuid),
-                  updatePrivateParts: true,
-                  updateLocalStateAfterPrivateParts: true,
-                  onProgress: (progress) => {
-                    set(offerProgressModalActionAtoms.showStep, {
-                      progress,
-                      textData: {
-                        title: t(
-                          'clubs.publishOffersToJoinedClub.progressTitle'
-                        ),
-                        bottomText: t(
-                          'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
-                        ),
-                        belowProgressLeft: t(
-                          'clubs.publishOffersToJoinedClub.progressStatus',
-                          {
-                            processingIndex: formatInteger(index + 1, locale),
-                            totalToProcess: formattedTotalToProcess,
-                          }
-                        ),
-                      },
-                    })
-                  },
-                }).pipe(
-                  Effect.as(publishOfferSuccess(offer)),
-                  Effect.catchAll(() =>
-                    Effect.succeed(publishOfferFailure(offer))
-                  )
-                ),
-              {concurrency: 1}
-            )
+          const publishResults = yield* Effect.forEach(
+            offersToPublish,
+            (offer, index) =>
+              set(updateOfferActionAtom, {
+                payloadPublic: offer.offerInfo.publicPart,
+                symmetricKey: offer.offerInfo.privatePart.symmetricKey,
+                adminId: offer.ownershipInfo.adminId,
+                intendedConnectionLevel:
+                  offer.ownershipInfo.intendedConnectionLevel,
+                intendedClubs: appendClubUuidToIntendedClubs(offer, clubUuid),
+                updatePrivateParts: true,
+                updateLocalStateAfterPrivateParts: true,
+                onProgress: (progress) => {
+                  set(offerProgressModalActionAtoms.showStep, {
+                    progress,
+                    textData: {
+                      title: t('clubs.publishOffersToJoinedClub.progressTitle'),
+                      bottomText: t(
+                        'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
+                      ),
+                      belowProgressLeft: t(
+                        'clubs.publishOffersToJoinedClub.progressStatus',
+                        {
+                          processingIndex: formatInteger(index + 1, locale),
+                          totalToProcess: formattedTotalToProcess,
+                        }
+                      ),
+                    },
+                  })
+                },
+              }).pipe(
+                Effect.as(publishOfferSuccess(offer)),
+                Effect.catchAll(() =>
+                  Effect.succeed(publishOfferFailure(offer))
+                )
+              ),
+            {concurrency: 1}
           )
 
           const failedOffers = getFailedOffers(publishResults)
@@ -267,51 +263,44 @@ const publishSelectedOffersToJoinedClubActionAtom = atom(
           if (Array.isNonEmptyReadonlyArray(failedOffers)) {
             set(offerProgressModalActionAtoms.hide)
 
-            const retryFailedOffers = yield* _(
-              set(globalDialogAtom, {
-                title: t('clubs.publishOffersToJoinedClub.partialErrorTitle'),
-                subtitle: t(
-                  'clubs.publishOffersToJoinedClub.partialErrorDescription'
-                ),
-                negativeButtonText: t('common.notNow'),
-                positiveButtonText: t(
-                  'clubs.publishOffersToJoinedClub.retryFailedAction'
-                ),
-              })
-            )
+            const retryFailedOffers = yield* set(globalDialogAtom, {
+              title: t('clubs.publishOffersToJoinedClub.partialErrorTitle'),
+              subtitle: t(
+                'clubs.publishOffersToJoinedClub.partialErrorDescription'
+              ),
+              negativeButtonText: t('common.notNow'),
+              positiveButtonText: t(
+                'clubs.publishOffersToJoinedClub.retryFailedAction'
+              ),
+            })
 
             if (retryFailedOffers) {
-              yield* _(publishOffers(failedOffers))
+              yield* publishOffers(failedOffers)
             }
 
             return
           }
 
-          yield* _(
-            set(offerProgressModalActionAtoms.hideDeffered, {
-              data: {
-                title: t('clubs.publishOffersToJoinedClub.successTitle'),
-                bottomText: t(
-                  'clubs.publishOffersToJoinedClub.successDescription',
-                  {
-                    clubName,
-                  }
-                ),
-                belowProgressLeft: t(
-                  getPublishedOffersCountKey(totalToProcess),
-                  {
-                    publishedCount: formattedTotalToProcess,
-                  }
-                ),
-                indicateProgress: {type: 'done'},
-              },
-              delayMs: 2000,
-            })
-          )
+          yield* set(offerProgressModalActionAtoms.hideDeffered, {
+            data: {
+              title: t('clubs.publishOffersToJoinedClub.successTitle'),
+              bottomText: t(
+                'clubs.publishOffersToJoinedClub.successDescription',
+                {
+                  clubName,
+                }
+              ),
+              belowProgressLeft: t(getPublishedOffersCountKey(totalToProcess), {
+                publishedCount: formattedTotalToProcess,
+              }),
+              indicateProgress: {type: 'done'},
+            },
+            delayMs: 2000,
+          })
         })
       }
 
-      yield* _(publishOffers(selectedOffers))
+      yield* publishOffers(selectedOffers)
     }).pipe(
       Effect.catchAll((error) =>
         Effect.sync(() => {
@@ -334,29 +323,28 @@ export const submitCodeToJoinClubActionAtom = atom(
     const api = get(apiAtom)
     const code = getCodeFromInput(input)
 
-    return Effect.gen(function* (_) {
-      const club = yield* _(
-        set(getClubInfoByAccessCodeWithThrowawayKeysActionAtom, code)
+    return Effect.gen(function* () {
+      const club = yield* set(
+        getClubInfoByAccessCodeWithThrowawayKeysActionAtom,
+        code
       )
 
       if (typeof input === 'string' || !input.skipConfirmation) {
-        const confirmed = yield* _(
-          set(globalDialogAtom, {
-            title: t('clubs.wannaStepInsideOfClub', {
+        const confirmed = yield* set(globalDialogAtom, {
+          title: t('clubs.wannaStepInsideOfClub', {
+            clubName: club.club.name,
+          }),
+          subtitle: t(
+            club.isModerator
+              ? 'clubs.joiningClubGivesYouAccessAsModerator'
+              : 'clubs.joiningClubGivesYouAccess',
+            {
               clubName: club.club.name,
-            }),
-            subtitle: t(
-              club.isModerator
-                ? 'clubs.joiningClubGivesYouAccessAsModerator'
-                : 'clubs.joiningClubGivesYouAccess',
-              {
-                clubName: club.club.name,
-              }
-            ),
-            negativeButtonText: t('common.cancel'),
-            positiveButtonText: t('common.continue'),
-          })
-        )
+            }
+          ),
+          negativeButtonText: t('common.cancel'),
+          positiveButtonText: t('common.continue'),
+        })
 
         if (!confirmed) return false
       }
@@ -364,50 +352,44 @@ export const submitCodeToJoinClubActionAtom = atom(
       set(loadingOverlayDisplayedAtom, true)
 
       if (get(clubsToKeyHolderAtom)[club.club.uuid]) {
-        yield* _(Effect.fail(new MemberAlreadyInClubError()))
+        yield* Effect.fail(new MemberAlreadyInClubError())
       }
 
-      const clubKeys = yield* _(set(createClubKeysActionAtom))
-      const vexlNotificationToken = yield* _(set(generateVexlTokenActionAtom))
+      const clubKeys = yield* set(createClubKeysActionAtom)
+      const vexlNotificationToken = yield* set(generateVexlTokenActionAtom)
 
       set(clubsToKeyHolderAtom, (prevState) => ({
         ...prevState,
         [club.club.uuid]: clubKeys,
       }))
-      const {clubInfoForUser} = yield* _(
-        api.contact
-          .joinClub({
-            keyPair: clubKeys.oldKeyPair,
-            code,
-            contactsImported: true,
-            vexlNotificationToken: Option.some(vexlNotificationToken),
-            keyPairV2: clubKeys.keyPair,
-          })
-          .pipe(
-            Effect.onError(() =>
-              Effect.sync(() => {
-                set(clubsToKeyHolderAtom, Struct.omit(club.club.uuid))
-              })
-            )
-          )
-      )
-
-      yield* _(
-        set(syncSingleClubHandleStateWhenNotFoundActionAtom, {
-          clubUuid: clubInfoForUser.club.uuid,
+      const {clubInfoForUser} = yield* api.contact
+        .joinClub({
+          keyPair: clubKeys.oldKeyPair,
+          code,
+          contactsImported: true,
+          vexlNotificationToken: Option.some(vexlNotificationToken),
+          keyPairV2: clubKeys.keyPair,
         })
-      )
+        .pipe(
+          Effect.onError(() =>
+            Effect.sync(() => {
+              set(clubsToKeyHolderAtom, Struct.omit(club.club.uuid))
+            })
+          )
+        )
+
+      yield* set(syncSingleClubHandleStateWhenNotFoundActionAtom, {
+        clubUuid: clubInfoForUser.club.uuid,
+      })
       set(reportClubJoinedActionAtom)
 
       set(loadingOverlayDisplayedAtom, false)
 
-      yield* _(
-        set(publishSelectedOffersToJoinedClubActionAtom, {
-          clubName: clubInfoForUser.club.name,
-          clubUuid: clubInfoForUser.club.uuid,
-          isModerator: club.isModerator,
-        })
-      )
+      yield* set(publishSelectedOffersToJoinedClubActionAtom, {
+        clubName: clubInfoForUser.club.name,
+        clubUuid: clubInfoForUser.club.uuid,
+        isModerator: club.isModerator,
+      })
 
       return true
     }).pipe(
@@ -488,18 +470,17 @@ export const validateCodeToJoinClubActionAtom = atom(
   (get, set, input: SubmitCodeToJoinClubOptions) => {
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
-      const club = yield* _(
-        set(getClubInfoByAccessCodeWithThrowawayKeysActionAtom, input.code)
+    return Effect.gen(function* () {
+      const club = yield* set(
+        getClubInfoByAccessCodeWithThrowawayKeysActionAtom,
+        input.code
       )
-      yield* _(
-        Effect.sync(() => {
-          set(clubToJoinAtom, {
-            club: club.club,
-            isModerator: club.isModerator,
-          })
+      yield* Effect.sync(() => {
+        set(clubToJoinAtom, {
+          club: club.club,
+          isModerator: club.isModerator,
         })
-      )
+      })
 
       return true
     }).pipe(

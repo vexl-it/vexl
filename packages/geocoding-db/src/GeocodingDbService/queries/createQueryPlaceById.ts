@@ -5,8 +5,8 @@ import {Effect, flow, Schema} from 'effect'
 import {GeocodingRecordId, GeocodingRecordWithContext} from '../domain'
 import {cityContextJoin, placeWithCityContextColumns} from './cityContext'
 
-export const createQueryPlaceById = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryPlaceById = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: Schema.Struct({id: GeocodingRecordId}),

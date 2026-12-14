@@ -173,43 +173,40 @@ async function cancelNewChatNotificationsMatching({
   )
 
   if (Array.isNonEmptyArray(idsToReport)) {
-    Effect.gen(function* (_) {
-      const notificationsEnabled = yield* _(
+    Effect.gen(function* () {
+      const notificationsEnabled = yield* pipe(
         areNotificationsEnabledE(),
         Effect.option
       )
-      yield* _(
-        metrics
-          .reportNotificationInteraction({
-            count: idsToReport.length,
-            notificationType: 'Chat',
-            type: 'UINotificationReceived',
-            uuid: generateUuid(),
-            ...(Option.isSome(notificationsEnabled)
-              ? {
-                  notificationsEnabled:
-                    notificationsEnabled.value.notifications,
-                  backgroundTaskEnabled:
-                    notificationsEnabled.value.backgroundTasks,
-                }
-              : {}),
-          })
-          .pipe(
-            Effect.timeout(500),
-            Effect.retry({times: 3}),
-            Effect.tapError((e) =>
-              reportErrorE(
-                'warn',
-                new Error(
-                  'Error while sending UI notification received to metrics service'
-                ),
-                {
-                  e,
-                }
-              )
+      yield* metrics
+        .reportNotificationInteraction({
+          count: idsToReport.length,
+          notificationType: 'Chat',
+          type: 'UINotificationReceived',
+          uuid: generateUuid(),
+          ...(Option.isSome(notificationsEnabled)
+            ? {
+                notificationsEnabled: notificationsEnabled.value.notifications,
+                backgroundTaskEnabled:
+                  notificationsEnabled.value.backgroundTasks,
+              }
+            : {}),
+        })
+        .pipe(
+          Effect.timeout(500),
+          Effect.retry({times: 3}),
+          Effect.tapError((e) =>
+            reportErrorE(
+              'warn',
+              new Error(
+                'Error while sending UI notification received to metrics service'
+              ),
+              {
+                e,
+              }
             )
           )
-      )
+        )
     }).pipe(Effect.runFork)
   }
 

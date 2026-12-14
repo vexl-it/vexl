@@ -2,7 +2,7 @@ import {SqlClient} from '@effect/sql'
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {ClubCode, generateClubUuid} from '@vexl-next/domain/src/general/clubs'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
-import {Array, Effect, Option, Schema} from 'effect'
+import {Array, Effect, Option, pipe, Schema} from 'effect'
 import {ClubInvitationLinkDbService} from '../../../db/ClubInvitationLinkDbService'
 import {ClubMembersDbService} from '../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
@@ -15,69 +15,65 @@ const SOME_URL = Schema.decodeSync(UriString)('https://some.url')
 describe('Check for inactive club members', () => {
   beforeEach(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM club_invitation_link`)
-        yield* _(sql`DELETE FROM club_member`)
-        yield* _(sql`DELETE FROM club_member_count_change`)
-        yield* _(sql`DELETE FROM club`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM club_invitation_link`
+        yield* sql`DELETE FROM club_member`
+        yield* sql`DELETE FROM club_member_count_change`
+        yield* sql`DELETE FROM club`
       })
     )
   })
 
   it('counts removed inactive members as left for each club', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
         const firstClubUuid = generateClubUuid()
         const secondClubUuid = generateClubUuid()
         const validUntil = new Date(Date.now() + 24 * 60 * 60 * 1000)
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                uuid: firstClubUuid,
-                name: 'Alpha',
-                description: Option.none(),
-                membersCountLimit: 100,
-                clubImageUrl: SOME_URL,
-                validUntil,
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              uuid: firstClubUuid,
+              name: 'Alpha',
+              description: Option.none(),
+              membersCountLimit: 100,
+              clubImageUrl: SOME_URL,
+              validUntil,
+              reportLimit: 10,
             },
-          })
-        )
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                uuid: secondClubUuid,
-                name: 'Beta',
-                description: Option.none(),
-                membersCountLimit: 100,
-                clubImageUrl: SOME_URL,
-                validUntil,
-                reportLimit: 10,
-              },
+          },
+        })
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              uuid: secondClubUuid,
+              name: 'Beta',
+              description: Option.none(),
+              membersCountLimit: 100,
+              clubImageUrl: SOME_URL,
+              validUntil,
+              reportLimit: 10,
             },
-          })
-        )
+          },
+        })
 
-        const clubsDb = yield* _(ClubsDbService)
-        const firstClub = yield* _(
+        const clubsDb = yield* ClubsDbService
+        const firstClub = yield* pipe(
           clubsDb.findClubByUuid({uuid: firstClubUuid}),
           Effect.flatten
         )
-        const secondClub = yield* _(
+        const secondClub = yield* pipe(
           clubsDb.findClubByUuid({uuid: secondClubUuid}),
           Effect.flatten
         )
-        const membersDb = yield* _(ClubMembersDbService)
+        const membersDb = yield* ClubMembersDbService
         const inactiveAt = new Date(Date.now() - 31 * 24 * 60 * 60 * 1000)
         const activeAt = new Date(Date.now() - 24 * 60 * 60 * 1000)
 
-        yield* _(
+        yield* pipe(
           [
             {clubId: firstClub.id, lastRefreshedAt: inactiveAt},
             {clubId: firstClub.id, lastRefreshedAt: inactiveAt},
@@ -98,9 +94,9 @@ describe('Check for inactive club members', () => {
           Effect.all
         )
 
-        yield* _(checkForInactiveUsers)
+        yield* checkForInactiveUsers
 
-        const result = yield* _(internalApp.ClubsAdmin.listClubs({}))
+        const result = yield* internalApp.ClubsAdmin.listClubs({})
         expect(result.clubs).toEqual([
           expect.objectContaining({
             uuid: firstClubUuid,
@@ -119,35 +115,33 @@ describe('Check for inactive club members', () => {
 
   it('removes inactive members together with invitation links they created', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
         const clubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                uuid: clubUuid,
-                name: 'Alpha',
-                description: Option.none(),
-                membersCountLimit: 100,
-                clubImageUrl: SOME_URL,
-                validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              uuid: clubUuid,
+              name: 'Alpha',
+              description: Option.none(),
+              membersCountLimit: 100,
+              clubImageUrl: SOME_URL,
+              validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              reportLimit: 10,
             },
-          })
-        )
+          },
+        })
 
-        const clubsDb = yield* _(ClubsDbService)
-        const club = yield* _(
+        const clubsDb = yield* ClubsDbService
+        const club = yield* pipe(
           clubsDb.findClubByUuid({uuid: clubUuid}),
           Effect.flatten
         )
-        const membersDb = yield* _(ClubMembersDbService)
-        const linksDb = yield* _(ClubInvitationLinkDbService)
+        const membersDb = yield* ClubMembersDbService
+        const linksDb = yield* ClubInvitationLinkDbService
 
-        const [inactiveModerator, activeModerator] = yield* _(
+        const [inactiveModerator, activeModerator] = yield* pipe(
           [new Date(Date.now() - 31 * 24 * 60 * 60 * 1000), new Date()],
           Array.map((lastRefreshedAt) =>
             membersDb.insertClubMember({
@@ -161,7 +155,7 @@ describe('Check for inactive club members', () => {
           ),
           Effect.all
         )
-        yield* _(
+        yield* pipe(
           [
             {member: inactiveModerator, code: '111111'},
             {member: activeModerator, code: '222222'},
@@ -177,17 +171,17 @@ describe('Check for inactive club members', () => {
           Effect.all
         )
 
-        yield* _(checkForInactiveUsers)
+        yield* checkForInactiveUsers
 
-        const remainingMembers = yield* _(
-          membersDb.queryAllClubMembers({id: club.id})
-        )
+        const remainingMembers = yield* membersDb.queryAllClubMembers({
+          id: club.id,
+        })
         expect(remainingMembers).toEqual([
           expect.objectContaining({id: activeModerator.id}),
         ])
-        const remainingLinks = yield* _(
-          linksDb.findInvitationLinkByClubId({clubId: club.id})
-        )
+        const remainingLinks = yield* linksDb.findInvitationLinkByClubId({
+          clubId: club.id,
+        })
         expect(remainingLinks).toEqual([
           expect.objectContaining({createdByMemberId: activeModerator.id}),
         ])

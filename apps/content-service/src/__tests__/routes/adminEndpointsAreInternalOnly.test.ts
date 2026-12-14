@@ -14,10 +14,10 @@ const ADMIN_PATHS = [
 describe('Internal endpoints', () => {
   it('are not served by the public server', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const publicClient = yield* _(HttpClient.HttpClient)
+      Effect.gen(function* () {
+        const publicClient = yield* HttpClient.HttpClient
         for (const path of ADMIN_PATHS) {
-          const response = yield* _(publicClient.post(path))
+          const response = yield* publicClient.post(path)
           expect(response.status).toBe(404)
         }
       })
@@ -26,26 +26,29 @@ describe('Internal endpoints', () => {
 
   it('are served by the internal server behind the admin token', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalClient = yield* _(InternalServerTestClient)
-        const badTokenResponse = yield* _(
-          internalClient.get('/content/admin/blog-posts', {
+      Effect.gen(function* () {
+        const internalClient = yield* InternalServerTestClient
+        const badTokenResponse = yield* internalClient.get(
+          '/content/admin/blog-posts',
+          {
             headers: {'x-admin-token': 'bad-token'},
-          })
+          }
         )
         expect(badTokenResponse.status).toBe(401)
 
-        const legacyUrlTokenResponse = yield* _(
-          internalClient.get('/content/admin/blog-posts', {
+        const legacyUrlTokenResponse = yield* internalClient.get(
+          '/content/admin/blog-posts',
+          {
             urlParams: {adminToken: TEST_ADMIN_TOKEN},
-          })
+          }
         )
         expect(legacyUrlTokenResponse.status).toBe(401)
 
-        const validTokenResponse = yield* _(
-          internalClient.get('/content/admin/blog-posts', {
+        const validTokenResponse = yield* internalClient.get(
+          '/content/admin/blog-posts',
+          {
             headers: {'x-admin-token': TEST_ADMIN_TOKEN},
-          })
+          }
         )
         expect(validTokenResponse.status).toBe(200)
       })

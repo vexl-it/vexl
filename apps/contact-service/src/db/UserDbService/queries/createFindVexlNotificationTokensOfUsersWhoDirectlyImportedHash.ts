@@ -24,8 +24,8 @@ export type FindVexlNotificationTokensOfUsersWhoDirectlyImportedHashResult =
   typeof FindVexlNotificationTokensOfUsersWhoDirectlyImportedHashResult.Type
 
 export const createFindVexlNotificationTokensOfUsersWhoDirectlyImportedHash =
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
 
     const query = SqlSchema.findAll({
       Request: FindVexlNotificationTokensOfUsersWhoDirectlyImportedHashParams,

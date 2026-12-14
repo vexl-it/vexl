@@ -151,9 +151,10 @@ export function createOfferFormPriceAtoms({
       set(currencyAtom, currencyCode)
 
       void Effect.runPromise(
-        Effect.gen(function* (_) {
-          const currentResult = yield* _(
-            refreshBtcPriceWithEurEffect(set, currencyCode)
+        Effect.gen(function* () {
+          const currentResult = yield* refreshBtcPriceWithEurEffect(
+            set,
+            currencyCode
           )
           if (get(currencyAtom) !== currencyCode) return
           // Realign the top limit to the fresh cap once the new currency's
@@ -166,7 +167,7 @@ export function createOfferFormPriceAtoms({
               String(get(satsValueAtom))
             )
           } else {
-            yield* _(set(showExchangeRateRequestTimedOutDialogActionAtom))
+            yield* set(showExchangeRateRequestTimedOutDialogActionAtom)
           }
         })
       )
@@ -175,17 +176,15 @@ export function createOfferFormPriceAtoms({
 
   const retryBtcPriceForOfferCurrencyActionAtom = atom(null, (get, set) => {
     void Effect.runPromise(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const currency = get(currencyAtom)
 
-        const currentResult = yield* _(
-          refreshBtcPriceWithEurEffect(set, currency)
-        )
+        const currentResult = yield* refreshBtcPriceWithEurEffect(set, currency)
         if (get(currencyAtom) !== currency) return
 
         set(alignAmountTopLimitToMaxAmountActionAtom)
         if (!currentResult) {
-          yield* _(set(showExchangeRateRequestTimedOutDialogActionAtom))
+          yield* set(showExchangeRateRequestTimedOutDialogActionAtom)
 
           return
         }
@@ -203,8 +202,8 @@ export function createOfferFormPriceAtoms({
     (get, set): Effect.Effect<void> => {
       const currency = get(currencyAtom)
 
-      return Effect.gen(function* (_) {
-        yield* _(refreshBtcPriceWithEurEffect(set, currency))
+      return Effect.gen(function* () {
+        yield* refreshBtcPriceWithEurEffect(set, currency)
         set(alignAmountTopLimitToMaxAmountActionAtom)
       })
     }
@@ -216,8 +215,8 @@ export function createOfferFormPriceAtoms({
     (get, set): Effect.Effect<void> => {
       const currency = get(currencyAtom)
 
-      return Effect.gen(function* (_) {
-        yield* _(refreshBtcPriceWithEurEffect(set, currency))
+      return Effect.gen(function* () {
+        yield* refreshBtcPriceWithEurEffect(set, currency)
         if (get(currencyAtom) !== currency) return
         set(
           calculateSatsValueOnFiatValueChangeActionAtom,
@@ -230,14 +229,14 @@ export function createOfferFormPriceAtoms({
   const checkAmountExceedsLimitAndShowDialogActionAtom = atom(
     null,
     (get, set): Effect.Effect<boolean> =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const currency = get(currencyAtom)
         if (get(maxAmountForCurrencyAtom) === undefined)
-          yield* _(refreshBtcPriceWithEurEffect(set, currency))
+          yield* refreshBtcPriceWithEurEffect(set, currency)
 
         const maxAmount = get(maxAmountForCurrencyAtom)
         if (maxAmount === undefined) {
-          yield* _(set(showExchangeRateRequestTimedOutDialogActionAtom))
+          yield* set(showExchangeRateRequestTimedOutDialogActionAtom)
           return false
         }
 
@@ -248,18 +247,16 @@ export function createOfferFormPriceAtoms({
           return true
 
         const {t} = get(translationAtom)
-        yield* _(
-          set(globalDialogAtom, {
-            title: t('offerForm.errorExceededLimitsTitle'),
-            subtitle: t('offerForm.errorExceededLimitsDescription', {
-              limit: formatDecimal(maxAmount, get(formattingLocaleAtom), {
-                maximumFractionDigits: 0,
-              }),
-              currency,
+        yield* set(globalDialogAtom, {
+          title: t('offerForm.errorExceededLimitsTitle'),
+          subtitle: t('offerForm.errorExceededLimitsDescription', {
+            limit: formatDecimal(maxAmount, get(formattingLocaleAtom), {
+              maximumFractionDigits: 0,
             }),
-            positiveButtonText: t('offerForm.errorExceededLimitsButton'),
-          })
-        )
+            currency,
+          }),
+          positiveButtonText: t('offerForm.errorExceededLimitsButton'),
+        })
         return false
       })
   )

@@ -13,8 +13,8 @@ export const UpdateIsModeratorParamas = Schema.Struct({
 })
 export type UpdateIsModeratorParamas = typeof UpdateIsModeratorParamas.Type
 
-export const createUpdateIsModerator = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateIsModerator = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: UpdateIsModeratorParamas,

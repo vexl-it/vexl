@@ -3,7 +3,7 @@ import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/brands'
 import {CommonHeaders} from '@vexl-next/rest-api/src/commonHeaders'
 import {MAX_PUBLIC_KEYS_IN_CHECK_INBOXES_EXIST_REQUEST} from '@vexl-next/rest-api/src/services/chat/contracts'
-import {Array, Effect, Schema} from 'effect'
+import {Array, Effect, pipe, Schema} from 'effect'
 import {hashPublicKey} from '../../db/domain'
 import {NodeTestingApp} from '../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../utils/runPromiseInMockedEnvironment'
@@ -18,17 +18,15 @@ const headers = Schema.decodeSync(CommonHeaders)({
 
 beforeAll(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
-      yield* _(
-        Effect.forEach([existingInbox1, existingInbox2], (key) =>
-          Effect.flatMap(
-            hashPublicKey(key.publicKeyPemBase64),
-            (publicKey) => sql`
-              INSERT INTO
-                inbox ${sql.insert({publicKey, platform: 'ANDROID'})}
-            `
-          )
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* Effect.forEach([existingInbox1, existingInbox2], (key) =>
+        Effect.flatMap(
+          hashPublicKey(key.publicKeyPemBase64),
+          (publicKey) => sql`
+            INSERT INTO
+              inbox ${sql.insert({publicKey, platform: 'ANDROID'})}
+          `
         )
       )
     })
@@ -38,31 +36,29 @@ beforeAll(async () => {
 describe('Check inboxes exist', () => {
   afterAll(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM inbox`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM inbox`
       })
     )
   })
 
   it('Returns only public keys of existing inboxes', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
 
-        const response = yield* _(
-          client.Inboxes.checkInboxesExist({
-            payload: {
-              publicKeys: [
-                existingInbox1.publicKeyPemBase64,
-                missingInbox.publicKeyPemBase64,
-                existingInbox2.publicKeyPemBase64,
-                existingInbox1.publicKeyPemBase64,
-              ],
-            },
-            headers,
-          })
-        )
+        const response = yield* client.Inboxes.checkInboxesExist({
+          payload: {
+            publicKeys: [
+              existingInbox1.publicKeyPemBase64,
+              missingInbox.publicKeyPemBase64,
+              existingInbox2.publicKeyPemBase64,
+              existingInbox1.publicKeyPemBase64,
+            ],
+          },
+          headers,
+        })
 
         expect(response.existingPublicKeys).toEqual([
           existingInbox1.publicKeyPemBase64,
@@ -74,15 +70,13 @@ describe('Check inboxes exist', () => {
 
   it('Returns empty list for empty request', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
 
-        const response = yield* _(
-          client.Inboxes.checkInboxesExist({
-            payload: {publicKeys: []},
-            headers,
-          })
-        )
+        const response = yield* client.Inboxes.checkInboxesExist({
+          payload: {publicKeys: []},
+          headers,
+        })
 
         expect(response.existingPublicKeys).toEqual([])
       })
@@ -91,10 +85,10 @@ describe('Check inboxes exist', () => {
 
   it('Rejects requests with too many public keys', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Inboxes.checkInboxesExist({
             payload: {
               publicKeys: Array.replicate(
@@ -114,10 +108,10 @@ describe('Check inboxes exist', () => {
 
   it('Rejects requests with an oversized public key', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Inboxes.checkInboxesExist({
             payload: {
               publicKeys: [

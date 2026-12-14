@@ -85,22 +85,20 @@ export function addChallengeToRequest2(
   ErrorGeneratingChallenge | ErrorSigningChallenge | CryptoError
 > {
   return ({keyPair, keyPairV2, ...data}) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const publicKey = keyPair.publicKeyPemBase64
       const publicKeyV2 = keyPairV2?.publicKey
 
-      const challenge = yield* _(
-        generateChallenge2(createChallengeCall)(
-          publicKey,
-          Option.fromNullable(publicKeyV2)
-        )
+      const challenge = yield* generateChallenge2(createChallengeCall)(
+        publicKey,
+        Option.fromNullable(publicKeyV2)
       )
-      const signature = yield* _(
-        ecdsaSignE(keyPair.privateKeyPemBase64)(challenge)
+      const signature = yield* ecdsaSignE(keyPair.privateKeyPemBase64)(
+        challenge
       )
 
       const signatureV2 = keyPairV2
-        ? yield* _(cryptoBoxSign(keyPairV2.privateKey)(challenge))
+        ? yield* cryptoBoxSign(keyPairV2.privateKey)(challenge)
         : undefined
 
       return {

@@ -11,16 +11,16 @@ export const getMapStylesHandler = HttpApiBuilder.handler(
   'Map',
   'getMapStyles',
   () =>
-    Effect.gen(function* (_) {
-      const cache = yield* _(CacheService)
+    Effect.gen(function* () {
+      const cache = yield* CacheService
 
-      const cached = yield* _(cache.getMapStylesFromRedis)
+      const cached = yield* cache.getMapStylesFromRedis
       if (Option.isSome(cached)) return cached.value
 
-      const mapStylesService = yield* _(MapStylesService)
-      const response = yield* _(mapStylesService.fetchMapStyles())
+      const mapStylesService = yield* MapStylesService
+      const response = yield* mapStylesService.fetchMapStyles()
 
-      yield* _(cache.saveMapStylesToCacheForked(response))
+      yield* cache.saveMapStylesToCacheForked(response)
 
       return response
     }).pipe(

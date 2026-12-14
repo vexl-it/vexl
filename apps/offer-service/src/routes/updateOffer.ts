@@ -8,7 +8,7 @@ import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/spec
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Array, Effect} from 'effect'
+import {Array, Effect, pipe} from 'effect'
 import {OfferDbService} from '../db/OfferDbService'
 import {reportOfferModified} from '../metrics'
 import {hashAdminId} from '../utils/hashAdminId'
@@ -21,12 +21,12 @@ export const updateOffer = HttpApiBuilder.handler(
   'root',
   'updateOffer',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const offerDb = yield* _(OfferDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const offerDb = yield* OfferDbService
 
-      const adminIdHashed = yield* _(hashAdminId(req.payload.adminId))
-      const publicPartFromDb = yield* _(
+      const adminIdHashed = yield* hashAdminId(req.payload.adminId)
+      const publicPartFromDb = yield* pipe(
         offerDb.queryPublicPartByAdminId(adminIdHashed),
         Effect.flatten,
         Effect.catchTag('NoSuchElementException', (e) =>
@@ -35,36 +35,30 @@ export const updateOffer = HttpApiBuilder.handler(
       )
 
       if (Array.isNonEmptyReadonlyArray(req.payload.offerPrivateList)) {
-        yield* _(
-          validatePrivatePartsWhenSavingAll({
-            privateParts: req.payload.offerPrivateList,
-            ownersPublicKey: security.publicKey,
-          })
-        )
+        yield* validatePrivatePartsWhenSavingAll({
+          privateParts: req.payload.offerPrivateList,
+          ownersPublicKey: security.publicKey,
+        })
 
-        yield* _(offerDb.deleteAllPrivatePartsForAdminId(adminIdHashed))
-        yield* _(
-          Effect.forEach(
-            req.payload.offerPrivateList,
-            (privatePart) =>
-              offerDb.insertOfferPrivatePart({
-                ...privatePart,
-                offerId: publicPartFromDb.id,
-              }),
-            {batching: true}
-          )
+        yield* offerDb.deleteAllPrivatePartsForAdminId(adminIdHashed)
+        yield* Effect.forEach(
+          req.payload.offerPrivateList,
+          (privatePart) =>
+            offerDb.insertOfferPrivatePart({
+              ...privatePart,
+              offerId: publicPartFromDb.id,
+            }),
+          {batching: true}
         )
       }
 
-      yield* _(
-        offerDb.updateOfferPublicPayload({
-          adminId: adminIdHashed,
-          offerId: publicPartFromDb.offerId,
-          payloadPublic: req.payload.payloadPublic,
-        })
-      )
+      yield* offerDb.updateOfferPublicPayload({
+        adminId: adminIdHashed,
+        offerId: publicPartFromDb.offerId,
+        payloadPublic: req.payload.payloadPublic,
+      })
 
-      return yield* _(
+      return yield* pipe(
         offerDb.queryOfferByPublicKeyAndOfferId({
           id: publicPartFromDb.offerId,
           userPublicKey: security.publicKey,

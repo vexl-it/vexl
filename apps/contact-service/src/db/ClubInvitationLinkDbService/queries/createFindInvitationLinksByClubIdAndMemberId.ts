@@ -14,8 +14,8 @@ export type FindInvitationLinkByClubIdAndMemberIdParams =
   typeof FindInvitationLinkByClubIdAndMemberIdParams.Type
 
 export const createFindInvitationLinkByClubIdAndMemberId = Effect.gen(
-  function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  function* () {
+    const sql = yield* PgClient.PgClient
 
     const query = SqlSchema.findAll({
       Request: FindInvitationLinkByClubIdAndMemberIdParams,

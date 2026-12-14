@@ -1,13 +1,13 @@
-import {Array, Effect, flow, Layer, Metric} from 'effect/index'
+import {Array, Effect, flow, Layer, Metric, pipe} from 'effect/index'
 import {MetricsDbService} from '../db/MetricsDbService'
 
 export const reportLastReportedMetricsGaugeLive = Layer.effectDiscard(
-  Effect.gen(function* (_) {
-    yield* _(Effect.log('Reporting last reported metrics gauge'))
+  Effect.gen(function* () {
+    yield* Effect.log('Reporting last reported metrics gauge')
 
-    const metricsDb = yield* _(MetricsDbService)
+    const metricsDb = yield* MetricsDbService
 
-    return yield* _(
+    return yield* pipe(
       metricsDb.queryAllLastReportedByService(),
       Effect.flatMap(
         flow(

@@ -2,7 +2,7 @@ import {HttpApiBuilder} from '@effect/platform/index'
 import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {UserDbService} from '../../db/UserDbService'
 import {UserNotificationService} from '../../services/UserNotificationService'
 import {serverHashPhoneNumber} from '../../utils/serverHashContact'
@@ -13,17 +13,17 @@ export const checkExtraPhoneNumberExists = HttpApiBuilder.handler(
   'User',
   'checkExtraPhoneNumberExists',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(
+    Effect.gen(function* () {
+      const security = yield* pipe(
         CurrentSecurity,
         Effect.bind('serverHash', (s) => serverHashPhoneNumber(s.hash))
       )
-      const extraNumberHash = yield* _(
+      const extraNumberHash = yield* pipe(
         verifyExtraPhoneNumberToken(security, req.payload.token),
         Effect.flatMap(serverHashPhoneNumber)
       )
-      const userDb = yield* _(UserDbService)
-      const otherAccount = yield* _(
+      const userDb = yield* UserDbService
+      const otherAccount = yield* pipe(
         userDb.findUserByHash(extraNumberHash),
         Effect.flatMap((mainNumberUser) =>
           Option.isSome(mainNumberUser)
@@ -45,7 +45,7 @@ export const checkExtraPhoneNumberExists = HttpApiBuilder.handler(
           (user) => user.vexlNotificationToken
         )
         if (Option.isSome(token))
-          yield* _(
+          yield* pipe(
             UserNotificationService,
             Effect.flatMap((service) =>
               service.notifyUserAboutLoginOnDifferentDevice(token.value)

@@ -13,8 +13,8 @@ export const ExpireAnalyticsStateIdsParams = Schema.Struct({
 export type ExpireAnalyticsStateIdsParams =
   typeof ExpireAnalyticsStateIdsParams.Type
 
-export const createExpireAnalyticsStateIds = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createExpireAnalyticsStateIds = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: ExpireAnalyticsStateIdsParams,

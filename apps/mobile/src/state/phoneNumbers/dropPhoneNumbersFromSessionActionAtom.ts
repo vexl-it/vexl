@@ -77,16 +77,14 @@ export const dropPhoneNumbersFromSessionActionAtom = atom(
     void,
     PhoneNumberNotInAccountError | CannotRemoveMainPhoneNumberError
   > =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       set(
         sessionDataOrDummyAtom,
-        yield* _(
-          removePhoneNumbersFromSession(
-            get(sessionDataOrDummyAtom),
-            phoneNumbers
-          )
+        yield* removePhoneNumbersFromSession(
+          get(sessionDataOrDummyAtom),
+          phoneNumbers
         )
       )
-      yield* _(set(importDroppedPhoneNumbersAsContactsActionAtom, phoneNumbers))
+      yield* set(importDroppedPhoneNumbersAsContactsActionAtom, phoneNumbers)
     })
 )

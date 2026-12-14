@@ -13,8 +13,8 @@ export const InsertBannedNumberParams = Schema.Struct({
 })
 export type InsertBannedNumberParams = typeof InsertBannedNumberParams.Type
 
-export const createInsertBannedNumbers = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertBannedNumbers = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: Schema.Array(InsertBannedNumberParams),

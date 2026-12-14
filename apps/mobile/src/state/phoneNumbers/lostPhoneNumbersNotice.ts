@@ -40,7 +40,7 @@ const isNoticeShownAtom = atom(false)
 export const showLostPhoneNumbersNoticeIfPendingActionAtom = atom(
   null,
   (get, set): Effect.Effect<void> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {phoneNumbers} = get(lostPhoneNumbersNoticeAtom)
       if (
         get(isNoticeShownAtom) ||
@@ -50,19 +50,17 @@ export const showLostPhoneNumbersNoticeIfPendingActionAtom = atom(
       set(isNoticeShownAtom, true)
 
       const {t} = get(translationAtom)
-      yield* _(
-        Effect.forEach(
-          phoneNumbers,
-          (phoneNumber) =>
-            set(globalDialogAtom, {
-              title: t('loggedInOnAnotherDevice.phoneNumberRemoved.title'),
-              subtitle: t('loggedInOnAnotherDevice.phoneNumberRemoved.text', {
-                phoneNumber: getInternationalPhoneNumber(phoneNumber),
-              }),
-              positiveButtonText: t('common.gotIt'),
+      yield* Effect.forEach(
+        phoneNumbers,
+        (phoneNumber) =>
+          set(globalDialogAtom, {
+            title: t('loggedInOnAnotherDevice.phoneNumberRemoved.title'),
+            subtitle: t('loggedInOnAnotherDevice.phoneNumberRemoved.text', {
+              phoneNumber: getInternationalPhoneNumber(phoneNumber),
             }),
-          {discard: true}
-        )
+            positiveButtonText: t('common.gotIt'),
+          }),
+        {discard: true}
       )
       set(dismissLostPhoneNumbersNoticeActionAtom, phoneNumbers)
     }).pipe(

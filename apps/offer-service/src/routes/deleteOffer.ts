@@ -14,31 +14,26 @@ export const deleteOffer = HttpApiBuilder.handler(
   'root',
   'deleteOffer',
   (req) =>
-    Effect.gen(function* (_) {
-      const dbService = yield* _(OfferDbService)
-      const hashedAdminId = yield* _(
-        Effect.forEach(req.urlParams.adminIds, hashAdminId)
+    Effect.gen(function* () {
+      const dbService = yield* OfferDbService
+      const hashedAdminId = yield* Effect.forEach(
+        req.urlParams.adminIds,
+        hashAdminId
       )
 
-      yield* _(
-        Effect.forEach(
-          hashedAdminId,
-          dbService.deleteAllPrivatePartsForAdminId,
-          {
-            batching: true,
-          }
-        )
-      )
-      yield* _(
-        Effect.forEach(hashedAdminId, dbService.deletePublicPart, {
+      yield* Effect.forEach(
+        hashedAdminId,
+        dbService.deleteAllPrivatePartsForAdminId,
+        {
           batching: true,
-        })
+        }
       )
+      yield* Effect.forEach(hashedAdminId, dbService.deletePublicPart, {
+        batching: true,
+      })
 
-      yield* _(
-        reportOfferPublicPartDeleted(
-          commonMetricAttributesFromHeaders(req.headers)
-        )
+      yield* reportOfferPublicPartDeleted(
+        commonMetricAttributesFromHeaders(req.headers)
       )
 
       return {}

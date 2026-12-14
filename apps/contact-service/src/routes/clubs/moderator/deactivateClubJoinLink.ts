@@ -9,7 +9,7 @@ import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {ClubInvitationLinkDbService} from '../../../db/ClubInvitationLinkDbService'
 import {ClubMembersDbService} from '../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
@@ -19,14 +19,14 @@ export const deactivateClubJoinLink = HttpApiBuilder.handler(
   'ClubsModerator',
   'deactivateClubJoinLink',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const membersDb = yield* _(ClubMembersDbService)
-      const clubsDb = yield* _(ClubsDbService)
-      const linksDb = yield* _(ClubInvitationLinkDbService)
+      const membersDb = yield* ClubMembersDbService
+      const clubsDb = yield* ClubsDbService
+      const linksDb = yield* ClubInvitationLinkDbService
 
-      const moderatorMember = yield* _(
+      const moderatorMember = yield* pipe(
         membersDb.findClubMemberByPublicKey({publicKey: req.payload.publicKey}),
         Effect.flatten,
         Effect.catchTag(
@@ -39,7 +39,7 @@ export const deactivateClubJoinLink = HttpApiBuilder.handler(
         )
       )
 
-      const club = yield* _(
+      const club = yield* pipe(
         clubsDb.findClubByUuid({uuid: req.payload.clubUuid}),
         Effect.flatten,
         Effect.catchTag(
@@ -52,7 +52,7 @@ export const deactivateClubJoinLink = HttpApiBuilder.handler(
         )
       )
 
-      const link = yield* _(
+      const link = yield* pipe(
         linksDb.findInvitationLinkByCode({code: req.payload.code}),
         Effect.flatten,
         Effect.catchTag(
@@ -64,7 +64,7 @@ export const deactivateClubJoinLink = HttpApiBuilder.handler(
           () => new InviteCodeNotFoundError()
         )
       )
-      yield* _(linksDb.deleteInvitationLink({id: link.id}))
+      yield* linksDb.deleteInvitationLink({id: link.id})
 
       return {
         clubUuid: club.uuid,

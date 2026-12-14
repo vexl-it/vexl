@@ -10,9 +10,9 @@ export const getGeocodedCoordinatesHandler = HttpApiBuilder.handler(
   'root',
   'getGeocodedCoordinates',
   (req) =>
-    Effect.gen(function* (_) {
-      const maps = yield* _(GoogleMapsService)
-      return yield* _(maps.queryGeocode(req.urlParams))
+    Effect.gen(function* () {
+      const maps = yield* GoogleMapsService
+      return yield* maps.queryGeocode(req.urlParams)
     }).pipe(
       Effect.withSpan('getGeocodedCoordinatesHandler'),
       makeEndpointEffect
@@ -24,9 +24,9 @@ export const getLocationSuggestionHandler = HttpApiBuilder.handler(
   'root',
   'getLocationSuggestion',
   (req) =>
-    Effect.gen(function* (_) {
-      const maps = yield* _(GoogleMapsService)
-      return yield* _(maps.querySuggest(req.urlParams))
+    Effect.gen(function* () {
+      const maps = yield* GoogleMapsService
+      return yield* maps.querySuggest(req.urlParams)
     }).pipe(Effect.withSpan('getLocationSuggestionHandler'), makeEndpointEffect)
 )
 
@@ -35,9 +35,9 @@ export const getGeocodedCoordinatesV2Handler = HttpApiBuilder.handler(
   'root',
   'getGeocodedCoordinatesV2',
   (req) =>
-    Effect.gen(function* (_) {
-      const geocoding = yield* _(GeocodingService)
-      return yield* _(geocoding.queryGeocode(req.urlParams))
+    Effect.gen(function* () {
+      const geocoding = yield* GeocodingService
+      return yield* geocoding.queryGeocode(req.urlParams)
     }).pipe(
       Effect.withSpan('getGeocodedCoordinatesV2Handler'),
       makeEndpointEffect
@@ -49,9 +49,9 @@ export const getLocationSuggestionV2Handler = HttpApiBuilder.handler(
   'root',
   'getLocationSuggestionV2',
   (req) =>
-    Effect.gen(function* (_) {
-      const geocoding = yield* _(GeocodingService)
-      return yield* _(geocoding.querySuggest(req.urlParams))
+    Effect.gen(function* () {
+      const geocoding = yield* GeocodingService
+      return yield* geocoding.querySuggest(req.urlParams)
     }).pipe(
       Effect.withSpan('getLocationSuggestionV2Handler'),
       makeEndpointEffect
@@ -63,8 +63,8 @@ export const getLocalizedAddressesHandler = HttpApiBuilder.handler(
   'root',
   'getLocalizedAddresses',
   (req) =>
-    Effect.gen(function* (_) {
-      const geocoding = yield* _(GeocodingService)
-      return yield* _(geocoding.queryLocalizedAddresses(req.urlParams))
+    Effect.gen(function* () {
+      const geocoding = yield* GeocodingService
+      return yield* geocoding.queryLocalizedAddresses(req.urlParams)
     }).pipe(Effect.withSpan('getLocalizedAddressesHandler'), makeEndpointEffect)
 )

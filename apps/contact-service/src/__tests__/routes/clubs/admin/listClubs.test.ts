@@ -42,45 +42,39 @@ const clubsToSave = [
 describe('List clubs', () => {
   beforeEach(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM club_invitation_link`)
-        yield* _(sql`DELETE FROM club_member`)
-        yield* _(sql`DELETE FROM club_member_count_change`)
-        yield* _(sql`DELETE FROM club`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM club_invitation_link`
+        yield* sql`DELETE FROM club_member`
+        yield* sql`DELETE FROM club_member_count_change`
+        yield* sql`DELETE FROM club`
 
-        const internalApp = yield* _(NodeTestingInternalApp)
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: clubsToSave[0],
-            },
-          })
-        )
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: clubsToSave[1],
-            },
-          })
-        )
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: clubsToSave[2],
-            },
-          })
-        )
-        yield* _(clearTestAuthHeaders)
+        const internalApp = yield* NodeTestingInternalApp
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: clubsToSave[0],
+          },
+        })
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: clubsToSave[1],
+          },
+        })
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: clubsToSave[2],
+          },
+        })
+        yield* clearTestAuthHeaders
       })
     )
   })
 
   it('Should return all clubs in db', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
-        const clubs = yield* _(
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
+        const clubs = yield* pipe(
           internalApp.ClubsAdmin.listClubs({}),
           Effect.map((o) => o.clubs)
         )
@@ -118,15 +112,15 @@ describe('List clubs', () => {
 
   it('Excludes member changes older than 30 days', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
-        const clubsDb = yield* _(ClubsDbService)
-        const clubInDb = yield* _(
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
+        const clubsDb = yield* ClubsDbService
+        const clubInDb = yield* pipe(
           clubsDb.findClubByUuid({uuid: clubsToSave[0].uuid}),
           Effect.flatten
         )
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           INSERT INTO
             club_member_count_change (club_id, DAY, joined_count, left_count)
           VALUES
@@ -142,14 +136,12 @@ describe('List clubs', () => {
               7,
               8
             )
-        `)
+        `
 
-        const result = yield* _(internalApp.ClubsAdmin.listClubs({}))
-        const clubInfo = yield* _(
-          pipe(
-            result.clubs,
-            Array.findFirst((club) => club.uuid === clubsToSave[0].uuid)
-          )
+        const result = yield* internalApp.ClubsAdmin.listClubs({})
+        const clubInfo = yield* pipe(
+          result.clubs,
+          Array.findFirst((club) => club.uuid === clubsToSave[0].uuid)
         )
 
         expect(clubInfo.membersJoinedLast30Days).toBe(2)

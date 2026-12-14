@@ -9,23 +9,21 @@ import {backupHmacKeyConfig} from '../../configs'
 export const deriveBackupKeyPair = (
   phoneNumberHash: HashedPhoneNumber
 ): Effect.Effect<KeyPairV2, UnexpectedServerError | ConfigError.ConfigError> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const seed = createHmac(
       'sha256',
-      Redacted.value(yield* _(backupHmacKeyConfig))
+      Redacted.value(yield* backupHmacKeyConfig)
     )
       .update(phoneNumberHash)
       .digest()
 
-    return yield* _(
-      Effect.tryPromise({
-        try: async () => await generateKeyPairFromSeed(seed),
-        catch: (cause) =>
-          new UnexpectedServerError({
-            status: 500,
-            message: 'Unable to derive backup key pair',
-            cause,
-          }),
-      })
-    )
+    return yield* Effect.tryPromise({
+      try: async () => await generateKeyPairFromSeed(seed),
+      catch: (cause) =>
+        new UnexpectedServerError({
+          status: 500,
+          message: 'Unable to derive backup key pair',
+          cause,
+        }),
+    })
   })

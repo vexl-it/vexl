@@ -12,20 +12,18 @@ const showDonationPromptGiveLoveActionAtom = atom(null, (get, set) => {
   if (!set(claimDonationPromptDisplayActionAtom, {skipCooldown: true}))
     return Effect.void
 
-  return Effect.gen(function* (_) {
-    yield* _(
-      set(askAreYouSureActionAtom, {
-        variant: 'info',
-        steps: [
-          {
-            type: 'StepWithChildren',
-            MainSectionComponent: DonationPrompt,
-            positiveButtonText: t('donationPrompt.donate'),
-            negativeButtonText: t('common.close'),
-          },
-        ],
-      })
-    )
+  return Effect.gen(function* () {
+    yield* set(askAreYouSureActionAtom, {
+      variant: 'info',
+      steps: [
+        {
+          type: 'StepWithChildren',
+          MainSectionComponent: DonationPrompt,
+          positiveButtonText: t('donationPrompt.donate'),
+          negativeButtonText: t('common.close'),
+        },
+      ],
+    })
 
     if (navigationRef.isReady()) {
       navigationRef.navigate('DonationsFlow', {screen: 'SetDonation'})

@@ -49,7 +49,7 @@ beforeEach(async () => {
 describe('relayAnalyticsState', () => {
   it('accepts a weekly update rounded before the registration day', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const updatedDay = isoWeekStart(new Date(daysAgo(7)))
         const startDay = dayOf(
           new Date(Date.parse(updatedDay) + 6 * 24 * 60 * 60 * 1000)
@@ -61,8 +61,8 @@ describe('relayAnalyticsState', () => {
           payload: {},
         })
 
-        yield* _(upsertState(request))
-        expect(yield* _(readStoredStates)).toMatchObject([
+        yield* upsertState(request)
+        expect(yield* readStoredStates).toMatchObject([
           {name: 'testWeekJourney', startDay, updatedDay, payload: {}},
         ])
       })
@@ -71,16 +71,14 @@ describe('relayAnalyticsState', () => {
 
   it('rejects a weekly update from before the registration week', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const result = yield* _(
-          Effect.either(
-            upsertState(
-              testJourneyUpsert({
-                name: 'testWeekJourney',
-                updatedDay: isoWeekStart(new Date(daysAgo(7))),
-                payload: {},
-              })
-            )
+      Effect.gen(function* () {
+        const result = yield* Effect.either(
+          upsertState(
+            testJourneyUpsert({
+              name: 'testWeekJourney',
+              updatedDay: isoWeekStart(new Date(daysAgo(7))),
+              payload: {},
+            })
           )
         )
         expectErrorResponse(InvalidAnalyticsStateError)(result)
@@ -90,17 +88,15 @@ describe('relayAnalyticsState', () => {
 
   it('rejects a future registration even with a weekly update in the past', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const result = yield* _(
-          Effect.either(
-            upsertState(
-              testJourneyUpsert({
-                name: 'testWeekJourney',
-                startDay: daysAgo(-2),
-                updatedDay: isoWeekStart(new Date()),
-                payload: {},
-              })
-            )
+      Effect.gen(function* () {
+        const result = yield* Effect.either(
+          upsertState(
+            testJourneyUpsert({
+              name: 'testWeekJourney',
+              startDay: daysAgo(-2),
+              updatedDay: isoWeekStart(new Date()),
+              payload: {},
+            })
           )
         )
         expectErrorResponse(InvalidAnalyticsStateError)(result)
@@ -110,11 +106,11 @@ describe('relayAnalyticsState', () => {
 
   it('stores a valid journey with platform, release line and country prefix', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const request = testJourneyUpsert({revision: 2})
-        yield* _(upsertState(request))
+        yield* upsertState(request)
 
-        const stored = yield* _(readStoredStates)
+        const stored = yield* readStoredStates
         expect(stored).toHaveLength(1)
         expect(stored[0]).toMatchObject({
           id: request.id,
@@ -135,18 +131,16 @@ describe('relayAnalyticsState', () => {
 
   it('replaces the payload when the revision is higher', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const first = testJourneyUpsert({revision: 1})
-        yield* _(upsertState(first))
-        yield* _(
-          upsertState({
-            ...first,
-            revision: 2,
-            payload: {step: 'registered', reLogin: true},
-          })
-        )
+        yield* upsertState(first)
+        yield* upsertState({
+          ...first,
+          revision: 2,
+          payload: {step: 'registered', reLogin: true},
+        })
 
-        const stored = yield* _(readStoredStates)
+        const stored = yield* readStoredStates
         expect(stored).toHaveLength(1)
         expect(stored[0]).toMatchObject({
           revision: 2,
@@ -158,17 +152,15 @@ describe('relayAnalyticsState', () => {
 
   it('ignores an upsert with a lower revision', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const latest = testJourneyUpsert({
           revision: 5,
           payload: {step: 'registered'},
         })
-        yield* _(upsertState(latest))
-        yield* _(
-          upsertState({...latest, revision: 3, payload: {step: 'intro'}})
-        )
+        yield* upsertState(latest)
+        yield* upsertState({...latest, revision: 3, payload: {step: 'intro'}})
 
-        const stored = yield* _(readStoredStates)
+        const stored = yield* readStoredStates
         expect(stored).toHaveLength(1)
         expect(stored[0]).toMatchObject({
           revision: 5,
@@ -207,19 +199,19 @@ describe('relayAnalyticsState', () => {
     ],
   ])('rejects %s with 400 and stores nothing', async (_label, request) => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const result = yield* _(Effect.either(upsertState(request)))
+      Effect.gen(function* () {
+        const result = yield* Effect.either(upsertState(request))
         expectErrorResponse(InvalidAnalyticsStateError)(result)
-        expect(yield* _(readStoredStates)).toHaveLength(0)
+        expect(yield* readStoredStates).toHaveLength(0)
       })
     )
   })
 
   it('stores a week precision journey started mid-week and its update in a later week', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        yield* _(upsertState(cohortStartedLastWednesday))
-        expect(yield* _(readStoredStates)).toMatchObject([
+      Effect.gen(function* () {
+        yield* upsertState(cohortStartedLastWednesday)
+        expect(yield* readStoredStates).toMatchObject([
           {
             name: 'testWeekJourney',
             revision: 0,
@@ -229,15 +221,13 @@ describe('relayAnalyticsState', () => {
           },
         ])
 
-        yield* _(
-          upsertState({
-            ...cohortStartedLastWednesday,
-            revision: 1,
-            updatedDay: thisMonday,
-            payload: {activatedBy: 'offer', activationClass: 'main'},
-          })
-        )
-        expect(yield* _(readStoredStates)).toMatchObject([
+        yield* upsertState({
+          ...cohortStartedLastWednesday,
+          revision: 1,
+          updatedDay: thisMonday,
+          payload: {activatedBy: 'offer', activationClass: 'main'},
+        })
+        expect(yield* readStoredStates).toMatchObject([
           {
             revision: 1,
             startDay: lastWeekWednesday,
@@ -251,38 +241,34 @@ describe('relayAnalyticsState', () => {
 
   it('accepts a start day at the edge of lifetime plus grace', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        yield* _(
-          upsertState(
-            testJourneyUpsert({startDay: daysAgo(14), updatedDay: daysAgo(0)})
-          )
+      Effect.gen(function* () {
+        yield* upsertState(
+          testJourneyUpsert({startDay: daysAgo(14), updatedDay: daysAgo(0)})
         )
-        expect(yield* _(readStoredStates)).toHaveLength(1)
+        expect(yield* readStoredStates).toHaveLength(1)
       })
     )
   })
 
   it('rejects a kind mismatch on an existing id with 400', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const journey = testJourneyUpsert({revision: 1})
-        yield* _(upsertState(journey))
+        yield* upsertState(journey)
 
-        const result = yield* _(
-          Effect.either(
-            upsertState({
-              ...journey,
-              kind: 'aggregation',
-              name: 'testAggregation',
-              startDay: thisMonday,
-              revision: 2,
-              payload: {marketplaceOpened: 1, firstLoadResult: 'offers'},
-            })
-          )
+        const result = yield* Effect.either(
+          upsertState({
+            ...journey,
+            kind: 'aggregation',
+            name: 'testAggregation',
+            startDay: thisMonday,
+            revision: 2,
+            payload: {marketplaceOpened: 1, firstLoadResult: 'offers'},
+          })
         )
         expectErrorResponse(InvalidAnalyticsStateError)(result)
 
-        const stored = yield* _(readStoredStates)
+        const stored = yield* readStoredStates
         expect(stored).toHaveLength(1)
         expect(stored[0]).toMatchObject({kind: 'journey', revision: 1})
       })
@@ -291,29 +277,27 @@ describe('relayAnalyticsState', () => {
 
   it('rejects a name mismatch on an existing id with 400', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const journey = testJourneyUpsert({revision: 1})
-        yield* _(upsertState(journey))
+        yield* upsertState(journey)
 
-        const result = yield* _(
-          Effect.either(
-            upsertState({
-              ...journey,
-              name: 'testWeekJourney',
-              revision: 2,
-              payload: {activatedBy: 'offer'},
-            })
-          )
+        const result = yield* Effect.either(
+          upsertState({
+            ...journey,
+            name: 'testWeekJourney',
+            revision: 2,
+            payload: {activatedBy: 'offer'},
+          })
         )
         expectErrorResponse(InvalidAnalyticsStateError)(result)
-        expect(yield* _(readStoredStates)).toHaveLength(1)
+        expect(yield* readStoredStates).toHaveLength(1)
       })
     )
   })
 
   it('stores an aggregation inside its settle period and rejects one past it', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         // Week buckets start on Mondays: 14 to 20 days ago is inside, 21 to 27 past.
         const inSettle = testJourneyUpsert({
           id: newStateId(),
@@ -323,71 +307,65 @@ describe('relayAnalyticsState', () => {
           updatedDay: daysAgo(14),
           payload: {marketplaceOpened: 3, firstLoadResult: 'offers'},
         })
-        yield* _(upsertState(inSettle))
+        yield* upsertState(inSettle)
 
-        const result = yield* _(
-          Effect.either(
-            upsertState({
-              ...inSettle,
-              id: newStateId(),
-              startDay: isoWeekStart(new Date(daysAgo(21))),
-              updatedDay: daysAgo(21),
-            })
-          )
+        const result = yield* Effect.either(
+          upsertState({
+            ...inSettle,
+            id: newStateId(),
+            startDay: isoWeekStart(new Date(daysAgo(21))),
+            updatedDay: daysAgo(21),
+          })
         )
         expectErrorResponse(InvalidAnalyticsStateError)(result)
-        expect(yield* _(readStoredStates)).toHaveLength(1)
+        expect(yield* readStoredStates).toHaveLength(1)
       })
     )
   })
 
   it('rejects an aggregation whose start day is not its period start', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const result = yield* _(
-          Effect.either(
-            upsertState(
-              testJourneyUpsert({
-                kind: 'aggregation',
-                name: 'testAggregation',
-                startDay: daysBefore(thisMonday, 1),
-                updatedDay: daysAgo(0),
-                payload: {marketplaceOpened: 1, firstLoadResult: 'offers'},
-              })
-            )
+      Effect.gen(function* () {
+        const result = yield* Effect.either(
+          upsertState(
+            testJourneyUpsert({
+              kind: 'aggregation',
+              name: 'testAggregation',
+              startDay: daysBefore(thisMonday, 1),
+              updatedDay: daysAgo(0),
+              payload: {marketplaceOpened: 1, firstLoadResult: 'offers'},
+            })
           )
         )
         expectErrorResponse(InvalidAnalyticsStateError)(result)
-        expect(yield* _(readStoredStates)).toHaveLength(0)
+        expect(yield* readStoredStates).toHaveLength(0)
       })
     )
   })
 
   it('rejects a state whose kind differs from its definition', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const result = yield* _(
-          Effect.either(upsertState(testJourneyUpsert({kind: 'aggregation'})))
+      Effect.gen(function* () {
+        const result = yield* Effect.either(
+          upsertState(testJourneyUpsert({kind: 'aggregation'}))
         )
         expectErrorResponse(InvalidAnalyticsStateError)(result)
-        expect(yield* _(readStoredStates)).toHaveLength(0)
+        expect(yield* readStoredStates).toHaveLength(0)
       })
     )
   })
 
   it('rejects a body over the size cap with 413 before parsing', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const result = yield* _(
-          Effect.either(
-            upsertState(testJourneyUpsert({payload: {step: 'x'.repeat(5000)}}))
-          )
+      Effect.gen(function* () {
+        const result = yield* Effect.either(
+          upsertState(testJourneyUpsert({payload: {step: 'x'.repeat(5000)}}))
         )
         expect(result).toMatchObject({
           _tag: 'Left',
           left: {_tag: 'ResponseError', response: {status: 413}},
         })
-        expect(yield* _(readStoredStates)).toHaveLength(0)
+        expect(yield* readStoredStates).toHaveLength(0)
       })
     )
   })
@@ -403,42 +381,40 @@ describe('relayAnalyticsState', () => {
 
     it('answers 200 with message/ohttp-res content type so RFC 9458 relays accept it', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const request = yield* _(encapsulatedOnboarding)
-          const client = yield* _(HttpClient.HttpClient)
-          const response = yield* _(
-            HttpClientRequest.post('/analytics/ohttp').pipe(
-              HttpClientRequest.bodyUint8Array(
-                request,
-                OHTTP_REQUEST_CONTENT_TYPE
-              ),
-              client.execute
-            )
+        Effect.gen(function* () {
+          const request = yield* encapsulatedOnboarding
+          const client = yield* HttpClient.HttpClient
+          const response = yield* HttpClientRequest.post(
+            '/analytics/ohttp'
+          ).pipe(
+            HttpClientRequest.bodyUint8Array(
+              request,
+              OHTTP_REQUEST_CONTENT_TYPE
+            ),
+            client.execute
           )
 
           expect(response.status).toBe(200)
           expect(response.headers['content-type']).toBe(
             OHTTP_RESPONSE_CONTENT_TYPE
           )
-          expect((yield* _(response.arrayBuffer)).byteLength).toBe(0)
+          expect((yield* response.arrayBuffer).byteLength).toBe(0)
         })
       )
     })
 
     it('answers 503 for a key the gateway does not hold, so the client retries', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const {keyConfig} = yield* _(generateGatewayKey(3))
-          const request = yield* _(
-            encapsulateRequest({
-              keyConfig,
-              plaintext: encodeRelayedAnalyticsState({
-                client: iosClientWithPrefix,
-                state: testJourneyUpsert(),
-              }),
-            })
-          )
-          const result = yield* _(Effect.either(relayRequest(request)))
+        Effect.gen(function* () {
+          const {keyConfig} = yield* generateGatewayKey(3)
+          const request = yield* encapsulateRequest({
+            keyConfig,
+            plaintext: encodeRelayedAnalyticsState({
+              client: iosClientWithPrefix,
+              state: testJourneyUpsert(),
+            }),
+          })
+          const result = yield* Effect.either(relayRequest(request))
           expect(result).toMatchObject({
             _tag: 'Left',
             left: {_tag: 'AnalyticsGatewayKeyUnavailableError'},
@@ -449,26 +425,24 @@ describe('relayAnalyticsState', () => {
 
     it('rejects a tampered request with 400', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const request = yield* _(encapsulatedOnboarding)
+        Effect.gen(function* () {
+          const request = yield* encapsulatedOnboarding
           request[request.length - 1] = (request[request.length - 1] ?? 0) ^ 1
-          const result = yield* _(Effect.either(relayRequest(request)))
+          const result = yield* Effect.either(relayRequest(request))
           expectErrorResponse(InvalidAnalyticsStateError)(result)
-          expect(yield* _(readStoredStates)).toHaveLength(0)
+          expect(yield* readStoredStates).toHaveLength(0)
         })
       )
     })
 
     it('rejects a decrypted body that is not a relayed state with 400', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const request = yield* _(
-            encapsulateRequest({
-              keyConfig: testGatewayKeyConfig,
-              plaintext: new TextEncoder().encode('{"state":{}}'),
-            })
-          )
-          const result = yield* _(Effect.either(relayRequest(request)))
+        Effect.gen(function* () {
+          const request = yield* encapsulateRequest({
+            keyConfig: testGatewayKeyConfig,
+            plaintext: new TextEncoder().encode('{"state":{}}'),
+          })
+          const result = yield* Effect.either(relayRequest(request))
           expectErrorResponse(InvalidAnalyticsStateError)(result)
         })
       )

@@ -58,24 +58,20 @@ const processPendingRow = (
     })
   )
 
-export const issueNotificationBatch = Effect.gen(function* (_) {
-  const db = yield* _(PendingBatchedNotificationsDb)
-  const batchSize = yield* _(vexlProductNotificationBatchSizeConfig)
-  const rows = yield* _(db.findOldestPendingRows(batchSize))
+export const issueNotificationBatch = Effect.gen(function* () {
+  const db = yield* PendingBatchedNotificationsDb
+  const batchSize = yield* vexlProductNotificationBatchSizeConfig
+  const rows = yield* db.findOldestPendingRows(batchSize)
 
-  yield* _(
-    Effect.log('Issuing notifications batch', {count: Array.length(rows)})
-  )
-  const idsToDelete = yield* _(
-    pipe(
-      rows,
-      Effect.forEach(processPendingRow),
-      Effect.map((ids) => Array.filterMap(ids, (id) => id))
-    )
+  yield* Effect.log('Issuing notifications batch', {count: Array.length(rows)})
+  const idsToDelete = yield* pipe(
+    rows,
+    Effect.forEach(processPendingRow),
+    Effect.map((ids) => Array.filterMap(ids, (id) => id))
   )
 
-  yield* _(Effect.log('Notifications issued', {count: Array.length(rows)}))
-  yield* _(db.deletePendingRows(idsToDelete))
+  yield* Effect.log('Notifications issued', {count: Array.length(rows)})
+  yield* db.deletePendingRows(idsToDelete)
 }).pipe(
   Effect.catchAll((e) =>
     Effect.logError('Failed to issue Vexl product notification batch', e)

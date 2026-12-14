@@ -83,22 +83,20 @@ export const verifyRegistration = (
   response: RegistrationResponse,
   expectedChallenge: string
 ): Effect.Effect<Credential, AccessRequestError | ConfigError.ConfigError> =>
-  Effect.gen(function* (_) {
-    const {origin, rpID} = yield* _(relyingPartyConfig)
-    const verification = yield* _(
-      Effect.tryPromise({
-        try: () =>
-          verifyRegistrationResponse({
-            response,
-            expectedChallenge,
-            expectedOrigin: origin,
-            expectedRPID: rpID,
-            requireUserVerification: true,
-          }),
-        catch: verificationFailed,
-      })
-    )
-    if (!verification.verified) return yield* _(verificationFailed())
+  Effect.gen(function* () {
+    const {origin, rpID} = yield* relyingPartyConfig
+    const verification = yield* Effect.tryPromise({
+      try: () =>
+        verifyRegistrationResponse({
+          response,
+          expectedChallenge,
+          expectedOrigin: origin,
+          expectedRPID: rpID,
+          requireUserVerification: true,
+        }),
+      catch: verificationFailed,
+    })
+    if (!verification.verified) return yield* verificationFailed()
 
     const {credential} = verification.registrationInfo
     return {
@@ -124,28 +122,26 @@ export const verifyAuthentication = (
   expectedChallenge: string,
   credential: StoredCredential
 ): Effect.Effect<number, AccessRequestError | ConfigError.ConfigError> =>
-  Effect.gen(function* (_) {
-    const {origin, rpID} = yield* _(relyingPartyConfig)
-    const verification = yield* _(
-      Effect.tryPromise({
-        try: () =>
-          verifyAuthenticationResponse({
-            response,
-            expectedChallenge,
-            expectedOrigin: origin,
-            expectedRPID: rpID,
-            credential: {
-              id: credential.id,
-              publicKey: new Uint8Array(credential.publicKey),
-              counter: credential.counter,
-              transports: [...credential.transports],
-            },
-            requireUserVerification: true,
-          }),
-        catch: verificationFailed,
-      })
-    )
-    if (!verification.verified) return yield* _(verificationFailed())
+  Effect.gen(function* () {
+    const {origin, rpID} = yield* relyingPartyConfig
+    const verification = yield* Effect.tryPromise({
+      try: () =>
+        verifyAuthenticationResponse({
+          response,
+          expectedChallenge,
+          expectedOrigin: origin,
+          expectedRPID: rpID,
+          credential: {
+            id: credential.id,
+            publicKey: new Uint8Array(credential.publicKey),
+            counter: credential.counter,
+            transports: [...credential.transports],
+          },
+          requireUserVerification: true,
+        }),
+      catch: verificationFailed,
+    })
+    if (!verification.verified) return yield* verificationFailed()
 
     return verification.authenticationInfo.newCounter
   })

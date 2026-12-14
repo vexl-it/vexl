@@ -8,18 +8,19 @@ const DeleteNotePrivatePartsByRepostIdRequest = NoteRepostIdHashed
 export type DeleteNotePrivatePartsByRepostIdRequest =
   typeof DeleteNotePrivatePartsByRepostIdRequest.Type
 
-export const createDeleteNotePrivatePartsByRepostId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteNotePrivatePartsByRepostId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const DeleteNotePrivatePartsByRepostId = yield* _(
-    SqlResolver.void('DeleteNotePrivatePartsByRepostId', {
+  const DeleteNotePrivatePartsByRepostId = yield* SqlResolver.void(
+    'DeleteNotePrivatePartsByRepostId',
+    {
       Request: DeleteNotePrivatePartsByRepostIdRequest,
       execute: (req) => sql`
         DELETE FROM note_private
         WHERE
           ${sql.in('repost_id', req)}
       `,
-    })
+    }
   )
   return flow(
     DeleteNotePrivatePartsByRepostId.execute,

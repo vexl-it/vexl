@@ -12,10 +12,10 @@ export const runtime = 'nodejs'
 
 export const POST = (request: NextRequest) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(assertSameOrigin(request))
+    Effect.gen(function* () {
+      yield* assertSameOrigin(request)
       const token = request.cookies.get(SESSION_COOKIE)?.value
-      if (token) yield* _(deleteSession(token))
-      return yield* _(clearCookie(noContent(), SESSION_COOKIE))
+      if (token) yield* deleteSession(token)
+      return yield* clearCookie(noContent(), SESSION_COOKIE)
     })
   )

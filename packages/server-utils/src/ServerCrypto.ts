@@ -111,11 +111,11 @@ export class ServerCrypto extends Context.Tag('ServerCrypto')<
   ): Layer.Layer<ServerCrypto, ConfigError.ConfigError | CryptoError, never> =>
     Layer.effect(
       ServerCrypto,
-      Effect.gen(function* (_) {
-        const cryptoConfigUnwraped = yield* _(Config.unwrap(cryptoConfig))
+      Effect.gen(function* () {
+        const cryptoConfigUnwraped = yield* Config.unwrap(cryptoConfig)
 
-        const libsodiumPublicKey = yield* _(
-          derivePubKey(cryptoConfigUnwraped.libsodiumPrivateKey)
+        const libsodiumPublicKey = yield* derivePubKey(
+          cryptoConfigUnwraped.libsodiumPrivateKey
         )
 
         const encryptEciesWithServerKey = eciesGTMEncryptE(

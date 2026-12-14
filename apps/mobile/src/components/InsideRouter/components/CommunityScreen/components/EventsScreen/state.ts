@@ -38,7 +38,7 @@ export const eventsStateAtom = atom<EventsState>({
 })
 
 export const loadEventsActionAtom = atom(null, async (get, set) => {
-  await Effect.gen(function* (_) {
+  await Effect.gen(function* () {
     const api = get(apiAtom)
 
     set(eventsStateAtom, (prev) => ({
@@ -47,7 +47,7 @@ export const loadEventsActionAtom = atom(null, async (get, set) => {
       error: Option.none(),
     }))
 
-    yield* _(
+    yield* pipe(
       api.content.getEvents(),
       Effect.match({
         onFailure: (e) => {

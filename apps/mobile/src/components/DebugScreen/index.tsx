@@ -683,7 +683,7 @@ function DebugScreen(): React.ReactElement {
             text="Refresh offers and connections"
             onPress={() => {
               Effect.runFork(
-                Effect.gen(function* (_) {
+                Effect.gen(function* () {
                   yield* store.set(
                     updateAndReencryptAllOffersConnectionsActionAtom,
                     {}
@@ -882,7 +882,7 @@ function DebugScreen(): React.ReactElement {
                       Effect.forEach(
                         pending,
                         ({inboxKey, senderKey}, i) =>
-                          Effect.gen(function* (_) {
+                          Effect.gen(function* () {
                             const focusedChatAtom =
                               focusChatByInboxKeyAndSenderKey({
                                 inboxKey,
@@ -907,14 +907,12 @@ function DebugScreen(): React.ReactElement {
                                   )
                                 }
                               )
-                            yield* _(
-                              taskEitherToEffect(
-                                store.set(acceptMessagingRequestAtom, {
-                                  chatAtom: definiteChatAtom,
-                                  approve: true,
-                                  text: 'Hi! Sure, let us talk.',
-                                })
-                              )
+                            yield* taskEitherToEffect(
+                              store.set(acceptMessagingRequestAtom, {
+                                chatAtom: definiteChatAtom,
+                                approve: true,
+                                text: 'Hi! Sure, let us talk.',
+                              })
                             )
                             console.log(
                               `Approved chat request ${i + 1}/${pending.length}`
@@ -964,35 +962,34 @@ function DebugScreen(): React.ReactElement {
                 Effect.forEach(
                   Array.range(0, 99),
                   (index) =>
-                    Effect.gen(function* (_) {
+                    Effect.gen(function* () {
                       const offerId = newOfferId()
-                      const inbox = yield* _(
-                        store.set(upsertInboxOnBeAndLocallyActionAtom, {
+                      const inbox = yield* store.set(
+                        upsertInboxOnBeAndLocallyActionAtom,
+                        {
                           for: 'myOffer',
                           offerId,
-                        })
+                        }
                       )
 
-                      return yield* _(
-                        store.set(createOfferActionAtom, {
-                          offerId,
-                          payloadPublic: createDebugEuropeOfferPublicPart({
-                            index,
-                            offerPublicKey:
-                              inbox.inbox.privateKey.publicKeyPemBase64,
-                          }),
-                          intendedConnectionLevel: 'ALL',
-                          intendedClubs: [],
-                          offerKey: inbox.inbox.privateKey,
-                          onProgress: (progress) => {
-                            console.log(
-                              `Creating debug Europe offer ${
-                                index + 1
-                              }/100: ${JSON.stringify(progress)}`
-                            )
-                          },
-                        })
-                      )
+                      return yield* store.set(createOfferActionAtom, {
+                        offerId,
+                        payloadPublic: createDebugEuropeOfferPublicPart({
+                          index,
+                          offerPublicKey:
+                            inbox.inbox.privateKey.publicKeyPemBase64,
+                        }),
+                        intendedConnectionLevel: 'ALL',
+                        intendedClubs: [],
+                        offerKey: inbox.inbox.privateKey,
+                        onProgress: (progress) => {
+                          console.log(
+                            `Creating debug Europe offer ${
+                              index + 1
+                            }/100: ${JSON.stringify(progress)}`
+                          )
+                        },
+                      })
                     }),
                   {concurrency: 1}
                 ),
@@ -1056,13 +1053,14 @@ function DebugScreen(): React.ReactElement {
                 Effect.forEach(
                   specsWithIndex,
                   ({spec, index}) =>
-                    Effect.gen(function* (_) {
+                    Effect.gen(function* () {
                       const offerId = newOfferId()
-                      const inbox = yield* _(
-                        store.set(upsertInboxOnBeAndLocallyActionAtom, {
+                      const inbox = yield* store.set(
+                        upsertInboxOnBeAndLocallyActionAtom,
+                        {
                           for: 'myOffer',
                           offerId,
-                        })
+                        }
                       )
                       const currency =
                         selectedCurrencies[index % selectedCurrencies.length] ??
@@ -1075,28 +1073,26 @@ function DebugScreen(): React.ReactElement {
                         `Creating debug filter test offer ${index + 1}/${specs.length}: ${spec.label}`
                       )
 
-                      return yield* _(
-                        store.set(createOfferActionAtom, {
-                          offerId,
-                          payloadPublic: createDebugFilterTestOfferPublicPart({
-                            index,
-                            offerPublicKey:
-                              inbox.inbox.privateKey.publicKeyPemBase64,
-                            spec,
-                            currency,
-                          }),
-                          intendedConnectionLevel: spec.intendedConnectionLevel,
-                          intendedClubs,
-                          offerKey: inbox.inbox.privateKey,
-                          onProgress: (progress) => {
-                            console.log(
-                              `Creating debug filter test offer ${
-                                index + 1
-                              }/${specs.length}: ${JSON.stringify(progress)}`
-                            )
-                          },
-                        })
-                      )
+                      return yield* store.set(createOfferActionAtom, {
+                        offerId,
+                        payloadPublic: createDebugFilterTestOfferPublicPart({
+                          index,
+                          offerPublicKey:
+                            inbox.inbox.privateKey.publicKeyPemBase64,
+                          spec,
+                          currency,
+                        }),
+                        intendedConnectionLevel: spec.intendedConnectionLevel,
+                        intendedClubs,
+                        offerKey: inbox.inbox.privateKey,
+                        onProgress: (progress) => {
+                          console.log(
+                            `Creating debug filter test offer ${
+                              index + 1
+                            }/${specs.length}: ${JSON.stringify(progress)}`
+                          )
+                        },
+                      })
                     }),
                   {concurrency: 1}
                 ),
@@ -1422,7 +1418,7 @@ function DebugScreen(): React.ReactElement {
             text="Send version update to all chats"
             onPress={() => {
               Effect.runFork(
-                Effect.gen(function* (_) {
+                Effect.gen(function* () {
                   const allChats = store.get(allChatsAtom).flat()
                   const sendUpdate = Array.map(allChats, (one) => {
                     const inboxAtom = focusChatByInboxKeyAndSenderKey({
@@ -1434,7 +1430,7 @@ function DebugScreen(): React.ReactElement {
                       inboxAtom
                     )
                   })
-                  yield* _(Effect.all(sendUpdate))
+                  yield* Effect.all(sendUpdate)
                 })
               )
             }}
@@ -1622,7 +1618,7 @@ function DebugScreen(): React.ReactElement {
             size="small"
             text={`(Effect) Generate and measure decoding of ${NUMBER_OF_TEST_CONTACTS} contacts`}
             onPress={() => {
-              Effect.gen(function* (_) {
+              Effect.gen(function* () {
                 const contacts = generateTestContacts()
                 const measureDecodingContacts = startMeasure(
                   `Measure decoding large amount of ${NUMBER_OF_TEST_CONTACTS} contacts`

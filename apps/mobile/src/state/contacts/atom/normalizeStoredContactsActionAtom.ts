@@ -93,7 +93,7 @@ const normalizeStoredContactsActionAtom = atom(
       onProgress: () => {},
     }
   ): Effect.Effect<void> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const toNormalize = pipe(
         get(storedContactsAtom),
         Array.filter(needsNormalization)
@@ -105,21 +105,19 @@ const normalizeStoredContactsActionAtom = atom(
 
       onProgress({total: toNormalize.length, percentDone: 0})
 
-      const normalizedContacts = yield* _(
-        pipe(
-          toNormalize,
-          Array.map(flow(normalizeContact, effectToTask)),
-          sequenceTasksWithAnimationFrames(
-            CONTACT_NORMALIZATION_CHUNK_SIZE,
-            (percentage) => {
-              onProgress({
-                total: toNormalize.length,
-                percentDone: percentage,
-              })
-            }
-          ),
-          taskToEffect
-        )
+      const normalizedContacts = yield* pipe(
+        toNormalize,
+        Array.map(flow(normalizeContact, effectToTask)),
+        sequenceTasksWithAnimationFrames(
+          CONTACT_NORMALIZATION_CHUNK_SIZE,
+          (percentage) => {
+            onProgress({
+              total: toNormalize.length,
+              percentDone: percentage,
+            })
+          }
+        ),
+        taskToEffect
       )
 
       onProgress({total: toNormalize.length, percentDone: 1})

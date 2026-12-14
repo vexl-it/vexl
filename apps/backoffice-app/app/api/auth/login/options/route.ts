@@ -9,9 +9,9 @@ export const runtime = 'nodejs'
 
 export const POST = (request: NextRequest) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(assertSameOrigin(request))
-      const options = yield* _(makeAuthenticationOptions)
-      return yield* _(respondWithChallenge(options, {kind: 'login'}))
+    Effect.gen(function* () {
+      yield* assertSameOrigin(request)
+      const options = yield* makeAuthenticationOptions
+      return yield* respondWithChallenge(options, {kind: 'login'})
     })
   )

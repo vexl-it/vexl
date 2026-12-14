@@ -1,5 +1,5 @@
 import {ExpoNotificationToken} from '@vexl-next/domain/src/utility/ExpoNotificationToken.brand'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 import {BackgroundTaskStatus, getStatusAsync} from 'expo-background-task'
 import * as Device from 'expo-device'
 import * as Notifications from 'expo-notifications'
@@ -96,8 +96,8 @@ export function getNotificationTokenE(): Effect.Effect<ExpoNotificationToken | n
     }
   })
 
-  return Effect.gen(function* (_) {
-    const notificationEnabled = yield* _(
+  return Effect.gen(function* () {
+    const notificationEnabled = yield* pipe(
       areNotificationsEnabledE(),
       Effect.map((s) => s.notifications),
       Effect.catchAll((e) => Effect.succeed(false))
@@ -107,7 +107,7 @@ export function getNotificationTokenE(): Effect.Effect<ExpoNotificationToken | n
       return null
     }
 
-    return yield* _(getExpoNotificationToken)
+    return yield* getExpoNotificationToken
   })
 }
 

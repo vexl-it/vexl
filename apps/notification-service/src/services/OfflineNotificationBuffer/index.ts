@@ -64,12 +64,12 @@ export class OfflineNotificationBuffer extends Context.Tag(
 )<OfflineNotificationBuffer, OfflineNotificationBufferOperations>() {
   static readonly Live = Layer.effect(
     OfflineNotificationBuffer,
-    Effect.gen(function* (_) {
-      const redis = yield* _(RedisService)
-      const notificationTokensDb = yield* _(NotificationTokensDb)
+    Effect.gen(function* () {
+      const redis = yield* RedisService
+      const notificationTokensDb = yield* NotificationTokensDb
 
-      const ttlHours = yield* _(notificationOfflineBufferTtlHoursConfig)
-      const maxCount = yield* _(notificationOfflineBufferMaxCountConfig)
+      const ttlHours = yield* notificationOfflineBufferTtlHoursConfig
+      const maxCount = yield* notificationOfflineBufferMaxCountConfig
       const bufferingEnabled = ttlHours !== -1
       const ttlMs = ttlHours * 60 * 60 * 1000
 

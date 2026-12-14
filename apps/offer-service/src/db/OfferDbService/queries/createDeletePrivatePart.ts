@@ -15,26 +15,24 @@ export type DeletePrivatePartRequest = typeof DeletePrivatePartRequest.Type
 // Each request binds 2 parameters and postgres allows at most 65,535 per statement
 const MAX_REQUESTS_PER_STATEMENT = 10_000
 
-export const createDeletePrivatePart = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeletePrivatePart = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const DeletePrivatePart = yield* _(
-    SqlResolver.void('DeletePrivatePart', {
-      Request: DeletePrivatePartRequest,
-      execute: (req) => sql`
-        DELETE FROM offer_private
-        WHERE
-          ${sql.or(
-          req.map((one) =>
-            sql.and([
-              sql`offer_id = ${one.offerId}`,
-              sql`user_public_key = ${one.forPublicKey}`,
-            ])
-          )
-        )}
-      `,
-    })
-  )
+  const DeletePrivatePart = yield* SqlResolver.void('DeletePrivatePart', {
+    Request: DeletePrivatePartRequest,
+    execute: (req) => sql`
+      DELETE FROM offer_private
+      WHERE
+        ${sql.or(
+        req.map((one) =>
+          sql.and([
+            sql`offer_id = ${one.offerId}`,
+            sql`user_public_key = ${one.forPublicKey}`,
+          ])
+        )
+      )}
+    `,
+  })
   return flow(
     DeletePrivatePart.makeExecute(
       RequestResolver.batchN(DeletePrivatePart, MAX_REQUESTS_PER_STATEMENT)

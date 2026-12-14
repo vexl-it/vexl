@@ -57,34 +57,34 @@ export const checkAnalyticsStateDays = ({
   updatedDayPrecision: UpdatedDayPrecision
   startDayPeriod: AggregationPeriod
 }): Effect.Effect<void, AnalyticsDayRuleError> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const fail = (rule: AnalyticsDayRuleError['rule']): AnalyticsDayRuleError =>
       new AnalyticsDayRuleError({rule})
 
-    const start = yield* _(
+    const start = yield* pipe(
       dayToMs(startDay),
       Effect.mapError(() => fail('malformedDay'))
     )
-    const updated = yield* _(
+    const updated = yield* pipe(
       dayToMs(updatedDay),
       Effect.mapError(() => fail('malformedDay'))
     )
-    const now = yield* _(
+    const now = yield* pipe(
       dayToMs(today),
       Effect.mapError(() => fail('malformedDay'))
     )
 
     if (bucketStartDay(startDayPeriod, new Date(start)) !== startDay)
-      return yield* _(fail('misalignedStartDay'))
+      return yield* fail('misalignedStartDay')
 
     const earliestUpdate =
       updatedDayPrecision === 'week'
         ? Date.parse(isoWeekStart(new Date(start)))
         : start
-    if (updated < earliestUpdate) return yield* _(fail('updatedBeforeStart'))
-    if (start > now + DAY_MS) return yield* _(fail('startDayInFuture'))
-    if (updated > now + DAY_MS) return yield* _(fail('updatedDayInFuture'))
-    if (now - start > maxAgeDays * DAY_MS) return yield* _(fail('stale'))
+    if (updated < earliestUpdate) return yield* fail('updatedBeforeStart')
+    if (start > now + DAY_MS) return yield* fail('startDayInFuture')
+    if (updated > now + DAY_MS) return yield* fail('updatedDayInFuture')
+    if (now - start > maxAgeDays * DAY_MS) return yield* fail('stale')
   })
 
 export const releaseLineOf = (semver: Option.Option<VersionString>): string =>

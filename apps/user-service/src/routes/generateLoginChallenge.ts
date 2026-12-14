@@ -9,8 +9,8 @@ export const generateLoginChallengeHandler = HttpApiBuilder.handler(
   'root',
   'generateLoginChallenge',
   (req) =>
-    Effect.gen(function* (_) {
-      const challenge = yield* _(generateAndSignLoginChallenge())
+    Effect.gen(function* () {
+      const challenge = yield* generateAndSignLoginChallenge()
       return {
         challenge: challenge.encodedChallenge,
         serverSignature: challenge.serverSignature,

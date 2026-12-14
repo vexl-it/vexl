@@ -21,7 +21,7 @@ import {
   type AppLocale,
 } from '@vexl-next/localization/src/translations'
 import {type PlatformName} from '@vexl-next/rest-api'
-import {Data, Effect, Option, Schema} from 'effect'
+import {Data, Effect, Option, pipe, Schema} from 'effect'
 import {type ExpoPushToken} from 'expo-server-sdk'
 import type {
   ClubExpiredNoticeSendTask,
@@ -65,13 +65,13 @@ const resolveTokenAndMetadata = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const tokenDb = yield* _(NotificationTokensDb)
-    const record = yield* _(
+  Effect.gen(function* () {
+    const tokenDb = yield* NotificationTokensDb
+    const record = yield* pipe(
       tokenDb.findSecretBySecretValue(secret),
       Effect.flatten
     )
-    const token = yield* _(Effect.fromNullable(record.expoNotificationToken))
+    const token = yield* Effect.fromNullable(record.expoNotificationToken)
 
     return {
       token,
@@ -116,12 +116,12 @@ export const generatePushNotificationsFromNewChatMessageNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
 
-    yield* _(Effect.logInfo('Sending notification'))
+    yield* Effect.logInfo('Sending notification')
 
     const trackingId = createNotificationTrackingId()
 
@@ -172,9 +172,9 @@ export const generatePushNotificationsFromNewUserNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
     const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -201,9 +201,9 @@ export const generatePushNotificationsFromNewClubUserNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
     const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -225,9 +225,9 @@ export const generatePushNotificationsFromUserAdmittedToClubNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
     const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -249,9 +249,9 @@ export const generatePushNotificationsFromUserInactivityNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
     const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -274,9 +274,9 @@ export const generatePushNotificationsFromUserLoginOnDifferentDeviceNoticeSendTa
     NoExpoTokenError,
     NotificationTokensDb
   > =>
-    Effect.gen(function* (_) {
-      const {token, metadata} = yield* _(
-        resolveTokenAndMetadata(task.notificationToken)
+    Effect.gen(function* () {
+      const {token, metadata} = yield* resolveTokenAndMetadata(
+        task.notificationToken
       )
       const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -298,9 +298,9 @@ export const generatePushNotificationsFromClubFlaggedNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
     const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -323,9 +323,9 @@ export const generatePushNotificationsFromClubExpiredNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
     const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -348,9 +348,9 @@ export const generatePushNotificationsFromNewContentNoticeSendTask = (
   NoExpoTokenError,
   NotificationTokensDb
 > =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
+  Effect.gen(function* () {
+    const {token, metadata} = yield* resolveTokenAndMetadata(
+      task.notificationToken
     )
     const trackingId = task.trackingId ?? createNotificationTrackingId()
 
@@ -372,9 +372,9 @@ export const generatePushNotificationFromVexlProductNotificationNoticeSendTask =
     NoExpoTokenError,
     NotificationTokensDb
   > =>
-    Effect.gen(function* (_) {
-      const {token, metadata} = yield* _(
-        resolveTokenAndMetadata(task.notificationToken)
+    Effect.gen(function* () {
+      const {token, metadata} = yield* resolveTokenAndMetadata(
+        task.notificationToken
       )
       const trackingId = task.trackingId ?? createNotificationTrackingId()
 

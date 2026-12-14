@@ -15,10 +15,10 @@ export const retrieveMessages = HttpApiBuilder.handler(
   'Messages',
   'retrieveMessages',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const inbox = yield* _(ensureInboxExists(req.payload.publicKey))
+      const inbox = yield* ensureInboxExists(req.payload.publicKey)
 
       // markAsPulled=false is the strictly read-only path used by the iOS
       // notification service extension. It must not write anything: no
@@ -26,53 +26,49 @@ export const retrieveMessages = HttpApiBuilder.handler(
       // user-agent/client-version, so writing here would overwrite the
       // app-reported metadata with NULL and violate the NOT NULL column).
       if (req.payload.markAsPulled) {
-        const inboxDb = yield* _(InboxDbService)
-        yield* _(
-          inboxDb.updateInboxMetadata({
-            clientVersion: req.headers.clientVersionOrNone,
-            platform: req.headers.clientPlatformOrNone,
-            id: inbox.id,
-          })
-        )
+        const inboxDb = yield* InboxDbService
+        yield* inboxDb.updateInboxMetadata({
+          clientVersion: req.headers.clientVersionOrNone,
+          platform: req.headers.clientPlatformOrNone,
+          id: inbox.id,
+        })
       }
 
-      const messagesDb = yield* _(MessagesDbService)
-      const messages = yield* _(messagesDb.findMessagesByInboxId(inbox.id))
+      const messagesDb = yield* MessagesDbService
+      const messages = yield* messagesDb.findMessagesByInboxId(inbox.id)
 
-      const messagesToReturn = yield* _(
-        pipe(
-          messages,
-          Array.map((oneMessage) =>
-            decryptPublicKey(oneMessage.senderPublicKey).pipe(
-              Effect.map((senderPublicKey) =>
-                Option.some({
+      const messagesToReturn = yield* pipe(
+        messages,
+        Array.map((oneMessage) =>
+          decryptPublicKey(oneMessage.senderPublicKey).pipe(
+            Effect.map((senderPublicKey) =>
+              Option.some({
+                messageRecord: oneMessage,
+                serverMessage: messageRecordToServerMessage({
                   messageRecord: oneMessage,
-                  serverMessage: messageRecordToServerMessage({
-                    messageRecord: oneMessage,
-                    senderPublicKey,
-                  }),
-                })
-              ),
-              // if one message fails, make sure to return the rest to not make the inbox unusable
-              Effect.catchAll((e) =>
-                Effect.zipRight(
-                  Effect.logWarning(
-                    'Failed to decrypt message sender public key',
-                    e,
-                    {messageId: oneMessage.id}
-                  ),
-                  Effect.succeed(Option.none())
-                )
+                  senderPublicKey,
+                }),
+              })
+            ),
+            // if one message fails, make sure to return the rest to not make the inbox unusable
+            Effect.catchAll((e) =>
+              Effect.zipRight(
+                Effect.logWarning(
+                  'Failed to decrypt message sender public key',
+                  e,
+                  {messageId: oneMessage.id}
+                ),
+                Effect.succeed(Option.none())
               )
             )
-          ),
-          Effect.all,
-          Effect.map((array) => Array.filterMap(array, (v) => v))
-        )
+          )
+        ),
+        Effect.all,
+        Effect.map((array) => Array.filterMap(array, (v) => v))
       )
 
       if (req.payload.markAsPulled) {
-        yield* _(
+        yield* pipe(
           messagesToReturn,
           Array.map((message) =>
             messagesDb.updateMessageAsPulledByMessageRecord(

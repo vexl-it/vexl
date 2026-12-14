@@ -46,7 +46,7 @@ export const checkAndDeleteEmptyInboxesWithoutOfferInAppLoadingTaskId =
       {id: fetchMessagesForAllInboxesInAppLoadingTaskId, onlyIfSucceeds: true},
     ],
     task: (store) =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const api = store.get(apiAtom)
         const myOffersIds = store
           .get(myOffersAtom)

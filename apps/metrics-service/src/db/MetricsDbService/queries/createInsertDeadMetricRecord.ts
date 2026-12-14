@@ -11,8 +11,8 @@ export const InsertDeadMetricsParams = Schema.Struct({
 
 export type InsertDeadMetricsParams = typeof InsertDeadMetricsParams.Type
 
-export const createInsertDeadMetricRecord = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertDeadMetricRecord = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: InsertDeadMetricsParams,

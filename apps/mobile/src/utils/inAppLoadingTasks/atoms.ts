@@ -65,7 +65,7 @@ const executeSingleTask = (
   taskId: InAppLoadingTaskId,
   task: InAppLoadingTask
 ): Effect.Effect<void, never> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     // Throttled tasks keep their previous 'completed' status (and its
     // finishedAt), so a skipped run still counts as succeeded for dependents.
     const minTimeBetweenRunsMs = task.requirements.minTimeBetweenRunsMs
@@ -95,7 +95,7 @@ const executeSingleTask = (
     })
 
     // Run the task and catch all errors
-    const result = yield* _(
+    const result = yield* pipe(
       task.task(store),
       Effect.catchAllDefect((d) =>
         Effect.zipRight(
@@ -151,7 +151,7 @@ const executeSingleTask = (
 export const executeTasksWithDependencies = (
   taskIds: InAppLoadingTaskId[]
 ): Effect.Effect<void> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     console.log(
       'InAppLoadingTasks',
       'Executing tasks with dependencies:',
@@ -289,9 +289,9 @@ export const executeTasksWithDependencies = (
         Array.map(({id, task}) => executeSingleTask(store, id, task))
       )
 
-      yield* _(
-        Effect.all(taskEffects, {concurrency: runInParallel ? 'unbounded' : 1})
-      )
+      yield* Effect.all(taskEffects, {
+        concurrency: runInParallel ? 'unbounded' : 1,
+      })
 
       // Record execution outcomes so dependents resolve correctly.
       const registryAfterWave = store.get(taskRegistryAtom)

@@ -5,7 +5,7 @@ import {type Teardown} from '@effect/platform/Runtime'
 import {PrometheusExporter} from '@opentelemetry/exporter-prometheus'
 import {OTLPTraceExporter} from '@opentelemetry/exporter-trace-otlp-http'
 import {BatchSpanProcessor} from '@opentelemetry/sdk-trace-base'
-import {Effect, Layer, Logger} from 'effect'
+import {Effect, Layer, Logger, pipe} from 'effect'
 import {
   memoryDebugIntervalMsConfig,
   metricsConfig,
@@ -72,13 +72,13 @@ const memoryDebugLayer = memoryDebugIntervalMsConfig.pipe(
   Layer.unwrapEffect
 )
 
-const NodeSdkLive = Effect.gen(function* (_) {
-  const serviceName = yield* _(serviceNameConfig)
-  const serviceVersion = yield* _(serviceVersionConfig)
+const NodeSdkLive = Effect.gen(function* () {
+  const serviceName = yield* serviceNameConfig
+  const serviceVersion = yield* serviceVersionConfig
 
-  yield* _(Effect.logInfo('Configuring service', {serviceName, serviceVersion}))
+  yield* Effect.logInfo('Configuring service', {serviceName, serviceVersion})
 
-  const spanProcessor = yield* _(
+  const spanProcessor = yield* pipe(
     Effect.flatten(otlpTraceExporterUrlConfig),
     Effect.tap((metricsConfiguration) =>
       Effect.logInfo('Configuring span processor', metricsConfiguration)
@@ -100,7 +100,7 @@ const NodeSdkLive = Effect.gen(function* (_) {
     )
   )
 
-  const metricsReader = yield* _(
+  const metricsReader = yield* pipe(
     Effect.flatten(metricsConfig),
     Effect.tap((metricsConfiguration) =>
       Effect.logInfo('Configuring metrics', metricsConfiguration)

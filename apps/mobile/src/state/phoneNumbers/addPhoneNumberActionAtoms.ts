@@ -5,7 +5,7 @@ import {
   type InitPhoneVerificationResponse,
   type PhoneNumberVerificationId,
 } from '@vexl-next/rest-api/src/services/user/contracts'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 import {atom} from 'jotai'
 import {apiAtom} from '../../api'
 import {type SessionV2} from '../../brands/Session.brand'
@@ -89,11 +89,11 @@ export const verifyPhoneNumberToAddActionAtom = atom(
       code: string
     }
   ) =>
-    Effect.gen(function* (_) {
-      yield* _(ensureNotInAccount(get(sessionDataOrDummyAtom), phoneNumber))
+    Effect.gen(function* () {
+      yield* ensureNotInAccount(get(sessionDataOrDummyAtom), phoneNumber)
       const api = get(apiAtom)
 
-      const {hash, token} = yield* _(
+      const {hash, token} = yield* pipe(
         api.user.verifyExtraPhoneNumber({id: verificationId, code}),
         Effect.mapError(
           (e) =>
@@ -102,12 +102,10 @@ export const verifyPhoneNumberToAddActionAtom = atom(
             })
         )
       )
-      const {exists} = yield* _(
-        api.contact.checkExtraPhoneNumberExists({
-          token,
-          notifyExistingUserAboutLogin: true,
-        })
-      )
+      const {exists} = yield* api.contact.checkExtraPhoneNumberExists({
+        token,
+        notifyExistingUserAboutLogin: true,
+      })
 
       return {
         phoneNumber,
@@ -126,27 +124,26 @@ export const verifyPhoneNumberToAddActionAtom = atom(
 export const addVerifiedPhoneNumberActionAtom = atom(
   null,
   (get, set, verified: VerifiedPhoneNumber) =>
-    Effect.gen(function* (_) {
-      yield* _(
-        ensureNotInAccount(get(sessionDataOrDummyAtom), verified.phoneNumber)
+    Effect.gen(function* () {
+      yield* ensureNotInAccount(
+        get(sessionDataOrDummyAtom),
+        verified.phoneNumber
       )
 
-      yield* _(
+      yield* pipe(
         get(apiAtom).contact.addExtraPhoneNumber({token: verified.token}),
         set(withLoadingOverlayAtom)
       )
 
       set(
         sessionDataOrDummyAtom,
-        yield* _(
-          addPhoneNumberToSession(get(sessionDataOrDummyAtom), {
-            phoneNumber: verified.phoneNumber,
-            hash: verified.hash,
-          })
-        )
+        yield* addPhoneNumberToSession(get(sessionDataOrDummyAtom), {
+          phoneNumber: verified.phoneNumber,
+          hash: verified.hash,
+        })
       )
 
       // People who saved the number are connections now
-      yield* _(set(updateAndReencryptAllConnectionsActionAtom, {}))
+      yield* set(updateAndReencryptAllConnectionsActionAtom, {})
     })
 )

@@ -22,32 +22,28 @@ export const requestApproval = HttpApiBuilder.handler(
   'Inboxes',
   'requestApproval',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const commonMetricAttributes = commonMetricAttributesFromHeaders(
         req.headers
       )
-      const security = yield* _(CurrentSecurity)
+      const security = yield* CurrentSecurity
 
-      const {receiverInbox} = yield* _(
-        findAndEnsureReceiverAndSenderInbox({
-          receiver: req.payload.publicKey,
-          sender: security.publicKey,
-        })
-      )
+      const {receiverInbox} = yield* findAndEnsureReceiverAndSenderInbox({
+        receiver: req.payload.publicKey,
+        sender: security.publicKey,
+      })
 
-      const encryptedSenderKey = yield* _(encryptPublicKey(security.publicKey))
-      const messagesDb = yield* _(MessagesDbService)
-      const insertedMessage = yield* _(
-        messagesDb.insertMessageForInbox({
-          inboxId: receiverInbox.id,
-          message: req.payload.message,
-          senderPublicKey: encryptedSenderKey,
-          type: 'REQUEST_MESSAGING',
-        })
-      )
+      const encryptedSenderKey = yield* encryptPublicKey(security.publicKey)
+      const messagesDb = yield* MessagesDbService
+      const insertedMessage = yield* messagesDb.insertMessageForInbox({
+        inboxId: receiverInbox.id,
+        message: req.payload.message,
+        senderPublicKey: encryptedSenderKey,
+        type: 'REQUEST_MESSAGING',
+      })
 
-      yield* _(reportMessageSent(1, commonMetricAttributes))
-      yield* _(reportRequestSent(1, commonMetricAttributes))
+      yield* reportMessageSent(1, commonMetricAttributes)
+      yield* reportRequestSent(1, commonMetricAttributes)
 
       return {
         ...messageRecordToServerMessage({
@@ -68,34 +64,28 @@ export const requestApprovalV2 = HttpApiBuilder.handler(
   'Inboxes',
   'requestApprovalV2',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const commonMetricAttributes = commonMetricAttributesFromHeaders(
         req.headers
       )
-      yield* _(validateChallengeInBody(req.payload))
+      yield* validateChallengeInBody(req.payload)
 
-      const {receiverInbox} = yield* _(
-        findAndEnsureReceiverAndSenderInbox({
-          receiver: req.payload.receiverPublicKey,
-          sender: req.payload.publicKey,
-        })
-      )
+      const {receiverInbox} = yield* findAndEnsureReceiverAndSenderInbox({
+        receiver: req.payload.receiverPublicKey,
+        sender: req.payload.publicKey,
+      })
 
-      const encryptedSenderKey = yield* _(
-        encryptPublicKey(req.payload.publicKey)
-      )
-      const messagesDb = yield* _(MessagesDbService)
-      const insertedMessage = yield* _(
-        messagesDb.insertMessageForInbox({
-          inboxId: receiverInbox.id,
-          message: req.payload.message,
-          senderPublicKey: encryptedSenderKey,
-          type: 'REQUEST_MESSAGING',
-        })
-      )
+      const encryptedSenderKey = yield* encryptPublicKey(req.payload.publicKey)
+      const messagesDb = yield* MessagesDbService
+      const insertedMessage = yield* messagesDb.insertMessageForInbox({
+        inboxId: receiverInbox.id,
+        message: req.payload.message,
+        senderPublicKey: encryptedSenderKey,
+        type: 'REQUEST_MESSAGING',
+      })
 
-      yield* _(reportMessageSent(1, commonMetricAttributes))
-      yield* _(reportRequestSent(1, commonMetricAttributes))
+      yield* reportMessageSent(1, commonMetricAttributes)
+      yield* reportRequestSent(1, commonMetricAttributes)
 
       return {
         ...messageRecordToServerMessage({

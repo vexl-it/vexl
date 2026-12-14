@@ -6,7 +6,7 @@ import {VersionCode} from '@vexl-next/domain/src/utility/VersionCode.brand'
 import {MissingCommonHeadersError} from '@vexl-next/rest-api/src/services/notification/contract'
 import {NotificationApiSpecification} from '@vexl-next/rest-api/src/services/notification/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {NotificationSocketMessaging} from '../../services/NotificationSocketMessaging'
 import {UserLoginOnDifferentDeviceNoticeSendTask} from '../../services/NotificationSocketMessaging/domain'
 import {NotificationTokensDb} from '../../services/NotificationTokensDb'
@@ -23,11 +23,11 @@ export const updateNotificationInfoHandler = HttpApiBuilder.handler(
   'updateNoficationInfo',
   (req) =>
     makeEndpointEffect(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const {payload, headers} = req
 
         const {clientPlatform, clientVersion, clientAppSource, language} =
-          yield* _(
+          yield* pipe(
             Option.all({
               clientPlatform: headers.clientPlatformOrNone,
               clientVersion: headers.clientVersionOrNone,
@@ -87,9 +87,9 @@ const nudgeDevicesToCheckTheirSession = ({
   never,
   NotificationSocketMessaging | ExpoClientService
 > =>
-  Effect.gen(function* (_) {
-    const socketMessaging = yield* _(NotificationSocketMessaging)
-    yield* _(
+  Effect.gen(function* () {
+    const socketMessaging = yield* NotificationSocketMessaging
+    yield* pipe(
       socketMessaging.sendNotice(
         new UserLoginOnDifferentDeviceNoticeSendTask({
           notificationToken: secret,
@@ -108,8 +108,8 @@ const nudgeDevicesToCheckTheirSession = ({
     if (previousExpoToken === null) return
     // The secret now points at the new device, so the old push token is
     // addressed directly.
-    const expoClient = yield* _(ExpoClientService)
-    yield* _(
+    const expoClient = yield* ExpoClientService
+    yield* pipe(
       expoClient.sendNotification([
         {
           token: previousExpoToken,

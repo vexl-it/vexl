@@ -13,7 +13,7 @@ import {
   cryptoBoxUnseal,
 } from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {ServerNote} from '@vexl-next/rest-api/src/services/offer/notesContracts'
-import {Effect, Either, flow, Schema} from 'effect'
+import {Effect, Either, flow, pipe, Schema} from 'effect'
 import {aesGCMIgnoreTagDecrypt, eciesDecryptE} from '../utils/crypto'
 
 export class DecryptingNoteError extends Schema.TaggedError<DecryptingNoteError>(
@@ -41,7 +41,7 @@ export default function decryptNote(
   DecryptingNoteError | NonCompatibleNoteVersionError
 > {
   return (serverNote: ServerNote) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const isV1 = Schema.is(PrivatePayloadEncryptedV1)(
         serverNote.privatePayload
       )
@@ -50,17 +50,15 @@ export default function decryptNote(
       )
 
       if (!isV1 && !isV2) {
-        return yield* _(
-          Effect.fail(
-            new NonCompatibleNoteVersionError({
-              message: 'Non compatible note cypher version',
-              cause: new Error('Non compatible note cypher version'),
-            })
-          )
+        return yield* Effect.fail(
+          new NonCompatibleNoteVersionError({
+            message: 'Non compatible note cypher version',
+            cause: new Error('Non compatible note cypher version'),
+          })
         )
       }
 
-      const privatePayload = yield* _(
+      const privatePayload = yield* pipe(
         serverNote.privatePayload.substring(1),
         isV1
           ? eciesDecryptE(privateKey.privateKeyPemBase64)
@@ -73,18 +71,16 @@ export default function decryptNote(
       )
 
       if (Either.isLeft(privatePayload)) {
-        return yield* _(
-          Effect.fail(
-            new DecryptingNoteError({
-              message: 'Error while decrypting note private payload',
-              cause: privatePayload.left,
-              serverNote,
-            })
-          )
+        return yield* Effect.fail(
+          new DecryptingNoteError({
+            message: 'Error while decrypting note private payload',
+            cause: privatePayload.left,
+            serverNote,
+          })
         )
       }
 
-      const publicPayload = yield* _(
+      const publicPayload = yield* pipe(
         Effect.succeed(serverNote.publicPayload.substring(1)),
         Effect.flatMap(
           aesGCMIgnoreTagDecrypt(privatePayload.right.symmetricKey)
@@ -94,18 +90,16 @@ export default function decryptNote(
       )
 
       if (Either.isLeft(publicPayload)) {
-        return yield* _(
-          Effect.fail(
-            new DecryptingNoteError({
-              message: 'Error while decrypting note public payload',
-              cause: publicPayload.left,
-              serverNote,
-            })
-          )
+        return yield* Effect.fail(
+          new DecryptingNoteError({
+            message: 'Error while decrypting note public payload',
+            cause: publicPayload.left,
+            serverNote,
+          })
         )
       }
 
-      const note = yield* _(
+      const note = yield* pipe(
         Schema.decode(NoteInfo)({
           id: serverNote.id,
           noteId: serverNote.noteId,
@@ -123,14 +117,12 @@ export default function decryptNote(
       )
 
       if (Either.isLeft(note)) {
-        return yield* _(
-          Effect.fail(
-            new DecryptingNoteError({
-              message: 'Error while assembling note info',
-              cause: note.left,
-              serverNote,
-            })
-          )
+        return yield* Effect.fail(
+          new DecryptingNoteError({
+            message: 'Error while assembling note info',
+            cause: note.left,
+            serverNote,
+          })
         )
       }
 

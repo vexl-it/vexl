@@ -56,8 +56,8 @@ export class BlogPostsDbService extends Context.Tag('BlogPostsDbService')<
 >() {
   static readonly Live = Layer.effect(
     BlogPostsDbService,
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
 
       const setBlogPostStatus = SqlSchema.findOne({
         Request: Schema.Struct({id: BlogId, status: CmsStatus}),

@@ -14,11 +14,12 @@ export const DeleteNotePrivatePartRequest = Schema.Struct({
 export type DeleteNotePrivatePartRequest =
   typeof DeleteNotePrivatePartRequest.Type
 
-export const createDeleteNotePrivatePart = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteNotePrivatePart = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const DeleteNotePrivatePart = yield* _(
-    SqlResolver.void('DeleteNotePrivatePart', {
+  const DeleteNotePrivatePart = yield* SqlResolver.void(
+    'DeleteNotePrivatePart',
+    {
       Request: DeleteNotePrivatePartRequest,
       execute: (req) => sql`
         DELETE FROM note_private
@@ -35,7 +36,7 @@ export const createDeleteNotePrivatePart = Effect.gen(function* (_) {
           )
         )}
       `,
-    })
+    }
   )
   return flow(
     DeleteNotePrivatePart.execute,

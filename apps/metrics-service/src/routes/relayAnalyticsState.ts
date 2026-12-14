@@ -19,6 +19,7 @@ import {
   type ConfigError,
   Effect,
   Option,
+  pipe,
   Redacted,
   Schema,
 } from 'effect/index'
@@ -43,18 +44,16 @@ const openRelayedState = (
   | UnexpectedServerError
   | ConfigError.ConfigError
 > =>
-  Effect.gen(function* (_) {
-    const gatewaySecrets = yield* _(
+  Effect.gen(function* () {
+    const gatewaySecrets = yield* pipe(
       analyticsOhttpGatewaySecretsConfig,
       Effect.map(
         Array.map((secret) => OhttpGatewaySecret.make(Redacted.value(secret)))
       )
     )
-    const plaintext = yield* _(decapsulateRequest({gatewaySecrets, request}))
-    return yield* _(
-      Schema.decodeUnknown(Schema.parseJson(RelayedAnalyticsState))(
-        new TextDecoder().decode(plaintext)
-      )
+    const plaintext = yield* decapsulateRequest({gatewaySecrets, request})
+    return yield* Schema.decodeUnknown(Schema.parseJson(RelayedAnalyticsState))(
+      new TextDecoder().decode(plaintext)
     )
   }).pipe(
     Effect.catchTags({
@@ -95,49 +94,45 @@ const storeAnalyticsState = ({
       reason,
     }).pipe(Effect.zipRight(new InvalidAnalyticsStateError({message: reason})))
 
-  return Effect.gen(function* (_) {
-    const definition = yield* _(findAnalyticsDefinition(state.name))
-    if (definition.kind !== state.kind) return yield* _(reject('kindMismatch'))
-    const payload = yield* _(
-      decodeAnalyticsPayload(state.name, state.schemaVersion, state.payload)
+  return Effect.gen(function* () {
+    const definition = yield* findAnalyticsDefinition(state.name)
+    if (definition.kind !== state.kind) return yield* reject('kindMismatch')
+    const payload = yield* decodeAnalyticsPayload(
+      state.name,
+      state.schemaVersion,
+      state.payload
     )
 
-    const today = yield* _(todayDay)
-    const window = yield* _(analyticsWindowConfig)
-    yield* _(
-      checkAnalyticsStateDays({
-        startDay: state.startDay,
-        updatedDay: state.updatedDay,
-        today,
-        maxAgeDays: analyticsStateMaxAgeDays(definition, window),
-        updatedDayPrecision:
-          definition.kind === 'journey'
-            ? definition.updatedDayPrecision
-            : 'day',
-        startDayPeriod:
-          definition.kind === 'aggregation' ? definition.period : 'day',
-      })
-    )
+    const today = yield* todayDay
+    const window = yield* analyticsWindowConfig
+    yield* checkAnalyticsStateDays({
+      startDay: state.startDay,
+      updatedDay: state.updatedDay,
+      today,
+      maxAgeDays: analyticsStateMaxAgeDays(definition, window),
+      updatedDayPrecision:
+        definition.kind === 'journey' ? definition.updatedDayPrecision : 'day',
+      startDayPeriod:
+        definition.kind === 'aggregation' ? definition.period : 'day',
+    })
 
-    const metricsDb = yield* _(MetricsDbService)
-    yield* _(
-      metricsDb.upsertAnalyticsState({
-        id: state.id,
-        kind: state.kind,
-        name: state.name,
-        schemaVersion: state.schemaVersion,
-        revision: state.revision,
-        startDay: state.startDay,
-        updatedDay: state.updatedDay,
-        payload,
-        appPlatform: client.platform,
-        appMajorVersion: releaseLineOf(Option.some(client.semver)),
-        countryPrefix: countryPrefixColumnOf(
-          definition.storeCountry,
-          client.prefix
-        ),
-      })
-    )
+    const metricsDb = yield* MetricsDbService
+    yield* metricsDb.upsertAnalyticsState({
+      id: state.id,
+      kind: state.kind,
+      name: state.name,
+      schemaVersion: state.schemaVersion,
+      revision: state.revision,
+      startDay: state.startDay,
+      updatedDay: state.updatedDay,
+      payload,
+      appPlatform: client.platform,
+      appMajorVersion: releaseLineOf(Option.some(client.semver)),
+      countryPrefix: countryPrefixColumnOf(
+        definition.storeCountry,
+        client.prefix
+      ),
+    })
   }).pipe(
     Effect.catchTags({
       UnknownAnalyticsDefinitionError: (e) => reject(e._tag),

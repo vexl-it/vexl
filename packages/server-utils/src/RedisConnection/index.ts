@@ -1,11 +1,12 @@
 import {
-  type Config,
-  type ConfigError,
   Context,
   Effect,
   Layer,
   Metric,
+  pipe,
   Stream,
+  type Config,
+  type ConfigError,
 } from 'effect'
 import type IORedis from 'ioredis'
 import {createRedisAndConnect} from './createRedisAndConnect'
@@ -28,14 +29,14 @@ export class RedisConnectionService extends Context.Tag(
   > =>
     Layer.scoped(
       RedisConnectionService,
-      Effect.gen(function* (_) {
-        const redisUrl = yield* _(redisUrlConfig)
-        const redisConnection = yield* _(
+      Effect.gen(function* () {
+        const redisUrl = yield* redisUrlConfig
+        const redisConnection = yield* pipe(
           parseUrl(redisUrl),
           Effect.flatMap(createRedisAndConnect)
         )
 
-        yield* _(
+        yield* pipe(
           redisConnectionChanges(redisConnection),
           Stream.runForEach((state) =>
             Effect.zip(

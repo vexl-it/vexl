@@ -12,12 +12,12 @@ const contactInfoEquivalence = Schema.equivalence(ContactInfoE)
 export const loadingContactsFromDeviceAtom = atom<boolean>(false)
 
 const loadContactsFromDeviceActionAtom = atom(null, (get, set) => {
-  return Effect.gen(function* (_) {
-    const contactsFromDevice = yield* _(
-      getContactsAndTryToResolveThePermissionsAlongTheWay()
-    )
-    yield* _(
-      set(setDeviceContactsSnapshotFromContactsActionAtom, contactsFromDevice)
+  return Effect.gen(function* () {
+    const contactsFromDevice =
+      yield* getContactsAndTryToResolveThePermissionsAlongTheWay()
+    yield* set(
+      setDeviceContactsSnapshotFromContactsActionAtom,
+      contactsFromDevice
     )
 
     // Read the store only after the last await - anything written to it while we

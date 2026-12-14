@@ -1,5 +1,5 @@
 import {type LoggedInOnAnotherDeviceError} from '@vexl-next/rest-api/src/services/contact/contracts'
-import {Effect, Exit, Fiber, Match, Option} from 'effect/index'
+import {Effect, Exit, Fiber, Match, Option, pipe} from 'effect/index'
 import {atom, type Getter} from 'jotai'
 import {type Store} from 'jotai/vanilla/store'
 import {apiAtom} from '../api'
@@ -21,14 +21,14 @@ import {logoutActionAtom} from './useLogout'
 const checkAccountOnContactService = (
   store: Store
 ): Effect.Effect<void, LoggedInOnAnotherDeviceError> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const session = store.get(sessionDataOrDummyAtom)
 
     const sessionNotificationToken = Option.fromNullable(
       session.sessionNotificationToken
     )
 
-    yield* _(
+    yield* pipe(
       loginSessionWithProof(session),
       Effect.flatMap((loginSession) =>
         store.get(apiAtom).contact.refreshUser({

@@ -11,8 +11,8 @@ export const InsertNoteReportedRecordParams = Schema.Struct({
 export type InsertNoteReportedRecordParams =
   typeof InsertNoteReportedRecordParams.Type
 
-export const createInsertNoteReportedRecord = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertNoteReportedRecord = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: InsertNoteReportedRecordParams,

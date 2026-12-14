@@ -15,7 +15,7 @@ export const migrateClubsToV2Keys = (
   session: SessionV2,
   contactApi: ContactApi
 ): Effect.Effect<boolean> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const existingClubsInSession = getDefaultStore().get(
       oldClubsKeyHolderStorageAtom
     )
@@ -30,17 +30,15 @@ export const migrateClubsToV2Keys = (
     const migratedClubs = yield* pipe(
       clubUuids,
       Array.map(([clubUuid, oldKeypair]) =>
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           // Stays random: it's paired with a legacy (random) V1 key, so the
           // whole entry is exported as a legacy club key in the backup.
-          const keypairV2 = yield* _(generateV2KeyPair())
-          yield* _(
-            contactApi.setPublicKeyV2({
-              clubUuid,
-              keyPair: oldKeypair,
-              keyPairV2: keypairV2,
-            })
-          )
+          const keypairV2 = yield* generateV2KeyPair()
+          yield* contactApi.setPublicKeyV2({
+            clubUuid,
+            keyPair: oldKeypair,
+            keyPairV2: keypairV2,
+          })
           getDefaultStore().set(clubsToKeyHolderAtom, (prev) => ({
             ...prev,
             [clubUuid]: {
@@ -79,20 +77,18 @@ export const migrateClubsToV2Keys = (
     )
 
     if (Array.isNonEmptyArray(migrationsWithErrors)) {
-      yield* _(
-        reportErrorE(
-          'warn',
-          new Error(
-            'Session upgraded with partial club migration failures. Login is not blocked.'
+      yield* reportErrorE(
+        'warn',
+        new Error(
+          'Session upgraded with partial club migration failures. Login is not blocked.'
+        ),
+        {
+          failedClubMigrations: Array.map(
+            migrationsWithErrors,
+            (migration) => migration.left.message
           ),
-          {
-            failedClubMigrations: Array.map(
-              migrationsWithErrors,
-              (migration) => migration.left.message
-            ),
-            failedClubMigrationsCount: migrationsWithErrors.length,
-          }
-        )
+          failedClubMigrationsCount: migrationsWithErrors.length,
+        }
       )
       return false
     }

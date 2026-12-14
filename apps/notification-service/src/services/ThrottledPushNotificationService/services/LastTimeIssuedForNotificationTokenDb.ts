@@ -37,8 +37,8 @@ export class LastTimeIssuedForNotificationTokenDb extends Context.Tag(
 >() {
   static readonly Live = Layer.effect(
     LastTimeIssuedForNotificationTokenDb,
-    Effect.gen(function* (_) {
-      const redis = yield* _(RedisService)
+    Effect.gen(function* () {
+      const redis = yield* RedisService
 
       const getValue = redis.get(UnixMilliseconds)
       const setValue = redis.set(UnixMilliseconds)

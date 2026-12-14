@@ -12,18 +12,16 @@ export const notifyOthersAboutNewUserForked = ({
   // Notifies only the imported contacts who saved this number of the owner
   addedNumber?: ServerHashedNumber
 }): Effect.Effect<void, never, UserNotificationService> =>
-  Effect.gen(function* (_) {
-    const userNotificationService = yield* _(UserNotificationService)
+  Effect.gen(function* () {
+    const userNotificationService = yield* UserNotificationService
 
-    yield* _(
-      userNotificationService.notifyOthersAboutNewUser(
-        importedHashes,
-        ownerHash,
-        addedNumber === undefined ? undefined : {addedNumber}
-      )
+    yield* userNotificationService.notifyOthersAboutNewUser(
+      importedHashes,
+      ownerHash,
+      addedNumber === undefined ? undefined : {addedNumber}
     )
 
-    yield* _(Effect.logInfo('Notified others about new user'))
+    yield* Effect.logInfo('Notified others about new user')
   }).pipe(
     Effect.withSpan('Notify others about new user', {
       attributes: {

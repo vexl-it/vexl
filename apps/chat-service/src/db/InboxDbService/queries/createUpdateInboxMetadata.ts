@@ -13,8 +13,8 @@ const UpdateInboxMetadataParams = Schema.Struct({
 })
 export type UpdateInboxMetadataParams = typeof UpdateInboxMetadataParams.Type
 
-export const createUpdateInboxMetadata = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateInboxMetadata = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdateInboxMetadataParams,

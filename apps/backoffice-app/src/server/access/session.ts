@@ -5,7 +5,7 @@ import {
 } from '@/src/services/access/domain'
 import {type PgClient} from '@effect/sql-pg'
 import {type SqlError} from '@effect/sql/SqlError'
-import {Array, type ConfigError, Effect, Option} from 'effect'
+import {Array, type ConfigError, Effect, Option, pipe} from 'effect'
 import {type NextRequest, type NextResponse} from 'next/server'
 import {backofficeOriginConfig, isAuthDisabled} from '../config'
 import {accessError, type AccessRequestError} from './errors'
@@ -45,13 +45,13 @@ export const currentSession = (
 > =>
   isAuthDisabled()
     ? Effect.succeed(AUTH_DISABLED_SESSION)
-    : Effect.gen(function* (_) {
-        yield* _(assertSameOrigin(request))
+    : Effect.gen(function* () {
+        yield* assertSameOrigin(request)
         const token = request.cookies.get(SESSION_COOKIE)?.value
-        if (!token) return yield* _(accessError(401, 'Sign in first'))
+        if (!token) return yield* accessError(401, 'Sign in first')
 
-        const passkey = yield* _(findSessionPasskey(token))
-        return yield* _(
+        const passkey = yield* findSessionPasskey(token)
+        return yield* pipe(
           passkey,
           Option.match({
             onNone: () =>

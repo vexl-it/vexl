@@ -8,7 +8,7 @@ import {ShortLivedTokenForErasingUserOnContactService} from '@vexl-next/domain/s
 import {unixMillisecondsFromNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {aesEncrpytE} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {UserDataShape} from '@vexl-next/rest-api/src/VexlAuthHeader'
-import {Config, Effect, Schema} from 'effect'
+import {Config, Effect, pipe, Schema} from 'effect'
 import {ServerCrypto} from '../ServerCrypto'
 import {cryptoConfig} from '../commonConfigs'
 import {
@@ -36,21 +36,18 @@ const makePublicKeyV2 = Effect.promise(
 describe('shortLivedTokenForAddingExtraPhoneNumberUtils', () => {
   it('round-trips a token bound to the caller publicKeyV2', async () => {
     await runWithServerCrypto(
-      Effect.gen(function* (_) {
-        const publicKeyV2 = yield* _(makePublicKeyV2)
-        const token = yield* _(
-          createShortLivedTokenForAddingExtraPhoneNumber({
-            phoneNumberHash: phoneHash,
-            publicKeyV2,
-          })
-        )
+      Effect.gen(function* () {
+        const publicKeyV2 = yield* makePublicKeyV2
+        const token = yield* createShortLivedTokenForAddingExtraPhoneNumber({
+          phoneNumberHash: phoneHash,
+          publicKeyV2,
+        })
 
-        const decoded = yield* _(
-          verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
+        const decoded =
+          yield* verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
             token,
             expectedPublicKeyV2: publicKeyV2,
           })
-        )
 
         expect(decoded.phoneNumberHash).toBe(phoneHash)
         expect(decoded.publicKeyV2).toBe(publicKeyV2)
@@ -61,17 +58,15 @@ describe('shortLivedTokenForAddingExtraPhoneNumberUtils', () => {
 
   it('rejects a token when publicKeyV2 does not match', async () => {
     await runWithServerCrypto(
-      Effect.gen(function* (_) {
-        const ownerKey = yield* _(makePublicKeyV2)
-        const otherKey = yield* _(makePublicKeyV2)
-        const token = yield* _(
-          createShortLivedTokenForAddingExtraPhoneNumber({
-            phoneNumberHash: phoneHash,
-            publicKeyV2: ownerKey,
-          })
-        )
+      Effect.gen(function* () {
+        const ownerKey = yield* makePublicKeyV2
+        const otherKey = yield* makePublicKeyV2
+        const token = yield* createShortLivedTokenForAddingExtraPhoneNumber({
+          phoneNumberHash: phoneHash,
+          publicKeyV2: ownerKey,
+        })
 
-        const error = yield* _(
+        const error = yield* pipe(
           verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
             token,
             expectedPublicKeyV2: otherKey,
@@ -89,25 +84,23 @@ describe('shortLivedTokenForAddingExtraPhoneNumberUtils', () => {
 
   it('rejects an expired token', async () => {
     await runWithServerCrypto(
-      Effect.gen(function* (_) {
-        const crypto = yield* _(ServerCrypto)
-        const publicKeyV2 = yield* _(makePublicKeyV2)
-        const encodedPayload = yield* _(
-          Schema.encode(ShortLivedTokenForAddingExtraPhoneNumberEncodedPayload)(
-            {
-              purpose: 'addExtraPhoneNumber',
-              phoneNumberHash: phoneHash,
-              publicKeyV2,
-              expiresAt: unixMillisecondsFromNow(-1000),
-            }
-          )
-        )
-        const signature = yield* _(crypto.cryptoBoxSign(encodedPayload))
+      Effect.gen(function* () {
+        const crypto = yield* ServerCrypto
+        const publicKeyV2 = yield* makePublicKeyV2
+        const encodedPayload = yield* Schema.encode(
+          ShortLivedTokenForAddingExtraPhoneNumberEncodedPayload
+        )({
+          purpose: 'addExtraPhoneNumber',
+          phoneNumberHash: phoneHash,
+          publicKeyV2,
+          expiresAt: unixMillisecondsFromNow(-1000),
+        })
+        const signature = yield* crypto.cryptoBoxSign(encodedPayload)
         const token = Schema.decodeSync(
           ShortLivedTokenForAddingExtraPhoneNumber
         )(`${encodedPayload}.${signature}`)
 
-        const error = yield* _(
+        const error = yield* pipe(
           verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
             token,
             expectedPublicKeyV2: publicKeyV2,
@@ -122,16 +115,14 @@ describe('shortLivedTokenForAddingExtraPhoneNumberUtils', () => {
 
   it('rejects an add-number token passed to the erase-user verifier', async () => {
     await runWithServerCrypto(
-      Effect.gen(function* (_) {
-        const publicKeyV2 = yield* _(makePublicKeyV2)
-        const addToken = yield* _(
-          createShortLivedTokenForAddingExtraPhoneNumber({
-            phoneNumberHash: phoneHash,
-            publicKeyV2,
-          })
-        )
+      Effect.gen(function* () {
+        const publicKeyV2 = yield* makePublicKeyV2
+        const addToken = yield* createShortLivedTokenForAddingExtraPhoneNumber({
+          phoneNumberHash: phoneHash,
+          publicKeyV2,
+        })
 
-        const error = yield* _(
+        const error = yield* pipe(
           verifyAndDecodeShortLivedTokenForErasingUser(
             Schema.decodeSync(ShortLivedTokenForErasingUserOnContactService)(
               addToken
@@ -150,14 +141,12 @@ describe('shortLivedTokenForAddingExtraPhoneNumberUtils', () => {
 
   it('rejects an erase-user token, untagged legacy AES ciphertext, and a VexlAuthHeader payload', async () => {
     await runWithServerCrypto(
-      Effect.gen(function* (_) {
-        const crypto = yield* _(ServerCrypto)
-        const publicKeyV2 = yield* _(makePublicKeyV2)
+      Effect.gen(function* () {
+        const crypto = yield* ServerCrypto
+        const publicKeyV2 = yield* makePublicKeyV2
 
-        const eraseToken = yield* _(
-          createShortLivedTokenForErasingUser(phoneHash)
-        )
-        const eraseError = yield* _(
+        const eraseToken = yield* createShortLivedTokenForErasingUser(phoneHash)
+        const eraseError = yield* pipe(
           verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
             token: Schema.decodeSync(ShortLivedTokenForAddingExtraPhoneNumber)(
               eraseToken
@@ -168,21 +157,19 @@ describe('shortLivedTokenForAddingExtraPhoneNumberUtils', () => {
         )
         expect(eraseError.reason).toBe('CryptoError')
 
-        const {easKey} = yield* _(Config.unwrap(cryptoConfig))
-        const untaggedLegacyAes = yield* _(
-          aesEncrpytE(
-            easKey,
-            true
-          )(
-            JSON.stringify({
-              purpose: 'addExtraPhoneNumber',
-              phoneNumberHash: phoneHash,
-              publicKeyV2,
-              expiresAt: unixMillisecondsFromNow(60_000),
-            })
-          )
+        const {easKey} = yield* Config.unwrap(cryptoConfig)
+        const untaggedLegacyAes = yield* aesEncrpytE(
+          easKey,
+          true
+        )(
+          JSON.stringify({
+            purpose: 'addExtraPhoneNumber',
+            phoneNumberHash: phoneHash,
+            publicKeyV2,
+            expiresAt: unixMillisecondsFromNow(60_000),
+          })
         )
-        const legacyError = yield* _(
+        const legacyError = yield* pipe(
           verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
             token: Schema.decodeSync(ShortLivedTokenForAddingExtraPhoneNumber)(
               untaggedLegacyAes
@@ -193,11 +180,12 @@ describe('shortLivedTokenForAddingExtraPhoneNumberUtils', () => {
         )
         expect(legacyError.reason).toBe('CryptoError')
 
-        const authData = yield* _(
-          Schema.encode(UserDataShape)({pk: publicKeyV2, hash: phoneHash})
-        )
-        const authSignature = yield* _(crypto.cryptoBoxSign(authData))
-        const authHeaderError = yield* _(
+        const authData = yield* Schema.encode(UserDataShape)({
+          pk: publicKeyV2,
+          hash: phoneHash,
+        })
+        const authSignature = yield* crypto.cryptoBoxSign(authData)
+        const authHeaderError = yield* pipe(
           verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
             token: Schema.decodeSync(ShortLivedTokenForAddingExtraPhoneNumber)(
               `${authData}.${authSignature}`

@@ -9,7 +9,7 @@ import {MetricsMessage} from '@vexl-next/server-utils/src/metrics/domain'
 import {type MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
 import {reportMetricForked} from '@vexl-next/server-utils/src/metrics/reportMetricForked'
 import {makeRepeatingTaskLayer} from '@vexl-next/server-utils/src/repeatingTask'
-import {Effect, flow, Option, Schema} from 'effect'
+import {Effect, flow, Option, pipe, Schema} from 'effect'
 import {reportGaugesCronConfig} from './configs'
 
 const MESSAGE_SENT = 'MESSAGE_SENT'
@@ -177,11 +177,11 @@ const reportTotalInboxes = (
     })
   )
 
-const reportGaugesTask = Effect.gen(function* (_) {
-  if (yield* _(shouldDisableMetrics)) {
+const reportGaugesTask = Effect.gen(function* () {
+  if (yield* shouldDisableMetrics) {
     return
   }
-  const sql = yield* _(SqlClient.SqlClient)
+  const sql = yield* SqlClient.SqlClient
 
   const queryTotalInboxes = SqlSchema.findOne({
     Request: Schema.Null,
@@ -230,7 +230,7 @@ const reportGaugesTask = Effect.gen(function* (_) {
     Effect.flatMap(reportInboxesWithUnreadMessages)
   )
 
-  yield* _(
+  yield* pipe(
     Effect.zip(
       Effect.logInfo('Reporting metrics'),
       Effect.all([queryTotalInboxes, queryUnreadInboxes])

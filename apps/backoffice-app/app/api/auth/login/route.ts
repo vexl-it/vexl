@@ -7,7 +7,7 @@ import {
   verifyAuthentication,
 } from '@/src/server/access/webauthn'
 import {decodeBody, handleAccessRequest} from '@/src/server/http'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {type NextRequest} from 'next/server'
 
 export const runtime = 'nodejs'
@@ -17,25 +17,27 @@ const unknownPasskey = () =>
 
 export const POST = (request: NextRequest) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(assertSameOrigin(request))
-      const response = yield* _(decodeBody(request, AuthenticationResponse))
-      const challenge = yield* _(takeChallenge(request))
+    Effect.gen(function* () {
+      yield* assertSameOrigin(request)
+      const response = yield* decodeBody(request, AuthenticationResponse)
+      const challenge = yield* takeChallenge(request)
       if (challenge.kind !== 'login') {
-        return yield* _(accessError(400, 'Expected a sign-in'))
+        return yield* accessError(400, 'Expected a sign-in')
       }
 
-      const credential = yield* _(
+      const credential = yield* pipe(
         findCredential(response.id),
         Effect.flatMap(Effect.orElseFail(unknownPasskey))
       )
-      const counter = yield* _(
-        verifyAuthentication(response, challenge.challenge, credential)
+      const counter = yield* verifyAuthentication(
+        response,
+        challenge.challenge,
+        credential
       )
-      const passkey = yield* _(
+      const passkey = yield* pipe(
         recordPasskeyUse(credential.passkeyId, counter),
         Effect.flatMap(Effect.orElseFail(unknownPasskey))
       )
-      return yield* _(signIn(passkey))
+      return yield* signIn(passkey)
     })
   )

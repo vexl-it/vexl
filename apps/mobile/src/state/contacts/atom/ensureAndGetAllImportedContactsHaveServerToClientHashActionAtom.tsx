@@ -7,7 +7,7 @@ import {importedContactsAtom, storedContactsAtom} from './contactsStore'
 
 export const ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom =
   atom(null, (get, set) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       console.log(
         'ensureAllImportedContactsHaveServerToClientHashActionAtom',
         'Checking imported contacts for missing serverToClientHash'
@@ -32,7 +32,7 @@ export const ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom =
           'ensureAllImportedContactsHaveServerToClientHashActionAtom',
           'Fetching serverToClientHashes for contacts'
         )
-        const fetchedContactsHashMap = yield* _(
+        const fetchedContactsHashMap = yield* pipe(
           Array.map(
             importedContactsWithoutServerToClientHash,
             (c) => c.computedValues.hash

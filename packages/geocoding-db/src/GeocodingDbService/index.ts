@@ -42,10 +42,10 @@ export class GeocodingDbService extends Context.Tag('GeocodingDbService')<
 >() {
   static readonly Live = Layer.effect(
     GeocodingDbService,
-    Effect.gen(function* (_) {
-      const suggestPlaces = yield* _(createQuerySuggestPlaces)
-      const nearestPlace = yield* _(createQueryNearestPlace)
-      const queryPlaceById = yield* _(createQueryPlaceById)
+    Effect.gen(function* () {
+      const suggestPlaces = yield* createQuerySuggestPlaces
+      const nearestPlace = yield* createQueryNearestPlace
+      const queryPlaceById = yield* createQueryPlaceById
 
       return {
         suggestPlaces,

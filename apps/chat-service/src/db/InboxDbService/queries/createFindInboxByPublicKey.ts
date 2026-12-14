@@ -4,8 +4,8 @@ import {Effect, flow} from 'effect'
 import {PublicKeyHashed} from '../../domain'
 import {InboxRecord} from '../domain'
 
-export const createFindInboxByPublicKey = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
+export const createFindInboxByPublicKey = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
   const query = SqlSchema.findOne({
     Request: PublicKeyHashed,

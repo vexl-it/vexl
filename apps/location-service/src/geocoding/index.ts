@@ -108,8 +108,8 @@ export class GeocodingService extends Context.Tag('GeocodingService')<
 >() {
   static readonly Live = Layer.effect(
     GeocodingService,
-    Effect.gen(function* (_) {
-      const geocodingDb = yield* _(GeocodingDbService)
+    Effect.gen(function* () {
+      const geocodingDb = yield* GeocodingDbService
 
       const findNearestPlace = (coordinates: {
         latitude: number
@@ -126,7 +126,7 @@ export class GeocodingService extends Context.Tag('GeocodingService')<
           .pipe(Effect.flatMap(orLocationNotFound))
 
       const querySuggest: GeocodingOperations['querySuggest'] = (request) =>
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           const lang = pickLang(request.lang)
           const simPhrase = normalizeName(request.phrase)
           if (simPhrase.length === 0)
@@ -136,46 +136,40 @@ export class GeocodingService extends Context.Tag('GeocodingService')<
           // Cascade from cheapest to most expensive: important-places prefix
           // match, full prefix match, and only then typo-tolerant trigram
           // matching (bounded to important places by a partial index).
-          const importantMatches = yield* _(
-            geocodingDb.suggestPlaces({
-              normPhrase,
-              simPhrase,
-              minImportance: IMPORTANT_ONLY_THRESHOLD,
-              usePrefix: true,
-              useTrigram: false,
-              limit: SUGGEST_LIMIT,
-            })
-          )
+          const importantMatches = yield* geocodingDb.suggestPlaces({
+            normPhrase,
+            simPhrase,
+            minImportance: IMPORTANT_ONLY_THRESHOLD,
+            usePrefix: true,
+            useTrigram: false,
+            limit: SUGGEST_LIMIT,
+          })
 
           const prefixMatches =
             importantMatches.length >= SUGGEST_LIMIT || simPhrase.length < 3
               ? importantMatches
-              : yield* _(
-                  geocodingDb.suggestPlaces({
-                    normPhrase,
-                    simPhrase,
-                    minImportance: 0,
-                    usePrefix: true,
-                    useTrigram: false,
-                    limit: SUGGEST_LIMIT,
-                  })
-                )
+              : yield* geocodingDb.suggestPlaces({
+                  normPhrase,
+                  simPhrase,
+                  minImportance: 0,
+                  usePrefix: true,
+                  useTrigram: false,
+                  limit: SUGGEST_LIMIT,
+                })
 
           const matches =
             prefixMatches.length > 0 || simPhrase.length < 4
               ? prefixMatches
-              : yield* _(
-                  geocodingDb.suggestPlaces({
-                    normPhrase,
-                    simPhrase,
-                    minImportance: 0,
-                    usePrefix: false,
-                    useTrigram: true,
-                    limit: SUGGEST_LIMIT,
-                  })
-                )
+              : yield* geocodingDb.suggestPlaces({
+                  normPhrase,
+                  simPhrase,
+                  minImportance: 0,
+                  usePrefix: false,
+                  useTrigram: true,
+                  limit: SUGGEST_LIMIT,
+                })
 
-          return yield* _(
+          return yield* pipe(
             Schema.decodeUnknown(GetLocationSuggestionsResponse)({
               result: pipe(
                 matches,
@@ -197,11 +191,11 @@ export class GeocodingService extends Context.Tag('GeocodingService')<
         }).pipe(Effect.withSpan('querySuggest'))
 
       const queryGeocode: GeocodingOperations['queryGeocode'] = (request) =>
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           const lang = pickLang(request.lang)
-          const place = yield* _(findNearestPlace(request))
+          const place = yield* findNearestPlace(request)
 
-          return yield* _(
+          return yield* pipe(
             Schema.decodeUnknown(GetGeocodedCoordinatesResponse)({
               placeId: buildGeocodePlaceId(
                 place.id,
@@ -230,30 +224,25 @@ export class GeocodingService extends Context.Tag('GeocodingService')<
 
       const queryLocalizedAddresses: GeocodingOperations['queryLocalizedAddresses'] =
         (request) =>
-          Effect.gen(function* (_) {
-            const {id, coordinates} = yield* _(
-              orLocationNotFound(parsePlaceId(request.placeId))
+          Effect.gen(function* () {
+            const {id, coordinates} = yield* orLocationNotFound(
+              parsePlaceId(request.placeId)
             )
 
-            const localizedAddresses = yield* _(
-              Option.match(coordinates, {
-                onSome: (pin) =>
-                  Effect.map(findNearestPlace(pin), (place) =>
-                    buildLocalizedGeocodeAddresses(place, SUPPORTED_LANGS)
-                  ),
-                onNone: () =>
-                  Effect.map(
-                    Effect.flatMap(
-                      geocodingDb.placeById(id),
-                      orLocationNotFound
-                    ),
-                    (record) =>
-                      buildLocalizedSuggestAddresses(record, SUPPORTED_LANGS)
-                  ),
-              })
-            )
+            const localizedAddresses = yield* Option.match(coordinates, {
+              onSome: (pin) =>
+                Effect.map(findNearestPlace(pin), (place) =>
+                  buildLocalizedGeocodeAddresses(place, SUPPORTED_LANGS)
+                ),
+              onNone: () =>
+                Effect.map(
+                  Effect.flatMap(geocodingDb.placeById(id), orLocationNotFound),
+                  (record) =>
+                    buildLocalizedSuggestAddresses(record, SUPPORTED_LANGS)
+                ),
+            })
 
-            return yield* _(
+            return yield* pipe(
               Schema.decodeUnknown(GetLocalizedAddressesResponse)({
                 localizedAddresses,
               }),

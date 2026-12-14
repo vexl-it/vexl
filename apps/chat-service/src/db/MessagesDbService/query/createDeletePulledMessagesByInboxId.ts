@@ -10,8 +10,8 @@ export interface DeletedPulledMessagesSummary {
 }
 
 export const createDeletePulledMessagesMessagesByInboxId = Effect.gen(
-  function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  function* () {
+    const sql = yield* PgClient.PgClient
 
     const query = SqlSchema.findOne({
       Result: Schema.Struct({

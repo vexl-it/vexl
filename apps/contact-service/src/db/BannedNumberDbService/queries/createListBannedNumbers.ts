@@ -20,8 +20,8 @@ export const BannedNumberListItem = Schema.Struct({
 })
 export type BannedNumberListItem = typeof BannedNumberListItem.Type
 
-export const createListBannedNumbers = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createListBannedNumbers = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: ListBannedNumbersParams,

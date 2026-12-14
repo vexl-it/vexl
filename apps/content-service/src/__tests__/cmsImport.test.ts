@@ -1,7 +1,7 @@
 import {SqlClient} from '@effect/sql'
 import {type SqlError} from '@effect/sql/SqlError'
 import {BlogPost, CmsEvent} from '@vexl-next/domain/src/general/cms'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 import {BlogPostsDbService} from '../db/BlogPostsDbService'
 import {EventsDbService} from '../db/EventsDbService'
 import importWebflowSnapshot from '../db/migrations/0003_importWebflowSnapshot'
@@ -15,32 +15,32 @@ const snapshot = Schema.decodeUnknownSync(
   })
 )(webflowSnapshot)
 
-const countRows = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
-  const [blogPosts] = yield* _(sql<{count: string}>`
+const countRows = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const [blogPosts] = yield* sql<{count: string}>`
     SELECT
       count(*)
     FROM
       blog_posts
-  `)
-  const [events] = yield* _(sql<{count: string}>`
+  `
+  const [events] = yield* sql<{count: string}>`
     SELECT
       count(*)
     FROM
       events
-  `)
+  `
   return {blogPosts: Number(blogPosts.count), events: Number(events.count)}
 })
 
 describe('Webflow snapshot import', () => {
   it('imports every snapshot item as published during migration', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const blogPosts = yield* _(
+      Effect.gen(function* () {
+        const blogPosts = yield* pipe(
           BlogPostsDbService,
           Effect.flatMap((db) => db.listPublishedBlogPosts)
         )
-        const events = yield* _(
+        const events = yield* pipe(
           EventsDbService,
           Effect.flatMap((db) => db.listPublishedEvents)
         )
@@ -55,8 +55,8 @@ describe('Webflow snapshot import', () => {
 
   it('is idempotent and keeps rows edited after the import', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
         const [first] = snapshot.blogPosts
         const setTitle = (
           title: string
@@ -68,15 +68,15 @@ describe('Webflow snapshot import', () => {
             id = ${first.id}
         `
 
-        yield* _(
-          Effect.gen(function* (_) {
-            yield* _(setTitle('Edited'))
-            const before = yield* _(countRows)
+        yield* pipe(
+          Effect.gen(function* () {
+            yield* setTitle('Edited')
+            const before = yield* countRows
 
-            yield* _(importWebflowSnapshot)
+            yield* importWebflowSnapshot
 
-            expect(yield* _(countRows)).toEqual(before)
-            const [row] = yield* _(sql<{
+            expect(yield* countRows).toEqual(before)
+            const [row] = yield* sql<{
               titleEn: string
             }>`
               SELECT
@@ -85,7 +85,7 @@ describe('Webflow snapshot import', () => {
                 blog_posts
               WHERE
                 id = ${first.id}
-            `)
+            `
             expect(row.titleEn).toEqual('Edited')
           }),
           Effect.ensuring(Effect.orDie(setTitle(first.en.title)))

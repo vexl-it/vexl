@@ -93,8 +93,8 @@ describe('relayAnalyticsState with the registered definitions', () => {
     'stores a valid %s state',
     async (name) => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          yield* _(clearStoredStates)
+        Effect.gen(function* () {
+          yield* clearStoredStates
           const definition = realDefinitions[name]
           const payload = Option.getOrThrow(Record.get(fullPayloads, name))
           const now = new Date()
@@ -121,9 +121,9 @@ describe('relayAnalyticsState with the registered definitions', () => {
             JSON.stringify({client: iosClientWithPrefix, state}).length
           ).toBeLessThan(MAX_RELAYED_ANALYTICS_STATE_BYTES)
 
-          yield* _(upsertState(state))
+          yield* upsertState(state)
 
-          expect(yield* _(readStoredStates)).toMatchObject([
+          expect(yield* readStoredStates).toMatchObject([
             {
               id: state.id,
               kind: definition.kind,

@@ -65,8 +65,8 @@ function SendMessageScreen({
     if (!text.trim() || Option.isNone(offer)) return
 
     void Effect.runPromise(
-      Effect.gen(function* (_) {
-        const chat = yield* _(submitRequest({text, originOffer: offer.value}))
+      Effect.gen(function* () {
+        const chat = yield* submitRequest({text, originOffer: offer.value})
 
         if (mode === 'rerequest') {
           safeGoBack()

@@ -20,8 +20,8 @@ export const InsertMetricsParams = Schema.Struct({
 
 export type InsertMetricsParams = Schema.Schema.Type<typeof InsertMetricsParams>
 
-export const createInsertMetricRecord = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertMetricRecord = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: InsertMetricsParams,

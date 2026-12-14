@@ -6,7 +6,7 @@ import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifica
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {InvalidChallengeError} from '@vexl-next/rest-api/src/challenges/contracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {ClubMembersDbService} from '../../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../../db/ClubsDbService'
 import {generateAndSignChallenge} from '../../../utils/generateAndSignChallenge'
@@ -32,38 +32,34 @@ const club = {
 
 beforeEach(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
-      yield* _(sql`DELETE FROM club_invitation_link`)
-      yield* _(sql`DELETE FROM club_member`)
-      yield* _(sql`DELETE FROM club`)
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`DELETE FROM club_invitation_link`
+      yield* sql`DELETE FROM club_member`
+      yield* sql`DELETE FROM club`
 
-      const internalApp = yield* _(NodeTestingInternalApp)
-      yield* _(
-        internalApp.ClubsAdmin.createClub({
-          payload: {
-            club,
-          },
-        })
-      )
+      const internalApp = yield* NodeTestingInternalApp
+      yield* internalApp.ClubsAdmin.createClub({
+        payload: {
+          club,
+        },
+      })
 
-      const clubsDb = yield* _(ClubsDbService)
-      const {id: clubId} = yield* _(
+      const clubsDb = yield* ClubsDbService
+      const {id: clubId} = yield* pipe(
         clubsDb.findClubByUuid({uuid: club.uuid}),
         Effect.flatten
       )
 
-      const clubDb = yield* _(ClubMembersDbService)
-      yield* _(
-        clubDb.insertClubMember({
-          clubId,
-          publicKey: userKey.publicKeyPemBase64,
-          isModerator: false,
-          lastRefreshedAt: new Date(),
-          vexlNotificationToken: 'vexl_nt_test' as VexlNotificationToken,
-          publicKeyV2: null,
-        })
-      )
+      const clubDb = yield* ClubMembersDbService
+      yield* clubDb.insertClubMember({
+        clubId,
+        publicKey: userKey.publicKeyPemBase64,
+        isModerator: false,
+        lastRefreshedAt: new Date(),
+        vexlNotificationToken: 'vexl_nt_test' as VexlNotificationToken,
+        publicKeyV2: null,
+      })
     })
   )
 })
@@ -71,18 +67,16 @@ beforeEach(async () => {
 describe('Get club info', () => {
   it('Should return club info', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
-        const result = yield* _(
-          app.ClubsMember.getClubInfo({
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              vexlNotificationToken: Option.none(),
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        const result = yield* app.ClubsMember.getClubInfo({
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            vexlNotificationToken: Option.none(),
+            publicKeyV2: Option.none(),
+          },
+        })
 
         expect(result.clubInfoForUser).toEqual({
           club,
@@ -97,21 +91,19 @@ describe('Get club info', () => {
 
   it('Correctly updates vexl notification token', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
-        yield* _(
-          app.ClubsMember.getClubInfo({
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              vexlNotificationToken: Option.some(
-                'vexl_nt_updated' as VexlNotificationToken
-              ),
-            },
-          })
-        )
+        yield* app.ClubsMember.getClubInfo({
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            vexlNotificationToken: Option.some(
+              'vexl_nt_updated' as VexlNotificationToken
+            ),
+          },
+        })
 
-        const data = yield* _(
+        const data = yield* pipe(
           SqlClient.SqlClient,
           Effect.flatMap(
             (sql) => sql`
@@ -131,19 +123,17 @@ describe('Get club info', () => {
 
   it('Does not clear vexl notification token when Option.none() is provided', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
-        yield* _(
-          app.ClubsMember.getClubInfo({
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              vexlNotificationToken: Option.none(),
-            },
-          })
-        )
+        yield* app.ClubsMember.getClubInfo({
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            vexlNotificationToken: Option.none(),
+          },
+        })
 
-        const data = yield* _(
+        const data = yield* pipe(
           SqlClient.SqlClient,
           Effect.flatMap(
             (sql) => sql`
@@ -164,28 +154,26 @@ describe('Get club info', () => {
 
   it('Updates last_refreshed_at when no vexl notification token is provided', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const sql = yield* SqlClient.SqlClient
 
-        yield* _(sql`
+        yield* sql`
           UPDATE club_member
           SET
             last_refreshed_at = now() - interval '100 DAY'
           WHERE
             public_key = ${userKey.publicKeyPemBase64}
-        `)
+        `
 
-        yield* _(
-          app.ClubsMember.getClubInfo({
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              vexlNotificationToken: Option.none(),
-            },
-          })
-        )
+        yield* app.ClubsMember.getClubInfo({
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            vexlNotificationToken: Option.none(),
+          },
+        })
 
-        const data = yield* _(sql`
+        const data = yield* sql`
           SELECT
             *
           FROM
@@ -193,7 +181,7 @@ describe('Get club info', () => {
           WHERE
             public_key = ${userKey.publicKeyPemBase64}
             AND last_refreshed_at > now() - interval '1 MINUTE'
-        `)
+        `
         expect(data.length).toBe(1)
       })
     )
@@ -201,22 +189,22 @@ describe('Get club info', () => {
 
   it('Should return 404 when club is inactive', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const sql = yield* SqlClient.SqlClient
 
-        yield* _(sql`
+        yield* sql`
           UPDATE club
           SET
             made_inactive_at = (now() - interval '1 DAY')::date
           WHERE
             UUID = ${club.uuid}
-        `)
+        `
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.getClubInfo({
             payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
+              ...(yield* generateAndSignChallenge(userKey)),
               vexlNotificationToken: Option.none(),
               publicKeyV2: Option.none(),
             },
@@ -231,13 +219,13 @@ describe('Get club info', () => {
 
   it('Should return 404 when club not found', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.getClubInfo({
             payload: {
-              ...(yield* _(generateAndSignChallenge(generatePrivateKey()))),
+              ...(yield* generateAndSignChallenge(generatePrivateKey())),
               vexlNotificationToken: Option.none(),
               publicKeyV2: Option.none(),
             },
@@ -251,26 +239,24 @@ describe('Get club info', () => {
 
   it('Should return club info when user is admin', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE club_member
           SET
             is_moderator = TRUE
           WHERE
             public_key = ${userKey.publicKeyPemBase64}
-        `)
-        const app = yield* _(NodeTestingApp)
+        `
+        const app = yield* NodeTestingApp
 
-        const result = yield* _(
-          app.ClubsMember.getClubInfo({
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              vexlNotificationToken: Option.none(),
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        const result = yield* app.ClubsMember.getClubInfo({
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            vexlNotificationToken: Option.none(),
+            publicKeyV2: Option.none(),
+          },
+        })
 
         expect(result.clubInfoForUser).toEqual({
           club,
@@ -285,12 +271,12 @@ describe('Get club info', () => {
 
   it('Should return error when bad challenge', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
-        const signedChallenge = yield* _(generateAndSignChallenge(userKey))
+        const signedChallenge = yield* generateAndSignChallenge(userKey)
         const invalidKey = generatePrivateKey()
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.getClubInfo({
             payload: {
               publicKey: invalidKey.publicKeyPemBase64,

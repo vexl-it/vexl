@@ -16,7 +16,7 @@ const updateOffer = ({
   offerApi: OfferApi
   session: SessionV2
 }): Effect.Effect<void> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     // Upload new private payload with V2 keys
     yield* updateOwnerPrivatePayload({
       api: offerApi,
@@ -47,7 +47,7 @@ export const migrateOwnerPrivatePartsToV2Keys = ({
   session: SessionV2
   offerApi: OfferApi
 }): Effect.Effect<void> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const myOffers = getDefaultStore().get(myOffersAtom)
     yield* Effect.all(
       Array.map(myOffers, (offer) => updateOffer({offer, offerApi, session}))

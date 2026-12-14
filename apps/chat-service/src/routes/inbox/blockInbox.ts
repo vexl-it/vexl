@@ -12,15 +12,13 @@ export const blockInbox = HttpApiBuilder.handler(
   'Inboxes',
   'blockInbox',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      yield* _(
-        findAndEnsureReceiverAndSenderInbox({
-          receiver: req.payload.publicKey,
-          sender: req.payload.publicKeyToBlock,
-        })
-      )
+      yield* findAndEnsureReceiverAndSenderInbox({
+        receiver: req.payload.publicKey,
+        sender: req.payload.publicKeyToBlock,
+      })
 
       return {}
     }).pipe(

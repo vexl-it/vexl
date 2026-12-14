@@ -12,8 +12,8 @@ export const InsertOfferReportedRecordParams = Schema.Struct({
 export type InsertOfferReportedRecordParams =
   typeof InsertOfferReportedRecordParams.Type
 
-export const createInsertOfferReportedRecord = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertOfferReportedRecord = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: InsertOfferReportedRecordParams,

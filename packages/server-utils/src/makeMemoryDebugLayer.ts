@@ -8,8 +8,8 @@ export const makeMemoryDebugLayer = (
   logInterval: DurationInput
 ): Layer.Layer<never> =>
   Layer.effectDiscard(
-    Effect.gen(function* (_) {
-      const memoryData = yield* _(Effect.sync(() => process.memoryUsage()))
+    Effect.gen(function* () {
+      const memoryData = yield* Effect.sync(() => process.memoryUsage())
 
       const memoryUsage = {
         rss: `${formatMemoryUsage(memoryData.rss)} -> Resident Set Size - total memory allocated for the process execution`,
@@ -18,7 +18,7 @@ export const makeMemoryDebugLayer = (
         external: `${formatMemoryUsage(memoryData.external)} -> V8 external memory`,
       }
 
-      yield* _(Effect.logInfo('Memory usage', memoryUsage))
+      yield* Effect.logInfo('Memory usage', memoryUsage)
     }).pipe(
       Effect.zipLeft(Effect.sleep(logInterval)),
       Effect.forever,

@@ -13,13 +13,11 @@ export const runtime = 'nodejs'
 
 export const POST = (request: NextRequest) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(requireSessionSection(request, 'admins'))
-      const {label, sections} = yield* _(
-        decodeBody(request, CreateInviteRequest)
-      )
-      const origin = yield* _(backofficeOriginConfig)
-      const invite = yield* _(createInvite(label, sections))
+    Effect.gen(function* () {
+      yield* requireSessionSection(request, 'admins')
+      const {label, sections} = yield* decodeBody(request, CreateInviteRequest)
+      const origin = yield* backofficeOriginConfig
+      const invite = yield* createInvite(label, sections)
       // The token is in the fragment so it never reaches server or proxy logs.
       const inviteUrl = new URL(`/invite#${invite.token}`, origin)
       return jsonOk(

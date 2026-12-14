@@ -19,10 +19,10 @@ export type QueryOfferIdsForUserRequest = Schema.Schema.Type<
   typeof QueryOfferIdsForUserRequest
 >
 
-export const createQueryOfferIdsForUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const expirationPeriodDays = yield* _(expirationPeriodDaysConfig)
-  const offerReportFilter = yield* _(offerReportFilterConfig)
+export const createQueryOfferIdsForUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const expirationPeriodDays = yield* expirationPeriodDaysConfig
+  const offerReportFilter = yield* offerReportFilterConfig
 
   const query = SqlSchema.findAll({
     Request: QueryOfferIdsForUserRequest,

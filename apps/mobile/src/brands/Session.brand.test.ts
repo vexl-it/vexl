@@ -1,4 +1,3 @@
-import {KeyHolder} from '@vexl-next/cryptography'
 import {Schema} from 'effect'
 import {
   isSessionV2,
@@ -7,58 +6,49 @@ import {
   type SessionV2,
 } from './Session.brand'
 
-const privateKey = KeyHolder.generatePrivateKey()
-const publicKeyV2 = 'V2_PUB_p6FxgibooVetxEQ0EcrVLVJCvJq0cmeNnENs00Y9Z3U'
-
-const mainHash = 'main-hash'
-
 const encodedSession = {
   version: 1,
-  phoneNumber: '+420733733733',
+  phoneNumber: '+12025550142',
   sessionCredentials: {
-    publicKey: privateKey.publicKeyPemBase64,
-    hash: mainHash,
-    signature: `signature-${mainHash}`,
-    vexlAuthHeader: `VexlAuth ${Buffer.from(
-      JSON.stringify({pk: publicKeyV2, hash: mainHash})
-    ).toString('base64')}.CBSig-signature`,
+    publicKey: 'public',
+    hash: 'main-hash',
+    signature: 'signature',
+    vexlAuthHeader:
+      'VexlAuth eyJwayI6IlYyX1BVQl9maXh0dXJlIiwiaGFzaCI6Im1haW4taGFzaCJ9.CBSig-signature',
   },
-  privateKey,
-  keyPairV2: {
-    publicKey: publicKeyV2,
-    privateKey:
-      'V2_PRIV_dIFCw3_09AW5Xaz7EADTRKE5SbJrBjCozIX12oGb-8inoXGCJuihV63ERDQRytUtUkK8mrRyZ42cQ2zTRj1ndQ',
-  },
+  privateKey: {publicKeyPemBase64: 'public', privateKeyPemBase64: 'private'},
+  keyPairV2: {publicKey: 'V2_PUB_fixture', privateKey: 'V2_PRIV_fixture'},
   masterSeed: '00'.repeat(32),
   loginSessionId: '00000000-0000-4000-8000-000000000000',
 }
 
-const decodeSessionV2 = (encoded: unknown): SessionV2 => {
-  const session = Schema.decodeUnknownSync(Session)(encoded)
+const sessionJson = Schema.parseJson(Session)
+const decodeSessionV2 = (json: string): SessionV2 => {
+  const session = Schema.decodeSync(sessionJson)(json)
   if (!isSessionV2(session)) throw new Error('Expected SessionV2')
   return session
 }
 
-const extraPhoneNumber = {phoneNumber: '+420777777777', hash: 'extra-hash'}
+const extraPhoneNumber = {phoneNumber: '+12025550143', hash: 'extra-hash'}
 
 it('decodes a session stored before extra phone numbers existed', () => {
-  const session = decodeSessionV2(encodedSession)
+  const session = decodeSessionV2(JSON.stringify(encodedSession))
 
   expect(session.extraPhoneNumbers).toBeUndefined()
+  expect(session.isLiquidityProvider).toBe(false)
   expect(sanityCheckSessionV2(session)).toBe(true)
 })
 
 it('keeps extra phone numbers through storage encoding', () => {
-  const session = decodeSessionV2({
+  const stored = {
     ...encodedSession,
     extraPhoneNumbers: [extraPhoneNumber],
-  })
+  }
+  const session = decodeSessionV2(JSON.stringify(stored))
 
-  const reloaded = decodeSessionV2(
-    Schema.decodeUnknownSync(Schema.parseJson())(
-      Schema.encodeSync(Schema.parseJson(Session))(session)
-    )
-  )
+  const json = Schema.encodeSync(sessionJson)(session)
+  expect(JSON.parse(json)).toEqual({...stored, isLiquidityProvider: false})
+  const reloaded = decodeSessionV2(json)
 
   expect(reloaded.extraPhoneNumbers).toEqual([extraPhoneNumber])
   expect(sanityCheckSessionV2(reloaded)).toBe(true)

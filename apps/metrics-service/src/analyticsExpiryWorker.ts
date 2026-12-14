@@ -1,3 +1,4 @@
+import {SqlClient} from '@effect/sql'
 import {analyticsStateMaxAgeDays} from '@vexl-next/analytics-definitions/src/core'
 import {analyticsDefinitions} from '@vexl-next/analytics-definitions/src/registry'
 import {makeRepeatingTaskLayer} from '@vexl-next/server-utils/src/repeatingTask'
@@ -11,10 +12,16 @@ import {MetricsDbService} from './db/MetricsDbService'
 import {todayDay} from './utils/analyticsStateRules'
 
 export const expireAnalyticsStatesTask = Effect.gen(function* (_) {
+  const today = yield* _(todayDay)
+  const sql = yield* _(SqlClient.SqlClient)
+  yield* _(sql`
+    DELETE FROM diagnostic_reports
+    WHERE
+      DAY <= ${today}::date - 30
+  `)
   const db = yield* _(MetricsDbService)
   const window = yield* _(analyticsWindowConfig)
   const retentionDays = yield* _(analyticsRetentionDaysConfig)
-  const today = yield* _(todayDay)
 
   yield* _(
     Effect.forEach(Record.values(analyticsDefinitions), (definition) =>

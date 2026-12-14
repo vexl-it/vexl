@@ -14,6 +14,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context'
 import {useTheme} from 'tamagui'
 import AnimatedSplashScreen from './AnimatedSplashScreen'
 import BadgeCountManager from './components/BadgeCountManager'
+import DiagnosticDialog from './components/DiagnosticDialog'
 import DisableLogBoxForTests from './components/DisableLogBoxForTests'
 import ErrorAlert from './components/ErrorAlert'
 import {OverlayInfoScreen} from './components/FullscreenWarningScreen'
@@ -106,6 +107,7 @@ function App(): React.ReactElement {
             <UploadingOfferProgressModal />
           </LoadingOverlayProvider>
           <GlobalDialog />
+          <DiagnosticDialog />
           <UserFeedbackDialog />
           <ErrorAlert />
           <ToastNotification />

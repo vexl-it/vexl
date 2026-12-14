@@ -1,4 +1,3 @@
-import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {
   OfferPublicPart,
@@ -13,8 +12,8 @@ const vexlNotificationToken = Schema.decodeSync(VexlNotificationToken)(
   'vexl_nt_token'
 )
 
-const publicPart = Schema.decodeUnknownSync(OfferPublicPart)({
-  offerPublicKey: generatePrivateKey().publicKeyPemBase64,
+const publicFields = {
+  offerPublicKey: 'fixture-public-key',
   location: [],
   offerDescription: 'offer',
   amountBottomLimit: 0,
@@ -32,7 +31,8 @@ const publicPart = Schema.decodeUnknownSync(OfferPublicPart)({
   activePriceCurrency: 'CZK',
   active: true,
   groupUuids: [],
-})
+}
+const publicPart = Schema.decodeUnknownSync(OfferPublicPart)(publicFields)
 
 const encryptAndDecrypt = async (
   offerPublicPart: OfferPublicPart
@@ -46,10 +46,18 @@ const encryptAndDecrypt = async (
     )
   )
 
-it('writes the vexl notification token to fcmCypher', async () => {
+it('preserves both legacy and current fields in the encrypted public payload', async () => {
   expect(
     await encryptAndDecrypt({...publicPart, vexlNotificationToken})
-  ).toMatchObject({vexlNotificationToken, fcmCypher: vexlNotificationToken})
+  ).toEqual({
+    ...publicFields,
+    active: 'true',
+    locationV2: [],
+    locationState: 'ONLINE',
+    locationStateV2: ['ONLINE'],
+    vexlNotificationToken,
+    fcmCypher: vexlNotificationToken,
+  })
 })
 
 it('omits fcmCypher when there is no vexl notification token', async () => {

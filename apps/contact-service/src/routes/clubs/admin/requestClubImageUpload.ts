@@ -7,7 +7,7 @@ import {ContactInternalApiSpecification} from '@vexl-next/rest-api/src/services/
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {S3Service} from '@vexl-next/server-utils/src/S3Service'
 import {randomUUID} from 'crypto'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 
 const getContentTypeFromExtension = (extension: ImageExtension): string => {
   switch (extension) {
@@ -24,8 +24,8 @@ export const requestClubImageUpload = HttpApiBuilder.handler(
   'ClubsAdmin',
   'requestClubImageUpload',
   (req) =>
-    Effect.gen(function* (_) {
-      const s3Service = yield* _(S3Service)
+    Effect.gen(function* () {
+      const s3Service = yield* S3Service
       const {fileExtension} = req.payload
 
       // Derive content type from extension
@@ -36,7 +36,7 @@ export const requestClubImageUpload = HttpApiBuilder.handler(
       const s3Key = `clubs/${uniqueId}.${fileExtension}`
 
       // Generate presigned URL
-      const result = yield* _(
+      const result = yield* pipe(
         s3Service.generatePresignedUploadUrl({
           key: s3Key,
           contentType,

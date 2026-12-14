@@ -5,27 +5,21 @@ import {RedisService, type RedisOperations} from '../RedisService'
 
 export const mockedRedisLayer = Layer.effect(
   RedisService,
-  Effect.gen(function* (_) {
-    const state = yield* _(
-      Ref.make<HashMap.HashMap<string, {expiration: number; value: string}>>(
-        HashMap.empty()
-      )
-    )
+  Effect.gen(function* () {
+    const state = yield* Ref.make<
+      HashMap.HashMap<string, {expiration: number; value: string}>
+    >(HashMap.empty())
 
-    const listState = yield* _(
-      Ref.make<HashMap.HashMap<string, {value: readonly string[]}>>(
-        HashMap.empty()
-      )
-    )
+    const listState = yield* Ref.make<
+      HashMap.HashMap<string, {value: readonly string[]}>
+    >(HashMap.empty())
 
-    const sortedSetState = yield* _(
-      Ref.make<
-        HashMap.HashMap<
-          string,
-          {value: ReadonlyArray<{item: string; score: number}>}
-        >
-      >(HashMap.empty())
-    )
+    const sortedSetState = yield* Ref.make<
+      HashMap.HashMap<
+        string,
+        {value: ReadonlyArray<{item: string; score: number}>}
+      >
+    >(HashMap.empty())
 
     const valueExists = (
       hm: HashMap.HashMap<string, {expiration: number; value: string}>,

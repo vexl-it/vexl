@@ -24,6 +24,7 @@ import {
   type ConfigError,
   Effect,
   Option,
+  pipe,
   Redacted,
   Schema,
 } from 'effect/index'
@@ -50,23 +51,21 @@ const openRelayedState = (
   | UnexpectedServerError
   | ConfigError.ConfigError
 > =>
-  Effect.gen(function* (_) {
-    const gatewaySecrets = yield* _(
+  Effect.gen(function* () {
+    const gatewaySecrets = yield* pipe(
       analyticsOhttpGatewaySecretsConfig,
       Effect.map(
         Array.map((secret) => OhttpGatewaySecret.make(Redacted.value(secret)))
       )
     )
-    const plaintext = yield* _(decapsulateRequest({gatewaySecrets, request}))
-    return yield* _(
-      Schema.decodeUnknown(
-        Schema.parseJson(
-          diagnosticsOnly
-            ? DiagnosticReport
-            : Schema.Union(DiagnosticReport, RelayedAnalyticsState)
-        )
-      )(new TextDecoder().decode(plaintext))
-    )
+    const plaintext = yield* decapsulateRequest({gatewaySecrets, request})
+    return yield* Schema.decodeUnknown(
+      Schema.parseJson(
+        diagnosticsOnly
+          ? DiagnosticReport
+          : Schema.Union(DiagnosticReport, RelayedAnalyticsState)
+      )
+    )(new TextDecoder().decode(plaintext))
   }).pipe(
     Effect.catchTags({
       OhttpUnknownKeyError: ({keyId}) =>
@@ -106,49 +105,45 @@ const storeAnalyticsState = ({
       reason,
     }).pipe(Effect.zipRight(new InvalidAnalyticsStateError({message: reason})))
 
-  return Effect.gen(function* (_) {
-    const definition = yield* _(findAnalyticsDefinition(state.name))
-    if (definition.kind !== state.kind) return yield* _(reject('kindMismatch'))
-    const payload = yield* _(
-      decodeAnalyticsPayload(state.name, state.schemaVersion, state.payload)
+  return Effect.gen(function* () {
+    const definition = yield* findAnalyticsDefinition(state.name)
+    if (definition.kind !== state.kind) return yield* reject('kindMismatch')
+    const payload = yield* decodeAnalyticsPayload(
+      state.name,
+      state.schemaVersion,
+      state.payload
     )
 
-    const today = yield* _(todayDay)
-    const window = yield* _(analyticsWindowConfig)
-    yield* _(
-      checkAnalyticsStateDays({
-        startDay: state.startDay,
-        updatedDay: state.updatedDay,
-        today,
-        maxAgeDays: analyticsStateMaxAgeDays(definition, window),
-        updatedDayPrecision:
-          definition.kind === 'journey'
-            ? definition.updatedDayPrecision
-            : 'day',
-        startDayPeriod:
-          definition.kind === 'aggregation' ? definition.period : 'day',
-      })
-    )
+    const today = yield* todayDay
+    const window = yield* analyticsWindowConfig
+    yield* checkAnalyticsStateDays({
+      startDay: state.startDay,
+      updatedDay: state.updatedDay,
+      today,
+      maxAgeDays: analyticsStateMaxAgeDays(definition, window),
+      updatedDayPrecision:
+        definition.kind === 'journey' ? definition.updatedDayPrecision : 'day',
+      startDayPeriod:
+        definition.kind === 'aggregation' ? definition.period : 'day',
+    })
 
-    const metricsDb = yield* _(MetricsDbService)
-    yield* _(
-      metricsDb.upsertAnalyticsState({
-        id: state.id,
-        kind: state.kind,
-        name: state.name,
-        schemaVersion: state.schemaVersion,
-        revision: state.revision,
-        startDay: state.startDay,
-        updatedDay: state.updatedDay,
-        payload,
-        appPlatform: client.platform,
-        appMajorVersion: releaseLineOf(Option.some(client.semver)),
-        countryPrefix: countryPrefixColumnOf(
-          definition.storeCountry,
-          client.prefix
-        ),
-      })
-    )
+    const metricsDb = yield* MetricsDbService
+    yield* metricsDb.upsertAnalyticsState({
+      id: state.id,
+      kind: state.kind,
+      name: state.name,
+      schemaVersion: state.schemaVersion,
+      revision: state.revision,
+      startDay: state.startDay,
+      updatedDay: state.updatedDay,
+      payload,
+      appPlatform: client.platform,
+      appMajorVersion: releaseLineOf(Option.some(client.semver)),
+      countryPrefix: countryPrefixColumnOf(
+        definition.storeCountry,
+        client.prefix
+      ),
+    })
   }).pipe(
     Effect.catchTags({
       UnknownAnalyticsDefinitionError: (e) => reject(e._tag),
@@ -163,11 +158,11 @@ const storeAnalyticsState = ({
 const storeDiagnostic = (
   report: DiagnosticReport
 ): Effect.Effect<void, UnexpectedServerError, SqlClient.SqlClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(SqlClient.SqlClient)
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
     const json = JSON.stringify(report)
     const digest = createHash('sha256').update(json).digest('hex')
-    yield* _(
+    yield* pipe(
       sql`
         INSERT INTO
           diagnostic_reports (digest, report)
@@ -201,9 +196,9 @@ const receive = (
 > =>
   openRelayedState(payload, diagnosticsOnly).pipe(
     Effect.flatMap((value) =>
-      Effect.gen(function* (_) {
-        if ('diagnostic' in value) yield* _(storeDiagnostic(value))
-        else yield* _(storeAnalyticsState(value))
+      Effect.gen(function* () {
+        if ('diagnostic' in value) yield* storeDiagnostic(value)
+        else yield* storeAnalyticsState(value)
       })
     ),
     Effect.as(new Uint8Array()),

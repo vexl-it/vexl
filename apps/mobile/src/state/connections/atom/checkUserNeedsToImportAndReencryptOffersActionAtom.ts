@@ -8,43 +8,37 @@ import {submitContactsActionAtom} from '../../contacts/atom/submitContactsAction
 import {unexpectedReachDropDetectedAtom} from './connectionStateAtom'
 
 const showUnexpectedReachDropDialogActionAtom = atom(null, (get, set) => {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const {t} = get(translationAtom)
-    yield* _(
-      Effect.sync(() => {
-        reportError('warn', new Error('Unexpected reach drop dialog shown'))
-      })
-    )
+    yield* Effect.sync(() => {
+      reportError('warn', new Error('Unexpected reach drop dialog shown'))
+    })
 
-    const shouldReimportContacts = yield* _(
-      set(askAreYouSureActionAtom, {
-        steps: [
-          {
-            type: 'StepWithText',
-            title: t('unexpectedReachDrop.title'),
-            description: t('unexpectedReachDrop.reimportDescription'),
-            negativeButtonText: t('common.cancel'),
-            positiveButtonText: t('unexpectedReachDrop.reimportActionTitle'),
-          },
-        ],
-        variant: 'danger',
-      }).pipe(
-        Effect.as(true),
-        Effect.catchAll(() => Effect.succeed(false))
-      )
+    const shouldReimportContacts = yield* set(askAreYouSureActionAtom, {
+      steps: [
+        {
+          type: 'StepWithText',
+          title: t('unexpectedReachDrop.title'),
+          description: t('unexpectedReachDrop.reimportDescription'),
+          negativeButtonText: t('common.cancel'),
+          positiveButtonText: t('unexpectedReachDrop.reimportActionTitle'),
+        },
+      ],
+      variant: 'danger',
+    }).pipe(
+      Effect.as(true),
+      Effect.catchAll(() => Effect.succeed(false))
     )
 
     if (!shouldReimportContacts) return
 
     // Contacts are freshly uploaded, so an empty graph is now genuine (e.g. a
     // network that only came through numbers banned from connecting people).
-    yield* _(
-      set(submitContactsActionAtom, {
-        normalizeAndImportAll: true,
-        showOfferReencryptionDialog: true,
-        acceptEmptyGraph: true,
-      })
-    )
+    yield* set(submitContactsActionAtom, {
+      normalizeAndImportAll: true,
+      showOfferReencryptionDialog: true,
+      acceptEmptyGraph: true,
+    })
   })
 })
 
@@ -55,11 +49,11 @@ const showUnexpectedReachDropDialogActionAtom = atom(null, (get, set) => {
 export const checkUserNeedsToImportContactsAndReencryptOffersActionAtom = atom(
   null,
   (get, set) => {
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       if (!get(unexpectedReachDropDetectedAtom)) return
 
       set(unexpectedReachDropDetectedAtom, false)
-      yield* _(set(showUnexpectedReachDropDialogActionAtom))
+      yield* set(showUnexpectedReachDropDialogActionAtom)
     }).pipe(
       effectWithEnsuredBenchmark(
         'check if user needs to import contacts and reencrypt offers'

@@ -69,23 +69,21 @@ export function api({
   loggingFunction?: LoggingFunction | null
   prefix?: CountryPrefix
 }) {
-  return Effect.gen(function* (_) {
-    const client = yield* _(
-      createClientInstance({
-        api: ContactApiSpecification,
-        platform,
-        clientVersion,
-        language,
-        appSource,
-        clientSemver,
-        isDeveloper,
-        url,
-        loggingFunction,
-        deviceModel,
-        osVersion,
-        prefix,
-      })
-    )
+  return Effect.gen(function* () {
+    const client = yield* createClientInstance({
+      api: ContactApiSpecification,
+      platform,
+      clientVersion,
+      language,
+      appSource,
+      clientSemver,
+      isDeveloper,
+      url,
+      loggingFunction,
+      deviceModel,
+      osVersion,
+      prefix,
+    })
 
     const addChallenge = addChallengeToRequest2(
       client.Challenges.createChallenge

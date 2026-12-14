@@ -1,4 +1,4 @@
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {atom, type ExtractAtomArgs} from 'jotai'
 import {fetchConnectionsActionAtom} from './connectionStateAtom'
 import {updateAndReencryptAllNotesConnectionsActionAtom} from './noteToConnectionsAtom'
@@ -31,25 +31,21 @@ export const updateAndReencryptAllConnectionsActionAtom = atom(
       onConnectionsRefresh?: (succeeded: boolean) => void
     }
   ): Effect.Effect<void> =>
-    Effect.gen(function* (_) {
-      const fetchedConnections = yield* _(
+    Effect.gen(function* () {
+      const fetchedConnections = yield* pipe(
         set(fetchConnectionsActionAtom, {acceptEmptyGraph}),
         Effect.option
       )
-      yield* _(
-        set(updateAndReencryptAllOffersConnectionsActionAtom, {
-          isInBackground,
-          onProgres: onOfferProgress,
-          fetchedConnections,
-        })
-      )
-      yield* _(
-        set(updateAndReencryptAllNotesConnectionsActionAtom, {
-          isInBackground,
-          onProgres: onNoteProgress,
-          fetchedConnections,
-        })
-      )
+      yield* set(updateAndReencryptAllOffersConnectionsActionAtom, {
+        isInBackground,
+        onProgres: onOfferProgress,
+        fetchedConnections,
+      })
+      yield* set(updateAndReencryptAllNotesConnectionsActionAtom, {
+        isInBackground,
+        onProgres: onNoteProgress,
+        fetchedConnections,
+      })
       onConnectionsRefresh?.(Option.isSome(fetchedConnections))
     })
 )

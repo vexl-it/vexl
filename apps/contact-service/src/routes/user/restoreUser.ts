@@ -24,35 +24,29 @@ export const restoreUser = HttpApiBuilder.handler(
     CurrentSecurity.pipe(
       Effect.bind('serverHash', (s) => serverHashPhoneNumber(s.hash)),
       Effect.flatMap((security) =>
-        Effect.gen(function* (_) {
-          yield* _(
-            ensureLoginSessionProof({
-              publicKey: security.publicKey,
-              loginSessionId: req.payload.loginSessionId,
-              loginSessionProof: req.payload.loginSessionProof,
-            })
-          )
-          const userDb = yield* _(UserDbService)
-          const existingUser = yield* _(findUserOrFail(security))
-          yield* _(userDb.deleteExtraNumbersOfUser(existingUser.id))
+        Effect.gen(function* () {
+          yield* ensureLoginSessionProof({
+            publicKey: security.publicKey,
+            loginSessionId: req.payload.loginSessionId,
+            loginSessionProof: req.payload.loginSessionProof,
+          })
+          const userDb = yield* UserDbService
+          const existingUser = yield* findUserOrFail(security)
+          yield* userDb.deleteExtraNumbersOfUser(existingUser.id)
 
-          const refreshedUser = yield* _(
-            refreshUserRecord({
-              security,
-              headers: req.headers,
-              vexlNotificationToken: req.payload.vexlNotificationToken,
-              analyticsConsent: Option.none(),
-              existingUser,
-            })
-          )
+          const refreshedUser = yield* refreshUserRecord({
+            security,
+            headers: req.headers,
+            vexlNotificationToken: req.payload.vexlNotificationToken,
+            analyticsConsent: Option.none(),
+            existingUser,
+          })
 
-          yield* _(
-            userDb.updateLoginSessionId({
-              publicKey: security.publicKey,
-              hash: security.serverHash,
-              loginSessionId: req.payload.loginSessionId,
-            })
-          )
+          yield* userDb.updateLoginSessionId({
+            publicKey: security.publicKey,
+            hash: security.serverHash,
+            loginSessionId: req.payload.loginSessionId,
+          })
           return refreshedUser
         }).pipe(
           withDbTransaction,

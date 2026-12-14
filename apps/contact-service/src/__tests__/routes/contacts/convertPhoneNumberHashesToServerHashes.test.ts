@@ -18,8 +18,8 @@ import {generateKeysAndHasheForNumber} from './utils'
 
 it('Converts phone number hashes to server hashes', async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const somePhoneNumbers = yield* _(
+    Effect.gen(function* () {
+      const somePhoneNumbers = yield* pipe(
         ['+420733333001', '+420733333002', '+420733333003'],
         Array.map((numberString) =>
           pipe(
@@ -31,7 +31,7 @@ it('Converts phone number hashes to server hashes', async () => {
         Effect.all
       )
 
-      const expectedResult = yield* _(
+      const expectedResult = yield* pipe(
         somePhoneNumbers,
         Array.map((number) =>
           pipe(
@@ -47,10 +47,10 @@ it('Converts phone number hashes to server hashes', async () => {
         Effect.all
       )
 
-      const me = yield* _(generateKeysAndHasheForNumber('+420733333001'))
+      const me = yield* generateKeysAndHasheForNumber('+420733333001')
 
-      yield* _(setAuthHeaders(me.authHeaders))
-      const client = yield* _(
+      yield* setAuthHeaders(me.authHeaders)
+      const client = yield* pipe(
         NodeTestingApp,
         Effect.flatMap((app) =>
           app.Contact.convertPhoneNumberHashesToServerHashes({
@@ -65,9 +65,9 @@ it('Converts phone number hashes to server hashes', async () => {
 
 it('Rejects server hashes with a 400', async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const me = yield* _(generateKeysAndHasheForNumber('+420733333001'))
-      const client = yield* _(HttpClient.HttpClient)
+    Effect.gen(function* () {
+      const me = yield* generateKeysAndHasheForNumber('+420733333001')
+      const client = yield* HttpClient.HttpClient
       const convert = (
         hashedPhoneNumbers: readonly string[]
       ): Effect.Effect<
@@ -84,11 +84,11 @@ it('Rejects server hashes with a 400', async () => {
           client.execute
         )
 
-      expect((yield* _(convert(['someHash']))).status).toBe(200)
+      expect((yield* convert(['someHash'])).status).toBe(200)
 
-      const rejected = yield* _(convert(['ServerHash:someHash']))
+      const rejected = yield* convert(['ServerHash:someHash'])
       expect(rejected.status).toBe(400)
-      expect(yield* _(rejected.text)).not.toContain('ServerHash:someHash')
+      expect(yield* rejected.text).not.toContain('ServerHash:someHash')
     })
   )
 })

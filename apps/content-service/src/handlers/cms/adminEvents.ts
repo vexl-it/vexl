@@ -11,7 +11,7 @@ import {
 import {generateUuid} from '@vexl-next/domain/src/utility/Uuid.brand'
 import {ContentInternalApiSpecification} from '@vexl-next/rest-api/src/services/content/internalSpecification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 import {EventsDbService} from '../../db/EventsDbService'
 import {orNotFound} from './orNotFound'
 
@@ -20,8 +20,8 @@ export const listEventsHandler = HttpApiBuilder.handler(
   'Cms',
   'listEvents',
   () =>
-    Effect.gen(function* (_) {
-      const events = yield* _(
+    Effect.gen(function* () {
+      const events = yield* pipe(
         EventsDbService,
         Effect.flatMap((db) => db.listAllEvents)
       )
@@ -34,13 +34,13 @@ export const createEventHandler = HttpApiBuilder.handler(
   'Cms',
   'createEvent',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const event: CmsEvent = {
         ...req.payload,
         id: Schema.decodeSync(EventId)(generateUuid()),
         status: 'draft',
       }
-      yield* _(
+      yield* pipe(
         EventsDbService,
         Effect.flatMap((db) => db.insertEvent(event))
       )
@@ -53,8 +53,8 @@ export const updateEventHandler = HttpApiBuilder.handler(
   'Cms',
   'updateEvent',
   (req) =>
-    Effect.gen(function* (_) {
-      return yield* _(
+    Effect.gen(function* () {
+      return yield* pipe(
         EventsDbService,
         Effect.flatMap((db) =>
           db.updateEvent({id: req.path.id, input: req.payload})
@@ -72,8 +72,8 @@ const setEventStatus = (
   UnexpectedServerError | NotFoundError,
   EventsDbService
 > =>
-  Effect.gen(function* (_) {
-    return yield* _(
+  Effect.gen(function* () {
+    return yield* pipe(
       EventsDbService,
       Effect.flatMap((db) => db.setEventStatus({id, status})),
       orNotFound
@@ -99,8 +99,8 @@ export const deleteEventHandler = HttpApiBuilder.handler(
   'Cms',
   'deleteEvent',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(
+    Effect.gen(function* () {
+      yield* pipe(
         EventsDbService,
         Effect.flatMap((db) => db.deleteEvent(req.path.id)),
         orNotFound

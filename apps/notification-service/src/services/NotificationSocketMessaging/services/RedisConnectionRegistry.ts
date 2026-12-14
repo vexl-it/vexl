@@ -56,9 +56,9 @@ export class RedisConnectionRegistry extends Context.Tag(
 )<RedisConnectionRegistry, RedisConnectionRegistryOperations>() {
   static readonly Live = Layer.effect(
     RedisConnectionRegistry,
-    Effect.gen(function* (_) {
-      const redis = yield* _(RedisService)
-      const myManagerId = yield* _(MyManagerIdProvider)
+    Effect.gen(function* () {
+      const redis = yield* RedisService
+      const myManagerId = yield* MyManagerIdProvider
 
       const storeConnectionInfo = (
         redisConnection: ConnectionRedisRecord

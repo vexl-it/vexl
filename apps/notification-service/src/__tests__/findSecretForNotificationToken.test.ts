@@ -8,7 +8,7 @@ import {
   AppSource,
   makeCommonHeaders,
 } from '@vexl-next/rest-api/src/commonHeaders'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {findSecretForNotificationToken} from '../services/NotificationTokensDb'
 import {NodeTestingApp} from './utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from './utils/runPromiseInMockedEnvironment'
@@ -28,32 +28,30 @@ const headers = makeCommonHeaders({
 describe('findSecretForNotificationToken', () => {
   it('resolves a generated token to its secret', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const {secret} = yield* _(
-          app.NotificationTokenGroup.CreateNotificationSecret({
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const {secret} =
+          yield* app.NotificationTokenGroup.CreateNotificationSecret({
             payload: {},
             headers,
           })
-        )
-        const {token} = yield* _(
-          app.NotificationTokenGroup.generateNotificationToken({
+        const {token} =
+          yield* app.NotificationTokenGroup.generateNotificationToken({
             payload: {secret},
           })
-        )
 
-        expect(yield* _(findSecretForNotificationToken(token))).toEqual(secret)
+        expect(yield* findSecretForNotificationToken(token)).toEqual(secret)
       })
     )
   })
 
   it('rejects an unknown token as invalid', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const unknownToken = Schema.decodeSync(VexlNotificationToken)(
           `${VEXL_TOKEN_PREFIX}550e8400-e29b-41d4-a716-446655440000`
         )
-        const result = yield* _(
+        const result = yield* pipe(
           findSecretForNotificationToken(unknownToken),
           Effect.either
         )

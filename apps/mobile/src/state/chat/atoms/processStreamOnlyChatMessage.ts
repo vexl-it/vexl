@@ -15,12 +15,10 @@ export const processStreamOnlyNotificationActionAtom = atom(
     set,
     {message, inbox}: {message: StreamOnlyChatMessage; inbox: InboxInState}
   ) =>
-    Effect.gen(function* (_) {
-      const payload = yield* _(
-        decryptStreamOnlyChatMessageCypher(
-          message.message,
-          inbox.inbox.privateKey.privateKeyPemBase64
-        )
+    Effect.gen(function* () {
+      const payload = yield* decryptStreamOnlyChatMessageCypher(
+        message.message,
+        inbox.inbox.privateKey.privateKeyPemBase64
       )
 
       if (payload._tag === 'TypingMessage') {

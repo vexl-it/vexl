@@ -26,7 +26,7 @@ export const refreshNotificationTokensForActiveChatsAssumeLoginLoadingTaskId =
       afterRefreshUserUnlessAccountMoved,
     ],
     task: (store) =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         console.info(
           '🔥 Refresh notifications tokens',
           'Checking if notification cyphers needs to be updated'
@@ -57,7 +57,7 @@ export const refreshNotificationTokensForActiveChatsAssumeLoginLoadingTaskId =
           return
         }
 
-        yield* _(
+        yield* pipe(
           Array.map(
             chatsToUpdate,
             flow(store.set(sendFcmCypherUpdateMessageActionAtom), taskToEffect)

@@ -12,18 +12,17 @@ export const undoRepostNote = HttpApiBuilder.handler(
   'Notes',
   'undoRepostNote',
   (req) =>
-    Effect.gen(function* (_) {
-      const noteDb = yield* _(NoteDbService)
-      const hashedRepostIds = yield* _(
-        Effect.forEach(req.urlParams.repostIds, hashNoteRepostId)
+    Effect.gen(function* () {
+      const noteDb = yield* NoteDbService
+      const hashedRepostIds = yield* Effect.forEach(
+        req.urlParams.repostIds,
+        hashNoteRepostId
       )
 
-      yield* _(
-        Effect.forEach(
-          hashedRepostIds,
-          noteDb.deleteNotePrivatePartsByRepostId,
-          {batching: true}
-        )
+      yield* Effect.forEach(
+        hashedRepostIds,
+        noteDb.deleteNotePrivatePartsByRepostId,
+        {batching: true}
       )
 
       return {}

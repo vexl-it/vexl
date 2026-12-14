@@ -38,21 +38,21 @@ export default function useEnableNotificationsFromMarketplaceAction(): () => voi
 
   return useCallback(() => {
     Effect.runFork(
-      Effect.gen(function* (_) {
-        const settings = yield* _(getNotificationSettingsOrUndefined)
+      Effect.gen(function* () {
+        const settings = yield* getNotificationSettingsOrUndefined
 
         if (settings?.status === PermissionStatus.DENIED) {
           openNotificationSettings()
-          const status = yield* _(checkAreNotificationsEnabled())
+          const status = yield* checkAreNotificationsEnabled()
           if (areNotificationsEnabled(status)) {
             dismissEnableNotificationsSuggestion()
           }
           return
         }
 
-        yield* _(checkAndAskForNotificationPermissions({force: true}))
+        yield* checkAndAskForNotificationPermissions({force: true})
 
-        const status = yield* _(checkAreNotificationsEnabled())
+        const status = yield* checkAreNotificationsEnabled()
 
         if (areNotificationsEnabled(status)) {
           dismissEnableNotificationsSuggestion()

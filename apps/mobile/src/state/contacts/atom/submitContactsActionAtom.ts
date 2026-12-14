@@ -247,7 +247,7 @@ const prepareContactsForImportActionAtom = atom(
 
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       set(showContactImportLoaderStepActionAtom, {
         enabled: showContactImportProgressDialog,
         title: t('contacts.importProgress.titleReadingContacts'),
@@ -256,24 +256,22 @@ const prepareContactsForImportActionAtom = atom(
       const titlePreparingContacts = t(
         'contacts.importProgress.titlePreparingContacts'
       )
-      yield* _(
-        set(loadAndNormalizeContactsFromDeviceActionAtom, {
-          onContactsLoaded: () => {
-            set(showContactImportLoaderStepActionAtom, {
-              enabled: showContactImportProgressDialog,
-              title: titlePreparingContacts,
-            })
-          },
-          onNormalizationProgress: ({total, percentDone}) => {
-            set(showContactImportCountProgressActionAtom, {
-              enabled: showContactImportProgressDialog,
-              title: titlePreparingContacts,
-              processed: Math.round(total * percentDone),
-              total,
-            })
-          },
-        })
-      )
+      yield* set(loadAndNormalizeContactsFromDeviceActionAtom, {
+        onContactsLoaded: () => {
+          set(showContactImportLoaderStepActionAtom, {
+            enabled: showContactImportProgressDialog,
+            title: titlePreparingContacts,
+          })
+        },
+        onNormalizationProgress: ({total, percentDone}) => {
+          set(showContactImportCountProgressActionAtom, {
+            enabled: showContactImportProgressDialog,
+            title: titlePreparingContacts,
+            processed: Math.round(total * percentDone),
+            total,
+          })
+        },
+      })
     })
   }
 )
@@ -295,7 +293,7 @@ const determineContactsImportUpdatePlanActionAtom = atom(
   ): Effect.Effect<ContactsImportUpdatePlan> => {
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       // Older clients marked own numbers imported locally but never sent them.
       // Keep them out of both the removal check and the upload lookup.
       const allContacts = get(contactsWithoutOwnNumbersAtom)
@@ -354,11 +352,9 @@ const determineContactsImportUpdatePlanActionAtom = atom(
           processed: checkedContactsCount,
           total: contactsToCheckTotal,
         })
-        yield* _(
-          set(waitForContactImportProgressFrameActionAtom, {
-            enabled: showContactImportProgressDialog,
-          })
-        )
+        yield* set(waitForContactImportProgressFrameActionAtom, {
+          enabled: showContactImportProgressDialog,
+        })
       }
 
       for (const numbersToImportChunk of pipe(
@@ -379,11 +375,9 @@ const determineContactsImportUpdatePlanActionAtom = atom(
           processed: checkedContactsCount,
           total: contactsToCheckTotal,
         })
-        yield* _(
-          set(waitForContactImportProgressFrameActionAtom, {
-            enabled: showContactImportProgressDialog,
-          })
-        )
+        yield* set(waitForContactImportProgressFrameActionAtom, {
+          enabled: showContactImportProgressDialog,
+        })
       }
 
       return determineContactsImportUpdatePlan({
@@ -449,7 +443,7 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
     const contactApi = get(apiAtom).contact
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const totalContactsToImport = newContactsToImport.length
       const batches = doIncrementalUpdate
         ? Array.chunksOf(newContactsToImport, CONTACT_IMPORT_BATCH_SIZE)
@@ -495,7 +489,7 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
             t('contacts.importProgress.longWait'),
           ],
         })
-        yield* _(waitForNextAnimationFrameEffect())
+        yield* waitForNextAnimationFrameEffect()
       }
 
       let processed = 0
@@ -506,15 +500,13 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
         set(lastFullContactsReplaceUnconfirmedAtom, true)
       }
 
-      yield* _(
-        Effect.gen(function* (_) {
+      yield* pipe(
+        Effect.gen(function* () {
           for (const batch of batches) {
-            const response = yield* _(
-              contactApi.importContacts({
-                contacts: Array.map(batch, (one) => one.computedValues.hash),
-                replace: !doIncrementalUpdate,
-              })
-            )
+            const response = yield* contactApi.importContacts({
+              contacts: Array.map(batch, (one) => one.computedValues.hash),
+              replace: !doIncrementalUpdate,
+            })
             responses.push(response)
             processed += batch.length
             if (processed < totalContactsToImport) {
@@ -533,7 +525,7 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
             enabled: showContactImportProgressDialog,
             title: t('contacts.importProgress.titleUpdatingNetwork'),
           })
-          yield* _(
+          yield* pipe(
             set(waitForContactImportProgressFrameActionAtom, {
               enabled: showContactImportProgressDialog,
             }),
@@ -608,7 +600,7 @@ const syncNetworkAfterContactsImportActionAtom = atom(
       totalWeight,
     })
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       if (
         (areThereAnyMyOffers || areThereAnyMyNotes) &&
         showOfferReencryptionDialog
@@ -629,59 +621,57 @@ const syncNetworkAfterContactsImportActionAtom = atom(
           indicateProgress: {type: 'intermediate'},
         })
 
-        yield* _(
-          set(updateAndReencryptAllConnectionsActionAtom, {
-            onConnectionsRefresh,
-            onOfferProgress: ({offerI, totalOffers, progress}) => {
-              set(offerProgressModalActionAtoms.showStep, {
-                aggregateProgress: {
-                  processingIndex: offerI,
-                  totalToProcess: totalOffers,
-                  span: offersProgressSpan,
-                },
-                progress,
-                textData: {
-                  title: t('contacts.refreshingOffers.title'),
-                  belowProgressLeft: t(
-                    'contacts.refreshingOffers.belowProgressLeft',
-                    {
-                      i: formatInteger(offerI + 1, locale),
-                      count: totalOffers,
-                    }
-                  ),
-                  bottomText: t(
-                    'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
-                  ),
-                },
-              })
-            },
-            onNoteProgress: ({noteI, totalNotes, progress}) => {
-              set(offerProgressModalActionAtoms.showStep, {
-                aggregateProgress: {
-                  processingIndex: noteI,
-                  totalToProcess: totalNotes,
-                  span: notesProgressSpan,
-                },
-                progress,
-                textData: {
-                  title: t('contacts.refreshingNotes.title'),
-                  belowProgressLeft: t(
-                    'contacts.refreshingNotes.belowProgressLeft',
-                    {
-                      i: formatInteger(noteI + 1, locale),
-                      count: totalNotes,
-                    }
-                  ),
-                  bottomText: t(
-                    'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
-                  ),
-                },
-              })
-            },
-            isInBackground: false,
-            acceptEmptyGraph,
-          })
-        )
+        yield* set(updateAndReencryptAllConnectionsActionAtom, {
+          onConnectionsRefresh,
+          onOfferProgress: ({offerI, totalOffers, progress}) => {
+            set(offerProgressModalActionAtoms.showStep, {
+              aggregateProgress: {
+                processingIndex: offerI,
+                totalToProcess: totalOffers,
+                span: offersProgressSpan,
+              },
+              progress,
+              textData: {
+                title: t('contacts.refreshingOffers.title'),
+                belowProgressLeft: t(
+                  'contacts.refreshingOffers.belowProgressLeft',
+                  {
+                    i: formatInteger(offerI + 1, locale),
+                    count: totalOffers,
+                  }
+                ),
+                bottomText: t(
+                  'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
+                ),
+              },
+            })
+          },
+          onNoteProgress: ({noteI, totalNotes, progress}) => {
+            set(offerProgressModalActionAtoms.showStep, {
+              aggregateProgress: {
+                processingIndex: noteI,
+                totalToProcess: totalNotes,
+                span: notesProgressSpan,
+              },
+              progress,
+              textData: {
+                title: t('contacts.refreshingNotes.title'),
+                belowProgressLeft: t(
+                  'contacts.refreshingNotes.belowProgressLeft',
+                  {
+                    i: formatInteger(noteI + 1, locale),
+                    count: totalNotes,
+                  }
+                ),
+                bottomText: t(
+                  'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
+                ),
+              },
+            })
+          },
+          isInBackground: false,
+          acceptEmptyGraph,
+        })
 
         const refreshingDoneCopy =
           areThereAnyMyOffers && areThereAnyMyNotes
@@ -710,35 +700,29 @@ const syncNetworkAfterContactsImportActionAtom = atom(
                   ),
                 }
 
-        yield* _(
-          set(offerProgressModalActionAtoms.hideDeffered, {
-            data: {
-              ...refreshingDoneCopy,
-              belowProgressRight: t('progressBar.DONE'),
-              indicateProgress: {
-                type: 'done',
-              },
+        yield* set(offerProgressModalActionAtoms.hideDeffered, {
+          data: {
+            ...refreshingDoneCopy,
+            belowProgressRight: t('progressBar.DONE'),
+            indicateProgress: {
+              type: 'done',
             },
-            delayMs: 3000,
-          })
-        )
+          },
+          delayMs: 3000,
+        })
       } else {
         set(showContactImportLoaderStepActionAtom, {
           enabled: showContactImportProgressDialog,
           title: t('contacts.importProgress.titleUpdatingNetwork'),
         })
-        yield* _(
-          set(updateAndReencryptAllConnectionsActionAtom, {
-            onConnectionsRefresh,
-            isInBackground: false,
-            acceptEmptyGraph,
-          })
-        )
-        yield* _(
-          set(showContactImportProgressDoneActionAtom, {
-            enabled: showContactImportProgressDialog,
-          })
-        )
+        yield* set(updateAndReencryptAllConnectionsActionAtom, {
+          onConnectionsRefresh,
+          isInBackground: false,
+          acceptEmptyGraph,
+        })
+        yield* set(showContactImportProgressDoneActionAtom, {
+          enabled: showContactImportProgressDialog,
+        })
       }
     })
   }
@@ -757,45 +741,40 @@ export const submitContactsUnderLockActionAtom = atom(
     const manageLoadingOverlay =
       (params.manageLoadingOverlay ?? true) && !showContactImportProgressDialog
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       if (manageLoadingOverlay) set(loadingOverlayDisplayedAtom, true)
 
-      yield* _(
-        set(prepareContactsForImportActionAtom, {
-          normalizeAndImportAll: params.normalizeAndImportAll,
-          showContactImportProgressDialog,
-        })
-      )
+      yield* set(prepareContactsForImportActionAtom, {
+        normalizeAndImportAll: params.normalizeAndImportAll,
+        showContactImportProgressDialog,
+      })
 
-      const importUpdatePlan = yield* _(
-        set(determineContactsImportUpdatePlanActionAtom, {
+      const importUpdatePlan = yield* set(
+        determineContactsImportUpdatePlanActionAtom,
+        {
           contactsImportSource: params,
           // An empty graph is only genuine once the server holds every contact
           // again, so contacts already marked as imported are sent too.
           resendImportedContacts: params.acceptEmptyGraph ?? false,
           showContactImportProgressDialog,
-        })
+        }
       )
 
-      yield* _(
-        set(importContactsAndUpdateStoredContactsActionAtom, {
-          ...importUpdatePlan,
-          showContactImportProgressDialog,
-        })
-      )
+      yield* set(importContactsAndUpdateStoredContactsActionAtom, {
+        ...importUpdatePlan,
+        showContactImportProgressDialog,
+      })
       // Must precede the sync: a stale count would make the reach-drop guard
       // reject a graph the user emptied on purpose.
       set(updatePersistentDataAboutNumberOfImportedContactsActionAtom)
 
-      yield* _(
-        set(syncNetworkAfterContactsImportActionAtom, {
-          onConnectionsRefresh: params.onConnectionsRefresh,
-          manageLoadingOverlay,
-          showContactImportProgressDialog,
-          showOfferReencryptionDialog: params.showOfferReencryptionDialog,
-          acceptEmptyGraph: params.acceptEmptyGraph,
-        })
-      )
+      yield* set(syncNetworkAfterContactsImportActionAtom, {
+        onConnectionsRefresh: params.onConnectionsRefresh,
+        manageLoadingOverlay,
+        showContactImportProgressDialog,
+        showOfferReencryptionDialog: params.showOfferReencryptionDialog,
+        acceptEmptyGraph: params.acceptEmptyGraph,
+      })
 
       set(
         lastImportOfContactsAtom,

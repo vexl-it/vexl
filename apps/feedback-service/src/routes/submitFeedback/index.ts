@@ -12,22 +12,20 @@ export const submitFeedbackHandler = HttpApiBuilder.handler(
   'root',
   'submitFeedback',
   ({payload, headers}) =>
-    Effect.gen(function* (_) {
-      const upsertFeedback = yield* _(FeedbackDbService)
+    Effect.gen(function* () {
+      const upsertFeedback = yield* FeedbackDbService
 
-      const {previousStars} = yield* _(upsertFeedback(payload))
+      const {previousStars} = yield* upsertFeedback(payload)
 
       if (
         payload.type === 'trade' &&
         payload.stars !== undefined &&
         previousStars === null
       ) {
-        yield* _(
-          reportTradeFeedbackSubmitted({
-            positive: payload.stars >= 4,
-            commonMetricAttributes: commonMetricAttributesFromHeaders(headers),
-          })
-        )
+        yield* reportTradeFeedbackSubmitted({
+          positive: payload.stars >= 4,
+          commonMetricAttributes: commonMetricAttributesFromHeaders(headers),
+        })
       }
     }).pipe(
       Effect.catchAll((e) =>

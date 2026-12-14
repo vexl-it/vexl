@@ -13,11 +13,11 @@ export class HttpServerInstance extends Context.Tag('HttpServerInstance')<
   Server
 >() {}
 
-export const NodeHttpServerLiveWithPortFromEnv = Effect.gen(function* (_) {
-  const port = yield* _(portConfig)
-  const keepAliveTimeoutMs = yield* _(keepAliveTimeoutMsConfig)
-  const headersTimeoutMs = yield* _(headersTimeoutMsConfig)
-  const requestTimeoutMs = yield* _(requestTimeoutMsConfig)
+export const NodeHttpServerLiveWithPortFromEnv = Effect.gen(function* () {
+  const port = yield* portConfig
+  const keepAliveTimeoutMs = yield* keepAliveTimeoutMsConfig
+  const headersTimeoutMs = yield* headersTimeoutMsConfig
+  const requestTimeoutMs = yield* requestTimeoutMsConfig
 
   return NodeHttpServer.layer(
     () => {

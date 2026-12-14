@@ -33,8 +33,8 @@ export type FindSecondLevelContactsPublicKeysByHashFromPaginatedResult =
   typeof FindSecondLevelContactsPublicKeysByHashFromPaginatedResult.Type
 
 export const createFindSecondLevelContactsPublicKeysByHashFromPaginated =
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
 
     const query = SqlSchema.findAll({
       Request: FindSecondLevelContactsPublicKeysByHashFromPaginatedParams,

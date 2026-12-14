@@ -1,6 +1,6 @@
 import {type NoteId} from '@vexl-next/domain/src/general/notes'
 import {type OfferApi} from '@vexl-next/rest-api/src/services/offer'
-import {Array, Effect, Either} from 'effect'
+import {Array, Effect, Either, pipe} from 'effect'
 import {atom} from 'jotai'
 import {apiAtom} from '../../../api'
 import {showErrorAlert} from '../../../components/ErrorAlert'
@@ -17,8 +17,8 @@ export const reportNoteActionAtom = atom<
 >(null, (get, set, {noteId}) => {
   const api = get(apiAtom)
 
-  return Effect.gen(function* (_) {
-    yield* _(api.offer.reportNote({noteId}))
+  return Effect.gen(function* () {
+    yield* api.offer.reportNote({noteId})
 
     set(
       notesAtom,
@@ -43,22 +43,20 @@ export const reportNoteActionAtom = atom<
 export const reportNoteWithPromptActionAtom = atom(
   null,
   (get, set, {noteId}: {noteId: NoteId}): Effect.Effect<boolean> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {t} = get(translationAtom)
 
-      const confirmed = yield* _(
-        set(globalDialogAtom, {
-          title: t('notes.report.dialogTitle'),
-          subtitle: t('notes.report.dialogDescription'),
-          negativeButtonText: t('common.cancel'),
-          positiveButtonText: t('notes.report.confirm'),
-          positiveButtonVariant: 'destructive',
-        })
-      )
+      const confirmed = yield* set(globalDialogAtom, {
+        title: t('notes.report.dialogTitle'),
+        subtitle: t('notes.report.dialogDescription'),
+        negativeButtonText: t('common.cancel'),
+        positiveButtonText: t('notes.report.confirm'),
+        positiveButtonVariant: 'destructive',
+      })
       if (!confirmed) return false
 
       set(loadingOverlayDisplayedAtom, true)
-      const result = yield* _(
+      const result = yield* pipe(
         set(reportNoteActionAtom, {noteId}),
         Effect.either
       )
@@ -72,12 +70,10 @@ export const reportNoteWithPromptActionAtom = atom(
         return false
       }
 
-      yield* _(
-        set(globalDialogAtom, {
-          title: t('notes.report.toastTitle'),
-          subtitle: t('notes.report.toastDescription'),
-        })
-      )
+      yield* set(globalDialogAtom, {
+        title: t('notes.report.toastTitle'),
+        subtitle: t('notes.report.toastDescription'),
+      })
       return true
     })
 )

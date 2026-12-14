@@ -1,6 +1,6 @@
 import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
-import {Effect, flow, Schema} from 'effect'
+import {Effect, flow, pipe, Schema} from 'effect'
 import {type ConnectingIp} from '../../getConnectingIp'
 import {RedisConnectionService} from '../../RedisConnection'
 import {RATE_LIMIT_WINDOW_MS} from '../constants'
@@ -122,14 +122,14 @@ export const callRateLimitingCommand = ({
   UnexpectedServerError,
   RedisConnectionService
 > =>
-  Effect.gen(function* (_) {
-    const redis = yield* _(RedisConnectionService)
+  Effect.gen(function* () {
+    const redis = yield* RedisConnectionService
     const key = `${serviceName}:rl:ip:${route}:${ip}`
-    const now = yield* _(redisNow)
+    const now = yield* redisNow
     const windowMs = RATE_LIMIT_WINDOW_MS
     const ttlSeconds = Math.ceil(windowMs / 1000)
 
-    const [allowed, callCount, retryAfterMs, rateLimitResetAtMs] = yield* _(
+    const [allowed, callCount, retryAfterMs, rateLimitResetAtMs] = yield* pipe(
       Effect.tryPromise({
         try: async () => {
           return await ((await (redis as any)[REDIS_COMMAND_NAME](
@@ -165,7 +165,7 @@ export const callRateLimitingCommand = ({
       )
     )
 
-    return yield* _(
+    return yield* pipe(
       Schema.decodeUnknown(RateLimitResponse)(
         allowed === 0
           ? {

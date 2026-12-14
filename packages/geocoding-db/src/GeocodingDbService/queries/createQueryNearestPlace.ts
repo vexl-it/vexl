@@ -76,8 +76,8 @@ class CityContext extends Schema.Class<CityContext>('CityContext')({
   }),
 }) {}
 
-export const createQueryNearestPlace = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryNearestPlace = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const queryPoint = (
     latitude: number,
@@ -346,10 +346,10 @@ export const createQueryNearestPlace = Effect.gen(function* (_) {
     Option.Option<NearestGeocodingRecord>,
     UnexpectedServerError
   > =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {latitude, longitude} = params
       const {subCity, city, countryCode} = resolveBoundaryCandidates(
-        yield* _(queryBoundaryCandidates({latitude, longitude}))
+        yield* queryBoundaryCandidates({latitude, longitude})
       )
 
       if (Option.isSome(subCity)) {
@@ -361,18 +361,16 @@ export const createQueryNearestPlace = Effect.gen(function* (_) {
           longitude
         )
         return Option.some(
-          withContext(label, yield* _(contextInside(city, label)))
+          withContext(label, yield* contextInside(city, label))
         )
       }
 
       if (Option.isSome(city)) {
-        const node = yield* _(
-          queryNearestSubCityNodeInBoundary({
-            boundaryId: city.value.id,
-            latitude,
-            longitude,
-          })
-        )
+        const node = yield* queryNearestSubCityNodeInBoundary({
+          boundaryId: city.value.id,
+          latitude,
+          longitude,
+        })
         if (Option.isSome(node)) {
           const label = new NearestSettlement({
             ...node.value,
@@ -382,7 +380,7 @@ export const createQueryNearestPlace = Effect.gen(function* (_) {
             ),
           })
           return Option.some(
-            withContext(label, yield* _(contextInside(city, label)))
+            withContext(label, yield* contextInside(city, label))
           )
         }
         const label = boundaryAsSettlement(
@@ -397,19 +395,19 @@ export const createQueryNearestPlace = Effect.gen(function* (_) {
             label,
             isCityType(label.placeType)
               ? Option.none()
-              : yield* _(contextInside(Option.none(), label))
+              : yield* contextInside(Option.none(), label)
           )
         )
       }
 
-      const nearest = yield* _(queryNearestSettlement(params))
+      const nearest = yield* queryNearestSettlement(params)
       if (Option.isNone(nearest)) return Option.none()
       return Option.some(
         withContext(
           nearest.value,
           isCityType(nearest.value.placeType)
             ? Option.none()
-            : yield* _(contextInside(Option.none(), nearest.value))
+            : yield* contextInside(Option.none(), nearest.value)
         )
       )
     }).pipe(

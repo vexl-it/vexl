@@ -15,11 +15,12 @@ export const InsertNotePublicPartRequest = Schema.Struct({
 export type InsertNotePublicPartRequest =
   typeof InsertNotePublicPartRequest.Type
 
-export const createInsertNotePublicPart = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertNotePublicPart = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const InsertNotePublicPart = yield* _(
-    SqlResolver.ordered('InsertNotePublicPart', {
+  const InsertNotePublicPart = yield* SqlResolver.ordered(
+    'InsertNotePublicPart',
+    {
       Request: InsertNotePublicPartRequest,
       Result: NotePublicPartRecord,
       execute: (requests) => sql`
@@ -28,7 +29,7 @@ export const createInsertNotePublicPart = Effect.gen(function* (_) {
         RETURNING
           *
       `,
-    })
+    }
   )
 
   return flow(

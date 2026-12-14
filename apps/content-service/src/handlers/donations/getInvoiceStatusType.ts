@@ -5,7 +5,7 @@ import {
 } from '@vexl-next/rest-api/src/services/content/contracts'
 import {ContentApiSpecification} from '@vexl-next/rest-api/src/services/content/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {BtcPayServerService} from '../../utils/donations'
 import {UpdateInvoiceStateWebhookService} from './UpdateInvoiceStateWebhookService'
 
@@ -14,13 +14,12 @@ export const getInvoiceStatusTypeHandler = HttpApiBuilder.handler(
   'Donations',
   'getInvoiceStatusType',
   (req) =>
-    Effect.gen(function* (_) {
-      const btcPayService = yield* _(BtcPayServerService)
-      const updateInvoiceStateWebhhokService = yield* _(
-        UpdateInvoiceStateWebhookService
-      )
+    Effect.gen(function* () {
+      const btcPayService = yield* BtcPayServerService
+      const updateInvoiceStateWebhhokService =
+        yield* UpdateInvoiceStateWebhookService
 
-      const statusType = yield* _(
+      const statusType = yield* pipe(
         updateInvoiceStateWebhhokService.getInvoiceStatusType({
           invoiceId: req.urlParams.invoiceId,
         }),
@@ -34,12 +33,10 @@ export const getInvoiceStatusTypeHandler = HttpApiBuilder.handler(
           statusType: statusType.value,
         } satisfies GetInvoiceStatusTypeResponse
 
-      const invoice = yield* _(
-        btcPayService.getInvoice({
-          invoiceId: req.urlParams.invoiceId,
-          storeId: req.urlParams.storeId,
-        })
-      )
+      const invoice = yield* btcPayService.getInvoice({
+        invoiceId: req.urlParams.invoiceId,
+        storeId: req.urlParams.storeId,
+      })
       const fetchedStatusType = statusToStatusTypeMap[invoice.status]
 
       return {

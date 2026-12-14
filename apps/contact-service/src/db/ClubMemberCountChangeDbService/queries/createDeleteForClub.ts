@@ -9,8 +9,8 @@ export const DeleteForClubParams = Schema.Struct({
 })
 export type DeleteForClubParams = typeof DeleteForClubParams.Type
 
-export const createDeleteForClub = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteForClub = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: DeleteForClubParams,

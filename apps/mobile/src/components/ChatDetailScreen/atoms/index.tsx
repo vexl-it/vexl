@@ -258,42 +258,36 @@ export const chatMolecule = molecule((getMolecule, getScope) => {
     ) => {
       const {t} = get(translationAtom)
 
-      return Effect.gen(function* (_) {
+      return Effect.gen(function* () {
         const chatWithMessages = get(chatWithMessagesAtom)
         const deniedMessaging = get(focusWasDeniedAtom(chatWithMessagesAtom))
         const feedbackSubmitted = chatWithMessages.feedbackSubmitted
 
         if (!skipAsk) {
-          const confirmedDelete = yield* _(
-            set(globalDialogAtom, {
-              title: t('messages.deleteChatQuestion'),
-              subtitle: t('messages.deleteChatExplanation1'),
-              negativeButtonText: t('common.back'),
-              positiveButtonText: t('common.yesDelete'),
-              positiveButtonVariant: 'destructive',
-            })
-          )
+          const confirmedDelete = yield* set(globalDialogAtom, {
+            title: t('messages.deleteChatQuestion'),
+            subtitle: t('messages.deleteChatExplanation1'),
+            negativeButtonText: t('common.back'),
+            positiveButtonText: t('common.yesDelete'),
+            positiveButtonVariant: 'destructive',
+          })
 
           if (!confirmedDelete) return false
 
-          const confirmedDeleteAgain = yield* _(
-            set(globalDialogAtom, {
-              title: t('common.youSure'),
-              subtitle: t('messages.deleteChatExplanation2'),
-              negativeButtonText: t('common.nope'),
-              positiveButtonText: t('messages.deleteChat'),
-              positiveButtonVariant: 'destructive',
-            })
-          )
+          const confirmedDeleteAgain = yield* set(globalDialogAtom, {
+            title: t('common.youSure'),
+            subtitle: t('messages.deleteChatExplanation2'),
+            negativeButtonText: t('common.nope'),
+            positiveButtonText: t('messages.deleteChat'),
+            positiveButtonVariant: 'destructive',
+          })
 
           if (!confirmedDeleteAgain) return false
         }
 
         set(loadingOverlayDisplayedAtom, true)
 
-        yield* _(
-          taskEitherToEffect(set(deleteChatAtom, {text: 'deleting chat'}))
-        )
+        yield* taskEitherToEffect(set(deleteChatAtom, {text: 'deleting chat'}))
 
         set(loadingOverlayDisplayedAtom, false)
 
@@ -662,10 +656,10 @@ export const chatMolecule = molecule((getMolecule, getScope) => {
     (get, set, {approve, message}: {approve: boolean; message: string}) => {
       const {t} = get(translationAtom)
 
-      return Effect.gen(function* (_) {
+      return Effect.gen(function* () {
         set(loadingOverlayDisplayedAtom, true)
 
-        const result = yield* _(
+        const result = yield* pipe(
           taskEitherToEffect(
             set(acceptMessagingRequestAtom, {
               approve,
@@ -685,24 +679,20 @@ export const chatMolecule = molecule((getMolecule, getScope) => {
 
         if (Either.isLeft(result)) {
           if (result.left._tag === 'SenderInboxDoesNotExistError') {
-            const shouldDeleteChat = yield* _(
-              set(globalDialogAtom, {
-                title: t('common.somethingWentWrong'),
-                subtitle: t('offer.requestWasCancelledOrAccountDeleted'),
-                positiveButtonText: t('common.yesDelete'),
-                negativeButtonText: t('common.back'),
-              })
-            )
+            const shouldDeleteChat = yield* set(globalDialogAtom, {
+              title: t('common.somethingWentWrong'),
+              subtitle: t('offer.requestWasCancelledOrAccountDeleted'),
+              positiveButtonText: t('common.yesDelete'),
+              negativeButtonText: t('common.back'),
+            })
 
             if (!shouldDeleteChat) return false
 
-            yield* _(
-              set(deleteChatWithUiFeedbackAtom, {
-                skipAsk: true,
-                skipDonation: true,
-                skipFeedback: true,
-              })
-            )
+            yield* set(deleteChatWithUiFeedbackAtom, {
+              skipAsk: true,
+              skipDonation: true,
+              skipFeedback: true,
+            })
 
             if (navigationRef.isReady()) {
               navigationRef.reset({

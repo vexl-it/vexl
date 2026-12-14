@@ -72,7 +72,7 @@ const average = (total: number, installs: number): string =>
   installs < MIN_GROUP_SIZE ? 'n/a' : (total / installs).toFixed(2)
 
 export const loadActivity = (scope: QueryScope): QueryResult<ActivityData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     const dayBuckets = bucketsOf(
       {period: 'day', range: filters.range},
@@ -106,56 +106,54 @@ export const loadActivity = (scope: QueryScope): QueryResult<ActivityData> =>
       ),
     }
 
-    const data = yield* _(
-      Effect.all(
-        {
-          daily: countStates(activityDailyAggregation.name, {
-            state: coreActivity.daily,
-            days: daysOf(dayBuckets),
-            period: 'day',
-            scope,
-          }),
-          weekly: countStates(activityWeeklyAggregation.name, {
-            state: coreActivity.weekly,
-            sums: activityWeeklyAggregation.payloadSchema.pick('offersOpened'),
-            // Stickiness also needs the weeks starting in the first month
-            days: daysOf([...weekBuckets, ...monthBuckets]),
-            period: 'week',
-            scope,
-          }),
-          monthly: countStates(activityMonthlyAggregation.name, {
-            state: coreActivity.monthly,
-            days: daysOf(monthBuckets),
-            period: 'month',
-            scope,
-          }),
-          lastWeekRows: countStates(activityWeeklyAggregation.name, {
-            state: activityWeeklyAggregation.payloadSchema.pick(
-              'activeDays',
-              'coreActionMain',
-              'coreActionClub'
-            ),
-            sums: activityWeeklyAggregation.payloadSchema.pick(
-              'offersCreated',
-              'requestsSent',
-              'requestsApproved'
-            ),
-            days: Option.getOrUndefined(
-              Option.map(lastWeek, (week) => daysOf([week]))
-            ),
-            scope,
-          }),
-          backendActive: gaugeMetric({
-            names: ['COUNT_OF_ACTIVE_USERS_BY_COUNTRY'],
-            pick: 'last',
-            days: daysOf(backendWeeks),
-            period: 'week',
-            country: 'countryPrefix',
-            scope,
-          }),
-        },
-        {concurrency: 'unbounded'}
-      )
+    const data = yield* Effect.all(
+      {
+        daily: countStates(activityDailyAggregation.name, {
+          state: coreActivity.daily,
+          days: daysOf(dayBuckets),
+          period: 'day',
+          scope,
+        }),
+        weekly: countStates(activityWeeklyAggregation.name, {
+          state: coreActivity.weekly,
+          sums: activityWeeklyAggregation.payloadSchema.pick('offersOpened'),
+          // Stickiness also needs the weeks starting in the first month
+          days: daysOf([...weekBuckets, ...monthBuckets]),
+          period: 'week',
+          scope,
+        }),
+        monthly: countStates(activityMonthlyAggregation.name, {
+          state: coreActivity.monthly,
+          days: daysOf(monthBuckets),
+          period: 'month',
+          scope,
+        }),
+        lastWeekRows: countStates(activityWeeklyAggregation.name, {
+          state: activityWeeklyAggregation.payloadSchema.pick(
+            'activeDays',
+            'coreActionMain',
+            'coreActionClub'
+          ),
+          sums: activityWeeklyAggregation.payloadSchema.pick(
+            'offersCreated',
+            'requestsSent',
+            'requestsApproved'
+          ),
+          days: Option.getOrUndefined(
+            Option.map(lastWeek, (week) => daysOf([week]))
+          ),
+          scope,
+        }),
+        backendActive: gaugeMetric({
+          names: ['COUNT_OF_ACTIVE_USERS_BY_COUNTRY'],
+          pick: 'last',
+          days: daysOf(backendWeeks),
+          period: 'week',
+          country: 'countryPrefix',
+          scope,
+        }),
+      },
+      {concurrency: 'unbounded'}
     )
 
     const daily = activeSeries(dayBuckets, data.daily)

@@ -10,9 +10,9 @@ export const initUpgradeAuthHandler = HttpApiBuilder.handler(
   'initUpgradeAuth',
   (req) =>
     makeEndpointEffect(
-      Effect.gen(function* (_) {
-        const challenge = yield* _(
-          generateChallengeForPublicKey(req.payload.publicKeyV2)
+      Effect.gen(function* () {
+        const challenge = yield* generateChallengeForPublicKey(
+          req.payload.publicKeyV2
         )
 
         return {

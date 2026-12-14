@@ -4,7 +4,7 @@ import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/
 import {DashboardReportsService} from '@vexl-next/server-utils/src/DashboardReportsService'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Array, Effect, Option} from 'effect'
+import {Array, Effect, Option, pipe} from 'effect'
 import {ContactDbService} from '../../db/ContactDbService'
 import {UserDbService} from '../../db/UserDbService'
 import {
@@ -26,24 +26,22 @@ export const importContacts = HttpApiBuilder.handler(
     CurrentSecurity.pipe(
       Effect.bind('userServerHash', (s) => serverHashPhoneNumber(s.hash)),
       Effect.flatMap((security) =>
-        Effect.gen(function* (_) {
-          const contactDb = yield* _(ContactDbService)
-          const userDb = yield* _(UserDbService)
-          const importContactsQuotaService = yield* _(
-            ImportContactsQuotaService
-          )
+        Effect.gen(function* () {
+          const contactDb = yield* ContactDbService
+          const userDb = yield* UserDbService
+          const importContactsQuotaService = yield* ImportContactsQuotaService
 
           const userServerHash = security.userServerHash
 
           // The Redis lock can expire before a slow import commits.
-          yield* _(contactDb.lockContactsByHashFrom(userServerHash))
+          yield* contactDb.lockContactsByHashFrom(userServerHash)
 
-          const contactsBefore = yield* _(
+          const contactsBefore = yield* pipe(
             contactDb.findContactsByHashFrom(userServerHash),
             Effect.map((rows) => new Set(Array.map(rows, (row) => row.hashTo)))
           )
 
-          const ownExtraNumbers = yield* _(
+          const ownExtraNumbers = yield* pipe(
             userDb.findUserByHash(userServerHash),
             Effect.flatMap(
               Option.match({
@@ -53,10 +51,12 @@ export const importContacts = HttpApiBuilder.handler(
             )
           )
 
-          const serverHashes = yield* _(
-            Effect.forEach(req.payload.contacts, serverHashPhoneNumber, {
+          const serverHashes = yield* Effect.forEach(
+            req.payload.contacts,
+            serverHashPhoneNumber,
+            {
               concurrency: hashConcurrency,
-            })
+            }
           )
           const contactsReceived = Array.filter(
             new Set(serverHashes),
@@ -73,41 +73,39 @@ export const importContacts = HttpApiBuilder.handler(
             : newContacts
 
           if (req.payload.replace)
-            yield* _(contactDb.deleteContactsByHashFrom(userServerHash))
+            yield* contactDb.deleteContactsByHashFrom(userServerHash)
 
           for (const batch of Array.chunksOf(
             contactsToInsert,
             insertBatchSize
           )) {
-            yield* _(
-              Effect.forEach(
-                batch,
-                (hashTo) =>
-                  contactDb.insertContact({hashFrom: userServerHash, hashTo}),
-                {batching: true, discard: true}
-              )
+            yield* Effect.forEach(
+              batch,
+              (hashTo) =>
+                contactDb.insertContact({hashFrom: userServerHash, hashTo}),
+              {batching: true, discard: true}
             )
           }
 
-          yield* _(
-            Effect.log('New contacts. Notifying', {count: newContacts.length})
-          )
+          yield* Effect.log('New contacts. Notifying', {
+            count: newContacts.length,
+          })
 
-          yield* _(
-            importContactsQuotaService.checkAndIncrementImportContactsQuota(
-              userServerHash
-            )(newContacts.length)
-          )
+          yield* importContactsQuotaService.checkAndIncrementImportContactsQuota(
+            userServerHash
+          )(newContacts.length)
 
-          yield* _(
+          yield* pipe(
             DashboardReportsService,
             Effect.flatMap((service) => service.reportContactsImported())
           )
 
-          const clientHashes = yield* _(
-            Effect.forEach(serverHashes, hashForClient, {
+          const clientHashes = yield* Effect.forEach(
+            serverHashes,
+            hashForClient,
+            {
               concurrency: hashConcurrency,
-            })
+            }
           )
 
           return {

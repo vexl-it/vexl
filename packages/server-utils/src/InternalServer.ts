@@ -7,7 +7,14 @@ import {
 } from '@effect/platform'
 import * as NodeHttpServer from '@effect/platform-node/NodeHttpServer'
 import {type ServeError} from '@effect/platform/HttpServerError'
-import {Effect, Layer, type Config, type ConfigError, type Option} from 'effect'
+import {
+  Effect,
+  Layer,
+  pipe,
+  type Config,
+  type ConfigError,
+  type Option,
+} from 'effect'
 import {createServer} from 'http'
 
 /**
@@ -46,8 +53,8 @@ export const makeInternalApiServer = <E, R>(
     port: Config.Config<Option.Option<number>>
   }
 ): Layer.Layer<never, E | ConfigError.ConfigError | ServeError, R> =>
-  Effect.gen(function* (_) {
-    const port = yield* _(args.port, Effect.flatten)
+  Effect.gen(function* () {
+    const port = yield* pipe(args.port, Effect.flatten)
 
     return serveInternalApi(
       apiLive,

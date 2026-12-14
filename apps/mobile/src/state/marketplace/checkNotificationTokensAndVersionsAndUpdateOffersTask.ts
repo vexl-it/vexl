@@ -40,33 +40,30 @@ const doesOfferNeedUpdateVersion = atom(
 const updateOfferNotificationTokenActionAtom = atom(
   null,
   (get, set, offer: MyOfferInState) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const offerKey = offer.offerInfo.publicPart.offerPublicKey
-      const offerKeyHolder = yield* _(
-        Array.findFirst(
-          get(inboxesAtom),
-          (one) => one.privateKey.publicKeyPemBase64 === offerKey
-        )
+      const offerKeyHolder = yield* Array.findFirst(
+        get(inboxesAtom),
+        (one) => one.privateKey.publicKeyPemBase64 === offerKey
       )
-      const vexlNotificationToken = yield* _(
-        set(generateAndRegisterVexlTokenActionAtom, {
+      const vexlNotificationToken = yield* set(
+        generateAndRegisterVexlTokenActionAtom,
+        {
           keyHolder: offerKeyHolder.privateKey,
-        })
+        }
       )
 
-      return yield* _(
-        set(updateOfferActionAtom, {
-          payloadPublic: {
-            ...offer.offerInfo.publicPart,
-            vexlNotificationToken,
-          },
-          intendedClubs: offer.ownershipInfo.intendedClubs,
-          symmetricKey: offer.offerInfo.privatePart.symmetricKey,
-          adminId: offer.ownershipInfo.adminId,
-          intendedConnectionLevel: offer.ownershipInfo.intendedConnectionLevel,
-          updatePrivateParts: false,
-        })
-      )
+      return yield* set(updateOfferActionAtom, {
+        payloadPublic: {
+          ...offer.offerInfo.publicPart,
+          vexlNotificationToken,
+        },
+        intendedClubs: offer.ownershipInfo.intendedClubs,
+        symmetricKey: offer.offerInfo.privatePart.symmetricKey,
+        adminId: offer.ownershipInfo.adminId,
+        intendedConnectionLevel: offer.ownershipInfo.intendedConnectionLevel,
+        updatePrivateParts: false,
+      })
     }).pipe(
       Effect.tapError((e) =>
         reportErrorE(
@@ -84,7 +81,7 @@ const updateOfferNotificationTokenActionAtom = atom(
 export const updateOfferNotificationTokensActionAtom = atom(
   null,
   (get, set, {regenerateAll}: {regenerateAll: boolean}) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const offersToUpdateNotificationToken = pipe(
         get(myOffersAtom),
         Array.filter(
@@ -95,16 +92,14 @@ export const updateOfferNotificationTokensActionAtom = atom(
       console.log(
         `Refreshing notification tokens for ${offersToUpdateNotificationToken.length} offers`
       )
-      const offerUpdatesNotification = yield* _(
-        pipe(
-          offersToUpdateNotificationToken,
-          Array.map((offer) =>
-            set(updateOfferNotificationTokenActionAtom, offer)
-          ),
-          Effect.allWith({
-            concurrency: 'unbounded',
-          })
-        )
+      const offerUpdatesNotification = yield* pipe(
+        offersToUpdateNotificationToken,
+        Array.map((offer) =>
+          set(updateOfferNotificationTokenActionAtom, offer)
+        ),
+        Effect.allWith({
+          concurrency: 'unbounded',
+        })
       )
 
       const successNotificationCount =
@@ -122,27 +117,23 @@ export const updateOfferNotificationTokensActionAtom = atom(
 const updateOfferVersionAndLocalizedAddresses = atom(
   null,
   (get, set, offer: MyOfferInState) =>
-    Effect.gen(function* (_) {
-      const location = yield* _(
-        set(
-          refreshLocalizedAddressesForLocationsActionAtom,
-          offer.offerInfo.publicPart.location
-        )
+    Effect.gen(function* () {
+      const location = yield* set(
+        refreshLocalizedAddressesForLocationsActionAtom,
+        offer.offerInfo.publicPart.location
       )
-      return yield* _(
-        set(updateOfferActionAtom, {
-          payloadPublic: {
-            ...offer.offerInfo.publicPart,
-            authorClientVersion: version,
-            location,
-          },
-          intendedClubs: offer.ownershipInfo.intendedClubs,
-          symmetricKey: offer.offerInfo.privatePart.symmetricKey,
-          adminId: offer.ownershipInfo.adminId,
-          intendedConnectionLevel: offer.ownershipInfo.intendedConnectionLevel,
-          updatePrivateParts: false,
-        })
-      )
+      return yield* set(updateOfferActionAtom, {
+        payloadPublic: {
+          ...offer.offerInfo.publicPart,
+          authorClientVersion: version,
+          location,
+        },
+        intendedClubs: offer.ownershipInfo.intendedClubs,
+        symmetricKey: offer.offerInfo.privatePart.symmetricKey,
+        adminId: offer.ownershipInfo.adminId,
+        intendedConnectionLevel: offer.ownershipInfo.intendedConnectionLevel,
+        updatePrivateParts: false,
+      })
     }).pipe(
       Effect.tapError((e) =>
         reportErrorE('error', new Error('Error while updating offer version'), {
@@ -166,18 +157,17 @@ export const checkNotificationTokensAndVersionsAndUpdateOffersTaskId =
       afterRefreshUserUnlessAccountMoved,
     ],
     task: (store) =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         void showDebugNotificationIfEnabled({
           title: 'refreshing notification tokens offers',
           subtitle: 'checkNotificationTokensAndRefreshOffersActionAtom',
           body: 'Checking notification tokens and refreshing offers',
         })
 
-        const {successNotificationCount, failedNotificationCount} = yield* _(
-          store.set(updateOfferNotificationTokensActionAtom, {
+        const {successNotificationCount, failedNotificationCount} =
+          yield* store.set(updateOfferNotificationTokensActionAtom, {
             regenerateAll: false,
           })
-        )
 
         const offersToUpdateVersion = pipe(
           store.get(myOffersAtom),
@@ -186,16 +176,14 @@ export const checkNotificationTokensAndVersionsAndUpdateOffersTaskId =
         console.log(
           `Refreshing versions for ${offersToUpdateVersion.length} offers`
         )
-        const offerUpdatesVersion = yield* _(
-          pipe(
-            offersToUpdateVersion,
-            Array.map((offer) =>
-              store.set(updateOfferVersionAndLocalizedAddresses, offer)
-            ),
-            Effect.allWith({
-              concurrency: 'unbounded',
-            })
-          )
+        const offerUpdatesVersion = yield* pipe(
+          offersToUpdateVersion,
+          Array.map((offer) =>
+            store.set(updateOfferVersionAndLocalizedAddresses, offer)
+          ),
+          Effect.allWith({
+            concurrency: 'unbounded',
+          })
         )
 
         const successVersionCount = offerUpdatesVersion.filter(Boolean).length

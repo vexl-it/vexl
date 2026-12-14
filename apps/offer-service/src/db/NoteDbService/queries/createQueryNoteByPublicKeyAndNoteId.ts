@@ -22,9 +22,9 @@ export const QueryNoteByPublicKeyAndNoteIdRequest = Schema.Struct({
 export type QueryNoteByPublicKeyAndNoteIdRequest =
   typeof QueryNoteByPublicKeyAndNoteIdRequest.Type
 
-export const createQueryNoteByPublicKeyAndNoteId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const noteReportFilter = yield* _(offerReportFilterConfig)
+export const createQueryNoteByPublicKeyAndNoteId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const noteReportFilter = yield* offerReportFilterConfig
 
   const query = SqlSchema.findAll({
     Request: QueryNoteByPublicKeyAndNoteIdRequest,

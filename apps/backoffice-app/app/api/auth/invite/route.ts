@@ -6,7 +6,7 @@ import {hashToken} from '@/src/server/access/tokens'
 import {makeRegistrationOptions} from '@/src/server/access/webauthn'
 import {decodeBody, handleAccessRequest} from '@/src/server/http'
 import {InviteOptionsRequest} from '@/src/services/access/domain'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {type NextRequest} from 'next/server'
 
 export const runtime = 'nodejs'
@@ -14,11 +14,11 @@ export const runtime = 'nodejs'
 /** Registration options for a passkey that takes over an invite's sections. */
 export const POST = (request: NextRequest) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(assertSameOrigin(request))
-      const {inviteToken} = yield* _(decodeBody(request, InviteOptionsRequest))
+    Effect.gen(function* () {
+      yield* assertSameOrigin(request)
+      const {inviteToken} = yield* decodeBody(request, InviteOptionsRequest)
       const inviteTokenHash = hashToken(inviteToken)
-      const label = yield* _(
+      const label = yield* pipe(
         findInviteLabel(inviteTokenHash),
         Effect.flatMap(
           Effect.orElseFail(() =>
@@ -27,9 +27,10 @@ export const POST = (request: NextRequest) =>
         )
       )
 
-      const options = yield* _(makeRegistrationOptions(label))
-      return yield* _(
-        respondWithChallenge(options, {kind: 'invite', inviteTokenHash})
-      )
+      const options = yield* makeRegistrationOptions(label)
+      return yield* respondWithChallenge(options, {
+        kind: 'invite',
+        inviteTokenHash,
+      })
     })
   )

@@ -6,8 +6,8 @@ import {Array, Effect, flow} from 'effect'
 import {NotePublicPartRecord} from '../domain'
 import {noteNotExpired} from '../utils'
 
-export const createQueryNotePublicPartByNoteId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryNotePublicPartByNoteId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: NoteId,

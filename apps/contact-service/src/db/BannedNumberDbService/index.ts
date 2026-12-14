@@ -37,13 +37,12 @@ export class BannedNumberDbService extends Context.Tag('BannedNumberDbService')<
 >() {
   static readonly Live = Layer.effect(
     BannedNumberDbService,
-    Effect.gen(function* (_) {
-      const insertBannedNumbers = yield* _(createInsertBannedNumbers)
-      const countBannedNumbersAddedThisMonth = yield* _(
-        createCountBannedNumbersAddedThisMonth
-      )
-      const listBannedNumbers = yield* _(createListBannedNumbers)
-      const deleteBannedNumber = yield* _(createDeleteBannedNumber)
+    Effect.gen(function* () {
+      const insertBannedNumbers = yield* createInsertBannedNumbers
+      const countBannedNumbersAddedThisMonth =
+        yield* createCountBannedNumbersAddedThisMonth
+      const listBannedNumbers = yield* createListBannedNumbers
+      const deleteBannedNumber = yield* createDeleteBannedNumber
 
       return {
         insertBannedNumbers,

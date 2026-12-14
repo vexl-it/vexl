@@ -45,23 +45,21 @@ export function api({
   loggingFunction?: LoggingFunction | null
   prefix?: CountryPrefix
 }) {
-  return Effect.gen(function* (_) {
-    const client = yield* _(
-      createClientInstance({
-        api: LocationApiSpecification,
-        platform,
-        clientVersion,
-        language,
-        isDeveloper,
-        appSource,
-        clientSemver,
-        url,
-        loggingFunction,
-        deviceModel,
-        osVersion,
-        prefix,
-      })
-    )
+  return Effect.gen(function* () {
+    const client = yield* createClientInstance({
+      api: LocationApiSpecification,
+      platform,
+      clientVersion,
+      language,
+      isDeveloper,
+      appSource,
+      clientSemver,
+      url,
+      loggingFunction,
+      deviceModel,
+      osVersion,
+      prefix,
+    })
 
     return {
       getLocationSuggestions: (query: GetLocationSuggestionsRequest) =>

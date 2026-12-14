@@ -40,52 +40,47 @@ const keepAliveAsLongAsScopeInRedisRegistry = (
   ).pipe(Effect.schedule(Schedule.spaced('1 minute')), Effect.forkScoped)
 
 export const NotificationRpcsHandlers = Rpcs.toLayer(
-  Effect.gen(function* (_) {
-    const localRegistry = yield* _(LocalConnectionRegistry)
-    const redisRegistry = yield* _(RedisConnectionRegistry)
-    const throttledPushNotificationService = yield* _(
-      ThrottledPushNotificationService
-    )
-    const offlineNotificationBuffer = yield* _(OfflineNotificationBuffer)
-    const notificationMetrics = yield* _(NotificationMetricsService)
+  Effect.gen(function* () {
+    const localRegistry = yield* LocalConnectionRegistry
+    const redisRegistry = yield* RedisConnectionRegistry
+    const throttledPushNotificationService =
+      yield* ThrottledPushNotificationService
+    const offlineNotificationBuffer = yield* OfflineNotificationBuffer
+    const notificationMetrics = yield* NotificationMetricsService
 
     return {
       listenToNotifications: (connectionInfo) =>
         Stream.unwrapScoped(
-          Effect.gen(function* (_) {
+          Effect.gen(function* () {
             const connectionId = newStreamConnectionId()
             const clientInfo: ClientInfo = connectionInfo
 
-            yield* _(
-              Effect.acquireRelease(
+            yield* Effect.acquireRelease(
+              Effect.log(
+                'New notification stream connection established',
+                connectionId,
+                connectionInfo.platform,
+                connectionInfo.version,
+                connectionInfo.connectionKind
+              ),
+              () =>
                 Effect.log(
-                  'New notification stream connection established',
+                  'Notification stream connection closed',
                   connectionId,
                   connectionInfo.platform,
                   connectionInfo.version,
                   connectionInfo.connectionKind
-                ),
-                () =>
-                  Effect.log(
-                    'Notification stream connection closed',
-                    connectionId,
-                    connectionInfo.platform,
-                    connectionInfo.version,
-                    connectionInfo.connectionKind
-                  )
-              )
+                )
             )
 
-            const queue = yield* _(
-              Effect.acquireRelease(
-                Queue.sliding<
-                  Either.Either<
-                    NotificationStreamMessage,
-                    NotificationStreamError
-                  >
-                >(42),
-                Queue.shutdown
-              )
+            const queue = yield* Effect.acquireRelease(
+              Queue.sliding<
+                Either.Either<
+                  NotificationStreamMessage,
+                  NotificationStreamError
+                >
+              >(42),
+              Queue.shutdown
             )
 
             const send = (
@@ -108,40 +103,35 @@ export const NotificationRpcsHandlers = Rpcs.toLayer(
               )
 
             // Register connection in both local and redis registries
-            yield* _(
-              Effect.acquireRelease(
-                localRegistry.registerConnection(
-                  {connectionInfo, send, kickOut},
-                  connectionId
-                ),
-                () => localRegistry.removeConnection(connectionId)
-              )
+            yield* Effect.acquireRelease(
+              localRegistry.registerConnection(
+                {connectionInfo, send, kickOut},
+                connectionId
+              ),
+              () => localRegistry.removeConnection(connectionId)
             )
-            yield* _(
-              Effect.acquireRelease(
-                redisRegistry.registerConnection(connectionId, clientInfo),
-                () =>
-                  redisRegistry.removeConnection(
-                    connectionId,
-                    clientInfo.notificationToken
-                  )
-              )
+            yield* Effect.acquireRelease(
+              redisRegistry.registerConnection(connectionId, clientInfo),
+              () =>
+                redisRegistry.removeConnection(
+                  connectionId,
+                  clientInfo.notificationToken
+                )
             )
 
             // Keep the connection alive in redis registry
-            yield* _(
-              keepAliveAsLongAsScopeInRedisRegistry(connectionId, clientInfo)
+            yield* keepAliveAsLongAsScopeInRedisRegistry(
+              connectionId,
+              clientInfo
             )
 
             // Heartbeat to prevent connection from timing out.
-            yield* _(
-              send(new DebugMessage({})).pipe(
-                Effect.schedule(Schedule.spaced('30 seconds')),
-                Effect.forkScoped
-              )
+            yield* send(new DebugMessage({})).pipe(
+              Effect.schedule(Schedule.spaced('30 seconds')),
+              Effect.forkScoped
             )
 
-            const notificationsWaitingThrottled = yield* _(
+            const notificationsWaitingThrottled = yield* pipe(
               throttledPushNotificationService.getPendingNotificationsAndCancelThrottleTimeout(
                 clientInfo.notificationToken
               ),
@@ -156,7 +146,7 @@ export const NotificationRpcsHandlers = Rpcs.toLayer(
 
             // An open app syncs all its data itself, so a foreground
             // connection makes the offline buffer moot.
-            const notificationsBufferedWhileOffline = yield* _(
+            const notificationsBufferedWhileOffline = yield* pipe(
               clientInfo.connectionKind === 'background'
                 ? offlineNotificationBuffer.getAndClearBufferedTasks(
                     clientInfo.notificationToken
@@ -199,24 +189,22 @@ export const NotificationRpcsHandlers = Rpcs.toLayer(
               )
             )
 
-            yield* _(
-              Effect.forEach(
-                notificationsToReplay,
-                (task) =>
-                  notificationMetrics.reportNotificationSent({
-                    id: task.trackingId,
-                    clientVersion: clientInfo.version,
-                    sentAt: task.sentAt,
-                    systemNotificationSent: false,
-                    clientPlatform: clientInfo.platform,
-                    channel:
-                      clientInfo.connectionKind === 'foreground'
-                        ? 'foreground_socket'
-                        : 'background_socket',
-                    sendTaskType: task._tag,
-                  }),
-                {discard: true}
-              )
+            yield* Effect.forEach(
+              notificationsToReplay,
+              (task) =>
+                notificationMetrics.reportNotificationSent({
+                  id: task.trackingId,
+                  clientVersion: clientInfo.version,
+                  sentAt: task.sentAt,
+                  systemNotificationSent: false,
+                  clientPlatform: clientInfo.platform,
+                  channel:
+                    clientInfo.connectionKind === 'foreground'
+                      ? 'foreground_socket'
+                      : 'background_socket',
+                  sendTaskType: task._tag,
+                }),
+              {discard: true}
             )
 
             return Stream.fromQueue(queue).pipe(

@@ -108,7 +108,7 @@ export function sendMessagingRequest({
   | ParseResult.ParseError
   | ErrorEncryptingMessage
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const requestChatMessage = createRequestChatMessage({
       text,
       senderPublicKey: fromKeypair.publicKeyPemBase64,
@@ -121,17 +121,15 @@ export function sendMessagingRequest({
       friendLevel,
     })
 
-    const serverMessage = yield* _(
-      sendMessage({
-        api,
-        receiverPublicKey: toPublicKey,
-        message: requestChatMessage,
-        senderKeypair: fromKeypair,
-        theirNotificationToken,
-        notificationApi,
-        recoveryProof,
-      })
-    )
+    const serverMessage = yield* sendMessage({
+      api,
+      receiverPublicKey: toPublicKey,
+      message: requestChatMessage,
+      senderKeypair: fromKeypair,
+      theirNotificationToken,
+      notificationApi,
+      recoveryProof,
+    })
 
     return {
       message: requestChatMessage,

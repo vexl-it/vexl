@@ -15,8 +15,8 @@ export type ClearVexlNotificationTokenHeldByOtherUsersParams =
   typeof ClearVexlNotificationTokenHeldByOtherUsersParams.Type
 
 export const createClearVexlNotificationTokenHeldByOtherUsers = Effect.gen(
-  function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  function* () {
+    const sql = yield* PgClient.PgClient
 
     const query = SqlSchema.void({
       Request: ClearVexlNotificationTokenHeldByOtherUsersParams,

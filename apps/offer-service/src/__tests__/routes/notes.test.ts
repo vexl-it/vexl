@@ -24,7 +24,7 @@ import {
 } from '@vexl-next/rest-api/src/services/offer/notesContracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
 import {setAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {
   createMockedUser,
   makeTestCommonAndSecurityHeaders,
@@ -45,8 +45,8 @@ interface CreateNoteParams {
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 const createNote = (params: CreateNoteParams) =>
-  Effect.gen(function* (_) {
-    const client = yield* _(NodeTestingApp)
+  Effect.gen(function* () {
+    const client = yield* NodeTestingApp
     const {
       owner,
       privateParts,
@@ -62,28 +62,27 @@ const createNote = (params: CreateNoteParams) =>
       expiresAt,
     }
 
-    yield* _(setAuthHeaders(owner.authHeaders))
+    yield* setAuthHeaders(owner.authHeaders)
     const headers = makeTestCommonAndSecurityHeaders(owner.authHeaders)
 
-    const response = yield* _(
-      client.Notes.createNewNote({payload: request, headers})
-    )
+    const response = yield* client.Notes.createNewNote({
+      payload: request,
+      headers,
+    })
 
     return {...response, adminId}
   })
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 const fetchNotesForMe = (user: MockedUser) =>
-  Effect.gen(function* (_) {
-    const client = yield* _(NodeTestingApp)
-    yield* _(setAuthHeaders(user.authHeaders))
+  Effect.gen(function* () {
+    const client = yield* NodeTestingApp
+    yield* setAuthHeaders(user.authHeaders)
     const headers = makeTestCommonAndSecurityHeaders(user.authHeaders)
-    return yield* _(
-      client.Notes.getNotesForMeModifiedOrCreatedAfterPaginated({
-        urlParams: {limit: 100},
-        headers,
-      })
-    )
+    return yield* client.Notes.getNotesForMeModifiedOrCreatedAfterPaginated({
+      urlParams: {limit: 100},
+      headers,
+    })
   })
 
 const privatePartFor = (
@@ -97,44 +96,42 @@ const privatePartFor = (
 describe('Create note and fetch it', () => {
   it('Creates a note and returns owners own private payload', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000001'))
-        const recipient = yield* _(createMockedUser('+420733000002'))
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000001')
+        const recipient = yield* createMockedUser('+420733000002')
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(recipient, '0recipientPayload'),
-              privatePartFor(me, '0ownerPayload'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(recipient, '0recipientPayload'),
+            privatePartFor(me, '0ownerPayload'),
+          ],
+        })
 
         expect(note.noteId).toBeDefined()
         expect(note.privatePayload).toEqual('0ownerPayload')
         expect(note.publicPayload).toEqual('payloadPublic')
         expect(note.id).toBeDefined()
 
-        const sql = yield* _(SqlClient.SqlClient)
-        const publicInDb = yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        const publicInDb = yield* sql`
           SELECT
             *
           FROM
             note_public
           WHERE
             note_id = ${note.noteId}
-        `)
+        `
         expect(publicInDb).toHaveLength(1)
 
-        const privateInDb = yield* _(sql`
+        const privateInDb = yield* sql`
           SELECT
             *
           FROM
             note_private
           WHERE
             note_id = ${publicInDb[0].id ?? ''}
-        `)
+        `
         expect(privateInDb).toHaveLength(2)
       })
     )
@@ -142,28 +139,26 @@ describe('Create note and fetch it', () => {
 
   it('Recipient sees the note in getNotesForMe with its own private payload', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000011'))
-        const recipient = yield* _(createMockedUser('+420733000012'))
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000011')
+        const recipient = yield* createMockedUser('+420733000012')
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(recipient, '0recipientPayload'),
-              privatePartFor(me, '0ownerPayload'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(recipient, '0recipientPayload'),
+            privatePartFor(me, '0ownerPayload'),
+          ],
+        })
 
-        const forRecipient = yield* _(fetchNotesForMe(recipient))
+        const forRecipient = yield* fetchNotesForMe(recipient)
         const matching = forRecipient.items.filter(
           (n: ServerNote) => n.noteId === note.noteId
         )
         expect(matching).toHaveLength(1)
         expect(matching[0]?.privatePayload).toEqual('0recipientPayload')
 
-        const forOwner = yield* _(fetchNotesForMe(me))
+        const forOwner = yield* fetchNotesForMe(me)
         const ownerMatching = forOwner.items.filter(
           (n: ServerNote) => n.noteId === note.noteId
         )
@@ -175,15 +170,15 @@ describe('Create note and fetch it', () => {
 
   it('Fails when owners own private part is missing', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000021'))
-        const recipient = yield* _(createMockedUser('+420733000022'))
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000021')
+        const recipient = yield* createMockedUser('+420733000022')
 
-        const client = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+        const client = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
         const headers = makeTestCommonAndSecurityHeaders(me.authHeaders)
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.createNewNote({
             payload: {
               noteId: newNoteId(),
@@ -204,15 +199,15 @@ describe('Create note and fetch it', () => {
 
   it('Fails when duplicated public key within the request', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000031'))
-        const recipient = yield* _(createMockedUser('+420733000032'))
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000031')
+        const recipient = yield* createMockedUser('+420733000032')
 
-        const client = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+        const client = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
         const headers = makeTestCommonAndSecurityHeaders(me.authHeaders)
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.createNewNote({
             payload: {
               noteId: newNoteId(),
@@ -239,13 +234,13 @@ describe('Create note and fetch it', () => {
 describe('Note expiration validation', () => {
   it('Rejects an expiration in the past', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000041'))
-        const client = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000041')
+        const client = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
         const headers = makeTestCommonAndSecurityHeaders(me.authHeaders)
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.createNewNote({
             payload: {
               noteId: newNoteId(),
@@ -266,13 +261,13 @@ describe('Note expiration validation', () => {
 
   it('Rejects an expiration further than the allowed maximum', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000051'))
-        const client = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000051')
+        const client = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
         const headers = makeTestCommonAndSecurityHeaders(me.authHeaders)
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.createNewNote({
             payload: {
               noteId: newNoteId(),
@@ -295,38 +290,34 @@ describe('Note expiration validation', () => {
 describe('Delete note', () => {
   it('Deleting the note cascades to reposted private parts', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000061'))
-        const reposter = yield* _(createMockedUser('+420733000062'))
-        const repostRecipient = yield* _(createMockedUser('+420733000063'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000061')
+        const reposter = yield* createMockedUser('+420733000062')
+        const repostRecipient = yield* createMockedUser('+420733000063')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reposter, '0reposter'),
-              privatePartFor(me, '0owner'),
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reposter, '0reposter'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
+
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.repostNote({
+          payload: {
+            noteId: note.noteId,
+            repostId: generateNoteRepostId(),
+            notePrivateList: [
+              privatePartFor(repostRecipient, '0repostRecipient'),
             ],
-          })
-        )
+          },
+          headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
+        })
 
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.repostNote({
-            payload: {
-              noteId: note.noteId,
-              repostId: generateNoteRepostId(),
-              notePrivateList: [
-                privatePartFor(repostRecipient, '0repostRecipient'),
-              ],
-            },
-            headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
-          })
-        )
-
-        const sql = yield* _(SqlClient.SqlClient)
-        const beforeDelete = yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        const beforeDelete = yield* sql`
           SELECT
             note_private.*
           FROM
@@ -334,32 +325,30 @@ describe('Delete note', () => {
             INNER JOIN note_public ON note_public.id = note_private.note_id
           WHERE
             note_public.note_id = ${note.noteId}
-        `)
+        `
         expect(beforeDelete.length).toEqual(3)
 
-        yield* _(setAuthHeaders(me.authHeaders))
-        yield* _(
-          client.Notes.deleteNote({urlParams: {adminIds: [note.adminId]}})
-        )
+        yield* setAuthHeaders(me.authHeaders)
+        yield* client.Notes.deleteNote({urlParams: {adminIds: [note.adminId]}})
 
-        const publicAfter = yield* _(sql`
+        const publicAfter = yield* sql`
           SELECT
             *
           FROM
             note_public
           WHERE
             note_id = ${note.noteId}
-        `)
+        `
         expect(publicAfter.length).toEqual(0)
 
-        const privateAfter = yield* _(sql`
+        const privateAfter = yield* sql`
           SELECT
             *
           FROM
             note_private
           WHERE
             repost_id IS NOT NULL
-        `)
+        `
         expect(privateAfter.length).toEqual(0)
       })
     )
@@ -367,16 +356,14 @@ describe('Delete note', () => {
 
   it('Does not fail when deleting a non existing note', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000071'))
-        const client = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000071')
+        const client = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
 
-        yield* _(
-          client.Notes.deleteNote({
-            urlParams: {adminIds: [generateNoteAdminId()]},
-          })
-        )
+        yield* client.Notes.deleteNote({
+          urlParams: {adminIds: [generateNoteAdminId()]},
+        })
       })
     )
   })
@@ -385,48 +372,44 @@ describe('Delete note', () => {
 describe('Delete note private part', () => {
   it('Removes access for the given public key and keeps the other parts', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000141'))
-        const removedContact = yield* _(createMockedUser('+420733000142'))
-        const keptContact = yield* _(createMockedUser('+420733000143'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000141')
+        const removedContact = yield* createMockedUser('+420733000142')
+        const keptContact = yield* createMockedUser('+420733000143')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(removedContact, '0removed'),
-              privatePartFor(keptContact, '0kept'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(removedContact, '0removed'),
+            privatePartFor(keptContact, '0kept'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
-        yield* _(setAuthHeaders(me.authHeaders))
-        yield* _(
-          client.Notes.deleteNotePrivatePart({
-            payload: {
-              adminIds: [note.adminId],
-              publicKeys: [removedContact.mainKeyPair.publicKeyPemBase64],
-            },
-            headers: makeTestCommonAndSecurityHeaders(me.authHeaders),
-          })
-        )
+        yield* setAuthHeaders(me.authHeaders)
+        yield* client.Notes.deleteNotePrivatePart({
+          payload: {
+            adminIds: [note.adminId],
+            publicKeys: [removedContact.mainKeyPair.publicKeyPemBase64],
+          },
+          headers: makeTestCommonAndSecurityHeaders(me.authHeaders),
+        })
 
         // Removed contact lost access.
-        const forRemoved = yield* _(fetchNotesForMe(removedContact))
+        const forRemoved = yield* fetchNotesForMe(removedContact)
         expect(
           forRemoved.items.filter((n: ServerNote) => n.noteId === note.noteId)
         ).toHaveLength(0)
 
         // Kept contact still sees the note.
-        const forKept = yield* _(fetchNotesForMe(keptContact))
+        const forKept = yield* fetchNotesForMe(keptContact)
         expect(
           forKept.items.filter((n: ServerNote) => n.noteId === note.noteId)
         ).toHaveLength(1)
 
         // Owner part is untouched.
-        const forOwner = yield* _(fetchNotesForMe(me))
+        const forOwner = yield* fetchNotesForMe(me)
         const ownerMatching = forOwner.items.filter(
           (n: ServerNote) => n.noteId === note.noteId
         )
@@ -438,50 +421,44 @@ describe('Delete note private part', () => {
 
   it('Keeps reposted private parts of the removed public key', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000151'))
-        const reposter = yield* _(createMockedUser('+420733000152'))
-        const directAndRepost = yield* _(createMockedUser('+420733000153'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000151')
+        const reposter = yield* createMockedUser('+420733000152')
+        const directAndRepost = yield* createMockedUser('+420733000153')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reposter, '0reposter'),
-              privatePartFor(directAndRepost, '0direct'),
-              privatePartFor(me, '0owner'),
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reposter, '0reposter'),
+            privatePartFor(directAndRepost, '0direct'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
+
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.repostNote({
+          payload: {
+            noteId: note.noteId,
+            repostId: generateNoteRepostId(),
+            notePrivateList: [
+              privatePartFor(directAndRepost, '0directViaRepost'),
             ],
-          })
-        )
+          },
+          headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
+        })
 
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.repostNote({
-            payload: {
-              noteId: note.noteId,
-              repostId: generateNoteRepostId(),
-              notePrivateList: [
-                privatePartFor(directAndRepost, '0directViaRepost'),
-              ],
-            },
-            headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
-          })
-        )
-
-        yield* _(setAuthHeaders(me.authHeaders))
-        yield* _(
-          client.Notes.deleteNotePrivatePart({
-            payload: {
-              adminIds: [note.adminId],
-              publicKeys: [directAndRepost.mainKeyPair.publicKeyPemBase64],
-            },
-            headers: makeTestCommonAndSecurityHeaders(me.authHeaders),
-          })
-        )
+        yield* setAuthHeaders(me.authHeaders)
+        yield* client.Notes.deleteNotePrivatePart({
+          payload: {
+            adminIds: [note.adminId],
+            publicKeys: [directAndRepost.mainKeyPair.publicKeyPemBase64],
+          },
+          headers: makeTestCommonAndSecurityHeaders(me.authHeaders),
+        })
 
         // The direct part is gone but the reposted one remains.
-        const forDirectAndRepost = yield* _(fetchNotesForMe(directAndRepost))
+        const forDirectAndRepost = yield* fetchNotesForMe(directAndRepost)
         const matching = forDirectAndRepost.items.filter(
           (n: ServerNote) => n.noteId === note.noteId
         )
@@ -493,23 +470,21 @@ describe('Delete note private part', () => {
 
   it('Refuses to delete the private part of the author', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000161'))
-        const recipient = yield* _(createMockedUser('+420733000162'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000161')
+        const recipient = yield* createMockedUser('+420733000162')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(recipient, '0recipient'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(recipient, '0recipient'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
-        yield* _(setAuthHeaders(me.authHeaders))
-        const response = yield* _(
+        yield* setAuthHeaders(me.authHeaders)
+        const response = yield* pipe(
           client.Notes.deleteNotePrivatePart({
             payload: {
               adminIds: [note.adminId],
@@ -523,7 +498,7 @@ describe('Delete note private part', () => {
         expectErrorResponse(CanNotDeletePrivatePartOfAuthor)(response)
 
         // Nothing was deleted.
-        const forOwner = yield* _(fetchNotesForMe(me))
+        const forOwner = yield* fetchNotesForMe(me)
         expect(
           forOwner.items.filter((n: ServerNote) => n.noteId === note.noteId)
         ).toHaveLength(1)
@@ -533,35 +508,31 @@ describe('Delete note private part', () => {
 
   it('Does nothing when the adminId does not match any note', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000171'))
-        const recipient = yield* _(createMockedUser('+420733000172'))
-        const stranger = yield* _(createMockedUser('+420733000173'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000171')
+        const recipient = yield* createMockedUser('+420733000172')
+        const stranger = yield* createMockedUser('+420733000173')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(recipient, '0recipient'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(recipient, '0recipient'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
         // A user without the note's adminId cannot remove anything.
-        yield* _(setAuthHeaders(stranger.authHeaders))
-        yield* _(
-          client.Notes.deleteNotePrivatePart({
-            payload: {
-              adminIds: [generateNoteAdminId()],
-              publicKeys: [recipient.mainKeyPair.publicKeyPemBase64],
-            },
-            headers: makeTestCommonAndSecurityHeaders(stranger.authHeaders),
-          })
-        )
+        yield* setAuthHeaders(stranger.authHeaders)
+        yield* client.Notes.deleteNotePrivatePart({
+          payload: {
+            adminIds: [generateNoteAdminId()],
+            publicKeys: [recipient.mainKeyPair.publicKeyPemBase64],
+          },
+          headers: makeTestCommonAndSecurityHeaders(stranger.authHeaders),
+        })
 
-        const forRecipient = yield* _(fetchNotesForMe(recipient))
+        const forRecipient = yield* fetchNotesForMe(recipient)
         expect(
           forRecipient.items.filter((n: ServerNote) => n.noteId === note.noteId)
         ).toHaveLength(1)
@@ -573,43 +544,39 @@ describe('Delete note private part', () => {
 describe('Repost and undo repost', () => {
   it('Reposts to new recipients and undo removes only the reposted parts', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000081'))
-        const reposter = yield* _(createMockedUser('+420733000082'))
-        const directAndRepost = yield* _(createMockedUser('+420733000083'))
-        const repostOnly = yield* _(createMockedUser('+420733000084'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000081')
+        const reposter = yield* createMockedUser('+420733000082')
+        const directAndRepost = yield* createMockedUser('+420733000083')
+        const repostOnly = yield* createMockedUser('+420733000084')
+        const client = yield* NodeTestingApp
 
         // directAndRepost receives the note directly from the author.
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reposter, '0reposter'),
-              privatePartFor(directAndRepost, '0direct'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reposter, '0reposter'),
+            privatePartFor(directAndRepost, '0direct'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
         const repostId = generateNoteRepostId()
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.repostNote({
-            payload: {
-              noteId: note.noteId,
-              repostId,
-              notePrivateList: [
-                privatePartFor(directAndRepost, '0directViaRepost'),
-                privatePartFor(repostOnly, '0repostOnly'),
-              ],
-            },
-            headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
-          })
-        )
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.repostNote({
+          payload: {
+            noteId: note.noteId,
+            repostId,
+            notePrivateList: [
+              privatePartFor(directAndRepost, '0directViaRepost'),
+              privatePartFor(repostOnly, '0repostOnly'),
+            ],
+          },
+          headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
+        })
 
         // repostOnly can now see the note.
-        const repostOnlyBefore = yield* _(fetchNotesForMe(repostOnly))
+        const repostOnlyBefore = yield* fetchNotesForMe(repostOnly)
         expect(
           repostOnlyBefore.items.filter(
             (n: ServerNote) => n.noteId === note.noteId
@@ -617,18 +584,16 @@ describe('Repost and undo repost', () => {
         ).toHaveLength(1)
 
         // directAndRepost sees it twice (direct + repost), by design.
-        const directBefore = yield* _(fetchNotesForMe(directAndRepost))
+        const directBefore = yield* fetchNotesForMe(directAndRepost)
         expect(
           directBefore.items.filter((n: ServerNote) => n.noteId === note.noteId)
         ).toHaveLength(2)
 
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.undoRepostNote({urlParams: {repostIds: [repostId]}})
-        )
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.undoRepostNote({urlParams: {repostIds: [repostId]}})
 
         // repostOnly lost access.
-        const repostOnlyAfter = yield* _(fetchNotesForMe(repostOnly))
+        const repostOnlyAfter = yield* fetchNotesForMe(repostOnly)
         expect(
           repostOnlyAfter.items.filter(
             (n: ServerNote) => n.noteId === note.noteId
@@ -636,7 +601,7 @@ describe('Repost and undo repost', () => {
         ).toHaveLength(0)
 
         // directAndRepost keeps the directly delivered access.
-        const directAfter = yield* _(fetchNotesForMe(directAndRepost))
+        const directAfter = yield* fetchNotesForMe(directAndRepost)
         const directAfterMatching = directAfter.items.filter(
           (n: ServerNote) => n.noteId === note.noteId
         )
@@ -648,13 +613,13 @@ describe('Repost and undo repost', () => {
 
   it('Reposting a non existing note returns 404', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const reposter = yield* _(createMockedUser('+420733000091'))
-        const recipient = yield* _(createMockedUser('+420733000092'))
-        const client = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(reposter.authHeaders))
+      Effect.gen(function* () {
+        const reposter = yield* createMockedUser('+420733000091')
+        const recipient = yield* createMockedUser('+420733000092')
+        const client = yield* NodeTestingApp
+        yield* setAuthHeaders(reposter.authHeaders)
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.repostNote({
             payload: {
               noteId: newNoteId(),
@@ -678,55 +643,49 @@ describe('Repost and undo repost', () => {
 describe('Create repost note private part', () => {
   it('Adds a new recipient to an existing repost and undo removes it too', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000141'))
-        const reposter = yield* _(createMockedUser('+420733000142'))
-        const firstRecipient = yield* _(createMockedUser('+420733000143'))
-        const lateRecipient = yield* _(createMockedUser('+420733000144'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000141')
+        const reposter = yield* createMockedUser('+420733000142')
+        const firstRecipient = yield* createMockedUser('+420733000143')
+        const lateRecipient = yield* createMockedUser('+420733000144')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reposter, '0reposter'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reposter, '0reposter'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
         const repostId = generateNoteRepostId()
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.repostNote({
-            payload: {
-              noteId: note.noteId,
-              repostId,
-              notePrivateList: [privatePartFor(firstRecipient, '0first')],
-            },
-            headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
-          })
-        )
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.repostNote({
+          payload: {
+            noteId: note.noteId,
+            repostId,
+            notePrivateList: [privatePartFor(firstRecipient, '0first')],
+          },
+          headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
+        })
 
         // lateRecipient does not see the note yet.
-        const lateBefore = yield* _(fetchNotesForMe(lateRecipient))
+        const lateBefore = yield* fetchNotesForMe(lateRecipient)
         expect(
           lateBefore.items.filter((n: ServerNote) => n.noteId === note.noteId)
         ).toHaveLength(0)
 
         // Reposter adds a private part for a newly imported contact.
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.createRepostNotePrivatePart({
-            payload: {
-              repostId,
-              notePrivateList: [privatePartFor(lateRecipient, '0late')],
-            },
-          })
-        )
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.createRepostNotePrivatePart({
+          payload: {
+            repostId,
+            notePrivateList: [privatePartFor(lateRecipient, '0late')],
+          },
+        })
 
         // lateRecipient now receives the note via the paginated feed.
-        const lateAfter = yield* _(fetchNotesForMe(lateRecipient))
+        const lateAfter = yield* fetchNotesForMe(lateRecipient)
         const lateMatching = lateAfter.items.filter(
           (n: ServerNote) => n.noteId === note.noteId
         )
@@ -734,26 +693,24 @@ describe('Create repost note private part', () => {
         expect(lateMatching[0]?.privatePayload).toEqual('0late')
 
         // Undo repost removes both the original and the added repost parts.
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.undoRepostNote({urlParams: {repostIds: [repostId]}})
-        )
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.undoRepostNote({urlParams: {repostIds: [repostId]}})
 
-        const firstAfterUndo = yield* _(fetchNotesForMe(firstRecipient))
+        const firstAfterUndo = yield* fetchNotesForMe(firstRecipient)
         expect(
           firstAfterUndo.items.filter(
             (n: ServerNote) => n.noteId === note.noteId
           )
         ).toHaveLength(0)
-        const lateAfterUndo = yield* _(fetchNotesForMe(lateRecipient))
+        const lateAfterUndo = yield* fetchNotesForMe(lateRecipient)
         expect(
           lateAfterUndo.items.filter(
             (n: ServerNote) => n.noteId === note.noteId
           )
         ).toHaveLength(0)
 
-        const sql = yield* _(SqlClient.SqlClient)
-        const repostPartsInDb = yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        const repostPartsInDb = yield* sql`
           SELECT
             note_private.*
           FROM
@@ -762,7 +719,7 @@ describe('Create repost note private part', () => {
           WHERE
             note_private.repost_id IS NOT NULL
             AND note_public.note_id = ${note.noteId}
-        `)
+        `
         expect(repostPartsInDb).toHaveLength(0)
       })
     )
@@ -770,13 +727,13 @@ describe('Create repost note private part', () => {
 
   it('Returns 404 for an unknown repostId', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const reposter = yield* _(createMockedUser('+420733000151'))
-        const recipient = yield* _(createMockedUser('+420733000152'))
-        const client = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(reposter.authHeaders))
+      Effect.gen(function* () {
+        const reposter = yield* createMockedUser('+420733000151')
+        const recipient = yield* createMockedUser('+420733000152')
+        const client = yield* NodeTestingApp
+        yield* setAuthHeaders(reposter.authHeaders)
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.createRepostNotePrivatePart({
             payload: {
               repostId: generateNoteRepostId(),
@@ -796,36 +753,32 @@ describe('Create repost note private part', () => {
 
   it('Fails when duplicated public key within the request', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000161'))
-        const reposter = yield* _(createMockedUser('+420733000162'))
-        const recipient = yield* _(createMockedUser('+420733000163'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000161')
+        const reposter = yield* createMockedUser('+420733000162')
+        const recipient = yield* createMockedUser('+420733000163')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reposter, '0reposter'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reposter, '0reposter'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
         const repostId = generateNoteRepostId()
-        yield* _(setAuthHeaders(reposter.authHeaders))
-        yield* _(
-          client.Notes.repostNote({
-            payload: {
-              noteId: note.noteId,
-              repostId,
-              notePrivateList: [privatePartFor(recipient, '0recipient')],
-            },
-            headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
-          })
-        )
+        yield* setAuthHeaders(reposter.authHeaders)
+        yield* client.Notes.repostNote({
+          payload: {
+            noteId: note.noteId,
+            repostId,
+            notePrivateList: [privatePartFor(recipient, '0recipient')],
+          },
+          headers: makeTestCommonAndSecurityHeaders(reposter.authHeaders),
+        })
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.createRepostNotePrivatePart({
             payload: {
               repostId,
@@ -847,68 +800,58 @@ describe('Create repost note private part', () => {
 describe('Get removed notes', () => {
   it('Reports deleted and expired notes as removed', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000101'))
-        const recipient = yield* _(createMockedUser('+420733000102'))
-        const client = yield* _(NodeTestingApp)
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000101')
+        const recipient = yield* createMockedUser('+420733000102')
+        const client = yield* NodeTestingApp
+        const sql = yield* SqlClient.SqlClient
 
-        const noteToDelete = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(recipient, '0recipient'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
-        const noteToExpire = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(recipient, '0recipient'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const noteToDelete = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(recipient, '0recipient'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
+        const noteToExpire = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(recipient, '0recipient'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
         const knownIds = [noteToDelete.noteId, noteToExpire.noteId]
 
         // Nothing removed yet.
-        yield* _(setAuthHeaders(recipient.authHeaders))
+        yield* setAuthHeaders(recipient.authHeaders)
         const recipientHeaders = makeTestCommonAndSecurityHeaders(
           recipient.authHeaders
         )
-        const removedInitial = yield* _(
-          client.Notes.getRemovedNotes({
-            payload: {noteIds: knownIds},
-            headers: recipientHeaders,
-          })
-        )
+        const removedInitial = yield* client.Notes.getRemovedNotes({
+          payload: {noteIds: knownIds},
+          headers: recipientHeaders,
+        })
         expect(removedInitial.noteIds).toEqual([])
 
         // Delete one, expire the other.
-        yield* _(setAuthHeaders(me.authHeaders))
-        yield* _(
-          client.Notes.deleteNote({
-            urlParams: {adminIds: [noteToDelete.adminId]},
-          })
-        )
-        yield* _(sql`
+        yield* setAuthHeaders(me.authHeaders)
+        yield* client.Notes.deleteNote({
+          urlParams: {adminIds: [noteToDelete.adminId]},
+        })
+        yield* sql`
           UPDATE note_public
           SET
             expires_at = now() - interval '1 hour'
           WHERE
             note_id = ${noteToExpire.noteId}
-        `)
+        `
 
-        yield* _(setAuthHeaders(recipient.authHeaders))
-        const removedAfter = yield* _(
-          client.Notes.getRemovedNotes({
-            payload: {noteIds: knownIds},
-            headers: recipientHeaders,
-          })
-        )
+        yield* setAuthHeaders(recipient.authHeaders)
+        const removedAfter = yield* client.Notes.getRemovedNotes({
+          payload: {noteIds: knownIds},
+          headers: recipientHeaders,
+        })
         expect([...removedAfter.noteIds].sort()).toEqual([...knownIds].sort())
       })
     )
@@ -918,42 +861,38 @@ describe('Get removed notes', () => {
 describe('Report note', () => {
   it('Increments the report counter and hides the note over threshold', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000111'))
-        const reporter = yield* _(createMockedUser('+420733000112'))
-        const client = yield* _(NodeTestingApp)
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000111')
+        const reporter = yield* createMockedUser('+420733000112')
+        const client = yield* NodeTestingApp
+        const sql = yield* SqlClient.SqlClient
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reporter, '0reporter'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reporter, '0reporter'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
-        yield* _(setAuthHeaders(reporter.authHeaders))
-        yield* _(
-          client.Notes.reportNote({
-            payload: {noteId: note.noteId},
-            headers: makeTestCommonAndSecurityHeaders(reporter.authHeaders),
-          })
-        )
+        yield* setAuthHeaders(reporter.authHeaders)
+        yield* client.Notes.reportNote({
+          payload: {noteId: note.noteId},
+          headers: makeTestCommonAndSecurityHeaders(reporter.authHeaders),
+        })
 
-        const reportedInDb = yield* _(sql`
+        const reportedInDb = yield* sql`
           SELECT
             report
           FROM
             note_public
           WHERE
             note_id = ${note.noteId}
-        `)
+        `
         expect(reportedInDb.at(0)).toHaveProperty('report', 1)
 
         // Over threshold (OFFER_REPORT_FILTER=1): recipient no longer sees it.
-        const forReporter = yield* _(fetchNotesForMe(reporter))
+        const forReporter = yield* fetchNotesForMe(reporter)
         expect(
           forReporter.items.filter((n: ServerNote) => n.noteId === note.noteId)
         ).toHaveLength(0)
@@ -963,24 +902,22 @@ describe('Report note', () => {
 
   it('Returns 404 when the note is not for the reporter', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000121'))
-        const recipient = yield* _(createMockedUser('+420733000122'))
-        const stranger = yield* _(createMockedUser('+420733000123'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000121')
+        const recipient = yield* createMockedUser('+420733000122')
+        const stranger = yield* createMockedUser('+420733000123')
+        const client = yield* NodeTestingApp
 
-        const note = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(recipient, '0recipient'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(recipient, '0recipient'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
-        yield* _(setAuthHeaders(stranger.authHeaders))
-        const response = yield* _(
+        yield* setAuthHeaders(stranger.authHeaders)
+        const response = yield* pipe(
           client.Notes.reportNote({
             payload: {noteId: note.noteId},
             headers: makeTestCommonAndSecurityHeaders(stranger.authHeaders),
@@ -998,58 +935,48 @@ describe('Report note', () => {
 
   it('Returns an error when the report limit is reached', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = yield* _(createMockedUser('+420733000131'))
-        const reporter = yield* _(createMockedUser('+420733000132'))
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const me = yield* createMockedUser('+420733000131')
+        const reporter = yield* createMockedUser('+420733000132')
+        const client = yield* NodeTestingApp
 
-        const note1 = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reporter, '0reporter'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
-        const note2 = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reporter, '0reporter'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
-        const note3 = yield* _(
-          createNote({
-            owner: me,
-            privateParts: [
-              privatePartFor(reporter, '0reporter'),
-              privatePartFor(me, '0owner'),
-            ],
-          })
-        )
+        const note1 = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reporter, '0reporter'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
+        const note2 = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reporter, '0reporter'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
+        const note3 = yield* createNote({
+          owner: me,
+          privateParts: [
+            privatePartFor(reporter, '0reporter'),
+            privatePartFor(me, '0owner'),
+          ],
+        })
 
         const reporterHeaders = makeTestCommonAndSecurityHeaders(
           reporter.authHeaders
         )
-        yield* _(setAuthHeaders(reporter.authHeaders))
+        yield* setAuthHeaders(reporter.authHeaders)
 
-        yield* _(
-          client.Notes.reportNote({
-            payload: {noteId: note1.noteId},
-            headers: reporterHeaders,
-          })
-        )
-        yield* _(
-          client.Notes.reportNote({
-            payload: {noteId: note2.noteId},
-            headers: reporterHeaders,
-          })
-        )
+        yield* client.Notes.reportNote({
+          payload: {noteId: note1.noteId},
+          headers: reporterHeaders,
+        })
+        yield* client.Notes.reportNote({
+          payload: {noteId: note2.noteId},
+          headers: reporterHeaders,
+        })
 
-        const response = yield* _(
+        const response = yield* pipe(
           client.Notes.reportNote({
             payload: {noteId: note3.noteId},
             headers: reporterHeaders,

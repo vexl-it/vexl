@@ -13,8 +13,8 @@ export const InsertClubOfferReportedInfoRequest = Schema.Struct({
 export type InsertClubOfferReportedInfoRequest =
   typeof InsertClubOfferReportedInfoRequest.Type
 
-export const createInsertClubOfferReportedInfo = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertClubOfferReportedInfo = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: InsertClubOfferReportedInfoRequest,

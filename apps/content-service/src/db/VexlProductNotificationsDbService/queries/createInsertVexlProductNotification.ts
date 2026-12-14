@@ -16,8 +16,8 @@ export const InsertVexlProductNotificationParams = Schema.Struct({
 export type InsertVexlProductNotificationParams =
   typeof InsertVexlProductNotificationParams.Type
 
-export const createInsertVexlProductNotification = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertVexlProductNotification = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: InsertVexlProductNotificationParams,

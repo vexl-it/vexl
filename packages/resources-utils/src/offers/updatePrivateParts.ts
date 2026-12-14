@@ -190,7 +190,7 @@ export default function updatePrivateParts({
   | Effect.Effect.Error<ReturnType<OfferApi['createPrivatePart']>>
   | Effect.Effect.Error<ReturnType<OfferApi['deletePrivatePart']>>
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const removedFirstSecondLevelConnections = subtractArrays(
       deduplicate([
         ...currentConnections.firstLevel,
@@ -264,30 +264,28 @@ export default function updatePrivateParts({
 
     if (onProgress) onProgress({type: 'CONSTRUCTING_PRIVATE_PAYLOADS'})
 
-    const privatePayloads = yield* _(
-      constructPrivatePayloads({
-        connectionsInfo: {
-          firstDegreeConnections: Array.filter(
-            targetConnections.firstLevel,
-            (key) => encryptionCandidates.has(key)
-          ),
-          secondDegreeConnections: Array.filter(
-            targetConnections.secondLevel,
-            (key) => encryptionCandidates.has(key)
-          ),
-          commonFriends,
-          verifiedFriends,
-          clubsConnections: Record.map(
-            targetConnections.clubs,
-            Array.filter((key) => encryptionCandidates.has(key))
-          ),
-        },
-        symmetricKey,
-      })
-    )
+    const privatePayloads = yield* constructPrivatePayloads({
+      connectionsInfo: {
+        firstDegreeConnections: Array.filter(
+          targetConnections.firstLevel,
+          (key) => encryptionCandidates.has(key)
+        ),
+        secondDegreeConnections: Array.filter(
+          targetConnections.secondLevel,
+          (key) => encryptionCandidates.has(key)
+        ),
+        commonFriends,
+        verifiedFriends,
+        clubsConnections: Record.map(
+          targetConnections.clubs,
+          Array.filter((key) => encryptionCandidates.has(key))
+        ),
+      },
+      symmetricKey,
+    })
 
     const yieldToUi = createEncryptionYield()
-    const encryptionResult = yield* _(
+    const encryptionResult = yield* pipe(
       privatePayloads,
       Array.map((payload, i) => {
         return pipe(
@@ -337,7 +335,7 @@ export default function updatePrivateParts({
       error: Effect.Effect.Error<ReturnType<OfferApi['createPrivatePart']>>
     }> = []
     if (encryptionResult.privateParts.length > 0) {
-      uploadErrors = yield* _(
+      uploadErrors = yield* pipe(
         uploadPrivatePartsBatch({
           offerApi: api,
           adminId,
@@ -353,12 +351,10 @@ export default function updatePrivateParts({
     }
 
     if (removedConnections.length > 0) {
-      yield* _(
-        api.deletePrivatePart({
-          adminIds: [adminId],
-          publicKeys: removedConnections,
-        })
-      )
+      yield* api.deletePrivatePart({
+        adminIds: [adminId],
+        publicKeys: removedConnections,
+      })
     }
     if (onProgress) onProgress({type: 'DONE'})
 

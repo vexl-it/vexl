@@ -10,7 +10,7 @@ import {
 import {createDummyAuthHeadersForUser} from '@vexl-next/server-utils/src/tests/createDummyAuthHeaders'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
 import {setAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 import {NodeTestingApp} from '../utils/NodeTestingApp'
 import {addChallengeForKey} from '../utils/addChallengeForKey'
 import {
@@ -25,29 +25,25 @@ let user2: MockedUser
 
 beforeEach(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
-      yield* _(sql`DELETE FROM inbox`)
-      yield* _(sql`DELETE FROM message`)
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`DELETE FROM inbox`
+      yield* sql`DELETE FROM message`
 
-      user1 = yield* _(createMockedUser('+420733333330'))
-      user2 = yield* _(createMockedUser('+420733333331'))
-      const client = yield* _(NodeTestingApp)
+      user1 = yield* createMockedUser('+420733333330')
+      user2 = yield* createMockedUser('+420733333331')
+      const client = yield* NodeTestingApp
 
-      yield* _(setAuthHeaders(user1.authHeaders))
-      yield* _(
-        client.Inboxes.requestApprovalV2({
-          headers: commonHeaders,
-          payload: yield* _(
-            user1.inbox1.addChallenge({
-              receiverPublicKey: user2.inbox1.keyPair.publicKeyPemBase64,
-              message: 'cancelMessage' as MessageCypher,
-            })
-          ),
-        })
-      )
+      yield* setAuthHeaders(user1.authHeaders)
+      yield* client.Inboxes.requestApprovalV2({
+        headers: commonHeaders,
+        payload: yield* user1.inbox1.addChallenge({
+          receiverPublicKey: user2.inbox1.keyPair.publicKeyPemBase64,
+          message: 'cancelMessage' as MessageCypher,
+        }),
+      })
 
-      yield* _(sql`DELETE FROM message`)
+      yield* sql`DELETE FROM message`
     })
   )
 })
@@ -55,31 +51,25 @@ beforeEach(async () => {
 describe('Cancel request', () => {
   it('Cancel request and send request message to the one who received the request', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
 
-        yield* _(setAuthHeaders(user1.authHeaders))
-        yield* _(
-          client.Inboxes.cancelRequestApprovalV2({
-            headers: commonHeaders,
-            payload: yield* _(
-              user1.inbox1.addChallenge({
-                receiverPublicKey: user2.inbox1.keyPair.publicKeyPemBase64,
-                message: 'cancelMessage' as MessageCypher,
-              })
-            ),
-          })
-        )
+        yield* setAuthHeaders(user1.authHeaders)
+        yield* client.Inboxes.cancelRequestApprovalV2({
+          headers: commonHeaders,
+          payload: yield* user1.inbox1.addChallenge({
+            receiverPublicKey: user2.inbox1.keyPair.publicKeyPemBase64,
+            message: 'cancelMessage' as MessageCypher,
+          }),
+        })
 
-        yield* _(setAuthHeaders(user2.authHeaders))
-        const messages = yield* _(
-          client.Messages.retrieveMessages({
-            payload: yield* _(user2.inbox1.addChallenge({})),
-            headers: Schema.decodeSync(CommonHeaders)({
-              'user-agent': 'Vexl/2 (1.0.0) IOS',
-            }),
-          })
-        )
+        yield* setAuthHeaders(user2.authHeaders)
+        const messages = yield* client.Messages.retrieveMessages({
+          payload: yield* user2.inbox1.addChallenge({}),
+          headers: Schema.decodeSync(CommonHeaders)({
+            'user-agent': 'Vexl/2 (1.0.0) IOS',
+          }),
+        })
 
         expect(messages.messages[0]?.message).toBe('cancelMessage')
       })
@@ -89,19 +79,17 @@ describe('Cancel request', () => {
   describe('succeeds without whitelist state', () => {
     it('when a request was not found', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const client = yield* _(NodeTestingApp)
+        Effect.gen(function* () {
+          const client = yield* NodeTestingApp
 
-          yield* _(setAuthHeaders(user1.authHeaders))
-          const failedReqResponse = yield* _(
+          yield* setAuthHeaders(user1.authHeaders)
+          const failedReqResponse = yield* pipe(
             client.Inboxes.cancelRequestApprovalV2({
               headers: commonHeaders,
-              payload: yield* _(
-                user1.inbox1.addChallenge({
-                  receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
-                  message: 'cancelMessage' as MessageCypher,
-                })
-              ),
+              payload: yield* user1.inbox1.addChallenge({
+                receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
+                message: 'cancelMessage' as MessageCypher,
+              }),
             }),
             Effect.either
           )
@@ -113,33 +101,27 @@ describe('Cancel request', () => {
 
     it('when a request was approved', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const client = yield* _(NodeTestingApp)
+        Effect.gen(function* () {
+          const client = yield* NodeTestingApp
 
-          yield* _(setAuthHeaders(user2.authHeaders))
-          yield* _(
-            client.Inboxes.approveRequest({
-              headers: commonHeaders,
-              payload: yield* _(
-                user2.inbox1.addChallenge({
-                  publicKeyToConfirm: user1.inbox1.keyPair.publicKeyPemBase64,
-                  approve: true,
-                  message: 'approve' as MessageCypher,
-                })
-              ),
-            })
-          )
+          yield* setAuthHeaders(user2.authHeaders)
+          yield* client.Inboxes.approveRequest({
+            headers: commonHeaders,
+            payload: yield* user2.inbox1.addChallenge({
+              publicKeyToConfirm: user1.inbox1.keyPair.publicKeyPemBase64,
+              approve: true,
+              message: 'approve' as MessageCypher,
+            }),
+          })
 
-          yield* _(setAuthHeaders(user1.authHeaders))
-          const failedReqResponse = yield* _(
+          yield* setAuthHeaders(user1.authHeaders)
+          const failedReqResponse = yield* pipe(
             client.Inboxes.cancelRequestApprovalV2({
               headers: commonHeaders,
-              payload: yield* _(
-                user1.inbox1.addChallenge({
-                  receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
-                  message: 'cancelMessage' as MessageCypher,
-                })
-              ),
+              payload: yield* user1.inbox1.addChallenge({
+                receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
+                message: 'cancelMessage' as MessageCypher,
+              }),
             }),
             Effect.either
           )
@@ -151,33 +133,27 @@ describe('Cancel request', () => {
 
     it('when a request was disapproved', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const client = yield* _(NodeTestingApp)
+        Effect.gen(function* () {
+          const client = yield* NodeTestingApp
 
-          yield* _(setAuthHeaders(user2.authHeaders))
-          yield* _(
-            client.Inboxes.approveRequest({
-              headers: commonHeaders,
-              payload: yield* _(
-                user2.inbox1.addChallenge({
-                  publicKeyToConfirm: user1.inbox1.keyPair.publicKeyPemBase64,
-                  approve: false,
-                  message: 'approve' as MessageCypher,
-                })
-              ),
-            })
-          )
+          yield* setAuthHeaders(user2.authHeaders)
+          yield* client.Inboxes.approveRequest({
+            headers: commonHeaders,
+            payload: yield* user2.inbox1.addChallenge({
+              publicKeyToConfirm: user1.inbox1.keyPair.publicKeyPemBase64,
+              approve: false,
+              message: 'approve' as MessageCypher,
+            }),
+          })
 
-          yield* _(setAuthHeaders(user1.authHeaders))
-          const failedReqResponse = yield* _(
+          yield* setAuthHeaders(user1.authHeaders)
+          const failedReqResponse = yield* pipe(
             client.Inboxes.cancelRequestApprovalV2({
               headers: commonHeaders,
-              payload: yield* _(
-                user1.inbox1.addChallenge({
-                  receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
-                  message: 'cancelMessage' as MessageCypher,
-                })
-              ),
+              payload: yield* user1.inbox1.addChallenge({
+                receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
+                message: 'cancelMessage' as MessageCypher,
+              }),
             }),
             Effect.either
           )
@@ -189,30 +165,26 @@ describe('Cancel request', () => {
 
     it('sender inbox does not exist', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const client = yield* _(NodeTestingApp)
+        Effect.gen(function* () {
+          const client = yield* NodeTestingApp
 
           const dummyKeyPair = generatePrivateKey()
-          const dummyAuthHeaders = yield* _(
-            createDummyAuthHeadersForUser({
-              publicKey: dummyKeyPair.publicKeyPemBase64,
-              phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333337'),
-            })
-          )
+          const dummyAuthHeaders = yield* createDummyAuthHeadersForUser({
+            publicKey: dummyKeyPair.publicKeyPemBase64,
+            phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333337'),
+          })
 
-          yield* _(setAuthHeaders(dummyAuthHeaders))
-          const failedReqResponse = yield* _(
+          yield* setAuthHeaders(dummyAuthHeaders)
+          const failedReqResponse = yield* pipe(
             client.Inboxes.cancelRequestApprovalV2({
               headers: commonHeaders,
-              payload: yield* _(
-                addChallengeForKey(
-                  dummyKeyPair,
-                  dummyAuthHeaders
-                )({
-                  receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
-                  message: 'cancelMessage' as MessageCypher,
-                })
-              ),
+              payload: yield* addChallengeForKey(
+                dummyKeyPair,
+                dummyAuthHeaders
+              )({
+                receiverPublicKey: user2.inbox2.keyPair.publicKeyPemBase64,
+                message: 'cancelMessage' as MessageCypher,
+              }),
             }),
             Effect.either
           )
@@ -223,19 +195,17 @@ describe('Cancel request', () => {
 
     it('receiver inbox does not exist', async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const client = yield* _(NodeTestingApp)
+        Effect.gen(function* () {
+          const client = yield* NodeTestingApp
 
-          yield* _(setAuthHeaders(user1.authHeaders))
-          const failedReqResponse = yield* _(
+          yield* setAuthHeaders(user1.authHeaders)
+          const failedReqResponse = yield* pipe(
             client.Inboxes.cancelRequestApprovalV2({
               headers: commonHeaders,
-              payload: yield* _(
-                user1.inbox1.addChallenge({
-                  receiverPublicKey: generatePrivateKey().publicKeyPemBase64,
-                  message: 'cancelMessage' as MessageCypher,
-                })
-              ),
+              payload: yield* user1.inbox1.addChallenge({
+                receiverPublicKey: generatePrivateKey().publicKeyPemBase64,
+                message: 'cancelMessage' as MessageCypher,
+              }),
             }),
             Effect.either
           )

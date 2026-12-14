@@ -13,13 +13,12 @@ import {type ParseError} from 'effect/ParseResult'
 export const signLoginChallenge = (
   encodedChallenge: LoginChallengeRequestEncoded
 ): Effect.Effect<LoginChallengeClientSignature, ParseError | CryptoError> =>
-  Effect.gen(function* (_) {
-    const decodedChallenge = yield* _(
-      decodeLoginChallengeRequestPayload(encodedChallenge)
-    )
-    const signature = yield* _(
-      ecdsaSignE(decodedChallenge.privateKey)(decodedChallenge.challenge)
+  Effect.gen(function* () {
+    const decodedChallenge =
+      yield* decodeLoginChallengeRequestPayload(encodedChallenge)
+    const signature = yield* ecdsaSignE(decodedChallenge.privateKey)(
+      decodedChallenge.challenge
     )
 
-    return yield* _(Schema.decode(LoginChallengeClientSignature)(signature))
+    return yield* Schema.decode(LoginChallengeClientSignature)(signature)
   })

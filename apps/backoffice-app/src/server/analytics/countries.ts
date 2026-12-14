@@ -14,9 +14,9 @@ const LISTED_COUNTRIES = 6
 
 /** Countries with the most monthly active installs over the kept 18 months. */
 export const largestCountries: QueryResult<readonly string[]> = Effect.gen(
-  function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    const rows = yield* _(sql`
+  function* () {
+    const sql = yield* PgClient.PgClient
+    const rows = yield* sql`
       SELECT
         country_prefix
       FROM
@@ -33,12 +33,10 @@ export const largestCountries: QueryResult<readonly string[]> = Effect.gen(
         count(*) DESC
       LIMIT
         ${LISTED_COUNTRIES}
-    `)
-    const decoded = yield* _(
-      Schema.decodeUnknown(
-        Schema.Array(Schema.Struct({countryPrefix: Schema.String}))
-      )(rows)
-    )
+    `
+    const decoded = yield* Schema.decodeUnknown(
+      Schema.Array(Schema.Struct({countryPrefix: Schema.String}))
+    )(rows)
     return Array.map(decoded, (row) => row.countryPrefix)
   }
 )

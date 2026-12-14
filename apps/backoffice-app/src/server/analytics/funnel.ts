@@ -55,52 +55,50 @@ export const onboardingSnapshot = (scope: QueryScope) =>
   )
 
 export const loadFunnel = (scope: QueryScope): QueryResult<FunnelData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     const snapshot = onboardingSnapshot(scope)
     const trendBuckets = finalBuckets(bucketsOf(filters, onboardingJourney))
     const registrationBuckets = bucketsOf(filters, 'backend')
 
-    const {rows, trendRows, registrations} = yield* _(
-      Effect.all(
-        {
-          rows: countStates(onboardingJourney.name, {
-            state: onboardingJourney.payloadSchema.pick(
-              'step',
-              'existingAccount',
-              'contactsImport',
-              'offersVisible',
-              'offerOpened',
-              'activation',
-              'clubActivation',
-              'registeredAfter',
-              'activatedAfter'
-            ),
-            days: snapshot.days,
-            scope,
-          }),
-          trendRows: countStates(onboardingJourney.name, {
-            state: onboardingJourney.payloadSchema.pick(
-              'step',
-              'existingAccount',
-              'activation',
-              'clubActivation'
-            ),
-            days: daysOf(trendBuckets),
-            period: filters.period,
-            scope,
-          }),
-          registrations: sumMetric({
-            name: 'USER_LOGGED_IN',
-            where: {numberExists: 'false'},
-            days: daysOf(registrationBuckets),
-            period: filters.period,
-            dimensions: {country: 'countryPrefix', platform: 'appPlatform'},
-            scope,
-          }),
-        },
-        {concurrency: 'unbounded'}
-      )
+    const {rows, trendRows, registrations} = yield* Effect.all(
+      {
+        rows: countStates(onboardingJourney.name, {
+          state: onboardingJourney.payloadSchema.pick(
+            'step',
+            'existingAccount',
+            'contactsImport',
+            'offersVisible',
+            'offerOpened',
+            'activation',
+            'clubActivation',
+            'registeredAfter',
+            'activatedAfter'
+          ),
+          days: snapshot.days,
+          scope,
+        }),
+        trendRows: countStates(onboardingJourney.name, {
+          state: onboardingJourney.payloadSchema.pick(
+            'step',
+            'existingAccount',
+            'activation',
+            'clubActivation'
+          ),
+          days: daysOf(trendBuckets),
+          period: filters.period,
+          scope,
+        }),
+        registrations: sumMetric({
+          name: 'USER_LOGGED_IN',
+          where: {numberExists: 'false'},
+          days: daysOf(registrationBuckets),
+          period: filters.period,
+          dimensions: {country: 'countryPrefix', platform: 'appPlatform'},
+          scope,
+        }),
+      },
+      {concurrency: 'unbounded'}
     )
 
     const total = (predicate: (state: Onboarding) => boolean): number =>

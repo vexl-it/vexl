@@ -28,17 +28,15 @@ export const handleCodeScannedActionAtom = atom(
   null,
   (get, set, barcodeScanningResult: BarcodeScanningResult) => {
     const {t} = get(translationAtom)
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const {data: scanResult} = barcodeScanningResult
-      const {searchParams: linkData} = yield* _(parseDeepLink(scanResult))
+      const {searchParams: linkData} = yield* parseDeepLink(scanResult)
 
       if (linkData.type !== LINK_TYPE_JOIN_CLUB) {
-        return yield* _(
-          new InvalidDeepLinkError({
-            cause: new Error('Invalid link type'),
-            originalLink: scanResult,
-          })
-        )
+        return yield* new InvalidDeepLinkError({
+          cause: new Error('Invalid link type'),
+          originalLink: scanResult,
+        })
       }
 
       set(clubToJoinAtom, null)
@@ -73,34 +71,27 @@ export const getClubQrCodeFromDeviceImageLibraryActionAtom = atom(
   (get, set) => {
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
-      const image = yield* _(
-        getImageFromGalleryAndTryToResolveThePermissionsAlongTheWay({
+    return Effect.gen(function* () {
+      const image =
+        yield* getImageFromGalleryAndTryToResolveThePermissionsAlongTheWay({
           aspect: [1, 1],
         })
-      )
 
-      const barcodeScanningResult = yield* _(
-        Effect.tryPromise(
-          async () => await Camera.scanFromURLAsync(image.uri, ['qr'])
-        )
+      const barcodeScanningResult = yield* Effect.tryPromise(
+        async () => await Camera.scanFromURLAsync(image.uri, ['qr'])
       )
 
       if (barcodeScanningResult.length === 0) {
-        return yield* _(
-          Effect.fail(
-            new ScanningQrCodeFromLibraryError({
-              message:
-                'Error scanning QR code from library, QR code is invalid, file is corrupted or not a QR code',
-            })
-          )
+        return yield* Effect.fail(
+          new ScanningQrCodeFromLibraryError({
+            message:
+              'Error scanning QR code from library, QR code is invalid, file is corrupted or not a QR code',
+          })
         )
       }
 
       if (barcodeScanningResult[0])
-        return yield* _(
-          set(handleCodeScannedActionAtom, barcodeScanningResult[0])
-        )
+        return yield* set(handleCodeScannedActionAtom, barcodeScanningResult[0])
 
       return false
     }).pipe(

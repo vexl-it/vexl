@@ -24,8 +24,8 @@ export const UpdateRefreshUserParams = Schema.Struct({
 })
 export type UpdateRefreshUserParams = typeof UpdateRefreshUserParams.Type
 
-export const createUpdateRefreshUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateRefreshUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdateRefreshUserParams,

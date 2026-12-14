@@ -23,8 +23,8 @@ const connectionInfo = Schema.decodeSync(NotificationsStreamClientInfo)({
 const reportedMetricForTask = (
   task: SendMessageTask
 ): Effect.Effect<MetricsMessage> =>
-  Effect.gen(function* (_) {
-    const reported = yield* _(Deferred.make<MetricsMessage>())
+  Effect.gen(function* () {
+    const reported = yield* Deferred.make<MetricsMessage>()
 
     const layer = TaskProcessor.Live.pipe(
       Layer.provideMerge(LocalConnectionRegistry.Live),
@@ -37,26 +37,22 @@ const reportedMetricForTask = (
       )
     )
 
-    return yield* _(
-      Effect.gen(function* (_) {
-        const registry = yield* _(LocalConnectionRegistry)
-        yield* _(
-          registry.registerConnection(
-            {
-              connectionInfo,
-              send: () => Effect.succeed(true),
-              kickOut: () => Effect.void,
-            },
-            newStreamConnectionId()
-          )
-        )
+    return yield* Effect.gen(function* () {
+      const registry = yield* LocalConnectionRegistry
+      yield* registry.registerConnection(
+        {
+          connectionInfo,
+          send: () => Effect.succeed(true),
+          kickOut: () => Effect.void,
+        },
+        newStreamConnectionId()
+      )
 
-        const processTask = yield* _(TaskProcessor)
-        yield* _(processTask(task))
+      const processTask = yield* TaskProcessor
+      yield* processTask(task)
 
-        return yield* _(Deferred.await(reported))
-      }).pipe(Effect.provide(layer), Effect.scoped)
-    )
+      return yield* Deferred.await(reported)
+    }).pipe(Effect.provide(layer), Effect.scoped)
   })
 
 describe('NOTIFICATION_SENT metric', () => {

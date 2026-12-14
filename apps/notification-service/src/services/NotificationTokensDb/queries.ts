@@ -63,24 +63,24 @@ export const createSaveNotificationTokenSecret = Effect.gen(function* () {
     Result: NotificationSecretRecord,
     execute: (params) =>
       sql.withTransaction(
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           // Remove all existing references to the expo notification token to ensure it's only associated with one secret at a time.
           if (params.expoNotificationToken !== null) {
-            yield* _(sql`
+            yield* sql`
               UPDATE notification_token_secrets
               SET
                 expo_notification_token = NULL
               WHERE
                 expo_notification_token = ${params.expoNotificationToken}
-            `)
+            `
           }
 
-          return yield* _(sql`
+          return yield* sql`
             INSERT INTO
               notification_token_secrets ${sql.insert(params)}
             RETURNING
               *
-          `)
+          `
         })
       ),
   })
@@ -123,19 +123,19 @@ export const createUpdateClientInfo = Effect.gen(function* () {
     Result: NotificationSecretRecord,
     execute: (params) =>
       sql.withTransaction(
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           if (params.expoNotificationToken !== null) {
-            yield* _(sql`
+            yield* sql`
               UPDATE notification_token_secrets
               SET
                 expo_notification_token = NULL
               WHERE
                 expo_notification_token = ${params.expoNotificationToken}
                 AND secret <> ${params.secretToken}
-            `)
+            `
           }
 
-          return yield* _(sql`
+          return yield* sql`
             UPDATE notification_token_secrets
             SET
               ${sql.update({
@@ -154,7 +154,7 @@ export const createUpdateClientInfo = Effect.gen(function* () {
               secret = ${params.secretToken}
             RETURNING
               *
-          `)
+          `
         })
       ),
   })

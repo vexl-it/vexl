@@ -42,14 +42,13 @@ export class InboxDbService extends Context.Tag('InboxDbService')<
 >() {
   static readonly Live = Layer.effect(
     InboxDbService,
-    Effect.gen(function* (_) {
-      const deleteInboxByPublicKey = yield* _(createDeleteInboxByPublicKey)
-      const findInboxByPublicKey = yield* _(createFindInboxByPublicKey)
-      const findExistingInboxPublicKeys = yield* _(
-        createFindExistingInboxPublicKeys
-      )
-      const insertInbox = yield* _(createInsertInbox)
-      const updateInboxMetadata = yield* _(createUpdateInboxMetadata)
+    Effect.gen(function* () {
+      const deleteInboxByPublicKey = yield* createDeleteInboxByPublicKey
+      const findInboxByPublicKey = yield* createFindInboxByPublicKey
+      const findExistingInboxPublicKeys =
+        yield* createFindExistingInboxPublicKeys
+      const insertInbox = yield* createInsertInbox
+      const updateInboxMetadata = yield* createUpdateInboxMetadata
 
       return {
         deleteInboxByPublicKey,

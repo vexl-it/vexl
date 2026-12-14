@@ -105,7 +105,7 @@ const mergeIncomingNotesToState = ({
   )
 
 const runRefreshNotesActionAtom = atom(null, (get, set) =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const api = get(apiAtom)
     const session = get(sessionDataOrDummyAtom)
     const updateStartedAt = isoNow()
@@ -113,20 +113,18 @@ const runRefreshNotesActionAtom = atom(null, (get, set) =>
     const initialCursor = get(notesNextPageParamAtom)
     let nextCursor = initialCursor
 
-    const serverNotes = yield* _(
-      fetchAllPaginatedData({
-        fetchEffectToRun: (nextPageToken) =>
-          api.offer.getNotesForMeModifiedOrCreatedAfterPaginated({
-            nextPageToken: nextPageToken ?? initialCursor,
-            limit: NOTES_PAGE_LIMIT,
-          }),
-        storeNextPageToken: (nextPageToken) => {
-          nextCursor = nextPageToken
-        },
-      })
-    )
+    const serverNotes = yield* fetchAllPaginatedData({
+      fetchEffectToRun: (nextPageToken) =>
+        api.offer.getNotesForMeModifiedOrCreatedAfterPaginated({
+          nextPageToken: nextPageToken ?? initialCursor,
+          limit: NOTES_PAGE_LIMIT,
+        }),
+      storeNextPageToken: (nextPageToken) => {
+        nextCursor = nextPageToken
+      },
+    })
 
-    const decryptResults = yield* _(
+    const decryptResults = yield* pipe(
       serverNotes,
       Array.map((serverNote) =>
         Effect.either(
@@ -157,7 +155,7 @@ const runRefreshNotesActionAtom = atom(null, (get, set) =>
       Array.map((one) => one.noteInfo.noteId)
     )
 
-    const removedNoteIds = yield* _(
+    const removedNoteIds = yield* pipe(
       Array.isNonEmptyReadonlyArray(knownForeignNoteIds)
         ? api.offer
             .getRemovedNotes({noteIds: knownForeignNoteIds})
@@ -192,22 +190,20 @@ const runRefreshNotesActionAtom = atom(null, (get, set) =>
 const inFlightRefreshFiberAtom = atom<Fiber.RuntimeFiber<void> | null>(null)
 
 export const refreshNotesActionAtom = atom(null, (get, set) =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const inFlightRefresh = get(inFlightRefreshFiberAtom)
-    if (inFlightRefresh) return yield* _(Fiber.join(inFlightRefresh))
+    if (inFlightRefresh) return yield* Fiber.join(inFlightRefresh)
 
-    const refreshFiber = yield* _(
-      set(runRefreshNotesActionAtom).pipe(
-        Effect.ensuring(
-          Effect.sync(() => {
-            set(inFlightRefreshFiberAtom, null)
-          })
-        ),
-        Effect.forkDaemon
-      )
+    const refreshFiber = yield* set(runRefreshNotesActionAtom).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          set(inFlightRefreshFiberAtom, null)
+        })
+      ),
+      Effect.forkDaemon
     )
 
     set(inFlightRefreshFiberAtom, refreshFiber)
-    return yield* _(Fiber.join(refreshFiber))
+    return yield* Fiber.join(refreshFiber)
   })
 )

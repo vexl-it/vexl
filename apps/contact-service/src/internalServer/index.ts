@@ -5,7 +5,7 @@ import {AdminTokenMiddlewareLive} from '@vexl-next/server-utils/src/adminTokenMi
 import {internalServerPortConfig} from '@vexl-next/server-utils/src/commonConfigs'
 import {makeInternalApiServer} from '@vexl-next/server-utils/src/InternalServer'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect, Layer} from 'effect'
+import {Effect, Layer, pipe} from 'effect'
 import {addBannedNumbers} from '../routes/bannedNumbers/addBannedNumbers'
 import {deleteBannedNumber} from '../routes/bannedNumbers/deleteBannedNumber'
 import {listBannedNumbers} from '../routes/bannedNumbers/listBannedNumbers'
@@ -47,8 +47,8 @@ const DebugApiGroupLive = HttpApiBuilder.group(
   'Debug',
   (h) =>
     h.handle('testHashingSpeed', (req) =>
-      Effect.gen(function* (_) {
-        const durationMs = yield* _(
+      Effect.gen(function* () {
+        const durationMs = yield* pipe(
           testHasingSpeed(req.payload.iterations, req.payload.numberOfElements),
           Effect.mapError(
             (cause) => new UnexpectedServerError({status: 500, cause})

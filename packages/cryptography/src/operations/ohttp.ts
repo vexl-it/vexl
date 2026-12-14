@@ -3,7 +3,7 @@ import {
   KDF_HKDF_SHA256,
   KEM_DHKEM_X25519_HKDF_SHA256,
 } from '@panva/hpke-noble'
-import {Array, Effect, Option, Schema} from 'effect'
+import {Array, Effect, Option, pipe, Schema} from 'effect'
 import * as HPKE from 'hpke'
 import {OhttpGatewaySecret, OhttpKeyConfig} from './ohttp.brand'
 
@@ -178,21 +178,19 @@ export const decapsulateRequest = ({
   Uint8Array,
   OhttpUnknownKeyError | OhttpDecapsulationError | OhttpInvalidKeyError
 > =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const keyId = request[0]
     if (keyId === undefined || request.length < HEADER_LENGTH + ENC_LENGTH)
-      return yield* _(
-        new OhttpDecapsulationError({message: 'Request too short'})
-      )
+      return yield* new OhttpDecapsulationError({message: 'Request too short'})
 
     const header = request.subarray(0, HEADER_LENGTH)
     if (!bytesEqual(header, requestHeader(keyId)))
-      return yield* _(
-        new OhttpDecapsulationError({message: 'Unsupported OHTTP suite'})
-      )
+      return yield* new OhttpDecapsulationError({
+        message: 'Unsupported OHTTP suite',
+      })
 
-    const keys = yield* _(Effect.forEach(gatewaySecrets, parseGatewaySecret))
-    const key = yield* _(
+    const keys = yield* Effect.forEach(gatewaySecrets, parseGatewaySecret)
+    const key = yield* pipe(
       Array.findFirst(keys, (one) => one.keyId === keyId),
       Option.match({
         onNone: () => Effect.fail(new OhttpUnknownKeyError({keyId})),
@@ -200,19 +198,17 @@ export const decapsulateRequest = ({
       })
     )
 
-    return yield* _(
-      Effect.tryPromise({
-        try: async () =>
-          await suite.Open(
-            await suite.DeserializePrivateKey(key.privateKey),
-            request.subarray(HEADER_LENGTH, HEADER_LENGTH + ENC_LENGTH),
-            request.subarray(HEADER_LENGTH + ENC_LENGTH),
-            {info: requestInfo(header)}
-          ),
-        catch: () =>
-          new OhttpDecapsulationError({
-            message: 'Could not open OHTTP request',
-          }),
-      })
-    )
+    return yield* Effect.tryPromise({
+      try: async () =>
+        await suite.Open(
+          await suite.DeserializePrivateKey(key.privateKey),
+          request.subarray(HEADER_LENGTH, HEADER_LENGTH + ENC_LENGTH),
+          request.subarray(HEADER_LENGTH + ENC_LENGTH),
+          {info: requestInfo(header)}
+        ),
+      catch: () =>
+        new OhttpDecapsulationError({
+          message: 'Could not open OHTTP request',
+        }),
+    })
   })

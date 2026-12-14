@@ -24,9 +24,9 @@ export type QueryNotesPaginatedRequest = Schema.Schema.Type<
   typeof QueryNotesPaginatedRequest
 >
 
-export const createQueryNotesForUserPaginated = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const noteReportFilter = yield* _(offerReportFilterConfig)
+export const createQueryNotesForUserPaginated = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const noteReportFilter = yield* offerReportFilterConfig
 
   const query = SqlSchema.findAll({
     Request: QueryNotesPaginatedRequest,

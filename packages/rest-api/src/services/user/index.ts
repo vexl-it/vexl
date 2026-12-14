@@ -53,23 +53,21 @@ export function api({
   osVersion,
   prefix,
 }: UserApiProps) {
-  return Effect.gen(function* (_) {
-    const client = yield* _(
-      createClientInstance({
-        api: UserApiSpecification,
-        platform,
-        clientVersion,
-        clientSemver,
-        url,
-        isDeveloper,
-        language,
-        appSource,
-        loggingFunction,
-        deviceModel,
-        osVersion,
-        prefix,
-      })
-    )
+  return Effect.gen(function* () {
+    const client = yield* createClientInstance({
+      api: UserApiSpecification,
+      platform,
+      clientVersion,
+      clientSemver,
+      url,
+      isDeveloper,
+      language,
+      appSource,
+      loggingFunction,
+      deviceModel,
+      osVersion,
+      prefix,
+    })
 
     const commonHeaders = makeCommonHeaders({
       appSource,

@@ -8,7 +8,7 @@ import {UserNotFoundError} from '@vexl-next/rest-api/src/services/contact/contra
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {type MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
 import dayjs from 'dayjs'
-import {Array, type ConfigError, Effect, Option} from 'effect'
+import {Array, type ConfigError, Effect, Option, pipe} from 'effect'
 import {
   contactActiveWindowDaysConfig,
   contactConsideredAsExpiredForMetricsAfterDaysConfig,
@@ -83,11 +83,10 @@ const becomesVisibleAsContact = ({
   existingUser: UserRecord
   security: UserSecurity
 }): Effect.Effect<boolean, ConfigError.ConfigError> =>
-  Effect.gen(function* (_) {
-    const activeWithinDays = yield* _(contactActiveWindowDaysConfig)
-    const hideUsersWithoutPublicKeyV2 = yield* _(
-      contactHideUsersWithoutPublicKeyV2Config
-    )
+  Effect.gen(function* () {
+    const activeWithinDays = yield* contactActiveWindowDaysConfig
+    const hideUsersWithoutPublicKeyV2 =
+      yield* contactHideUsersWithoutPublicKeyV2Config
     return (
       isHiddenAsContact({
         refreshedAt: existingUser.refreshedAt,
@@ -111,10 +110,9 @@ const reportIfReactivated = ({
   existingUser: UserRecord
   headers: CommonHeaders
 }): Effect.Effect<void, ConfigError.ConfigError, MetricsClientService> =>
-  Effect.gen(function* (_) {
-    const expiredForMetricsAfterDays = yield* _(
-      contactConsideredAsExpiredForMetricsAfterDaysConfig
-    )
+  Effect.gen(function* () {
+    const expiredForMetricsAfterDays =
+      yield* contactConsideredAsExpiredForMetricsAfterDaysConfig
     const daysInactive = dayjs().diff(existingUser.refreshedAt, 'day')
     const remindersReceived = existingUser.numberOfInactivityNotificationsSent
     // Reminded users count as reactivated even below the metrics
@@ -123,20 +121,18 @@ const reportIfReactivated = ({
     if (remindersReceived === 0 && daysInactive < expiredForMetricsAfterDays)
       return
 
-    yield* _(
-      reportUserReactivated({
-        commonMetricAttributes: commonMetricAttributesFromHeaders(headers),
-        daysInactive,
-        remindersReceived,
-        daysSinceLastReminder: Option.match(
-          existingUser.lastInactivityNotificationSentAt,
-          {
-            onNone: () => 'none',
-            onSome: (sentAt) => dayjs().diff(sentAt, 'day'),
-          }
-        ),
-      })
-    )
+    yield* reportUserReactivated({
+      commonMetricAttributes: commonMetricAttributesFromHeaders(headers),
+      daysInactive,
+      remindersReceived,
+      daysSinceLastReminder: Option.match(
+        existingUser.lastInactivityNotificationSentAt,
+        {
+          onNone: () => 'none',
+          onSome: (sentAt) => dayjs().diff(sentAt, 'day'),
+        }
+      ),
+    })
   })
 
 export interface RefreshedUser {
@@ -167,40 +163,37 @@ export const refreshUserRecord = ({
   UnexpectedServerError | ConfigError.ConfigError,
   UserDbService | ContactDbService | MetricsClientService
 > =>
-  Effect.gen(function* (_) {
-    const userDb = yield* _(UserDbService)
-    const becameVisible = yield* _(
-      becomesVisibleAsContact({existingUser, security})
-    )
+  Effect.gen(function* () {
+    const userDb = yield* UserDbService
+    const becameVisible = yield* becomesVisibleAsContact({
+      existingUser,
+      security,
+    })
 
     if (Option.isSome(vexlNotificationToken)) {
-      yield* _(
-        userDb.clearVexlNotificationTokenHeldByOtherUsers({
-          publicKey: security.publicKey,
-          hash: security.serverHash,
-          token: vexlNotificationToken.value,
-        })
-      )
-    }
-
-    yield* _(
-      userDb.updateRefreshUser({
+      yield* userDb.clearVexlNotificationTokenHeldByOtherUsers({
         publicKey: security.publicKey,
         hash: security.serverHash,
-        clientVersion: headers.clientVersionOrNone,
-        countryPrefix: headers.prefixOrNone,
-        appSource: headers.appSourceOrNone,
-        vexlNotificationToken,
-        refreshedAt: new Date(),
-        publicKeyV2: security.publicKeyV2,
-        analyticsConsent,
+        token: vexlNotificationToken.value,
       })
-    )
+    }
 
-    yield* _(reportIfReactivated({existingUser, headers}))
+    yield* userDb.updateRefreshUser({
+      publicKey: security.publicKey,
+      hash: security.serverHash,
+      clientVersion: headers.clientVersionOrNone,
+      countryPrefix: headers.prefixOrNone,
+      appSource: headers.appSourceOrNone,
+      vexlNotificationToken,
+      refreshedAt: new Date(),
+      publicKeyV2: security.publicKeyV2,
+      analyticsConsent,
+    })
+
+    yield* reportIfReactivated({existingUser, headers})
 
     const importedHashes = becameVisible
-      ? yield* _(
+      ? yield* pipe(
           ContactDbService,
           Effect.flatMap((contactDb) =>
             contactDb.findContactsByHashFrom(security.serverHash)

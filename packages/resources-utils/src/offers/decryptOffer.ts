@@ -18,9 +18,8 @@ import {
   cryptoBoxUnseal,
 } from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {ServerOffer} from '@vexl-next/rest-api/src/services/offer/contracts'
-import {Effect, Either, flow, Schema} from 'effect'
+import {Effect, Either, flow, pipe, Schema} from 'effect'
 import {type ParseError} from 'effect/ParseResult'
-import {pipe} from 'fp-ts/function'
 import {aesGCMIgnoreTagDecrypt, eciesDecryptE} from '../utils/crypto'
 
 export class DecryptingOfferError extends Schema.TaggedError<DecryptingOfferError>(
@@ -112,7 +111,7 @@ export default function decryptOffer(
   DecryptingOfferError | NonCompatibleOfferVersionError
 > {
   return (serverOffer: ServerOffer) => {
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const isV1 = Schema.is(PrivatePayloadEncryptedV1)(
         serverOffer.privatePayload
       )
@@ -121,17 +120,15 @@ export default function decryptOffer(
       )
 
       if (!isV1 && !isV2) {
-        return yield* _(
-          Effect.fail(
-            new NonCompatibleOfferVersionError({
-              message: 'Non compatible offer cypher version',
-              cause: new Error('Non compatible offer cypher version'),
-            })
-          )
+        return yield* Effect.fail(
+          new NonCompatibleOfferVersionError({
+            message: 'Non compatible offer cypher version',
+            cause: new Error('Non compatible offer cypher version'),
+          })
         )
       }
 
-      const privatePayload = yield* _(
+      const privatePayload = yield* pipe(
         serverOffer.privatePayload.substring(1),
         isV1
           ? eciesDecryptE(privateKey.privateKeyPemBase64)
@@ -146,18 +143,16 @@ export default function decryptOffer(
       )
 
       if (Either.isLeft(privatePayload)) {
-        return yield* _(
-          Effect.fail(
-            new DecryptingOfferError({
-              message: 'Error while decrypting offer',
-              cause: privatePayload.left,
-              serverOffer,
-            })
-          )
+        return yield* Effect.fail(
+          new DecryptingOfferError({
+            message: 'Error while decrypting offer',
+            cause: privatePayload.left,
+            serverOffer,
+          })
         )
       }
 
-      const publicPayload = yield* _(
+      const publicPayload = yield* pipe(
         Effect.succeed(serverOffer.publicPayload.substring(1)),
         Effect.flatMap(
           aesGCMIgnoreTagDecrypt(privatePayload.right.symmetricKey)
@@ -187,34 +182,28 @@ export default function decryptOffer(
       )
 
       if (Either.isLeft(publicPayload)) {
-        return yield* _(
-          Effect.fail(
-            new DecryptingOfferError({
-              message: 'Error while decrypting offer',
-              cause: publicPayload.left,
-              serverOffer,
-            })
-          )
+        return yield* Effect.fail(
+          new DecryptingOfferError({
+            message: 'Error while decrypting offer',
+            cause: publicPayload.left,
+            serverOffer,
+          })
         )
       }
 
-      const offer = yield* _(
-        decryptedPayloadsToOffer({
-          serverOffer,
-          privatePayload: privatePayload.right,
-          publicPayload: publicPayload.right,
-        })
-      )
+      const offer = yield* decryptedPayloadsToOffer({
+        serverOffer,
+        privatePayload: privatePayload.right,
+        publicPayload: publicPayload.right,
+      })
 
       if (Either.isLeft(offer)) {
-        return yield* _(
-          Effect.fail(
-            new DecryptingOfferError({
-              message: 'Error while decrypting offer',
-              cause: offer.left,
-              serverOffer,
-            })
-          )
+        return yield* Effect.fail(
+          new DecryptingOfferError({
+            message: 'Error while decrypting offer',
+            cause: offer.left,
+            serverOffer,
+          })
         )
       }
 

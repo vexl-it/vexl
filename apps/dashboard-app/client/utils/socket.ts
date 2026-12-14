@@ -90,53 +90,49 @@ const runPingPong = (
 export const createAndConnectSocket = (
   url: string
 ): Effect.Effect<SocketConnection, SocketError, Scope.Scope> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const ws = new WebSocket(url)
-    yield* _(
-      Effect.addFinalizer(() =>
-        Effect.sync(() => {
-          ws.close()
-          ws.onopen = null
-          ws.onclose = null
-          ws.onerror = null
-          ws.onmessage = null
-        })
-      )
-    )
-
-    yield* _(Effect.log(`Connecting to socket at ${url}`))
-
-    // Wait for connection to be established
-    yield* _(
-      // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
-      Effect.async<void, SocketError>((cb) => {
-        ws.onopen = () => {
-          ws.onopen = null
-          ws.onerror = null
-          cb(Effect.void)
-        }
-        ws.onerror = (err) => {
-          ws.onopen = null
-          ws.onerror = null
-          cb(Effect.fail(new SocketError({originalError: err})))
-        }
-        if (ws.readyState === WebSocket.OPEN) {
-          ws.onopen = null
-          ws.onerror = null
-          cb(Effect.void)
-        }
-
-        if (ws.readyState === WebSocket.CLOSED) {
-          cb(
-            Effect.fail(
-              new SocketError({originalError: new Error('Web socket closed')})
-            )
-          )
-        }
+    yield* Effect.addFinalizer(() =>
+      Effect.sync(() => {
+        ws.close()
+        ws.onopen = null
+        ws.onclose = null
+        ws.onerror = null
+        ws.onmessage = null
       })
     )
 
-    yield* _(Effect.log('Socket connected'))
+    yield* Effect.log(`Connecting to socket at ${url}`)
+
+    // Wait for connection to be established
+    yield* // eslint-disable-next-line @typescript-eslint/no-invalid-void-type
+    Effect.async<void, SocketError>((cb) => {
+      ws.onopen = () => {
+        ws.onopen = null
+        ws.onerror = null
+        cb(Effect.void)
+      }
+      ws.onerror = (err) => {
+        ws.onopen = null
+        ws.onerror = null
+        cb(Effect.fail(new SocketError({originalError: err})))
+      }
+      if (ws.readyState === WebSocket.OPEN) {
+        ws.onopen = null
+        ws.onerror = null
+        cb(Effect.void)
+      }
+
+      if (ws.readyState === WebSocket.CLOSED) {
+        cb(
+          Effect.fail(
+            new SocketError({originalError: new Error('Web socket closed')})
+          )
+        )
+      }
+    })
+
+    yield* Effect.log('Socket connected')
 
     const messagesStream = createMessagesStream(ws)
     const sendMessage = sendMessageToSocket(ws)
@@ -145,7 +141,7 @@ export const createAndConnectSocket = (
       sendMessage,
       messagesStream,
     }
-    yield* _(runPingPong(socketConnection), Effect.fork)
+    yield* pipe(runPingPong(socketConnection), Effect.fork)
 
     return socketConnection
   })

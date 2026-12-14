@@ -13,16 +13,14 @@ export const getVersionServiceInfoHandler = HttpApiBuilder.handler(
   'root',
   'getVersionServiceInfo',
   () =>
-    Effect.gen(function* (_) {
-      const rerequestLimitDays = yield* _(rerequestLimitDaysConfig)
+    Effect.gen(function* () {
+      const rerequestLimitDays = yield* rerequestLimitDaysConfig
       return {
         requestForceUpdate: false,
         maintenanceUntil: Option.none(),
         offerRerequestLimitDays: rerequestLimitDays,
-        backupEnabled: yield* _(backupEnabledConfig),
-        multiplePhoneNumbersEnabled: yield* _(
-          multiplePhoneNumbersEnabledConfig
-        ),
+        backupEnabled: yield* backupEnabledConfig,
+        multiplePhoneNumbersEnabled: yield* multiplePhoneNumbersEnabledConfig,
       }
     }).pipe(makeEndpointEffect)
 )

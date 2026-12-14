@@ -287,11 +287,11 @@ export const reportUserJoinedClubAndImportedContacts = ({
     })
   )
 
-export const reportGaugesTask = Effect.gen(function* (_) {
-  if (yield* _(shouldDisableMetrics)) {
+export const reportGaugesTask = Effect.gen(function* () {
+  if (yield* shouldDisableMetrics) {
     return
   }
-  const sql = yield* _(SqlClient.SqlClient)
+  const sql = yield* SqlClient.SqlClient
 
   const queryNumberOfUniqueUsersEffect = sql`
     SELECT
@@ -355,9 +355,9 @@ export const reportGaugesTask = Effect.gen(function* (_) {
     Effect.withSpan('Query number of connections')
   )
 
-  yield* _(Effect.logInfo('Starting to report metrics'))
+  yield* Effect.logInfo('Starting to report metrics')
 
-  yield* _(
+  yield* pipe(
     Effect.zip(
       Effect.logInfo('Reporting metrics'),
       Effect.all(
@@ -378,12 +378,11 @@ export const reportGaugesTask = Effect.gen(function* (_) {
   )
 })
 
-export const queryAndReportNumberOfInactiveUsers = Effect.gen(function* (_) {
-  const inactivityNotificationAfterDays = yield* _(
-    inactivityNotificationAfterDaysConfig
-  )
-  const sql = yield* _(SqlClient.SqlClient)
-  yield* _(
+export const queryAndReportNumberOfInactiveUsers = Effect.gen(function* () {
+  const inactivityNotificationAfterDays =
+    yield* inactivityNotificationAfterDaysConfig
+  const sql = yield* SqlClient.SqlClient
+  yield* pipe(
     sql`
       SELECT
         count(*)
@@ -414,33 +413,30 @@ const InactiveUsersByRemindersSentQueryResult = Schema.Struct({
 })
 
 export const queryAndReportInactiveUsersByRemindersSent = Effect.gen(
-  function* (_) {
-    const inactivityNotificationAfterDays = yield* _(
-      inactivityNotificationAfterDaysConfig
-    )
-    const sql = yield* _(SqlClient.SqlClient)
+  function* () {
+    const inactivityNotificationAfterDays =
+      yield* inactivityNotificationAfterDaysConfig
+    const sql = yield* SqlClient.SqlClient
 
-    const inactiveUsersByRemindersSent = yield* _(
-      SqlSchema.findAll({
-        Request: Schema.Null,
-        Result: InactiveUsersByRemindersSentQueryResult,
-        execute: () => sql`
-          SELECT
-            count(*) AS "count",
-            number_of_inactivity_notifications_sent AS "remindersSent"
-          FROM
-            users
-          WHERE
-            refreshed_at IS NULL
-            OR refreshed_at < now() - interval '1 day' * ${inactivityNotificationAfterDays}
-          GROUP BY
-            number_of_inactivity_notifications_sent
-        `,
-      })(null)
-    )
+    const inactiveUsersByRemindersSent = yield* SqlSchema.findAll({
+      Request: Schema.Null,
+      Result: InactiveUsersByRemindersSentQueryResult,
+      execute: () => sql`
+        SELECT
+          count(*) AS "count",
+          number_of_inactivity_notifications_sent AS "remindersSent"
+        FROM
+          users
+        WHERE
+          refreshed_at IS NULL
+          OR refreshed_at < now() - interval '1 day' * ${inactivityNotificationAfterDays}
+        GROUP BY
+          number_of_inactivity_notifications_sent
+      `,
+    })(null)
 
     const snapshotTimestamp = new Date()
-    yield* _(
+    yield* pipe(
       inactiveUsersByRemindersSent,
       Array.map(({count, remindersSent}) =>
         reportCountOfInactiveUsersByRemindersSent({
@@ -489,37 +485,35 @@ const COUNTED_BY_COUNTRY: ReadonlyArray<{
   },
 ]
 
-export const queryAndReportNumberOfActiveUsers = Effect.gen(function* (_) {
-  const activeUserWindowDays = yield* _(activeUserWindowDaysConfig)
-  const sql = yield* _(SqlClient.SqlClient)
+export const queryAndReportNumberOfActiveUsers = Effect.gen(function* () {
+  const activeUserWindowDays = yield* activeUserWindowDaysConfig
+  const sql = yield* SqlClient.SqlClient
 
-  const countsByCountry = yield* _(
-    SqlSchema.findAll({
-      Request: Schema.Null,
-      Result: UserCountsByCountryQueryResult,
-      execute: () => sql`
-        SELECT
-          country_prefix AS "countryPrefix",
-          count(*) FILTER (
-            WHERE
-              refreshed_at >= now() - interval '1 day' * ${activeUserWindowDays}
-          ) AS "active",
-          count(*) FILTER (
-            WHERE
-              analytics_consent
-          ) AS "withConsent",
-          count(*) FILTER (
-            WHERE
-              analytics_consent
-              AND refreshed_at >= now() - interval '1 day' * ${activeUserWindowDays}
-          ) AS "activeWithConsent"
-        FROM
-          users
-        GROUP BY
-          country_prefix
-      `,
-    })(null)
-  )
+  const countsByCountry = yield* SqlSchema.findAll({
+    Request: Schema.Null,
+    Result: UserCountsByCountryQueryResult,
+    execute: () => sql`
+      SELECT
+        country_prefix AS "countryPrefix",
+        count(*) FILTER (
+          WHERE
+            refreshed_at >= now() - interval '1 day' * ${activeUserWindowDays}
+        ) AS "active",
+        count(*) FILTER (
+          WHERE
+            analytics_consent
+        ) AS "withConsent",
+        count(*) FILTER (
+          WHERE
+            analytics_consent
+            AND refreshed_at >= now() - interval '1 day' * ${activeUserWindowDays}
+        ) AS "activeWithConsent"
+      FROM
+        users
+      GROUP BY
+        country_prefix
+    `,
+  })(null)
 
   const totalActiveUsers = pipe(
     countsByCountry,
@@ -547,7 +541,7 @@ export const queryAndReportNumberOfActiveUsers = Effect.gen(function* (_) {
     Array.prepend(reportCountOfActiveUsers(totalActiveUsers, snapshotTimestamp))
   )
 
-  yield* _(
+  yield* pipe(
     Effect.all(reportEffects, {concurrency: 'unbounded'}),
     Effect.zipLeft(
       Effect.logInfo(`Reported ${totalActiveUsers} active users by country`)

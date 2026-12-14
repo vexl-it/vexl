@@ -9,7 +9,7 @@ export const cleanupRemovedClubsInAppLoadingTaskId = registerInAppLoadingTask({
     runOn: 'start',
   },
   task: (store) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       store.set(cleanupRemovedClubsActionAtom)
     }),
 })

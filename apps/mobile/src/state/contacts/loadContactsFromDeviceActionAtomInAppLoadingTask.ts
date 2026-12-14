@@ -1,4 +1,4 @@
-import {Effect} from 'effect/index'
+import {Effect, pipe} from 'effect/index'
 import {
   FIVE_MINUTES_MS,
   InAppLoadingTaskError,
@@ -19,16 +19,17 @@ export const loadContactsFromDeviceActionAtomInAppLoadingTaskId =
       minTimeBetweenRunsMs: FIVE_MINUTES_MS,
     },
     task: (store) =>
-      Effect.gen(function* (_) {
-        const contactsPermissionsAlreadyGranted = yield* _(
+      Effect.gen(function* () {
+        const contactsPermissionsAlreadyGranted = yield* pipe(
           areContactsPermissionsAlreadyGranted(),
           Effect.catchAll(() => Effect.succeed(false))
         )
 
         if (!contactsPermissionsAlreadyGranted) return
 
-        const contactsLoaded = yield* _(
-          store.set(loadAndNormalizeContactsFromDeviceActionAtom).pipe(
+        const contactsLoaded = yield* store
+          .set(loadAndNormalizeContactsFromDeviceActionAtom)
+          .pipe(
             Effect.catchAll((error) => {
               if (error._tag === 'UnknownContactsError') {
                 return Effect.succeed(false)
@@ -42,9 +43,8 @@ export const loadContactsFromDeviceActionAtomInAppLoadingTaskId =
               )
             })
           )
-        )
 
         if (contactsLoaded)
-          yield* _(store.set(removeContactsDeletedFromPhoneActionAtom))
+          yield* store.set(removeContactsDeletedFromPhoneActionAtom)
       }),
   })

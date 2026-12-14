@@ -1323,17 +1323,15 @@ const insertAll = (
   table: 'analytics_states' | 'metrics',
   rows: ReadonlyArray<StateRow | MetricRow>
 ): Effect.Effect<void, unknown, PgClient.PgClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    yield* _(
-      Effect.forEach(
-        Array.chunksOf(rows, BATCH_ROWS),
-        (batch) => sql`
-          INSERT INTO
-            ${sql(table)} ${sql.insert(batch)}
-        `,
-        {discard: true}
-      )
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
+    yield* Effect.forEach(
+      Array.chunksOf(rows, BATCH_ROWS),
+      (batch) => sql`
+        INSERT INTO
+          ${sql(table)} ${sql.insert(batch)}
+      `,
+      {discard: true}
     )
     console.log(`  ${table}: ${rows.length.toLocaleString('en')} rows`)
   })
@@ -1349,9 +1347,9 @@ class MissingTablesError extends Schema.TaggedError<MissingTablesError>(
   }
 }
 
-const seed = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const [tables] = yield* _(
+const seed = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const [tables] = yield* pipe(
     sql`
       SELECT
         to_regclass('analytics_states') IS NOT NULL
@@ -1362,22 +1360,22 @@ const seed = Effect.gen(function* (_) {
     )
   )
   if (!tables.ready)
-    return yield* _(new MissingTablesError({database: dbConfig.database}))
+    return yield* new MissingTablesError({database: dbConfig.database})
 
   console.log(
     `Seeding ${dbConfig.host}:${dbConfig.port}/${dbConfig.database}, ` +
       `${dayOf(new Date(FIRST_DAY_MS))} to ${dayOf(new Date(TODAY_MS))}, scale ${SCALE}`
   )
-  yield* _(sql`TRUNCATE analytics_states`)
-  yield* _(sql`
+  yield* sql`TRUNCATE analytics_states`
+  yield* sql`
     DELETE FROM metrics
     WHERE
       name IN ${sql.in(SEEDED_METRICS)}
-  `)
-  yield* _(insertAll('analytics_states', generateStates()))
-  yield* _(insertAll('metrics', generateMetrics()))
-  yield* _(sql`ANALYZE analytics_states`)
-  yield* _(sql`ANALYZE metrics`)
+  `
+  yield* insertAll('analytics_states', generateStates())
+  yield* insertAll('metrics', generateMetrics())
+  yield* sql`ANALYZE analytics_states`
+  yield* sql`ANALYZE metrics`
   console.log('Done. Open /analytics in the backoffice.')
 })
 

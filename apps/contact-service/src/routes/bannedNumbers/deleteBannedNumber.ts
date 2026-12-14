@@ -10,10 +10,10 @@ export const deleteBannedNumber = HttpApiBuilder.handler(
   'BannedNumbersAdmin',
   'deleteBannedNumber',
   (req) =>
-    Effect.gen(function* (_) {
-      const bannedNumberDb = yield* _(BannedNumberDbService)
+    Effect.gen(function* () {
+      const bannedNumberDb = yield* BannedNumberDbService
 
-      const deleted = yield* _(bannedNumberDb.deleteBannedNumber(req.path.id))
-      if (!deleted) return yield* _(new NotFoundError())
+      const deleted = yield* bannedNumberDb.deleteBannedNumber(req.path.id)
+      if (!deleted) return yield* new NotFoundError()
     }).pipe(makeEndpointEffect)
 )

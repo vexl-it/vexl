@@ -46,11 +46,11 @@ const createPendingTaskKey = (taskId: SendMessageTaskId): string =>
   `notification-service:pendingTask:${taskId}`
 
 export const TaskWorkerLayer = Layer.effectDiscard(
-  Effect.gen(function* (_) {
-    const redisPubSub = yield* _(RedisPubSubService)
-    const redis = yield* _(RedisService)
-    const myPubSubChannel = yield* _(MyManagerIdProvider)
-    const processTask = yield* _(TaskProcessor)
+  Effect.gen(function* () {
+    const redisPubSub = yield* RedisPubSubService
+    const redis = yield* RedisService
+    const myPubSubChannel = yield* MyManagerIdProvider
+    const processTask = yield* TaskProcessor
 
     const deletePendingFromRedis = flow(
       createPendingTaskKey,
@@ -60,51 +60,49 @@ export const TaskWorkerLayer = Layer.effectDiscard(
       )
     )
 
-    yield* _(
-      pipe(
-        redisPubSub.subscribe(SendMessageTask)(myPubSubChannel),
-        Stream.flatMap(
-          (task) =>
-            processTask(task).pipe(
-              Effect.filterOrFail(identity),
-              Effect.zip(
-                deletePendingFromRedis(task.id).pipe(
-                  Effect.tapError((e) =>
-                    Effect.logWarning(
-                      'Failed to delete pending task from redis',
-                      e
-                    )
+    yield* pipe(
+      redisPubSub.subscribe(SendMessageTask)(myPubSubChannel),
+      Stream.flatMap(
+        (task) =>
+          processTask(task).pipe(
+            Effect.filterOrFail(identity),
+            Effect.zip(
+              deletePendingFromRedis(task.id).pipe(
+                Effect.tapError((e) =>
+                  Effect.logWarning(
+                    'Failed to delete pending task from redis',
+                    e
                   )
                 )
-              ),
-              Effect.ignore
+              )
             ),
-          {concurrency: 20, bufferSize: 100}
-        ),
-        Stream.runDrain,
-        Effect.tapError((e) =>
-          Effect.logError('Send message tasks worker failed', e)
-        ),
-        Effect.catchTag(
-          'RedisError',
-          (e) =>
-            new SendMessageTasksManagerError({
-              cause: e,
-              message: 'Redis error when subcribing to redis pubsub channel',
-            })
-        )
+            Effect.ignore
+          ),
+        {concurrency: 20, bufferSize: 100}
+      ),
+      Stream.runDrain,
+      Effect.tapError((e) =>
+        Effect.logError('Send message tasks worker failed', e)
+      ),
+      Effect.catchTag(
+        'RedisError',
+        (e) =>
+          new SendMessageTasksManagerError({
+            cause: e,
+            message: 'Redis error when subcribing to redis pubsub channel',
+          })
       )
     )
   })
 )
 
 export const TimeoutWorkerLayer = Layer.effectDiscard(
-  Effect.gen(function* (_) {
-    const jobsStream = yield* _(TimeoutJobsStream)
-    const redis = yield* _(RedisService)
-    const processTimeout = yield* _(TimeoutProcessor)
+  Effect.gen(function* () {
+    const jobsStream = yield* TimeoutJobsStream
+    const redis = yield* RedisService
+    const processTimeout = yield* TimeoutProcessor
 
-    yield* _(
+    yield* pipe(
       jobsStream,
       Stream.filterEffect((task) =>
         // If the pending task is still recorded in redis, process it
@@ -161,12 +159,12 @@ export class SendMessageTasksManager extends Context.Tag(
   > =>
     Layer.scoped(
       SendMessageTasksManager,
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const timeoutMs = Duration.toMillis(timeout)
         const recordExpiration = (): UnixMilliseconds =>
           unixMillisecondsFromNow(timeoutMs + 60_000)
 
-        const redis = yield* _(RedisService)
+        const redis = yield* RedisService
         const insertAsPendingToRedis = (
           task: SendMessageTask
         ): Effect.Effect<void, SendMessageTasksManagerError, never> =>
@@ -183,7 +181,7 @@ export class SendMessageTasksManager extends Context.Tag(
             )
           )
 
-        const redisPubSub = yield* _(RedisPubSubService)
+        const redisPubSub = yield* RedisPubSubService
 
         const publishTask = (
           task: SendMessageTask,
@@ -198,7 +196,7 @@ export class SendMessageTasksManager extends Context.Tag(
               )
             )
 
-        const enqueueTimeout = yield* _(EnqueuePendingTask)
+        const enqueueTimeout = yield* EnqueuePendingTask
 
         return {
           emitTask: (task, ...managerIds) => {

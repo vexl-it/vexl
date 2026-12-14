@@ -196,12 +196,12 @@ export default function sendMessagesActionAtom(
       )
 
     const sendInOrder = (batch: readonly ChatMessage[]): Effect.Effect<void> =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const pending = stillSending(batch)
         if (!Array.isNonEmptyReadonlyArray(pending)) return
 
         const [message, ...rest] = pending
-        const sendResult = yield* _(sendMessageInChat(message))
+        const sendResult = yield* sendMessageInChat(message)
         if (Option.isNone(sendResult)) return
 
         const result = sendResult.value
@@ -232,7 +232,7 @@ export default function sendMessagesActionAtom(
 
         if (result.receivedByServerAt)
           moveQueuedAfter(message, result.receivedByServerAt)
-        yield* _(sendInOrder(rest))
+        yield* sendInOrder(rest)
       })
 
     // Timeout prevents message sending from starving during continuous interactions.

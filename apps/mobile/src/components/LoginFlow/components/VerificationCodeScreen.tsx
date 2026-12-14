@@ -1,7 +1,7 @@
 import {generateMasterSeed} from '@vexl-next/domain/src/general/MasterSeed.brand'
 import {deriveIdentityPrivateKey} from '@vexl-next/resources-utils/src/keyDerivation/keyFactory'
 import {type PhoneNumberVerificationId} from '@vexl-next/rest-api/src/services/user/contracts'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'
 import {type LoginFlowStackScreenProps} from '../../../navigationTypes'
@@ -46,41 +46,37 @@ export default function VerificationCodeScreen({
 
   const login = useCallback(
     ({code, verificationId}: SubmittedCode): Effect.Effect<void, string> =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const masterSeed = generateMasterSeed()
-        const privateKey = yield* _(
+        const privateKey = yield* pipe(
           deriveIdentityPrivateKey(masterSeed),
           Effect.mapError(() => t('common.cryptoError'))
         )
-        const verifyPhoneNumberResponse = yield* _(
-          verifyPhoneNumber({
-            code,
-            id: verificationId,
-            userPublicKey: privateKey.publicKeyPemBase64,
-          })
-        )
+        const verifyPhoneNumberResponse = yield* verifyPhoneNumber({
+          code,
+          id: verificationId,
+          userPublicKey: privateKey.publicKeyPemBase64,
+        })
 
-        yield* _(Effect.promise(dismissKeyboardAndResolveOnLayoutUpdate))
+        yield* Effect.promise(dismissKeyboardAndResolveOnLayoutUpdate)
 
-        yield* _(
-          finishLogin({
-            verifyPhoneNumberResponse,
-            privateKey,
-            masterSeed,
-            phoneNumber,
-          })
-        )
+        yield* finishLogin({
+          verifyPhoneNumberResponse,
+          privateKey,
+          masterSeed,
+          phoneNumber,
+        })
       }),
     [finishLogin, phoneNumber, t, verifyPhoneNumber]
   )
 
   const continueRestore = useCallback(
     ({code, verificationId}: SubmittedCode): Effect.Effect<void, string> =>
-      Effect.gen(function* (_) {
-        const keyPair = yield* _(getBackupKeyPair({code, id: verificationId}))
+      Effect.gen(function* () {
+        const keyPair = yield* getBackupKeyPair({code, id: verificationId})
         setBackupKeyPair(Option.some(keyPair))
 
-        yield* _(Effect.promise(dismissKeyboardAndResolveOnLayoutUpdate))
+        yield* Effect.promise(dismissKeyboardAndResolveOnLayoutUpdate)
 
         navigation.replace(
           Option.exists(backupFileToRestore, (file) =>

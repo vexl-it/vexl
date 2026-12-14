@@ -84,7 +84,7 @@ export default function confirmMessagingRequest({
   | ParseResult.ParseError
   | ErrorEncryptingMessage
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const approvedMessage = createApproveChatMessage({
       text,
       myVersion,
@@ -93,17 +93,15 @@ export default function confirmMessagingRequest({
       myVexlToken,
     })
 
-    const serverMessage = yield* _(
-      sendMessage({
-        api,
-        receiverPublicKey: toPublicKey,
-        message: approvedMessage,
-        senderKeypair: fromKeypair,
-        theirNotificationToken,
-        notificationApi,
-        recoveryProof,
-      })
-    )
+    const serverMessage = yield* sendMessage({
+      api,
+      receiverPublicKey: toPublicKey,
+      message: approvedMessage,
+      senderKeypair: fromKeypair,
+      theirNotificationToken,
+      notificationApi,
+      recoveryProof,
+    })
 
     return {
       message: approvedMessage,

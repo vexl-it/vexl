@@ -11,17 +11,15 @@ export const getClubStats = HttpApiBuilder.handler(
   'ClubsAdmin',
   'getClubStats',
   (req) =>
-    Effect.gen(function* (_) {
-      const clubsDb = yield* _(ClubsDbService)
-      const memberCountChangesDb = yield* _(ClubMemberCountChangeDbService)
-      const club = yield* _(
+    Effect.gen(function* () {
+      const clubsDb = yield* ClubsDbService
+      const memberCountChangesDb = yield* ClubMemberCountChangeDbService
+      const club = yield* pipe(
         clubsDb.findClubAdminByUuid({uuid: req.urlParams.clubUuid}),
         Effect.flatten,
         Effect.catchTag('NoSuchElementException', () => new NotFoundError())
       )
-      const changes = yield* _(
-        memberCountChangesDb.listForClub({clubId: club.id})
-      )
+      const changes = yield* memberCountChangesDb.listForClub({clubId: club.id})
 
       return {
         membersCount: club.membersCount,

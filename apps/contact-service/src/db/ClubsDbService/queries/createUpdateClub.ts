@@ -11,8 +11,8 @@ export const UpdateClubParams = Schema.Struct({
 })
 export type UpdateClubParams = typeof UpdateClubParams.Type
 
-export const createUpdateClub = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateClub = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: UpdateClubParams,

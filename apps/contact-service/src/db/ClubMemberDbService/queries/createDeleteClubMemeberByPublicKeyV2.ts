@@ -12,8 +12,8 @@ export const DeleteClubMemberByPublicKeyV2Params = Schema.Struct({
 export type DeleteClubMemberByPublicKeyV2Params =
   typeof DeleteClubMemberByPublicKeyV2Params.Type
 
-export const createDeleteClubMemeberByPublicKeyV2 = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteClubMemeberByPublicKeyV2 = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: DeleteClubMemberByPublicKeyV2Params,

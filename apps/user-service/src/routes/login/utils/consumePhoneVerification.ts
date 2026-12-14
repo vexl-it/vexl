@@ -4,7 +4,7 @@ import {
   UnableToVerifySmsCodeError,
   type VerificationNotFoundError,
 } from '@vexl-next/rest-api/src/services/user/contracts'
-import {type ConfigError, Effect} from 'effect'
+import {type ConfigError, Effect, pipe} from 'effect'
 import {type PreludeService} from '../../../utils/prelude'
 import {checkVerification} from '../../../utils/smsVerificationUtils'
 import {VerificationStateDbService} from '../db/verificationStateDb'
@@ -27,27 +27,24 @@ export const consumePhoneVerification = <A, E, R>(
   | ConfigError.ConfigError,
   R | VerificationStateDbService | PreludeService
 > =>
-  Effect.gen(function* (_) {
-    const verificationDb = yield* _(VerificationStateDbService)
-    const verification = yield* _(
-      verificationDb.retrievePhoneVerificationState(id)
-    )
+  Effect.gen(function* () {
+    const verificationDb = yield* VerificationStateDbService
+    const verification =
+      yield* verificationDb.retrievePhoneVerificationState(id)
 
     if (verification.type === 'staticCodeVerification') {
       if (verification.code !== code)
-        return yield* _(
-          new UnableToVerifySmsCodeError({
-            reason: 'BadCode',
-            status: 400,
-            code: '100104',
-          })
-        )
+        return yield* new UnableToVerifySmsCodeError({
+          reason: 'BadCode',
+          status: 400,
+          code: '100104',
+        })
     } else {
-      yield* _(checkVerification({sid: verification.sid, code}))
+      yield* checkVerification({sid: verification.sid, code})
     }
 
-    yield* _(verificationDb.claimPhoneVerificationState(id))
-    return yield* _(
+    yield* verificationDb.claimPhoneVerificationState(id)
+    return yield* pipe(
       use(verification),
       Effect.onError(() =>
         Effect.ignore(verificationDb.storePhoneVerificationState(verification))

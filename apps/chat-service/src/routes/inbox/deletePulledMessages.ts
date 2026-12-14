@@ -5,7 +5,7 @@ import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {InboxDbService} from '../../db/InboxDbService'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {hashPublicKey} from '../../db/domain'
@@ -17,13 +17,13 @@ export const deletePulledMessages = HttpApiBuilder.handler(
   'Inboxes',
   'deletePulledMessages',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const hashedPublicKey = yield* _(hashPublicKey(req.payload.publicKey))
-      const inboxDb = yield* _(InboxDbService)
+      const hashedPublicKey = yield* hashPublicKey(req.payload.publicKey)
+      const inboxDb = yield* InboxDbService
 
-      const inboxRecord = yield* _(
+      const inboxRecord = yield* pipe(
         inboxDb.findInboxByPublicKey(hashedPublicKey),
         Effect.flatten,
         Effect.catchTag(
@@ -32,8 +32,8 @@ export const deletePulledMessages = HttpApiBuilder.handler(
         )
       )
 
-      const messagesService = yield* _(MessagesDbService)
-      yield* _(
+      const messagesService = yield* MessagesDbService
+      yield* pipe(
         messagesService.deletePulledMessagesByInboxId(inboxRecord.id),
         Effect.tap(({count, avgMessageAgeSeconds}) =>
           reportMessageFetchedAndRemoved(

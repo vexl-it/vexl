@@ -52,8 +52,8 @@ export class NotificationMetricsService extends Context.Tag(
 )<NotificationMetricsService, NotificationMetricsServiceOperations>() {
   static readonly Live = Layer.effect(
     NotificationMetricsService,
-    Effect.gen(function* (_) {
-      const metricsClient = yield* _(MetricsClientService)
+    Effect.gen(function* () {
+      const metricsClient = yield* MetricsClientService
 
       return {
         reportNotificationSent: ({

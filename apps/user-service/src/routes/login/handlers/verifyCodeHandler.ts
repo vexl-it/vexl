@@ -12,20 +12,18 @@ export const verifyCodeHandler = HttpApiBuilder.handler(
   'Login',
   'verifyCode',
   (req) =>
-    Effect.gen(function* (_) {
-      const loginDb = yield* _(VerificationStateDbService)
-      const challenge = yield* _(generateVerificationChallenge())
+    Effect.gen(function* () {
+      const loginDb = yield* VerificationStateDbService
+      const challenge = yield* generateVerificationChallenge()
 
-      yield* _(
-        consumePhoneVerification(req.payload, (loginData) =>
-          loginDb.storeChallengeVerificationState({
-            publicKey: req.payload.userPublicKey,
-            phoneNumber: loginData.phoneNumber,
-            expiresAt: loginData.expiresAt,
-            countryPrefix: loginData.countryPrefix,
-            challenge,
-          })
-        )
+      yield* consumePhoneVerification(req.payload, (loginData) =>
+        loginDb.storeChallengeVerificationState({
+          publicKey: req.payload.userPublicKey,
+          phoneNumber: loginData.phoneNumber,
+          expiresAt: loginData.expiresAt,
+          countryPrefix: loginData.countryPrefix,
+          challenge,
+        })
       )
 
       return new VerifyPhoneNumberResponse({challenge, phoneVerified: true})

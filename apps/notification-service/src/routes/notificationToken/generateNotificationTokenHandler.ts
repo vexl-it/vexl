@@ -37,7 +37,7 @@ export const generateNotificationTokenHandler = HttpApiBuilder.handler(
   'generateNotificationToken',
   (req) =>
     makeEndpointEffect(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const {payload} = req
 
         const db = yield* NotificationTokensDb
@@ -50,7 +50,7 @@ export const generateNotificationTokenHandler = HttpApiBuilder.handler(
           Effect.catchAll(() => Effect.fail(new NotFoundError({status: 404})))
         )
 
-        const token = yield* _(generateVexlNotificationToken())
+        const token = yield* generateVexlNotificationToken()
 
         yield* db.saveNotificationToken({
           token,

@@ -4,7 +4,7 @@ import {
   type MapStylesResponse,
 } from '@vexl-next/rest-api/src/services/content/contracts'
 import axios from 'axios'
-import {Context, Effect, Layer, Schema} from 'effect'
+import {Context, Effect, Layer, pipe, Schema} from 'effect'
 import {darkMapStyleUrlConfig, lightMapStyleUrlConfig} from '../configs'
 
 const MAP_STYLE_FETCH_TIMEOUT_MS = 10_000
@@ -49,8 +49,8 @@ const fetchStyleJson = (
   url: HttpsUrlString,
   styleVariant: MapStyleVariant
 ): Effect.Effect<MapStyleJson, MapStyleFetchError | MapStyleValidationError> =>
-  Effect.gen(function* (_) {
-    const response = yield* _(
+  Effect.gen(function* () {
+    const response = yield* pipe(
       Effect.tryPromise(
         async () => await axios.get(url, {timeout: MAP_STYLE_FETCH_TIMEOUT_MS})
       ),
@@ -70,7 +70,7 @@ const fetchStyleJson = (
     )
     // Validate the shape only — decoding a Struct strips excess properties,
     // so the full original document is what gets stringified.
-    return yield* _(
+    return yield* pipe(
       Schema.decodeUnknown(MapStyleShape)(response.data),
       Effect.zipRight(
         Schema.decode(MapStyleJson)(JSON.stringify(response.data))
@@ -95,9 +95,9 @@ export class MapStylesService extends Context.Tag('MapStylesService')<
 >() {
   static readonly Live = Layer.effect(
     MapStylesService,
-    Effect.gen(function* (_) {
-      const lightUrl = yield* _(lightMapStyleUrlConfig)
-      const darkUrl = yield* _(darkMapStyleUrlConfig)
+    Effect.gen(function* () {
+      const lightUrl = yield* lightMapStyleUrlConfig
+      const darkUrl = yield* darkMapStyleUrlConfig
 
       return {
         fetchMapStyles: () =>

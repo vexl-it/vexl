@@ -31,8 +31,8 @@ export class NotificationWaitingToBeIssuedForNotificationToken extends Context.T
 >() {
   static readonly Live = Layer.effect(
     NotificationWaitingToBeIssuedForNotificationToken,
-    Effect.gen(function* (_) {
-      const redis = yield* _(RedisService)
+    Effect.gen(function* () {
+      const redis = yield* RedisService
 
       const addToSortedSet = redis.addIntoSortedSet(
         SupportedPushNotificationTask

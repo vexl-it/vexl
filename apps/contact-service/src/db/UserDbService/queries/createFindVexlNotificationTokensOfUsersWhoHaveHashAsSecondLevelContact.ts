@@ -23,8 +23,8 @@ export type FindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContactResu
   typeof FindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContactResult.Type
 
 export const createFindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact =
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
 
     const query = SqlSchema.findAll({
       Request:

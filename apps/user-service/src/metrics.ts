@@ -19,8 +19,8 @@ export const reportTotalNumberOfUsers = (
     countryPrefix?: CountryPrefix | null
   }>
 ): Effect.Effect<void, never, MetricsClientService> =>
-  Effect.gen(function* (_) {
-    yield* _(
+  Effect.gen(function* () {
+    yield* pipe(
       dataToReport,
       Array.map((data) =>
         reportMetricForked(
@@ -42,24 +42,22 @@ export const reportTotalNumberOfUsers = (
       Array.map((data) => data.count),
       Array.reduce(0, (acc, v) => acc + v)
     )
-    yield* _(
-      reportMetricForked(
-        new MetricsMessage({
-          uuid: generateUuid(),
-          timestamp: new Date(),
-          name: NUMBER_OF_USERS_ALL_COUNTRIES,
-          value: totalNumberOfUsers,
-          type: 'Total',
-        })
-      )
+    yield* reportMetricForked(
+      new MetricsMessage({
+        uuid: generateUuid(),
+        timestamp: new Date(),
+        name: NUMBER_OF_USERS_ALL_COUNTRIES,
+        value: totalNumberOfUsers,
+        type: 'Total',
+      })
     )
   })
 
-const reportGaugesTask = Effect.gen(function* (_) {
-  if (yield* _(shouldDisableMetrics)) {
+const reportGaugesTask = Effect.gen(function* () {
+  if (yield* shouldDisableMetrics) {
     return
   }
-  const sql = yield* _(SqlClient.SqlClient)
+  const sql = yield* SqlClient.SqlClient
 
   const queryNumberOfUsers = SqlSchema.findAll({
     Request: Schema.Null,
@@ -86,7 +84,7 @@ const reportGaugesTask = Effect.gen(function* (_) {
     Effect.withSpan('Query number of users')
   )
 
-  yield* _(
+  yield* pipe(
     Effect.zip(Effect.logInfo('Reporting metrics'), queryNumberOfUsers),
     Effect.tapError((e) => Effect.logWarning(`Error reporting metrics`, e)),
     Effect.tap(() => Effect.logInfo('Metrics reported')),

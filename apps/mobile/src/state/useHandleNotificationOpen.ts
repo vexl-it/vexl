@@ -30,7 +30,7 @@ const lastHandledExpoNotificationDateAtom = atom<number | undefined>(undefined)
 const reactOnNotificationOpenAtom = atom(
   null,
   (get, set, response: Notifications.NotificationResponse) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const notificationDate = response.notification.date
 
       // Prevent re-navigation on app resume.

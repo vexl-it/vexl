@@ -32,7 +32,7 @@ import {createDummyAuthHeadersForUser} from '@vexl-next/server-utils/src/tests/c
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
 import {mockedReportMetric} from '@vexl-next/server-utils/src/tests/mockedMetricsClientService'
 import {setAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
-import {Effect, Either, Option, Schema} from 'effect'
+import {Effect, Either, Option, pipe, Schema} from 'effect'
 import {useUpLoginSessionProof} from '../../../routes/user/utils/ensureLoginSessionProof'
 import {serverHashPhoneNumber} from '../../../utils/serverHashContact'
 import {
@@ -51,14 +51,12 @@ const newDeviceToken = Schema.decodeSync(VexlNotificationToken)('vexl_nt_new')
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 const loginAs = (keys: KeyPair) =>
-  Effect.gen(function* (_) {
-    const authHeaders = yield* _(
-      createDummyAuthHeadersForUser({
-        phoneNumber,
-        publicKey: keys.publicKeyPemBase64,
-      })
-    )
-    yield* _(setAuthHeaders(authHeaders))
+  Effect.gen(function* () {
+    const authHeaders = yield* createDummyAuthHeadersForUser({
+      phoneNumber,
+      publicKey: keys.publicKeyPemBase64,
+    })
+    yield* setAuthHeaders(authHeaders)
     return makeTestCommonAndSecurityHeaders(authHeaders)
   })
 
@@ -87,11 +85,11 @@ const createUserEither = (
   loginSessionId?: LoginSessionId,
   proofOf: ProofOf = signedBy(keys)
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    const headers = yield* _(loginAs(keys))
-    const loginSessionProof = yield* _(proofFor(loginSessionId, proofOf))
-    return yield* _(
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    const headers = yield* loginAs(keys)
+    const loginSessionProof = yield* proofFor(loginSessionId, proofOf)
+    return yield* pipe(
       app.User.createUser({
         payload: {
           vexlNotificationToken: Option.some(oldDeviceToken),
@@ -117,10 +115,10 @@ const refreshUser = (
   loginSessionId?: LoginSessionId,
   proofOf: ProofOf = signedBy(keys)
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    const loginSessionProof = yield* _(proofFor(loginSessionId, proofOf))
-    return yield* _(
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    const loginSessionProof = yield* proofFor(loginSessionId, proofOf)
+    return yield* pipe(
       app.User.refreshUser({
         payload: {
           offersAlive: true,
@@ -129,7 +127,7 @@ const refreshUser = (
           loginSessionId,
           loginSessionProof,
         },
-        headers: yield* _(loginAs(keys)),
+        headers: yield* loginAs(keys),
       }),
       Effect.either
     )
@@ -142,60 +140,60 @@ const restoreUser = (
   loginSessionId: LoginSessionId,
   proofOf: ProofOf = signedBy(keys)
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    const loginSessionProof = yield* _(proofOf(loginSessionId))
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    const loginSessionProof = yield* proofOf(loginSessionId)
     if (!loginSessionProof)
-      return yield* _(Effect.dieMessage('restoreUser needs a proof'))
-    return yield* _(
+      return yield* Effect.dieMessage('restoreUser needs a proof')
+    return yield* pipe(
       app.User.restoreUser({
         payload: {
           loginSessionId,
           loginSessionProof,
           vexlNotificationToken: Option.some(newDeviceToken),
         },
-        headers: yield* _(loginAs(keys)),
+        headers: yield* loginAs(keys),
       }),
       Effect.either
     )
   })
 /* eslint-enable @typescript-eslint/explicit-function-return-type */
 
-const findUserRow = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
-  const serverHash = yield* _(
+const findUserRow = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const serverHash = yield* pipe(
     hashPhoneNumber(phoneNumber),
     Effect.flatMap(serverHashPhoneNumber)
   )
-  const rows = yield* _(sql`
+  const rows = yield* sql`
     SELECT
       *
     FROM
       users
     WHERE
       hash = ${serverHash}
-  `)
+  `
   return {row: rows[0], serverHash}
 })
 
 describe('Login session and restore user', () => {
   afterEach(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM user_contact`)
-        yield* _(sql`DELETE FROM users`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM user_contact`
+        yield* sql`DELETE FROM users`
       })
     )
   })
 
   it('Stores login session id on createUser', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const loginSessionId = generateLoginSessionId()
-        yield* _(createUser(generatePrivateKey(), loginSessionId))
+        yield* createUser(generatePrivateKey(), loginSessionId)
 
-        const {row} = yield* _(findUserRow)
+        const {row} = yield* findUserRow
         expect(row).toHaveProperty('loginSessionId', loginSessionId)
       })
     )
@@ -203,20 +201,18 @@ describe('Login session and restore user', () => {
 
   it('Fails refresh with LoggedInOnAnotherDeviceError when the login session differs', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
         const loginSessionId = generateLoginSessionId()
-        yield* _(createUser(keys, loginSessionId))
+        yield* createUser(keys, loginSessionId)
 
-        const sameSession = yield* _(refreshUser(keys, loginSessionId))
+        const sameSession = yield* refreshUser(keys, loginSessionId)
         expect(sameSession._tag).toBe('Right')
 
-        const withoutSession = yield* _(refreshUser(keys))
+        const withoutSession = yield* refreshUser(keys)
         expect(withoutSession._tag).toBe('Right')
 
-        const otherSession = yield* _(
-          refreshUser(keys, generateLoginSessionId())
-        )
+        const otherSession = yield* refreshUser(keys, generateLoginSessionId())
         expectErrorResponse(LoggedInOnAnotherDeviceError)(otherSession)
       })
     )
@@ -224,19 +220,17 @@ describe('Login session and restore user', () => {
 
   it('Adopts the login session sent by a user created without one', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
         const loginSessionId = generateLoginSessionId()
-        yield* _(createUser(keys))
+        yield* createUser(keys)
 
-        const adopted = yield* _(refreshUser(keys, loginSessionId))
+        const adopted = yield* refreshUser(keys, loginSessionId)
         expect(adopted._tag).toBe('Right')
-        const {row} = yield* _(findUserRow)
+        const {row} = yield* findUserRow
         expect(row).toHaveProperty('loginSessionId', loginSessionId)
 
-        const otherSession = yield* _(
-          refreshUser(keys, generateLoginSessionId())
-        )
+        const otherSession = yield* refreshUser(keys, generateLoginSessionId())
         expectErrorResponse(LoggedInOnAnotherDeviceError)(otherSession)
       })
     )
@@ -244,45 +238,43 @@ describe('Login session and restore user', () => {
 
   it('Restores user without touching contacts and kicks out the old device', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const sql = yield* SqlClient.SqlClient
         const keys = generatePrivateKey()
         const oldDeviceSession = generateLoginSessionId()
-        const headers = yield* _(createUser(keys, oldDeviceSession))
-        yield* _(
-          app.Contact.importContacts({
-            payload: {
-              contacts: [Schema.decodeSync(HashedPhoneNumber)('someHash')],
-              replace: true,
-            },
-            headers,
-          })
-        )
+        const headers = yield* createUser(keys, oldDeviceSession)
+        yield* app.Contact.importContacts({
+          payload: {
+            contacts: [Schema.decodeSync(HashedPhoneNumber)('someHash')],
+            replace: true,
+          },
+          headers,
+        })
 
         const newDeviceSession = generateLoginSessionId()
-        const restored = yield* _(restoreUser(keys, newDeviceSession))
+        const restored = yield* restoreUser(keys, newDeviceSession)
         expect(restored._tag).toBe('Right')
 
-        const {row, serverHash} = yield* _(findUserRow)
+        const {row, serverHash} = yield* findUserRow
         expect(row).toHaveProperty('publicKey', keys.publicKeyPemBase64)
         expect(row).toHaveProperty('loginSessionId', newDeviceSession)
         expect(row).toHaveProperty('vexlNotificationToken', newDeviceToken)
 
-        const contacts = yield* _(sql`
+        const contacts = yield* sql`
           SELECT
             *
           FROM
             user_contact
           WHERE
             hash_from = ${serverHash}
-        `)
+        `
         expect(contacts).toHaveLength(1)
 
-        const oldDeviceRefresh = yield* _(refreshUser(keys, oldDeviceSession))
+        const oldDeviceRefresh = yield* refreshUser(keys, oldDeviceSession)
         expectErrorResponse(LoggedInOnAnotherDeviceError)(oldDeviceRefresh)
 
-        const newDeviceRefresh = yield* _(refreshUser(keys, newDeviceSession))
+        const newDeviceRefresh = yield* refreshUser(keys, newDeviceSession)
         expect(newDeviceRefresh._tag).toBe('Right')
       })
     )
@@ -290,23 +282,23 @@ describe('Login session and restore user', () => {
 
   it('Keeps the stored analytics consent on restore', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
         const keys = generatePrivateKey()
-        yield* _(createUser(keys, generateLoginSessionId()))
-        const {serverHash} = yield* _(findUserRow)
-        yield* _(sql`
+        yield* createUser(keys, generateLoginSessionId())
+        const {serverHash} = yield* findUserRow
+        yield* sql`
           UPDATE users
           SET
             analytics_consent = TRUE
           WHERE
             hash = ${serverHash}
-        `)
+        `
 
-        const restored = yield* _(restoreUser(keys, generateLoginSessionId()))
+        const restored = yield* restoreUser(keys, generateLoginSessionId())
         expect(restored._tag).toBe('Right')
 
-        const {row} = yield* _(findUserRow)
+        const {row} = yield* findUserRow
         expect(row).toHaveProperty('analyticsConsent', true)
       })
     )
@@ -314,71 +306,63 @@ describe('Login session and restore user', () => {
 
   it('Notifies contacts when an inactive user restores', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const sql = yield* SqlClient.SqlClient
         const contactPhoneNumber =
           Schema.decodeSync(E164PhoneNumber)('+420733333398')
         const contactToken = Schema.decodeSync(VexlNotificationToken)(
           'vexl_nt_restore_contact'
         )
-        const contactAuthHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber: contactPhoneNumber,
-            publicKey: generatePrivateKey().publicKeyPemBase64,
-          })
-        )
+        const contactAuthHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber: contactPhoneNumber,
+          publicKey: generatePrivateKey().publicKeyPemBase64,
+        })
         const contactHeaders =
           makeTestCommonAndSecurityHeaders(contactAuthHeaders)
-        yield* _(setAuthHeaders(contactAuthHeaders))
-        yield* _(
-          app.User.createUser({
-            payload: {
-              vexlNotificationToken: Option.some(contactToken),
-              publicKeyV2: Option.none(),
-            },
-            headers: contactHeaders,
-          })
-        )
-        yield* _(
-          app.Contact.importContacts({
-            payload: {
-              contacts: [yield* _(hashPhoneNumber(phoneNumber))],
-              replace: true,
-            },
-            headers: contactHeaders,
-          })
-        )
+        yield* setAuthHeaders(contactAuthHeaders)
+        yield* app.User.createUser({
+          payload: {
+            vexlNotificationToken: Option.some(contactToken),
+            publicKeyV2: Option.none(),
+          },
+          headers: contactHeaders,
+        })
+        yield* app.Contact.importContacts({
+          payload: {
+            contacts: [yield* hashPhoneNumber(phoneNumber)],
+            replace: true,
+          },
+          headers: contactHeaders,
+        })
 
         const keys = generatePrivateKey()
-        const headers = yield* _(createUser(keys, generateLoginSessionId()))
-        yield* _(
-          app.Contact.importContacts({
-            payload: {
-              contacts: [yield* _(hashPhoneNumber(contactPhoneNumber))],
-              replace: true,
-            },
-            headers,
-          })
-        )
-        yield* _(sql`
+        const headers = yield* createUser(keys, generateLoginSessionId())
+        yield* app.Contact.importContacts({
+          payload: {
+            contacts: [yield* hashPhoneNumber(contactPhoneNumber)],
+            replace: true,
+          },
+          headers,
+        })
+        yield* sql`
           UPDATE users
           SET
             refreshed_at = CURRENT_DATE - 180
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
 
-        yield* _(clearEnqueuedNotifications)
+        yield* clearEnqueuedNotifications
         mockedReportMetric.mockClear()
-        const restored = yield* _(restoreUser(keys, generateLoginSessionId()))
+        const restored = yield* restoreUser(keys, generateLoginSessionId())
         expect(restored._tag).toBe('Right')
-        yield* _(Effect.sleep(200))
+        yield* Effect.sleep(200)
 
         expect(mockedReportMetric).toHaveBeenCalledWith(
           expect.objectContaining({name: 'USER_REACTIVATED'})
         )
-        const notifications = yield* _(getEnqueuedNotifications)
+        const notifications = yield* getEnqueuedNotifications
         expect(
           notifications.filter(
             (one) =>
@@ -392,13 +376,14 @@ describe('Login session and restore user', () => {
 
   it('Fails restore with UserNotFoundError when the account was replaced by another login', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const backedUpKeys = generatePrivateKey()
-        yield* _(createUser(backedUpKeys))
-        yield* _(createUser(generatePrivateKey()))
+        yield* createUser(backedUpKeys)
+        yield* createUser(generatePrivateKey())
 
-        const restored = yield* _(
-          restoreUser(backedUpKeys, generateLoginSessionId())
+        const restored = yield* restoreUser(
+          backedUpKeys,
+          generateLoginSessionId()
         )
         expectErrorResponse(UserNotFoundError)(restored)
       })
@@ -409,10 +394,10 @@ describe('Login session and restore user', () => {
 describe('Login session proof', () => {
   afterEach(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM user_contact`)
-        yield* _(sql`DELETE FROM users`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM user_contact`
+        yield* sql`DELETE FROM users`
       })
     )
   })
@@ -431,21 +416,25 @@ describe('Login session proof', () => {
     'Rejects a login session id with a %s proof on createUser and refreshUser',
     async (_, proofOf) => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           const keys = generatePrivateKey()
           const loginSessionId = generateLoginSessionId()
 
-          const created = yield* _(
-            createUserEither(keys, loginSessionId, proofOf(keys))
+          const created = yield* createUserEither(
+            keys,
+            loginSessionId,
+            proofOf(keys)
           )
           expectErrorResponse(InvalidLoginSessionProofError)(created)
 
-          yield* _(createUser(keys))
-          const refreshed = yield* _(
-            refreshUser(keys, loginSessionId, proofOf(keys))
+          yield* createUser(keys)
+          const refreshed = yield* refreshUser(
+            keys,
+            loginSessionId,
+            proofOf(keys)
           )
           expectErrorResponse(InvalidLoginSessionProofError)(refreshed)
-          const {row} = yield* _(findUserRow)
+          const {row} = yield* findUserRow
           expect(row).toHaveProperty('loginSessionId', null)
         })
       )
@@ -459,16 +448,18 @@ describe('Login session proof', () => {
     'Rejects restoreUser with a proof %s and keeps the old login session',
     async (_, proofOf) => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           const keys = generatePrivateKey()
           const oldDeviceSession = generateLoginSessionId()
-          yield* _(createUser(keys, oldDeviceSession))
+          yield* createUser(keys, oldDeviceSession)
 
-          const restored = yield* _(
-            restoreUser(keys, generateLoginSessionId(), proofOf(keys))
+          const restored = yield* restoreUser(
+            keys,
+            generateLoginSessionId(),
+            proofOf(keys)
           )
           expectErrorResponse(InvalidLoginSessionProofError)(restored)
-          const {row} = yield* _(findUserRow)
+          const {row} = yield* findUserRow
           expect(row).toHaveProperty('loginSessionId', oldDeviceSession)
         })
       )
@@ -490,25 +481,29 @@ describe('Login session proof', () => {
 
   it('Rejects a proof replayed to restoreUser after another device restored', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
         const deviceASession = generateLoginSessionId()
-        yield* _(createUser(keys, deviceASession))
-        const deviceAProof = yield* _(signNow(keys, deviceASession))
-        const refreshed = yield* _(
-          refreshUser(keys, deviceASession, captured(deviceAProof))
+        yield* createUser(keys, deviceASession)
+        const deviceAProof = yield* signNow(keys, deviceASession)
+        const refreshed = yield* refreshUser(
+          keys,
+          deviceASession,
+          captured(deviceAProof)
         )
         expect(refreshed._tag).toBe('Right')
 
         const deviceBSession = generateLoginSessionId()
-        const restored = yield* _(restoreUser(keys, deviceBSession))
+        const restored = yield* restoreUser(keys, deviceBSession)
         expect(restored._tag).toBe('Right')
 
-        const replayed = yield* _(
-          restoreUser(keys, deviceASession, captured(deviceAProof))
+        const replayed = yield* restoreUser(
+          keys,
+          deviceASession,
+          captured(deviceAProof)
         )
         expectErrorResponse(InvalidLoginSessionProofError)(replayed)
-        const {row} = yield* _(findUserRow)
+        const {row} = yield* findUserRow
         expect(row).toHaveProperty('loginSessionId', deviceBSession)
       })
     )
@@ -516,26 +511,30 @@ describe('Login session proof', () => {
 
   it('Rejects a proof from a refresh kicked out by another device', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
         const deviceASession = generateLoginSessionId()
-        yield* _(createUser(keys, deviceASession))
+        yield* createUser(keys, deviceASession)
 
         const deviceBSession = generateLoginSessionId()
-        const restored = yield* _(restoreUser(keys, deviceBSession))
+        const restored = yield* restoreUser(keys, deviceBSession)
         expect(restored._tag).toBe('Right')
 
-        const deviceAProof = yield* _(signNow(keys, deviceASession))
-        const kickedOut = yield* _(
-          refreshUser(keys, deviceASession, captured(deviceAProof))
+        const deviceAProof = yield* signNow(keys, deviceASession)
+        const kickedOut = yield* refreshUser(
+          keys,
+          deviceASession,
+          captured(deviceAProof)
         )
         expectErrorResponse(LoggedInOnAnotherDeviceError)(kickedOut)
 
-        const replayed = yield* _(
-          restoreUser(keys, deviceASession, captured(deviceAProof))
+        const replayed = yield* restoreUser(
+          keys,
+          deviceASession,
+          captured(deviceAProof)
         )
         expectErrorResponse(InvalidLoginSessionProofError)(replayed)
-        const {row} = yield* _(findUserRow)
+        const {row} = yield* findUserRow
         expect(row).toHaveProperty('loginSessionId', deviceBSession)
       })
     )
@@ -543,24 +542,22 @@ describe('Login session proof', () => {
 
   it('Fails a matching refresh when its proof cannot be used up', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
         const session = generateLoginSessionId()
-        const redis = yield* _(RedisService)
+        const redis = yield* RedisService
 
-        const result = yield* _(
-          useUpLoginSessionProof({
-            publicKey: keys.publicKeyPemBase64,
-            loginSessionId: session,
-            loginSessionProof: yield* _(signNow(keys, session)),
-          }).pipe(
-            Effect.provideService(RedisService, {
-              ...redis,
-              setIfNotExists: () => () =>
-                Effect.fail(new RedisError({cause: 'down'})),
-            }),
-            Effect.either
-          )
+        const result = yield* useUpLoginSessionProof({
+          publicKey: keys.publicKeyPemBase64,
+          loginSessionId: session,
+          loginSessionProof: yield* signNow(keys, session),
+        }).pipe(
+          Effect.provideService(RedisService, {
+            ...redis,
+            setIfNotExists: () => () =>
+              Effect.fail(new RedisError({cause: 'down'})),
+          }),
+          Effect.either
         )
 
         expect(result).toEqual(Either.left(expect.any(UnexpectedServerError)))
@@ -570,18 +567,18 @@ describe('Login session proof', () => {
 
   it('Accepts a proof only once on the same route', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
-        yield* _(createUser(keys, generateLoginSessionId()))
+        yield* createUser(keys, generateLoginSessionId())
         const restoredSession = generateLoginSessionId()
-        const proof = yield* _(signNow(keys, restoredSession))
+        const proof = yield* signNow(keys, restoredSession)
 
-        const first = yield* _(
-          restoreUser(keys, restoredSession, captured(proof))
-        )
+        const first = yield* restoreUser(keys, restoredSession, captured(proof))
         expect(first._tag).toBe('Right')
-        const second = yield* _(
-          restoreUser(keys, restoredSession, captured(proof))
+        const second = yield* restoreUser(
+          keys,
+          restoredSession,
+          captured(proof)
         )
         expectErrorResponse(InvalidLoginSessionProofError)(second)
       })
@@ -590,28 +587,32 @@ describe('Login session proof', () => {
 
   it('Rejects a replayed proof adopting a login session on a row without one', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
         const keys = generatePrivateKey()
-        yield* _(createUser(keys))
+        yield* createUser(keys)
         const loginSessionId = generateLoginSessionId()
-        const proof = yield* _(signNow(keys, loginSessionId))
-        const adopted = yield* _(
-          refreshUser(keys, loginSessionId, captured(proof))
+        const proof = yield* signNow(keys, loginSessionId)
+        const adopted = yield* refreshUser(
+          keys,
+          loginSessionId,
+          captured(proof)
         )
         expect(adopted._tag).toBe('Right')
         // As after a later login of a client without login sessions
-        yield* _(sql`
+        yield* sql`
           UPDATE users
           SET
             login_session_id = NULL
-        `)
+        `
 
-        const replayed = yield* _(
-          refreshUser(keys, loginSessionId, captured(proof))
+        const replayed = yield* refreshUser(
+          keys,
+          loginSessionId,
+          captured(proof)
         )
         expectErrorResponse(InvalidLoginSessionProofError)(replayed)
-        const {row} = yield* _(findUserRow)
+        const {row} = yield* findUserRow
         expect(row).toHaveProperty('loginSessionId', null)
       })
     )
@@ -619,23 +620,19 @@ describe('Login session proof', () => {
 
   it('Accepts proofs from a phone whose clock is two hours off', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
-        const created = yield* _(
-          createUserEither(
-            keys,
-            generateLoginSessionId(),
-            signedBy(keys, hoursAgo(2))
-          )
+        const created = yield* createUserEither(
+          keys,
+          generateLoginSessionId(),
+          signedBy(keys, hoursAgo(2))
         )
         expect(created._tag).toBe('Right')
 
-        const restored = yield* _(
-          restoreUser(
-            keys,
-            generateLoginSessionId(),
-            signedBy(keys, hoursAgo(-2))
-          )
+        const restored = yield* restoreUser(
+          keys,
+          generateLoginSessionId(),
+          signedBy(keys, hoursAgo(-2))
         )
         expect(restored._tag).toBe('Right')
       })
@@ -649,16 +646,18 @@ describe('Login session proof', () => {
     'Refreshes a user keeping its login session even with a %s proof',
     async (_, proofOf) => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           const keys = generatePrivateKey()
           const loginSessionId = generateLoginSessionId()
-          yield* _(createUser(keys, loginSessionId))
+          yield* createUser(keys, loginSessionId)
 
-          const refreshed = yield* _(
-            refreshUser(keys, loginSessionId, proofOf(keys))
+          const refreshed = yield* refreshUser(
+            keys,
+            loginSessionId,
+            proofOf(keys)
           )
           expect(refreshed._tag).toBe('Right')
-          const {row} = yield* _(findUserRow)
+          const {row} = yield* findUserRow
           expect(row).toHaveProperty('loginSessionId', loginSessionId)
         })
       )
@@ -667,12 +666,12 @@ describe('Login session proof', () => {
 
   it('Keeps old clients without a login session id working without a proof', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const keys = generatePrivateKey()
-        const created = yield* _(createUserEither(keys, undefined, noProof))
+        const created = yield* createUserEither(keys, undefined, noProof)
         expect(created._tag).toBe('Right')
 
-        const refreshed = yield* _(refreshUser(keys, undefined, noProof))
+        const refreshed = yield* refreshUser(keys, undefined, noProof)
         expect(refreshed._tag).toBe('Right')
       })
     )

@@ -32,21 +32,19 @@ const isNoticeShownAtom = atom(false)
 export const showAccountMovedNoticeIfPendingActionAtom = atom(
   null,
   (get, set): Effect.Effect<void> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       if (get(isNoticeShownAtom) || !isAccountMovedNoticePending()) return
       set(isNoticeShownAtom, true)
 
-      yield* _(waitForNextAnimationFrameEffect())
-      yield* _(waitForNextAnimationFrameEffect())
+      yield* waitForNextAnimationFrameEffect()
+      yield* waitForNextAnimationFrameEffect()
 
       const {t} = get(translationAtom)
-      yield* _(
-        set(globalDialogAtom, {
-          title: t('loggedInOnAnotherDevice.title'),
-          subtitle: t('loggedInOnAnotherDevice.text'),
-          positiveButtonText: t('common.gotIt'),
-        })
-      )
+      yield* set(globalDialogAtom, {
+        title: t('loggedInOnAnotherDevice.title'),
+        subtitle: t('loggedInOnAnotherDevice.text'),
+        positiveButtonText: t('common.gotIt'),
+      })
       storage._storage.remove(ACCOUNT_MOVED_NOTICE_KEY)
     }).pipe(
       Effect.ensuring(

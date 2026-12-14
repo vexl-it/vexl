@@ -20,32 +20,30 @@ export const InsertPublicPartRequest = Schema.Struct({
 })
 export type InsertPublicPartRequest = typeof InsertPublicPartRequest.Type
 
-export const createInsertPublicPart = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertPublicPart = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const InsertPublicPart = yield* _(
-    SqlResolver.ordered('InsertPublicPart', {
-      Request: InsertPublicPartRequest,
-      Result: PublicPartRecord,
-      execute: (requests) => {
-        const requestsWithAutoValues = Array.map(requests, (oneRequest) => ({
-          ...oneRequest,
-          adminId: oneRequest.adminId,
-          offerId: oneRequest.offerId ?? newOfferId(),
-          createdAt: new Date(),
-          modifiedAt: new Date(),
-          report: 0,
-          refreshedAt: new Date(),
-        }))
-        return sql`
-          INSERT INTO
-            offer_public ${sql.insert(requestsWithAutoValues)}
-          RETURNING
-            *
-        `
-      },
-    })
-  )
+  const InsertPublicPart = yield* SqlResolver.ordered('InsertPublicPart', {
+    Request: InsertPublicPartRequest,
+    Result: PublicPartRecord,
+    execute: (requests) => {
+      const requestsWithAutoValues = Array.map(requests, (oneRequest) => ({
+        ...oneRequest,
+        adminId: oneRequest.adminId,
+        offerId: oneRequest.offerId ?? newOfferId(),
+        createdAt: new Date(),
+        modifiedAt: new Date(),
+        report: 0,
+        refreshedAt: new Date(),
+      }))
+      return sql`
+        INSERT INTO
+          offer_public ${sql.insert(requestsWithAutoValues)}
+        RETURNING
+          *
+      `
+    },
+  })
 
   return flow(
     InsertPublicPart.execute,

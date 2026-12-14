@@ -10,9 +10,9 @@ export const getBackupPublicKeyHandler = HttpApiBuilder.handler(
   'Backup',
   'getBackupPublicKey',
   () =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const {publicKey} = yield* _(deriveBackupKeyPair(security.hash))
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const {publicKey} = yield* deriveBackupKeyPair(security.hash)
 
       return {publicKey}
     }).pipe(Effect.withSpan('getBackupPublicKeyHandler'), makeEndpointEffect)

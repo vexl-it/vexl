@@ -66,9 +66,9 @@ const runPromiseInMocked = async (
 
 beforeEach(async () => {
   await runPromiseInMocked(
-    Effect.gen(function* (_) {
-      const rateLimiting = yield* _(RateLimitingService)
-      yield* _(rateLimiting.clearRateLimitState)
+    Effect.gen(function* () {
+      const rateLimiting = yield* RateLimitingService
+      yield* rateLimiting.clearRateLimitState
     })
   )
 })
@@ -83,19 +83,17 @@ describe('Rate Limiting Middleware', () => {
 
   it('Blocks requests over the rate limit', async () => {
     await runPromiseInMocked(
-      Effect.gen(function* (_) {
-        yield* _(Effect.log(yield* _(rateLimitPerIpMultiplierConfig)))
+      Effect.gen(function* () {
+        yield* Effect.log(yield* rateLimitPerIpMultiplierConfig)
 
-        const client = yield* _(Client)
+        const client = yield* Client
         const callTestEither = Effect.either(client.testEndpoint())
-        const results = yield* _(
-          Effect.all([
-            callTestEither,
-            callTestEither,
-            callTestEither,
-            callTestEither, // Should fail
-          ])
-        )
+        const results = yield* Effect.all([
+          callTestEither,
+          callTestEither,
+          callTestEither,
+          callTestEither, // Should fail
+        ])
 
         expect(Either.isRight(results[0])).toBe(true)
         expect(Either.isRight(results[1])).toBe(true)

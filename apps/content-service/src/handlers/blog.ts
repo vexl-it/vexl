@@ -28,9 +28,9 @@ export const getBlogsHandler = HttpApiBuilder.handler(
   'Cms',
   'getBlogArticles',
   () =>
-    Effect.gen(function* (_) {
-      const posts = yield* _(listPublishedBlogPosts)
-      const vexlBlogUrlTemplate = yield* _(vexlBlogUrlTemplateConfig)
+    Effect.gen(function* () {
+      const posts = yield* listPublishedBlogPosts
+      const vexlBlogUrlTemplate = yield* vexlBlogUrlTemplateConfig
       return {
         articles: Array.map(posts, toBlogArticlePreview(vexlBlogUrlTemplate)),
       }

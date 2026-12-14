@@ -18,12 +18,12 @@ import {
   Exit,
   Fiber,
   Option,
+  pipe,
   Record,
   Schema,
   Struct,
   Tuple,
 } from 'effect'
-import {pipe} from 'fp-ts/function'
 import {atom, type SetStateAction, type WritableAtom} from 'jotai'
 import {focusAtom} from 'jotai-optics'
 import {splitAtom} from 'jotai/utils'
@@ -327,15 +327,13 @@ interface UpdateSingleOfferConnectionParams {
 const fetchAndQueueConnectionsActionAtom = atom(
   null,
   (get, set, fetchedConnections?: Option.Option<ConnectionsState>) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const previous = get(connectionStateAtom)
-      const fetched = yield* _(
-        resolveFetchedConnections({
-          fetchedConnections,
-          baselineLastUpdate: previous.lastUpdate,
-          fetch: () => set(fetchConnectionsActionAtom),
-        })
-      )
+      const fetched = yield* resolveFetchedConnections({
+        fetchedConnections,
+        baselineLastUpdate: previous.lastUpdate,
+        fetch: () => set(fetchConnectionsActionAtom),
+      })
 
       set(deleteOrphanRecordsActionAtom)
       set(ensureConnectionsForEveryOffer)
@@ -414,12 +412,12 @@ const computeSingleOfferConnectionUpdateActionAtom = atom(
       connectionState: ConnectionsState
     }
   ) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const offerApi = get(apiAtom).offer
 
       const oneOfferConnectionsAtom =
         createSingleOfferToConnectionsAtom(adminId)
-      const oneOfferConnections = yield* _(get(oneOfferConnectionsAtom))
+      const oneOfferConnections = yield* get(oneOfferConnectionsAtom)
       const connectionsToRefresh =
         oneOfferConnections.pendingConnectionsToRefresh
 
@@ -437,7 +435,7 @@ const computeSingleOfferConnectionUpdateActionAtom = atom(
         !!stopProcessingAfter &&
         unixMillisecondsNow() > stopProcessingAfter
       ) {
-        return yield* _(Effect.fail(new SkippedBecauseTimeLimitReached()))
+        return yield* Effect.fail(new SkippedBecauseTimeLimitReached())
       }
 
       const endOneOfferUpdateMeasure = startMeasure(
@@ -449,7 +447,7 @@ const computeSingleOfferConnectionUpdateActionAtom = atom(
         newConnections,
         timeLimitReachedErrors,
         removedConnections,
-      } = yield* _(
+      } = yield* pipe(
         updatePrivateParts({
           currentConnections: oneOfferConnections.connections,
           connectionsToRefresh,
@@ -547,9 +545,10 @@ export const updateAndReencryptAllOffersConnectionsActionAtom = atom(
   ): Effect.Effect<readonly OfferConnectionsUpdateResult[]> => {
     const completed: OfferConnectionsUpdateResult[] = []
 
-    const processAllOffers = Effect.gen(function* (_) {
-      const connectionState = yield* _(
-        set(fetchAndQueueConnectionsActionAtom, fetchedConnections)
+    const processAllOffers = Effect.gen(function* () {
+      const connectionState = yield* set(
+        fetchAndQueueConnectionsActionAtom,
+        fetchedConnections
       )
       const stopProcessingAfter: UnixMilliseconds | undefined = isInBackground
         ? Schema.decodeSync(UnixMilliseconds)(
@@ -599,7 +598,7 @@ export const updateAndReencryptAllOffersConnectionsActionAtom = atom(
         pendingConnectionUpdates.clear()
       }
 
-      return yield* _(
+      return yield* pipe(
         offerToConnectionsAtoms,
         Array.map((oneOfferAtom, i) => {
           const adminId = get(oneOfferAtom).adminId
@@ -709,10 +708,10 @@ export const updateAndReencryptAllOffersConnectionsActionAtom = atom(
 
     // The work runs in a child fiber so an offer edit can interrupt it while
     // callers awaiting the batch still get a normal result.
-    return Effect.gen(function* (_) {
-      const batch = yield* _(Effect.fork(processAllOffers))
+    return Effect.gen(function* () {
+      const batch = yield* Effect.fork(processAllOffers)
       set(runningOffersBatchesAtom, Array.append(batch))
-      const exit = yield* _(
+      const exit = yield* pipe(
         Fiber.await(batch),
         Effect.ensuring(
           Effect.sync(() => {
@@ -723,7 +722,7 @@ export const updateAndReencryptAllOffersConnectionsActionAtom = atom(
           })
         )
       )
-      if (!Exit.isInterrupted(exit)) return yield* _(exit)
+      if (!Exit.isInterrupted(exit)) return yield* exit
 
       const processed = new Set(Array.map(completed, (one) => one.adminId))
       return [
@@ -741,20 +740,19 @@ export const updateAndReencryptAllOffersConnectionsActionAtom = atom(
 export const updateAndReencryptSingleOfferConnectionActionAtom = atom(
   null,
   (get, set, params: UpdateSingleOfferConnectionParams) =>
-    Effect.gen(function* (_) {
-      const interruptedBatch = yield* _(
-        set(interruptRunningOffersBatchesActionAtom)
+    Effect.gen(function* () {
+      const interruptedBatch = yield* set(
+        interruptRunningOffersBatchesActionAtom
       )
-      yield* _(
-        Effect.gen(function* (_) {
-          const connectionState = yield* _(
-            set(fetchAndQueueConnectionsActionAtom)
-          )
-          const {applyConnectionsUpdate} = yield* _(
-            set(computeSingleOfferConnectionUpdateActionAtom, {
+      yield* pipe(
+        Effect.gen(function* () {
+          const connectionState = yield* set(fetchAndQueueConnectionsActionAtom)
+          const {applyConnectionsUpdate} = yield* set(
+            computeSingleOfferConnectionUpdateActionAtom,
+            {
               ...params,
               connectionState,
-            })
+            }
           )
           set(
             createSingleOfferToConnectionsAtom(params.adminId),
@@ -766,7 +764,7 @@ export const updateAndReencryptSingleOfferConnectionActionAtom = atom(
       )
       // The interrupted batch left its unprocessed offers queued; pick them up.
       if (interruptedBatch)
-        yield* _(
+        yield* pipe(
           set(updateAndReencryptAllOffersConnectionsActionAtom, {
             isInBackground: false,
           }),

@@ -419,12 +419,10 @@ interface BoundaryAssertRow {
 const queryPlaces = async (where: string): Promise<PlaceAssertRow[]> => {
   let result: readonly PlaceAssertRow[] = []
   await dbRuntime.runPromise(
-    Effect.gen(function* (_) {
-      const sql = yield* _(PgClient.PgClient)
-      result = yield* _(
-        sql.unsafe<PlaceAssertRow>(
-          `SELECT place_type, name, names, country_code, population, importance, latitude, longitude FROM places WHERE ${where} ORDER BY id`
-        )
+    Effect.gen(function* () {
+      const sql = yield* PgClient.PgClient
+      result = yield* sql.unsafe<PlaceAssertRow>(
+        `SELECT place_type, name, names, country_code, population, importance, latitude, longitude FROM places WHERE ${where} ORDER BY id`
       )
     })
   )
@@ -434,10 +432,9 @@ const queryPlaces = async (where: string): Promise<PlaceAssertRow[]> => {
 const queryBoundaries = async (where: string): Promise<BoundaryAssertRow[]> => {
   let result: readonly BoundaryAssertRow[] = []
   await dbRuntime.runPromise(
-    Effect.gen(function* (_) {
-      const sql = yield* _(PgClient.PgClient)
-      result = yield* _(
-        sql.unsafe<BoundaryAssertRow>(`
+    Effect.gen(function* () {
+      const sql = yield* PgClient.PgClient
+      result = yield* sql.unsafe<BoundaryAssertRow>(`
           SELECT
             boundary.name,
             boundary.boundary_type,
@@ -459,7 +456,6 @@ const queryBoundaries = async (where: string): Promise<BoundaryAssertRow[]> => {
           ORDER BY
             boundary.id
         `)
-      )
     })
   )
   return [...result]
@@ -471,9 +467,9 @@ const querySingle = async <T extends object>(
 ): Promise<T> => {
   let result: T | undefined
   await dbRuntime.runPromise(
-    Effect.gen(function* (_) {
-      const sql = yield* _(PgClient.PgClient)
-      const rows = yield* _(sql.unsafe<T>(queryText, params))
+    Effect.gen(function* () {
+      const sql = yield* PgClient.PgClient
+      const rows = yield* sql.unsafe<T>(queryText, params)
       result = rows[0]
     })
   )

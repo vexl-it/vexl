@@ -69,7 +69,7 @@ const processNotification = (
         data: string
       }
 ): Promise<Notifications.BackgroundNotificationTaskResult> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     if (input.source === 'listener' && isLocalNotification(input.data)) {
       yield* Effect.log('Ignoring locally-presented notification in listener')
       return Notifications.BackgroundNotificationTaskResult.NoData

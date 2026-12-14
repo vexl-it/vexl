@@ -104,6 +104,9 @@ export function SegmentedPicker<T>({
         return (
           <SegmentFrame
             key={tab.label}
+            role="tab"
+            aria-label={tab.label}
+            aria-selected={isSelected}
             onPress={() => {
               onTabPress(tab.value)
             }}

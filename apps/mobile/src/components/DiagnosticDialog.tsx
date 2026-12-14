@@ -2,16 +2,24 @@ import {type DiagnosticReport} from '@vexl-next/rest-api/src/services/metrics/di
 import {
   Button,
   ChevronLeft,
+  ChevronRight,
   Dialog,
+  DocumentsFiles,
+  InfoBox,
+  Loader,
+  Lock,
   NavigationBar,
   Screen,
+  Share,
   Typography,
+  XStack,
   YStack,
 } from '@vexl-next/ui'
 import {Effect} from 'effect'
 import {useAtom, useAtomValue, useSetAtom} from 'jotai'
 import React, {useEffect, useRef, useState} from 'react'
 import {Modal, ScrollView, useWindowDimensions} from 'react-native'
+import {useTheme} from 'tamagui'
 import {
   markCrashPresented,
   pendingReportAtom,
@@ -24,6 +32,7 @@ import {
 import {shareReportFile} from '../utils/diagnostics/shareReportFile'
 import {useTranslation} from '../utils/localization/I18nProvider'
 import {onReportedError} from '../utils/reportError'
+import DiagnosticReportPreview, {platformName} from './DiagnosticReportPreview'
 
 export default function DiagnosticDialog(): React.ReactElement | null {
   const ask = useAtomValue(askAboutErrorsAtom)
@@ -50,6 +59,10 @@ export default function DiagnosticDialog(): React.ReactElement | null {
   )
 }
 
+function LoaderIcon(): React.ReactElement {
+  return <Loader size="small" />
+}
+
 function Review({
   report,
   close,
@@ -58,6 +71,7 @@ function Review({
   close: () => void
 }): React.ReactElement {
   const {t} = useTranslation()
+  const theme = useTheme()
   const {height} = useWindowDimensions()
   const [preview, setPreview] = useState(false)
   const [status, setStatus] = useState<
@@ -104,27 +118,29 @@ function Review({
     }
   }
   const actions = (
-    <YStack gap="$2">
+    <YStack gap="$3">
       {(status === 'failed' || status === 'exportFailed') && (
-        <Typography variant="paragraphDemibold" color="$foregroundPrimary">
+        <InfoBox variant="pink" textMt="$0" role="alert">
           {t(
             status === 'failed'
               ? 'diagnostics.failed'
               : 'diagnostics.exportFailed'
           )}
-        </Typography>
+        </InfoBox>
       )}
       <Button
         size="large"
         variant="primary"
         disabled={disabled}
+        icon={status === 'sending' ? LoaderIcon : undefined}
         onPress={submit}
       >
-        {t('diagnostics.send')}
+        {t(status === 'failed' ? 'common.tryAgain' : 'diagnostics.send')}
       </Button>
       <Button
         size="large"
         variant="secondary"
+        backgroundColor="$backgroundTertiary"
         disabled={disabled}
         onPress={close}
       >
@@ -141,32 +157,71 @@ function Review({
       footer={<YStack flex={1}>{actions}</YStack>}
     >
       <ScrollView style={{maxHeight: height * 0.46}}>
-        <YStack gap="$3">
-          <Typography variant="heading3" color="$foregroundPrimary">
-            {t(
-              report.stack.kind === 'handled'
-                ? 'diagnostics.error'
-                : 'diagnostics.crash'
-            )}
-          </Typography>
-          <Typography variant="paragraph" color="$foregroundSecondary">
-            {t('diagnostics.description')}
-          </Typography>
-          {report.prefix !== undefined && (
-            <Typography variant="paragraph" color="$foregroundSecondary">
-              {t('diagnostics.callingCode', {prefix: report.prefix})}
+        <YStack gap="$5">
+          <YStack gap="$3">
+            <Typography variant="heading3" color="$foregroundPrimary">
+              {t(
+                report.stack.kind === 'handled'
+                  ? 'diagnostics.error'
+                  : 'diagnostics.crash'
+              )}
             </Typography>
-          )}
-          <Button
-            size="medium"
-            variant="secondary"
+            <Typography variant="paragraphSmall" color="$foregroundSecondary">
+              {t('diagnostics.description')}
+            </Typography>
+          </YStack>
+          <XStack
+            role="button"
             disabled={disabled}
             onPress={() => {
               setPreview(true)
             }}
+            pressStyle={{opacity: 0.7}}
+            backgroundColor="$backgroundPrimary"
+            ai="center"
+            gap="$4"
+            borderRadius="$4"
+            p="$4"
           >
-            {t('diagnostics.preview')}
-          </Button>
+            <YStack
+              backgroundColor="$accentYellowSecondary"
+              p="$3"
+              borderRadius="$3"
+            >
+              <DocumentsFiles
+                size={24}
+                color={theme.accentHighlightPrimary.get()}
+              />
+            </YStack>
+            <YStack flex={1} gap="$2">
+              <Typography
+                variant="paragraphDemibold"
+                color="$foregroundPrimary"
+              >
+                {t('diagnostics.preview')}
+              </Typography>
+              <Typography variant="description" color="$foregroundSecondary">
+                Vexl {report.version} · {platformName(report.platform)}{' '}
+                {report.os}
+              </Typography>
+              {report.prefix !== undefined && (
+                <Typography variant="description" color="$foregroundSecondary">
+                  {t('diagnostics.callingCode', {prefix: report.prefix})}
+                </Typography>
+              )}
+            </YStack>
+            <ChevronRight size={20} color={theme.foregroundSecondary.get()} />
+          </XStack>
+          <XStack ai="center" jc="center" gap="$2">
+            <Lock size={18} color={theme.foregroundSecondary.get()} />
+            <Typography
+              flexShrink={1}
+              variant="description"
+              color="$foregroundSecondary"
+            >
+              {t('diagnostics.privacy')}
+            </Typography>
+          </XStack>
         </YStack>
       </ScrollView>
       <Modal
@@ -176,44 +231,34 @@ function Review({
         onRequestClose={back}
       >
         <Screen
+          safeAreasBackgroundColor="$backgroundPrimary"
           navigationBar={
             <NavigationBar
               style="back"
               title={t('diagnostics.title')}
-              leftAction={{icon: ChevronLeft, onPress: back}}
+              leftAction={{
+                icon: ChevronLeft,
+                onPress: back,
+                disabled,
+                accessibilityLabel: t('common.back'),
+              }}
+              rightActions={[
+                {
+                  icon: Share,
+                  accessibilityLabel: t('diagnostics.export'),
+                  disabled,
+                  onPress: () => {
+                    void exportReport()
+                  },
+                },
+              ]}
             />
           }
           scrollable
           footerAvoidsKeyboard={false}
-          footer={
-            <YStack gap="$2">
-              <Button
-                size="medium"
-                variant="secondary"
-                disabled={disabled}
-                onPress={() => {
-                  void exportReport()
-                }}
-              >
-                {t('diagnostics.export')}
-              </Button>
-              {actions}
-            </YStack>
-          }
+          footer={actions}
         >
-          <YStack
-            p="$4"
-            borderRadius="$4"
-            backgroundColor="$backgroundSecondary"
-          >
-            <Typography
-              userSelect="text"
-              variant="paragraphSmall"
-              color="$foregroundPrimary"
-            >
-              {json}
-            </Typography>
-          </YStack>
+          <DiagnosticReportPreview report={report} json={json} />
         </Screen>
       </Modal>
     </Dialog>

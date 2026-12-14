@@ -1,16 +1,16 @@
 import {type SqlClient} from '@effect/sql'
 import {Queue, Worker} from 'bullmq'
-import {type Context, Effect, Layer, Runtime} from 'effect'
+import {Effect, Layer, Runtime} from 'effect'
 import {RedisNamespacePrefixConfig} from './commonConfigs'
 import {RedisConnectionService} from './RedisConnection'
-import {tryWithPostgresLock} from './withPostgresLock'
+import {tryWithPostgresLease} from './tryWithPostgresLease'
 
 /**
  * Creates a layer that runs `task` on a BullMQ repeatable job (job
  * scheduler), either every `intervalMs` milliseconds or on a `cronPattern`
  * (standard cron expression, evaluated in the server timezone — UTC in our
  * deployments). The schedule lives in Redis, so it fires even across service
- * restarts. A PostgreSQL advisory lock skips overlapping runs. Task errors
+ * restarts. A renewable PostgreSQL lease skips overlapping runs. Task errors
  * are logged and never crash the layer.
  *
  * Note: an `intervalMs` schedule fires its first tick immediately when the
@@ -45,17 +45,11 @@ export const makeRepeatingTaskLayer = <E1, R1, E2, R2>({
   never,
   R1 | R2 | RedisConnectionService | SqlClient.SqlClient
 > => {
-  const taskWithLock = Effect.contextWithEffect(
-    (context: Context.Context<R2>) =>
-      task.pipe(
-        // Keep task writes that must commit before enqueueing outside the lock transaction.
-        Effect.mapInputContext<never, R2>(() => context),
-        tryWithPostgresLock(`repeating-task:${queueName}`)
-      )
-  ).pipe(
-    Effect.catchTag('PostgresLockBusy', () =>
+  const taskWithLease = task.pipe(
+    tryWithPostgresLease(queueName),
+    Effect.catchTag('PostgresLeaseBusy', () =>
       Effect.logInfo(
-        `Skipping repeating task ${jobName} because another worker holds the lock`
+        `Skipping repeating task ${jobName} because another worker holds the lease`
       )
     ),
     Effect.catchAll((e) =>
@@ -127,7 +121,7 @@ export const makeRepeatingTaskLayer = <E1, R1, E2, R2>({
               const worker = new Worker(
                 queueName,
                 async () => {
-                  await Runtime.runPromise(runtime)(taskWithLock)
+                  await Runtime.runPromise(runtime)(taskWithLease)
                 },
                 {
                   connection: redisConnection,
@@ -162,7 +156,7 @@ export const makeRepeatingTaskLayer = <E1, R1, E2, R2>({
       // task permanently disabled while the service still reports healthy.
       // Log for context, then die so the layer build fails and the process
       // crashes/restarts under supervision. Per-tick task failures are
-      // handled separately in `taskWithLock` above and stay non-fatal by
+      // handled separately in `taskWithLease` above and stay non-fatal by
       // design.
       Effect.tapError((e) =>
         Effect.logError(`Failed to start repeating task ${jobName}`, e)

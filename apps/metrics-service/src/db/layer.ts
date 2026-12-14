@@ -1,5 +1,6 @@
 import {PgClient, PgMigrator} from '@effect/sql-pg'
 import {loadMigrationsFromEffect} from '@vexl-next/server-utils/src/loadMigrationsFromEffect'
+import {repeatingTaskLeaseMigration} from '@vexl-next/server-utils/src/tryWithPostgresLease'
 import {Effect, Layer, String} from 'effect'
 import {databaseConfig} from '../configs'
 import initialMigraiton from './migrations/0001_initial'
@@ -28,6 +29,7 @@ const migrations = [
     name: 'add_analytics_states_table',
     migrationEffect: addAnalyticsStatesTable,
   },
+  repeatingTaskLeaseMigration(5),
 ] as const
 
 const SqlLive = databaseConfig.pipe(

@@ -1,6 +1,7 @@
 import {PgClient, PgMigrator} from '@effect/sql-pg'
 import {databaseConfig} from '@vexl-next/server-utils/src/commonConfigs'
 import {loadMigrationsFromEffect} from '@vexl-next/server-utils/src/loadMigrationsFromEffect'
+import {repeatingTaskLeaseMigration} from '@vexl-next/server-utils/src/tryWithPostgresLease'
 import {Effect, Layer, String} from 'effect/index'
 import {createNotificationTokens} from './migrations/001_createNotificationTokens'
 import {addClientPrefix} from './migrations/002_addClientPrefix'
@@ -40,6 +41,7 @@ const migrations = [
     name: 'add_background_socket_enabled',
     migrationEffect: addBackgroundSocketEnabled,
   },
+  repeatingTaskLeaseMigration(7),
 ] as const
 
 const SqlLive = databaseConfig.pipe(

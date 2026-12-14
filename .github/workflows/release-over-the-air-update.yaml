@@ -110,15 +110,3 @@ jobs:
             echo "**Verify reach:** the update only lands on binaries whose runtime matches the values above. Compare against the latest store build's runtime on the [EAS dashboard](https://expo.dev/accounts/vexlit/projects/vexl)."
           } >> "$GITHUB_STEP_SUMMARY"
         working-directory: apps/mobile
-      - name: Upload sourcemaps to Sentry
-        env:
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          if [ -z "$SENTRY_AUTH_TOKEN" ]; then
-            echo "::warning::SENTRY_AUTH_TOKEN secret is not set — crashes from this OTA bundle will be unsymbolicated in Sentry."
-            echo "" >> "$GITHUB_STEP_SUMMARY"
-            echo "⚠️ Sourcemaps NOT uploaded to Sentry (missing SENTRY_AUTH_TOKEN secret)." >> "$GITHUB_STEP_SUMMARY"
-          else
-            pnpm exec sentry-expo-upload-sourcemaps dist
-          fi
-        working-directory: apps/mobile

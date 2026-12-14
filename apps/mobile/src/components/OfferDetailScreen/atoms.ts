@@ -137,7 +137,7 @@ export const reportOfferActionAtom = atom(
       Effect.catchAll((e) => {
         set(loadingOverlayDisplayedAtom, false)
 
-        // RequestError (offline) is excluded on purpose - not reported to Sentry
+        // Offline requests are expected to fail.
         if (
           e._tag === 'NotFoundError' ||
           e._tag === 'UnauthorizedError' ||

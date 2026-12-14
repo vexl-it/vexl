@@ -171,7 +171,7 @@ export const initPhoneVerificationAtom = atom(
       Effect.catchAll((e) => {
         if (isString(e)) return Effect.fail(e)
 
-        // Don't report offline (transport-level RequestError) to Sentry
+        // Offline requests are expected to fail.
         if (!(e._tag === 'RequestError' && e.reason === 'Transport')) {
           reportError(
             'error',

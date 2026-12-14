@@ -83,7 +83,7 @@
   "contactPreferences.reachBanner.offersLabel": "{{country}}的有效报价",
   "contactPreferences.reachBanner.offersLabelRegion": "你所在地区的有效报价",
   "contactPreferences.reachBanner.offersCount_other": "{{localizedString}} 个报价",
-  "contactPreferences.reachBanner.offersSeen_other": "通过你的人脉网络，你能看到 {{localizedString}} 个报价。添加更多联系人，扩大人脉，看到更多报价。",
+  "contactPreferences.reachBanner.offersSeen_other": "你现在可以在自己的人脉网络中看到共 {{localizedString}} 个报价。添加更多联系人，发现更多报价。",
   "contactPreferences.reachBanner.offersSeenZero": "添加的联系人越多，你能看到的报价就越多。",
   "contactPreferences.reachBanner.networkTitle": "触达联系人以外的更多人",
   "contactPreferences.reachBanner.networkDescription": "添加一位联系人，也能触达对方认识的人。",

@@ -111,7 +111,7 @@ function ThemeGroup({
           color="green"
           label="Active in Czechia"
           value="1,240 offers"
-          description="Your network brings you 31 of them. Add more contacts to grow it and see more offers."
+          description="You currently see 31 offers across your network. Add more contacts to discover more."
         />
 
         <SectionLabel>Stat yellow, pressable</SectionLabel>

@@ -1,6 +1,6 @@
 import {HttpApiBuilder, HttpServer} from '@effect/platform'
 import {RpcSerialization, RpcServer} from '@effect/rpc'
-import {Effect, Layer, Option, Schema, Stream} from 'effect'
+import {Array, Effect, Layer, Option, Schema, Stream} from 'effect'
 import {RateLimitingMiddleware} from '../rateLimititing'
 import {GetExchangeRateError} from '../services/btcExchangeRate/contracts'
 import {BtcExchangeRateApiSpecification} from '../services/btcExchangeRate/specification'
@@ -10,7 +10,7 @@ import {
   Rpcs,
 } from '../services/notification/Rpcs'
 
-describe('Effect v3 notification stream wire compatibility', () => {
+describe('Effect v3 notification stream NDJSON frames over HTTP', () => {
   const request = {
     _tag: 'Request',
     id: '0',
@@ -52,7 +52,11 @@ describe('Effect v3 notification stream wire compatibility', () => {
         body: JSON.stringify({...request, payload}) + '\n',
       })
     )
-    return RpcSerialization.ndjson.unsafeMake().decode(await response.text())
+    const body = await response.text()
+    expect(body.endsWith('\n')).toBe(true)
+    return Array.map(body.trimEnd().split('\n'), (line): unknown =>
+      JSON.parse(line)
+    )
   }
 
   it('defaults older requests to foreground and emits the original chunk and successful exit', async () => {

@@ -6,7 +6,10 @@ import {Effect, Option} from 'effect'
 import {atom, type SetStateAction} from 'jotai'
 import {sessionCountryPrefixAtom} from '../../api'
 import {postToRelay} from '../analytics/relay'
-import {analyticsRelayAtom} from '../analytics/relayConfig'
+import {
+  diagnosticRelayAtom,
+  recoverDiagnosticRelayAtom,
+} from '../analytics/relayConfig'
 import getValueFromSetStateActionOfAtom from '../atomUtils/getValueFromSetStateActionOfAtom'
 import {preferencesAtom} from '../preferences'
 import {type LogLvl} from '../reportError'
@@ -50,11 +53,9 @@ export const offerErrorAtom = atom(
 
 export const sendReportAtom = atom(
   null,
-  (get, _set, report: DiagnosticReport): Effect.Effect<boolean> => {
-    const relay = get(analyticsRelayAtom)
+  (get, set, report: DiagnosticReport): Effect.Effect<boolean> => {
     if (
       get(pendingReportAtom) !== report ||
-      Option.isNone(relay) ||
       Option.isNone(decodeReport(report))
     )
       return Effect.succeed(false)
@@ -62,6 +63,13 @@ export const sendReportAtom = atom(
     const padded = new Uint8Array(4096).fill(32)
     if (json.length > padded.length) return Effect.succeed(false)
     padded.set(json)
-    return postToRelay(relay.value, padded).pipe(Effect.isSuccess)
+    const relay = get(diagnosticRelayAtom)
+    const recover = (): Effect.Effect<false> =>
+      set(recoverDiagnosticRelayAtom).pipe(Effect.as(false))
+    if (Option.isNone(relay)) return recover()
+    return postToRelay(relay.value, padded).pipe(
+      Effect.as(true),
+      Effect.catchAll(recover)
+    )
   }
 )

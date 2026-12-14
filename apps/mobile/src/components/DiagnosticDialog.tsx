@@ -9,11 +9,9 @@ import {
   YStack,
 } from '@vexl-next/ui'
 import {Effect} from 'effect'
-import {Directory, File, Paths} from 'expo-file-system'
-import {shareAsync} from 'expo-sharing'
 import {useAtom, useAtomValue, useSetAtom} from 'jotai'
 import React, {useEffect, useRef, useState} from 'react'
-import {Modal, Platform, ScrollView, useWindowDimensions} from 'react-native'
+import {Modal, ScrollView, useWindowDimensions} from 'react-native'
 import {
   markCrashPresented,
   pendingReportAtom,
@@ -23,6 +21,7 @@ import {
   offerErrorAtom,
   sendReportAtom,
 } from '../utils/diagnostics/prompt'
+import {shareReportFile} from '../utils/diagnostics/shareReportFile'
 import {useTranslation} from '../utils/localization/I18nProvider'
 import {onReportedError} from '../utils/reportError'
 
@@ -89,26 +88,8 @@ function Review({
     busy.current = true
     setStatus('exporting')
     try {
-      const folder = new Directory(Paths.cache, `vexl-export-${Date.now()}`)
-      folder.create()
-      const file = new File(folder, 'vexl-report.json')
-      try {
-        file.write(json)
-        await shareAsync(file.uri, {
-          mimeType: 'application/json',
-          UTI: 'public.json',
-        })
-        setStatus('ready')
-      } finally {
-        // Android can dismiss the chooser before the receiving app opens the URI.
-        const remove = (): void => {
-          try {
-            if (folder.exists) folder.delete()
-          } catch {}
-        }
-        if (Platform.OS === 'android') setTimeout(remove, 60000)
-        else remove()
-      }
+      await shareReportFile(json)
+      setStatus('ready')
     } catch {
       setStatus('exportFailed')
     } finally {

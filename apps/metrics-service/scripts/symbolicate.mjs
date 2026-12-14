@@ -69,11 +69,17 @@ if (!process.env.DIAGNOSTICS_DATABASE_URL)
 await db.connect()
 try {
   const {rows} = await db.query(
-    "SELECT DISTINCT report->'stack' AS stack FROM diagnostic_reports WHERE locations IS NULL"
+    `SELECT DISTINCT report->'stack' AS stack, locations
+     FROM diagnostic_reports
+     WHERE locations IS NULL OR locations ?| ARRAY(
+       SELECT jsonb_array_elements_text(report->'stack'->'frames')
+     )`
   )
   let count = 0
-  for (const {stack} of rows) {
+  for (const {stack, locations: previous} of rows) {
+    const current = previous ?? stack.frames
     const locations = stack.frames.map((frame, index) => {
+      if (current[index] !== frame) return current[index]
       const [id, ...args] = frame.split(':')
       const lookup = indexes.get(id === 'js' ? stack.bundle : id)
       if (!lookup || !args.every((value) => /^[0-9a-f]{1,16}$/.test(value)))
@@ -83,10 +89,15 @@ try {
         ? frame
         : location.replace(/ at .*\//, ' at ')
     })
-    if (locations.every((value, i) => value === stack.frames[i])) continue
+    if (locations.every((value, i) => value === current[i])) continue
     await db.query(
-      "UPDATE diagnostic_reports SET locations = $1::jsonb WHERE report->'stack' = $2::jsonb",
-      [JSON.stringify(locations), JSON.stringify(stack)]
+      `UPDATE diagnostic_reports SET locations = $1::jsonb
+       WHERE report->'stack' = $2::jsonb AND locations IS NOT DISTINCT FROM $3::jsonb`,
+      [
+        JSON.stringify(locations),
+        JSON.stringify(stack),
+        previous && JSON.stringify(previous),
+      ]
     )
     count++
   }

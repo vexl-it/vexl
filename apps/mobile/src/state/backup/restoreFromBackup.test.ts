@@ -60,7 +60,6 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }))
-jest.mock('@sentry/react-native', () => ({captureException: jest.fn()}))
 jest.mock('url-join', () => jest.fn((...parts: string[]) => parts.join('/')))
 jest.mock('../../components/ErrorAlert', () => ({showErrorAlert: jest.fn()}))
 jest.mock('../defaultCurrencyBaseOnCountryCodeActionAtom', () => ({

@@ -321,14 +321,6 @@ export default {
         },
       },
     ],
-    [
-      '@sentry/react-native/expo',
-      {
-        'url': 'https://sentry.io/',
-        'project': 'vexl-app',
-        'organization': 'vexl',
-      },
-    ],
     ...(IS_LOCAL_ENV
       ? ['./expo-plugins/android-manifest-local-cleartext-plugin.js']
       : []),

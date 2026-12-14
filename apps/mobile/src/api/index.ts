@@ -141,8 +141,7 @@ function getUserSessionCredentials(): UserSessionCredentials {
   //
   // Because credentials are read lazily inside the request effect, this throw
   // surfaces as a fiber defect (not a typed failure): Effect.catchAll paths
-  // never see it. Report it explicitly so the tripwire is always visible in
-  // Sentry, whatever the calling fiber does with the defect.
+  // never see it.
   const error = new SessionNotReadyError({sessionState: session.state})
   reportError(
     'error',

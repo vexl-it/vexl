@@ -2,11 +2,10 @@ import {HttpApiBuilder} from '@effect/platform/index'
 import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {UserDbService} from '../../db/UserDbService'
 import {serverHashPhoneNumber} from '../../utils/serverHashContact'
-import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
+import {withUserActionLock} from '../../utils/withUserActionLock'
 import {ensureLoginSessionProof} from './utils/ensureLoginSessionProof'
 import {
   findUserOrFail,
@@ -55,8 +54,7 @@ export const restoreUser = HttpApiBuilder.handler(
           )
           return refreshedUser
         }).pipe(
-          withDbTransaction,
-          withUserActionRedisLock(security.hash),
+          withUserActionLock(security.hash),
           Effect.tap(notifyContactsAboutReturnedUser),
           Effect.as({})
         )

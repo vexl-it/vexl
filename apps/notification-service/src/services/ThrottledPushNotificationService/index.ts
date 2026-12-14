@@ -1,14 +1,12 @@
+import {SqlClient} from '@effect/sql'
 import {type VexlNotificationTokenSecret} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {
   UnixMilliseconds0,
   unixMillisecondsNow,
 } from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {type MqServiceError} from '@vexl-next/server-utils/src/mqService'
-import {
-  RedisService,
-  type RedisError,
-  type RedisLockError,
-} from '@vexl-next/server-utils/src/RedisService'
+import {type RedisError} from '@vexl-next/server-utils/src/RedisService'
+import {type TransactionError} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Context, Effect, Layer} from 'effect/index'
 import {type ParseError} from 'effect/ParseResult'
 import {notificationThrottleTtlMinutesConfig} from '../../configs'
@@ -29,13 +27,13 @@ export interface ThrottledPushNotificationServiceOperations {
     task: SupportedPushNotificationTask
   ) => Effect.Effect<
     void,
-    MqServiceError | ExpoSdkError | ParseError | RedisError | RedisLockError
+    MqServiceError | ExpoSdkError | ParseError | RedisError | TransactionError
   >
   getPendingNotificationsAndCancelThrottleTimeout: (
     token: VexlNotificationTokenSecret
   ) => Effect.Effect<
     readonly SupportedPushNotificationTask[],
-    RedisError | RedisLockError
+    RedisError | TransactionError
   >
 }
 
@@ -56,7 +54,7 @@ export class ThrottledPushNotificationService extends Context.Tag(
         NotificationWaitingToBeIssuedForNotificationToken
       )
 
-      const redisService = yield* _(RedisService)
+      const sql = yield* _(SqlClient.SqlClient)
 
       const throttleTtlMinutes = yield* _(notificationThrottleTtlMinutesConfig)
       const throttleEnabled = throttleTtlMinutes !== -1
@@ -119,7 +117,7 @@ export class ThrottledPushNotificationService extends Context.Tag(
             }
           }).pipe(
             lockOnNotificationToken(task.notificationToken),
-            Effect.provideService(RedisService, redisService)
+            Effect.provideService(SqlClient.SqlClient, sql)
           ),
         getPendingNotificationsAndCancelThrottleTimeout: (
           token: VexlNotificationTokenSecret
@@ -137,7 +135,7 @@ export class ThrottledPushNotificationService extends Context.Tag(
             )
           }).pipe(
             lockOnNotificationToken(token),
-            Effect.provideService(RedisService, redisService)
+            Effect.provideService(SqlClient.SqlClient, sql)
           ),
       }
     })

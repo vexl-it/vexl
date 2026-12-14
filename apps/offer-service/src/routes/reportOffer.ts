@@ -3,13 +3,13 @@ import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ReportOfferLimitReachedError} from '@vexl-next/rest-api/src/services/offer/contracts'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
-import {withRedisLockFromEffect} from '@vexl-next/server-utils/src/RedisService'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {Effect, Option} from 'effect'
 import {reportLimitCountConfig} from '../configs'
 import {OfferDbService} from '../db/OfferDbService'
 import {reportOfferReported} from '../metrics'
+import {withReportLock} from '../utils/withOfferLock'
 
 export const reportOffer = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -57,12 +57,7 @@ export const reportOffer = HttpApiBuilder.handler(
 
       return {}
     }).pipe(
-      withRedisLockFromEffect(
-        CurrentSecurity.pipe(
-          Effect.map((security) => `reportOffer:${security.publicKey}`)
-        ),
-        500
-      ),
+      withReportLock('offer'),
       Effect.zipLeft(
         reportOfferReported(
           req.payload.offerId,

@@ -5,16 +5,15 @@ import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specif
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect} from 'effect'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {encryptPublicKey} from '../../db/domain'
 import {reportMessageSent, reportRequestSent} from '../../metrics'
 import {findAndEnsureReceiverAndSenderInbox} from '../../utils/findAndEnsureReceiverAndSenderInbox'
 import {
-  withInboxActionFromSecurityRedisLock,
-  withInboxActionRedisLock,
-} from '../../utils/withInboxActionRedisLock'
+  withInboxActionFromSecurityLock,
+  withInboxActionLock,
+} from '../../utils/withInboxActionLock'
 import {messageRecordToServerMessage} from '../messages/messageRecordToServerMessage'
 
 export const requestApproval = HttpApiBuilder.handler(
@@ -56,11 +55,7 @@ export const requestApproval = HttpApiBuilder.handler(
         }),
         notificationHandled: false,
       } satisfies RequestApprovalResponse
-    }).pipe(
-      withInboxActionFromSecurityRedisLock(),
-      withDbTransaction,
-      makeEndpointEffect
-    )
+    }).pipe(withInboxActionFromSecurityLock(), makeEndpointEffect)
 )
 
 export const requestApprovalV2 = HttpApiBuilder.handler(
@@ -104,9 +99,5 @@ export const requestApprovalV2 = HttpApiBuilder.handler(
         }),
         notificationHandled: false,
       } satisfies RequestApprovalResponse
-    }).pipe(
-      withInboxActionRedisLock(req.payload.publicKey),
-      withDbTransaction,
-      makeEndpointEffect
-    )
+    }).pipe(withInboxActionLock(req.payload.publicKey), makeEndpointEffect)
 )

@@ -10,7 +10,6 @@ import {NodeHttpServerLiveWithPortFromEnv} from '@vexl-next/server-utils/src/Nod
 import {RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
 import {rateLimitingMiddlewareLayer} from '@vexl-next/server-utils/src/RateLimiting/rateLimitngMiddlewareLayer'
 import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
-import {RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
 import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
@@ -124,7 +123,6 @@ export const HttpServerLive = Layer.empty.pipe(
   Layer.provideMerge(OfferDbService.Live),
   Layer.provideMerge(NoteDbService.Live),
   Layer.provideMerge(DbLayer),
-  Layer.provideMerge(RedisService.Live),
   Layer.provideMerge(MetricsClientService.Live),
   Layer.provideMerge(RedisConnectionService.layer(redisUrl))
 )

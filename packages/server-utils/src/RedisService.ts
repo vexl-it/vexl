@@ -2,7 +2,6 @@ import {type UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseco
 import {
   Array,
   Context,
-  Duration,
   Effect,
   Layer,
   Option,
@@ -15,8 +14,6 @@ import {
   type NonEmptyReadonlyArray,
 } from 'effect/Array'
 import {NoSuchElementException} from 'effect/Cause'
-import {catchAllDefect} from 'effect/Effect'
-import Redlock, {type Lock} from 'redlock'
 import {RedisConnectionService} from './RedisConnection'
 
 export class RedisError extends Schema.TaggedError<RedisError>('RedisError')(
@@ -25,12 +22,6 @@ export class RedisError extends Schema.TaggedError<RedisError>('RedisError')(
     cause: Schema.Unknown,
   }
 ) {}
-
-export class RedisLockError extends Schema.TaggedError<RedisLockError>(
-  'RedisLockError'
-)('RedisLockError', {
-  cause: Schema.Unknown,
-}) {}
 
 export interface RedisOperations {
   get: <A, I, R>(
@@ -110,13 +101,6 @@ export interface RedisOperations {
 
   /** Resolves to `true` only for the one caller that actually removed the key. */
   delete: (key: string) => Effect.Effect<boolean, RedisError, never>
-  withLock: <A, E, R>(
-    program: Effect.Effect<A, E, R>
-  ) => (
-    resources: string[] | string,
-    duration?: Duration.DurationInput
-  ) => Effect.Effect<A, E | RedisLockError, R>
-
   addIntoSortedSet: <A, I, R>(
     schema: Schema.Schema<A, I, R>
   ) => (
@@ -163,50 +147,6 @@ export class RedisService extends Context.Tag('RedisService')<
     RedisService,
     Effect.gen(function* (_) {
       const redisClient = yield* _(RedisConnectionService)
-
-      const redlock = yield* _(Effect.sync(() => new Redlock([redisClient])))
-
-      const acquireLockEffect = (
-        resources: string[] | string,
-        duration: Duration.DurationInput
-      ): Effect.Effect<Lock, RedisLockError> => {
-        return Effect.promise(
-          async () =>
-            await redlock.acquire(
-              Array.isArray(resources) ? resources : [resources],
-              Duration.toMillis(duration)
-            )
-        ).pipe(
-          Effect.zipLeft(Effect.logInfo('Acquired Redis lock', {duration})),
-          catchAllDefect((e) => new RedisLockError({cause: e}))
-        )
-      }
-
-      const releaseLockEffect = (lock: Lock): Effect.Effect<void> => {
-        const now = Date.now()
-        if (lock.expiration < now) {
-          return Effect.logWarning(
-            'Attempted to release an expired lock. Lock time should be increased',
-            {overExpirationMillis: now - lock.expiration}
-          )
-        }
-
-        return Effect.promise(async () => await redlock.release(lock)).pipe(
-          Effect.zipLeft(Effect.logInfo('Released Redis lock')),
-          catchAllDefect((e) =>
-            Effect.logWarning('Error while releasing Redis lock', e)
-          )
-        )
-      }
-
-      const withLock: RedisOperations['withLock'] =
-        (program) =>
-        (resources, duration = '300 millis') =>
-          Effect.acquireUseRelease(
-            acquireLockEffect(resources, duration),
-            () => program,
-            releaseLockEffect
-          ).pipe(Effect.withSpan('Redis lock', {attributes: {duration}}))
 
       const setExpiresAt: RedisOperations['setExpiresAt'] = (
         key: string,
@@ -585,7 +525,6 @@ export class RedisService extends Context.Tag('RedisService')<
             )
         },
         delete: deleteKey,
-        withLock,
         addIntoSortedSet: (schema) => {
           const encode = Schema.encode(Schema.parseJson(schema))
           return (key, value, score) =>
@@ -618,29 +557,3 @@ export class RedisService extends Context.Tag('RedisService')<
     })
   )
 }
-
-export const withRedisLock: <A, E, R>(
-  resources: string[] | string,
-  duration?: Duration.DurationInput
-) => (
-  program: Effect.Effect<A, E, R>
-) => Effect.Effect<A, E | RedisLockError, R | RedisService> =
-  (resources, duration) => (program) =>
-    RedisService.pipe(
-      Effect.flatMap((rs) => rs.withLock(program)(resources, duration))
-    )
-
-export const withRedisLockFromEffect: <A, E, R, R2>(
-  resources: Effect.Effect<string[] | string, never, R2>,
-  duration?: Duration.DurationInput
-) => (
-  program: Effect.Effect<A, E, R>
-) => Effect.Effect<A, E | RedisLockError, R | RedisService | R2> =
-  (resources, duration) => (program) =>
-    Effect.gen(function* (_) {
-      const redisService = yield* _(RedisService)
-      const resolvedResources = yield* _(resources)
-      return yield* _(
-        redisService.withLock(program)(resolvedResources, duration)
-      )
-    })

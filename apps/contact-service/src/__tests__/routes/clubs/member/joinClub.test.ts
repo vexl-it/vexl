@@ -14,7 +14,7 @@ import {
   MemberAlreadyInClubError,
 } from '@vexl-next/rest-api/src/services/contact/contracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Effect, Option, Schema} from 'effect'
+import {Array, Effect, Option, Schema} from 'effect'
 import {ClubInvitationLinkDbService} from '../../../../db/ClubInvitationLinkDbService'
 import {ClubMembersDbService} from '../../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../../db/ClubsDbService'
@@ -202,52 +202,37 @@ describe('Join club', () => {
     )
   })
 
-  it('Moderator invitation link should only be valid once', async () => {
+  it('accepts a moderator invitation only once across concurrent requests', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
-
-        const inviteLink = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
-            payload: {
-              clubUuid: club.uuid,
-            },
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
+        const {link} =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+            payload: {clubUuid: club.uuid},
           })
+        const challenges = yield* Effect.forEach(
+          [user1, user2],
+          generateAndSignChallenge
         )
-
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: inviteLink.link.code,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
+        const results = yield* Effect.forEach(
+          challenges,
+          (challenge) =>
+            app.ClubsMember.joinClub({
+              headers: testCommonHeaders,
+              payload: {
+                ...challenge,
+                code: link.code,
+                vexlNotificationToken: Option.none(),
+                contactsImported: false,
+              },
+            }).pipe(Effect.either),
+          {concurrency: 2}
         )
-
-        const errorResponse = yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(generatePrivateKey()))),
-              code: inviteLink.link.code,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          }),
-          Effect.either
-        )
-
-        expectErrorResponse(NotFoundError)(errorResponse)
+        const [errors, joined] = Array.separate(results)
+        expect(joined).toHaveLength(1)
+        expect(errors).toHaveLength(1)
+        expect(Schema.is(NotFoundError)(errors[0])).toBe(true)
       })
     )
   })

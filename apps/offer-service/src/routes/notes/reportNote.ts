@@ -3,12 +3,11 @@ import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ReportNoteLimitReachedError} from '@vexl-next/rest-api/src/services/offer/notesContracts'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
-import {withRedisLockFromEffect} from '@vexl-next/server-utils/src/RedisService'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {reportLimitCountConfig} from '../../configs'
 import {NoteDbService} from '../../db/NoteDbService'
+import {withReportLock} from '../../utils/withOfferLock'
 
 export const reportNote = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -55,14 +54,5 @@ export const reportNote = HttpApiBuilder.handler(
       )
 
       return {}
-    }).pipe(
-      withDbTransaction,
-      withRedisLockFromEffect(
-        CurrentSecurity.pipe(
-          Effect.map((security) => `reportNote:${security.publicKey}`)
-        ),
-        500
-      ),
-      makeEndpointEffect
-    )
+    }).pipe(withReportLock('note'), makeEndpointEffect)
 )

@@ -4,9 +4,7 @@ import {type HttpClient} from '@effect/platform/HttpClient'
 import {HttpApiBuilder} from '@effect/platform/index'
 import {type SqlClient} from '@effect/sql/SqlClient'
 import {type RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
-import {type RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {mockedRateLimitingLayer} from '@vexl-next/server-utils/src/tests/mockedRateLimitingLayer'
-import {mockedRedisLayer} from '@vexl-next/server-utils/src/tests/mockedRedisLayer'
 import {TestRequestHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
 import {
   disposeTestDatabase,
@@ -18,7 +16,6 @@ import {MetricsDbService} from '../../db/MetricsDbService'
 import {MetricsApiLive} from '../../httpServer'
 
 export type MockedContexts =
-  | RedisService
   | SqlClient
   | MetricsDbService
   | HttpClient
@@ -34,7 +31,6 @@ const context = Layer.empty.pipe(
   Layer.provideMerge(mockedRateLimitingLayer),
   Layer.provideMerge(TestRequestHeaders.Live),
   Layer.provideMerge(MetricsDbService.Live),
-  Layer.provideMerge(mockedRedisLayer),
   Layer.provideMerge(DbLayer),
   Layer.provideMerge(NodeContext.layer)
 )

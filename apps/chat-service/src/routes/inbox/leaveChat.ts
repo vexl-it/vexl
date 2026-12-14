@@ -4,13 +4,12 @@ import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specif
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {encryptPublicKey} from '../../db/domain'
 import {reportChatClosed, reportMessageSent} from '../../metrics'
 import {findAndEnsureReceiverAndSenderInbox} from '../../utils/findAndEnsureReceiverAndSenderInbox'
-import {withInboxActionRedisLock} from '../../utils/withInboxActionRedisLock'
+import {withInboxActionLock} from '../../utils/withInboxActionLock'
 import {messageRecordToServerMessage} from '../messages/messageRecordToServerMessage'
 
 export const leaveChat = HttpApiBuilder.handler(
@@ -60,11 +59,10 @@ export const leaveChat = HttpApiBuilder.handler(
         notificationHandled: false,
       } satisfies CancelApprovalResponse
     }).pipe(
-      withInboxActionRedisLock(
+      withInboxActionLock(
         req.payload.senderPublicKey,
         req.payload.receiverPublicKey
       ),
-      withDbTransaction,
       makeEndpointEffect
     )
 )

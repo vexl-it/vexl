@@ -2,10 +2,9 @@ import {HttpApiBuilder} from '@effect/platform/index'
 import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect} from 'effect'
 import {findAndEnsureReceiverAndSenderInbox} from '../../utils/findAndEnsureReceiverAndSenderInbox'
-import {withInboxActionRedisLock} from '../../utils/withInboxActionRedisLock'
+import {withInboxActionLock} from '../../utils/withInboxActionLock'
 
 export const blockInbox = HttpApiBuilder.handler(
   ChatApiSpecification,
@@ -23,9 +22,5 @@ export const blockInbox = HttpApiBuilder.handler(
       )
 
       return {}
-    }).pipe(
-      withInboxActionRedisLock(req.payload.publicKey),
-      withDbTransaction,
-      makeEndpointEffect
-    )
+    }).pipe(withInboxActionLock(req.payload.publicKey), makeEndpointEffect)
 )

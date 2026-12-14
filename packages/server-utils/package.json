@@ -41,8 +41,7 @@
     "@vexl-next/rest-api": "0.0.0",
     "bullmq": "^5.52.1",
     "effect": "^3.22.1",
-    "ioredis": "^5.4.1",
-    "redlock": "^5.0.0-beta.2"
+    "ioredis": "^5.4.1"
   },
   "prettier": "@vexl-next/prettier-config"
 }

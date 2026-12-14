@@ -6,12 +6,11 @@ import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/spec
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {reportLimitCountConfig} from '../configs'
 import {OfferDbService} from '../db/OfferDbService'
 import {reportClubOfferReported} from '../metrics'
-import {withReportClubOfferRedisLock} from '../utils/withReportClubOfferRedisLock'
+import {withReportLock} from '../utils/withOfferLock'
 
 export const reportClubOffer = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -61,13 +60,7 @@ export const reportClubOffer = HttpApiBuilder.handler(
 
       return {}
     }).pipe(
-      withReportClubOfferRedisLock({
-        publicKeyE: CurrentSecurity.pipe(
-          Effect.map((security) => security.publicKey)
-        ),
-        offerId: req.payload.offerId,
-      }),
-      withDbTransaction,
+      withReportLock('offer'),
       Effect.zipLeft(
         reportClubOfferReported(
           req.payload.offerId,

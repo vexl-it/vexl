@@ -3,20 +3,14 @@ import {
   UnexpectedServerError,
 } from '@vexl-next/domain/src/general/commonErrors'
 import {ConfigError, Effect, Schema} from 'effect/index'
-import {RedisLockError} from './RedisService'
 import {TransactionError} from './withDbTransaction'
-
-const UnexpectedServerErrors = Schema.Union(RedisLockError, TransactionError)
 
 function isRExcludingHandledErrors<R>(
   e: R
-): e is Exclude<
-  R,
-  ConfigError.ConfigError | typeof UnexpectedServerErrors.Type
-> {
+): e is Exclude<R, ConfigError.ConfigError | TransactionError> {
   return (
     Schema.is(NotFoundError)(e) ||
-    (!ConfigError.isConfigError(e) && !Schema.is(UnexpectedServerErrors)(e))
+    (!ConfigError.isConfigError(e) && !Schema.is(TransactionError)(e))
   )
 }
 
@@ -27,12 +21,12 @@ export const makeEndpointEffect = <A, R, I>(
     | UnexpectedServerError
     | ConfigError.ConfigError
     | NotFoundError
-    | typeof UnexpectedServerErrors.Type,
+    | TransactionError,
     I
   >
 ): Effect.Effect<
   A,
-  | Exclude<R, ConfigError.ConfigError | typeof UnexpectedServerErrors.Type>
+  | Exclude<R, ConfigError.ConfigError | TransactionError>
   | UnexpectedServerError
   | NotFoundError,
   I
@@ -43,16 +37,13 @@ export const makeEndpointEffect = <A, R, I>(
         e
       ): Effect.Effect<
         A,
-        | Exclude<
-            R,
-            ConfigError.ConfigError | typeof UnexpectedServerErrors.Type
-          >
+        | Exclude<R, ConfigError.ConfigError | TransactionError>
         | UnexpectedServerError
         | NotFoundError,
         I
       > => {
         if (
-          Schema.is(UnexpectedServerErrors)(e) ||
+          Schema.is(TransactionError)(e) ||
           ConfigError.isConfigError(e) ||
           // If the error is already an unexpected server error,
           // we still want to blind it to avoid leaking sensitive information
@@ -64,15 +55,7 @@ export const makeEndpointEffect = <A, R, I>(
           )
         }
 
-        if (isRExcludingHandledErrors(e))
-          return Effect.fail(e) satisfies Effect.Effect<
-            any,
-            | Exclude<
-                R,
-                ConfigError.ConfigError | typeof UnexpectedServerErrors.Type
-              >
-            | NotFoundError
-          >
+        if (isRExcludingHandledErrors(e)) return Effect.fail(e)
 
         return Effect.zipRight(
           Effect.logError('How can this happen? Unhandled error'),

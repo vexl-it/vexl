@@ -7,14 +7,13 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect} from 'effect'
 import {OfferDbService} from '../db/OfferDbService'
 import {reportOfferModified} from '../metrics'
 import {hashAdminId} from '../utils/hashAdminId'
 import {offerPartsToServerOffer} from '../utils/offerPartsToServerOffer'
 import {validatePrivatePartsWhenSavingAll} from '../utils/validatePrivatePartsWhenSavingAll'
-import {withOfferAdminActionRedisLock} from '../utils/withOfferAdminRedisLock'
+import {withOfferAdminActionLock} from '../utils/withOfferLock'
 
 export const updateOffer = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -83,8 +82,7 @@ export const updateOffer = HttpApiBuilder.handler(
         Effect.map(offerPartsToServerOffer)
       )
     }).pipe(
-      withDbTransaction,
-      withOfferAdminActionRedisLock(req.payload.adminId),
+      withOfferAdminActionLock(req.payload.adminId),
       Effect.zipLeft(
         reportOfferModified(commonMetricAttributesFromHeaders(req.headers))
       ),

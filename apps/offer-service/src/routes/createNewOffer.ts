@@ -5,14 +5,13 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {OfferDbService} from '../db/OfferDbService'
 import {reportOfferCreated} from '../metrics'
 import {hashAdminId} from '../utils/hashAdminId'
 import {offerPartsToServerOffer} from '../utils/offerPartsToServerOffer'
 import {validatePrivatePartsWhenSavingAll} from '../utils/validatePrivatePartsWhenSavingAll'
-import {withOfferAdminActionRedisLock} from '../utils/withOfferAdminRedisLock'
+import {withOfferAdminActionLock} from '../utils/withOfferLock'
 
 export const createNewOffer = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -76,8 +75,7 @@ export const createNewOffer = HttpApiBuilder.handler(
         Effect.map((o) => ({...o, adminId: req.payload.adminId}))
       )
     }).pipe(
-      withDbTransaction,
-      withOfferAdminActionRedisLock(req.payload.adminId),
+      withOfferAdminActionLock(req.payload.adminId),
       Effect.withSpan('createNewOffer'),
       Effect.zipLeft(
         reportOfferCreated({

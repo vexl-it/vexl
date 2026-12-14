@@ -11,13 +11,12 @@ import {
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {ClubMemberCountChangeDbService} from '../../../db/ClubMemberCountChangeDbService'
 import {ClubMembersDbService} from '../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
 import {UserNotificationService} from '../../../services/UserNotificationService'
-import {withClubJoiningActionRedisLock} from '../../../utils/withClubJoiningActionRedisLock'
+import {withClubJoiningActionLock} from '../../../utils/withClubJoiningActionLock'
 import {clubHasCapacityForAnotherUser} from '../utils/clubHasCapacityForAnotherUser'
 
 export const addUserToTheClub = HttpApiBuilder.handler(
@@ -105,9 +104,5 @@ export const addUserToTheClub = HttpApiBuilder.handler(
       return {
         newCount,
       } satisfies AddUserToTheClubResponse
-    }).pipe(
-      withDbTransaction,
-      withClubJoiningActionRedisLock(req.payload.clubUuid),
-      makeEndpointEffect
-    )
+    }).pipe(withClubJoiningActionLock(req.payload.clubUuid), makeEndpointEffect)
 )

@@ -1,16 +1,16 @@
+import {type SqlClient} from '@effect/sql'
 import {Queue, Worker} from 'bullmq'
-import {type Duration, Effect, Layer, Runtime} from 'effect'
+import {type Context, Effect, Layer, Runtime} from 'effect'
 import {RedisNamespacePrefixConfig} from './commonConfigs'
 import {RedisConnectionService} from './RedisConnection'
-import {type RedisService, withRedisLock} from './RedisService'
+import {tryWithPostgresLock} from './withPostgresLock'
 
 /**
  * Creates a layer that runs `task` on a BullMQ repeatable job (job
  * scheduler), either every `intervalMs` milliseconds or on a `cronPattern`
  * (standard cron expression, evaluated in the server timezone — UTC in our
  * deployments). The schedule lives in Redis, so it fires even across service
- * restarts, and the task itself is guarded by a Redis lock so only one
- * replica executes it per tick (other replicas skip the tick). Task errors
+ * restarts. A PostgreSQL advisory lock skips overlapping runs. Task errors
  * are logged and never crash the layer.
  *
  * Note: an `intervalMs` schedule fires its first tick immediately when the
@@ -26,14 +26,10 @@ export const makeRepeatingTaskLayer = <E1, R1, E2, R2>({
   jobName,
   intervalMs,
   cronPattern,
-  lockResource,
-  lockDuration,
   task,
 }: {
   queueName: string
   jobName: string
-  lockResource: string
-  lockDuration: Duration.DurationInput
   task: Effect.Effect<void, E2, R2>
 } & (
   | {
@@ -47,17 +43,23 @@ export const makeRepeatingTaskLayer = <E1, R1, E2, R2>({
 )): Layer.Layer<
   never,
   never,
-  R1 | R2 | RedisConnectionService | RedisService
+  R1 | R2 | RedisConnectionService | SqlClient.SqlClient
 > => {
-  const taskWithLock = task.pipe(
-    Effect.catchAll((e) =>
-      Effect.logError(`Repeating task ${jobName} failed`, e)
-    ),
-    withRedisLock(lockResource, lockDuration),
-    Effect.catchTag('RedisLockError', () =>
+  const taskWithLock = Effect.contextWithEffect(
+    (context: Context.Context<R2>) =>
+      task.pipe(
+        // Keep task writes that must commit before enqueueing outside the lock transaction.
+        Effect.mapInputContext<never, R2>(() => context),
+        tryWithPostgresLock(`repeating-task:${queueName}`)
+      )
+  ).pipe(
+    Effect.catchTag('PostgresLockBusy', () =>
       Effect.logInfo(
         `Skipping repeating task ${jobName} because another worker holds the lock`
       )
+    ),
+    Effect.catchAll((e) =>
+      Effect.logError(`Repeating task ${jobName} failed`, e)
     ),
     // Defects (thrown exceptions, Effect.die) are not covered by the typed
     // catches above. Without this they would reject into BullMQ's processor
@@ -116,7 +118,7 @@ export const makeRepeatingTaskLayer = <E1, R1, E2, R2>({
       // worker is registered — instead of blocking on an infinite stream,
       // which would stall every layer depending on this one (e.g. the HTTP
       // server never binding its port).
-      const runtime = yield* _(Effect.runtime<R2 | RedisService>())
+      const runtime = yield* _(Effect.runtime<R2 | SqlClient.SqlClient>())
 
       yield* _(
         Effect.acquireRelease(

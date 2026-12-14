@@ -13,7 +13,6 @@ overrides:
   react-native-draggable@3.3.0: 3.3.0
   readable-stream@~2.3.6: 2.3.8
   readable-stream@^2.3.8: 2.3.8
-  redlock@^5.0.0-beta.2: 5.0.0-beta2
 
 patchedDependencies:
   '@bam.tech/react-native-image-resizer@3.0.11': d15338764703b0ac89d1891d9fdb18221653663d25bd9c657bcc7b91f52d9dce
@@ -23,7 +22,6 @@ patchedDependencies:
   react-native-draggable@3.3.0: 5509ed5b561b1f0b3c945fed545d1526101d31edd6ff4b0089b63858f5e070d5
   react-native-pager-view@8.0.2: 59abfa669876ce5d90aa4edc13f51a738c32af8725ee0e3db5625586711597f4
   readable-stream@2.3.8: 2f794c8f173b7764934bbd986493dd28d5f2138f9395eea7064e2cf28363d5a2
-  redlock@5.0.0-beta2: 6ec40d8db34c68c87ba0de3c57bb80c1a7e9dc1f9d39aab23dd48c0211190873
 
 importers:
 
@@ -2434,9 +2432,6 @@ importers:
       ioredis:
         specifier: 5.11.1
         version: 5.11.1
-      redlock:
-        specifier: 5.0.0-beta2
-        version: 5.0.0-beta2(patch_hash=6ec40d8db34c68c87ba0de3c57bb80c1a7e9dc1f9d39aab23dd48c0211190873)
     devDependencies:
       '@vexl-next/eslint-config':
         specifier: 0.0.0
@@ -11620,10 +11615,6 @@ packages:
   redis-parser@3.0.0:
     resolution: {integrity: sha512-DJnGAeenTdpMEH6uAJRK/uiyEIH9WVsUmoLwzudwGJUwZPp80PDBWPHXSAGNPwNvIXAbe7MSUB1zQFugFml66A==}
     engines: {node: '>=4'}
-
-  redlock@5.0.0-beta2:
-    resolution: {integrity: sha512-l7CItIezGOdU0ot3DfQuO54lWHal72crZ+Vb91tZgyyUCTvQRPKug79sDA+ZMcPP8gIcpoIKZaNfvWETOKnmOA==}
-    engines: {node: '>=12'}
 
   redux-thunk@3.1.0:
     resolution: {integrity: sha512-NW2r5T6ksUKXCabzhL9z+h206HQw/NJkcLm1GPImRQ8IzfXwRGqjVhKJGauHirT0DAuyy6hjdnMZaRoAcy0Klw==}
@@ -25565,10 +25556,6 @@ snapshots:
   redis-parser@3.0.0:
     dependencies:
       redis-errors: 1.2.0
-
-  redlock@5.0.0-beta2(patch_hash=6ec40d8db34c68c87ba0de3c57bb80c1a7e9dc1f9d39aab23dd48c0211190873):
-    dependencies:
-      node-abort-controller: 3.1.1
 
   redux-thunk@3.1.0(redux@5.0.1):
     dependencies:

@@ -8,7 +8,6 @@ import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {ClubInvitationLinkDbService} from '../../../db/ClubInvitationLinkDbService'
 import {ClubMemberCountChangeDbService} from '../../../db/ClubMemberCountChangeDbService'
@@ -17,7 +16,7 @@ import {ClubsDbService} from '../../../db/ClubsDbService'
 import {reportUserJoinedClubAndImportedContacts} from '../../../metrics'
 import {UserNotificationService} from '../../../services/UserNotificationService'
 import {findClubMemberByPublicKeyV1OrV2} from '../../../utils/findClubMemberByPublicKeyV1OrV2'
-import {withClubJoiningActionRedisLock} from '../../../utils/withClubJoiningActionRedisLock'
+import {withClubJoiningActionLock} from '../../../utils/withClubJoiningActionLock'
 import {clubHasCapacityForAnotherUser} from '../utils/clubHasCapacityForAnotherUser'
 
 export const joinClub = HttpApiBuilder.handler(
@@ -34,39 +33,52 @@ export const joinClub = HttpApiBuilder.handler(
       const linksDb = yield* _(ClubInvitationLinkDbService)
       const userNotificationService = yield* _(UserNotificationService)
 
-      const inviteLink = yield* _(
-        linksDb.findInvitationLinkByCode({
+      const findInvite = linksDb
+        .findInvitationLinkByCode({
           code: req.payload.code,
-        }),
-        Effect.flatten,
-        Effect.catchTag(
-          'NoSuchElementException',
-          () =>
-            new NotFoundError({
-              message: 'Invitation link not found error',
-            })
+        })
+        .pipe(
+          Effect.flatten,
+          Effect.catchTag(
+            'NoSuchElementException',
+            () =>
+              new NotFoundError({
+                message: 'Invitation link not found error',
+              })
+          )
         )
-      )
 
-      const club = yield* _(
-        clubsDb.findClub({
-          id: inviteLink.clubId,
-        }),
-        Effect.flatten,
-        Effect.catchTag(
-          'NoSuchElementException',
-          () =>
-            new UnexpectedServerError({
-              status: 500,
-              cause: new Error(
-                'Club not found by id from invitation link. This should not happen'
-              ),
-            })
+      const originalInvite = yield* findInvite
+      const findClub = clubsDb
+        .findClub({
+          id: originalInvite.clubId,
+        })
+        .pipe(
+          Effect.flatten,
+          Effect.catchTag(
+            'NoSuchElementException',
+            () =>
+              new UnexpectedServerError({
+                status: 500,
+                cause: new Error(
+                  'Club not found by id from invitation link. This should not happen'
+                ),
+              })
+          )
         )
-      )
+
+      const {uuid} = yield* findClub
 
       return yield* _(
         Effect.gen(function* (_) {
+          // A previous holder may have consumed this admin link while we waited.
+          const inviteLink = yield* findInvite.pipe(
+            Effect.filterOrFail(
+              (link) => link.id === originalInvite.id,
+              () => new NotFoundError({message: 'Invitation link not found'})
+            )
+          )
+          const club = yield* findClub
           yield* _(clubHasCapacityForAnotherUser(club))
           yield* _(
             findClubMemberByPublicKeyV1OrV2(
@@ -139,7 +151,7 @@ export const joinClub = HttpApiBuilder.handler(
             },
           }
         }),
-        withClubJoiningActionRedisLock(club.uuid)
+        withClubJoiningActionLock(uuid)
       )
-    }).pipe(withDbTransaction, makeEndpointEffect)
+    }).pipe(makeEndpointEffect)
 )

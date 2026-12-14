@@ -246,7 +246,5 @@ export const reportMetricsLayer = makeRepeatingTaskLayer({
   queueName: 'chat-service-report-gauges',
   jobName: 'report_gauges',
   cronPattern: reportGaugesCronConfig,
-  lockResource: 'chatService:reportGauges',
-  lockDuration: '10 minutes',
   task: reportGaugesTask,
 })

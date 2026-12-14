@@ -11,12 +11,11 @@ import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {type RedisService} from '@vexl-next/server-utils/src/RedisService'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {UserDbService} from '../../db/UserDbService'
 import {reportUserRefresh} from '../../metrics'
 import {serverHashPhoneNumber} from '../../utils/serverHashContact'
-import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
+import {withUserActionLock} from '../../utils/withUserActionLock'
 import {
   ensureLoginSessionProof,
   useUpLoginSessionProof,
@@ -108,8 +107,7 @@ export const refreshUser = HttpApiBuilder.handler(
             })
           )
         }).pipe(
-          withDbTransaction,
-          withUserActionRedisLock(security.hash),
+          withUserActionLock(security.hash),
           Effect.tap(notifyContactsAboutReturnedUser),
           Effect.as({})
         )

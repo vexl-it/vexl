@@ -10,11 +10,10 @@ import {
 } from '@vexl-next/rest-api/src/services/offer/contracts'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect, Option} from 'effect'
 import {OfferDbService} from '../db/OfferDbService'
 import {hashAdminId} from '../utils/hashAdminId'
-import {withOfferAdminActionRedisLock} from '../utils/withOfferAdminRedisLock'
+import {withOfferAdminActionLock} from '../utils/withOfferLock'
 
 const isWithoutDuplicates = (
   privateList: readonly ServerPrivatePart[]
@@ -84,9 +83,5 @@ export const createPrivatePart = HttpApiBuilder.handler(
         )
       )
       return {}
-    }).pipe(
-      withDbTransaction,
-      withOfferAdminActionRedisLock(req.payload.adminId),
-      makeEndpointEffect
-    )
+    }).pipe(withOfferAdminActionLock(req.payload.adminId), makeEndpointEffect)
 )

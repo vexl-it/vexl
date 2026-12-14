@@ -3,7 +3,7 @@
 All backend services report metrics as `MetricsMessage`s pushed to a BullMQ queue. The metrics service consumes the queue and inserts each message into the `metrics` table (`name`, `uuid`, `value`, `timestamp`, `type`, `attributes` jsonb). The only exception is the notification interaction endpoint, which the metrics service writes to the table directly.
 
 - `type` is `Increment` (event counter, `value` defaults to 1) or `Total` (gauge — absolute value at report time).
-- Gauges are reported periodically. They run as a Redis-locked scheduled task (only one replica runs each tick) on each service's `REPORT_GAUGES_CRON` cron pattern (default `0 * * * *`, hourly at minute 0 UTC).
+- BullMQ schedules gauge reports on each service's `REPORT_GAUGES_CRON` pattern (default `0 * * * *`, hourly at minute 0 UTC). A PostgreSQL advisory lock prevents overlapping runs across replicas.
 
 **Keep this document in sync**: when a metric or its attributes change, or a new one is added, update this file.
 

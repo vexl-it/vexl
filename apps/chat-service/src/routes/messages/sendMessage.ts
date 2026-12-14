@@ -5,7 +5,6 @@ import {ForbiddenMessageTyperror} from '@vexl-next/rest-api/src/services/contact
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {encryptPublicKey} from '../../db/domain'
@@ -15,7 +14,7 @@ import {
 } from '../../metrics'
 import {findAndEnsureReceiverAndSenderInbox} from '../../utils/findAndEnsureReceiverAndSenderInbox'
 import {forbiddenMessageTypes} from '../../utils/forbiddenMessageTypes'
-import {withInboxActionRedisLock} from '../../utils/withInboxActionRedisLock'
+import {withInboxActionLock} from '../../utils/withInboxActionLock'
 import {messageRecordToServerMessage} from './messageRecordToServerMessage'
 
 export const sendMessage = HttpApiBuilder.handler(
@@ -63,8 +62,7 @@ export const sendMessage = HttpApiBuilder.handler(
         notificationHandled: false,
       } satisfies SendMessageResponse
     }).pipe(
-      withInboxActionRedisLock(req.payload.receiverPublicKey),
-      withDbTransaction,
+      withInboxActionLock(req.payload.receiverPublicKey),
       Effect.zipLeft(
         Effect.all([
           reportMessageSent(1, commonMetricAttributesFromHeaders(req.headers)),

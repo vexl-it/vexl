@@ -16,7 +16,5 @@ export const ExpiredMessagesCleanupWorkerLayer = makeRepeatingTaskLayer({
   queueName: 'chat-service-clear-expired-messages',
   jobName: 'clear_expired_messages',
   cronPattern: clearExpiredMessagesCronConfig,
-  lockResource: 'chatService:clearExpiredMessages',
-  lockDuration: '10 minutes',
   task: clearExpiredMessagesTask,
 })

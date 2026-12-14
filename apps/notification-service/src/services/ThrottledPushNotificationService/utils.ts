@@ -1,12 +1,9 @@
 import {type VexlNotificationTokenSecret} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
-import {RedisService} from '@vexl-next/server-utils/src/RedisService'
-import {Effect} from 'effect/index'
+import {
+  type PostgresLock,
+  withPostgresLock,
+} from '@vexl-next/server-utils/src/withPostgresLock'
 
-export const lockOnNotificationToken =
-  (token: VexlNotificationTokenSecret) =>
-  <A, E, R>(a: Effect.Effect<A, E, R>) =>
-    RedisService.pipe(
-      Effect.flatMap((redis) =>
-        redis.withLock(a)(`notification-token-lock:${token}`)
-      )
-    )
+export const lockOnNotificationToken = (
+  token: VexlNotificationTokenSecret
+): PostgresLock => withPostgresLock(`notification-token-lock:${token}`)

@@ -3,12 +3,11 @@ import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specif
 import {InboxDoesNotExistError} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect, Option} from 'effect'
 import {InboxDbService} from '../../db/InboxDbService'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {hashPublicKey} from '../../db/domain'
-import {withInboxActionRedisLock} from '../../utils/withInboxActionRedisLock'
+import {withInboxActionLock} from '../../utils/withInboxActionLock'
 
 export const deleteInboxes = HttpApiBuilder.handler(
   ChatApiSpecification,
@@ -42,10 +41,13 @@ export const deleteInboxes = HttpApiBuilder.handler(
           yield* _(messagesDb.deleteAllMessagesByInboxId(inbox.id))
 
           yield* _(inboxService.deleteInboxByPublicKey(hashedPublicKey))
-        }).pipe(
-          withInboxActionRedisLock(inboxToDelete.publicKey),
-          Effect.flatMap(() => Effect.succeed({}))
-        )
+          return {}
+        })
       )
-    ).pipe(withDbTransaction, makeEndpointEffect)
+    ).pipe(
+      withInboxActionLock(
+        ...Array.map(req.payload.dataForRemoval, (inbox) => inbox.publicKey)
+      ),
+      makeEndpointEffect
+    )
 )

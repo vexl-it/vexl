@@ -48,7 +48,5 @@ export const AnalyticsExpiryWorkerLayer = makeRepeatingTaskLayer({
   queueName: 'metrics-service-analytics-expiry',
   jobName: 'analytics_expiry',
   cronPattern: analyticsExpiryCronConfig,
-  lockResource: 'metricsService:analyticsExpiry',
-  lockDuration: '10 minutes',
   task: expireAnalyticsStatesTask,
 })

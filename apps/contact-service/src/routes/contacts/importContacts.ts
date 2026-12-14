@@ -4,7 +4,6 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {DashboardReportsService} from '@vexl-next/server-utils/src/DashboardReportsService'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect, flow, Option, pipe} from 'effect'
 import {ContactDbService} from '../../db/ContactDbService'
 import {UserDbService} from '../../db/UserDbService'
@@ -12,7 +11,7 @@ import {
   hashForClient,
   serverHashPhoneNumber,
 } from '../../utils/serverHashContact'
-import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
+import {withUserActionLock} from '../../utils/withUserActionLock'
 import {ImportContactsQuotaService} from './importContactsQuotaService'
 import {notifyOthersAboutNewUserForked} from './utils/notifyOthersAboutNewUser'
 
@@ -139,8 +138,7 @@ export const importContacts = HttpApiBuilder.handler(
           }
         }).pipe(
           Effect.withSpan('Import contacts'),
-          withDbTransaction,
-          withUserActionRedisLock(security.hash),
+          withUserActionLock(security.hash),
           Effect.tap(({newContacts}) =>
             // Need to do this after the DB transaction is committed
             notifyOthersAboutNewUserForked({

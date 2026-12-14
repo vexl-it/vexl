@@ -231,8 +231,6 @@ export const mockedRedisLayer = Layer.effect(
           Effect.zipLeft(Ref.update(sortedSetState, HashMap.remove(key))),
           Effect.catchTag('NoSuchElementException', () => Effect.succeed([]))
         ),
-
-      withLock: (effect) => () => effect,
     }
 
     return toReturn

@@ -3,11 +3,10 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {CanNotDeletePrivatePartOfAuthor} from '@vexl-next/rest-api/src/services/offer/contracts'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect, Option, flow, pipe} from 'effect'
 import {OfferDbService} from '../db/OfferDbService'
 import {hashAdminId} from '../utils/hashAdminId'
-import {withOfferAdminActionRedisLock} from '../utils/withOfferAdminRedisLock'
+import {withOfferAdminActionLock} from '../utils/withOfferLock'
 
 export const deletePrivatePart = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -71,8 +70,7 @@ export const deletePrivatePart = HttpApiBuilder.handler(
       )
       return {}
     }).pipe(
-      withDbTransaction,
-      withOfferAdminActionRedisLock([...req.payload.adminIds]),
+      withOfferAdminActionLock(...req.payload.adminIds),
       makeEndpointEffect
     )
 )

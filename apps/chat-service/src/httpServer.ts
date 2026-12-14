@@ -11,7 +11,6 @@ import {rateLimitingMiddlewareLayer} from '@vexl-next/server-utils/src/RateLimit
 
 import {RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
 import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
-import {RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {S3Service} from '@vexl-next/server-utils/src/S3Service'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
@@ -119,6 +118,5 @@ export const HttpServerLive = Layer.mergeAll(
   Layer.provideMerge(DbLayer),
   Layer.provideMerge(MetricsClientService.Live),
   Layer.provide(S3Service.Live),
-  Layer.provideMerge(RedisService.Live),
   Layer.provideMerge(RedisConnectionService.layer(redisUrl))
 )

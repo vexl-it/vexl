@@ -5,13 +5,12 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {InvalidNoteExpirationError} from '@vexl-next/rest-api/src/services/offer/notesContracts'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {NoteDbService} from '../../db/NoteDbService'
 import {hashNoteAdminId} from '../../utils/hashNoteIds'
 import {notePartsToServerNote} from '../../utils/notePartsToServerNote'
 import {validatePrivatePartsWhenSavingAll} from '../../utils/validatePrivatePartsWhenSavingAll'
-import {withNoteAdminActionRedisLock} from '../../utils/withNoteRedisLock'
+import {withNoteAdminActionLock} from '../../utils/withOfferLock'
 
 const ONE_HOUR_IN_MS = 60 * 60 * 1000
 const MAX_EXPIRATION_IN_MS =
@@ -89,8 +88,7 @@ export const createNewNote = HttpApiBuilder.handler(
         Effect.map(notePartsToServerNote)
       )
     }).pipe(
-      withDbTransaction,
-      withNoteAdminActionRedisLock(req.payload.adminId),
+      withNoteAdminActionLock(req.payload.adminId),
       Effect.withSpan('createNewNote'),
       makeEndpointEffect
     )

@@ -121,7 +121,7 @@ Upsert semantics: `INSERT ... ON CONFLICT (id) DO UPDATE SET payload, revision, 
 
 ### 4.4 Expiry and retention job
 
-One daily task via `makeRepeatingTaskLayer` (`packages/server-utils/src/repeatingTask.ts`, Redis locked, cron `15 3 * * *` UTC):
+The daily expiry task uses `makeRepeatingTaskLayer` (`packages/server-utils/src/repeatingTask.ts`, cron `15 3 * * *` UTC). A PostgreSQL advisory lock prevents overlapping runs.
 
 1. `UPDATE analytics_states SET id = NULL WHERE id IS NOT NULL AND kind = 'journey' AND start_day < today - (lifetimeDays + graceDays)` per definition (grace 7 days).
 2. Same for aggregations, counted from the bucket end day: `start_day < today - (periodDays - 1 + settleDays)`, the same rule the handler uses for staleness (`periodDays` is 1 for day, 7 for week and 31 for month buckets).

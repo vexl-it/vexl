@@ -1,11 +1,10 @@
 import {HttpApiBuilder} from '@effect/platform/index'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect} from 'effect'
 import {NoteDbService} from '../../db/NoteDbService'
 import {hashNoteRepostId} from '../../utils/hashNoteIds'
-import {withNoteRepostActionRedisLock} from '../../utils/withNoteRedisLock'
+import {withNoteRepostActionLock} from '../../utils/withOfferLock'
 
 export const undoRepostNote = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -28,8 +27,7 @@ export const undoRepostNote = HttpApiBuilder.handler(
 
       return {}
     }).pipe(
-      withDbTransaction,
-      withNoteRepostActionRedisLock([...req.urlParams.repostIds]),
+      withNoteRepostActionLock(...req.urlParams.repostIds),
       makeEndpointEffect
     )
 )

@@ -10,8 +10,6 @@ export const CleanReportedClubRecordsWorkerLayer = makeRepeatingTaskLayer({
   queueName: 'contact-service-clean-reported-club-records',
   jobName: 'clean_reported_club_records',
   intervalMs: cleanReportedClubRecordsIntervalMsConfig,
-  lockResource: 'contactService:cleanReportedClubRecords',
-  lockDuration: '5 minutes',
   task: Effect.gen(function* (_) {
     const db = yield* _(ClubMembersDbService)
     const clubReportLimitIntervalDays = yield* _(

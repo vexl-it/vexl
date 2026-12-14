@@ -4,11 +4,10 @@ import {DuplicatedPublicKeyError} from '@vexl-next/rest-api/src/services/offer/c
 import {type ServerNotePrivatePart} from '@vexl-next/rest-api/src/services/offer/notesContracts'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect, Option} from 'effect'
 import {NoteDbService} from '../../db/NoteDbService'
 import {hashNoteRepostId} from '../../utils/hashNoteIds'
-import {withNoteRepostActionRedisLock} from '../../utils/withNoteRedisLock'
+import {withNoteRepostActionLock} from '../../utils/withOfferLock'
 import {replaceNotePrivateParts} from './utils/replaceNotePrivateParts'
 
 const isWithoutDuplicates = (
@@ -52,8 +51,7 @@ export const createRepostNotePrivatePart = HttpApiBuilder.handler(
 
       return {}
     }).pipe(
-      withDbTransaction,
-      withNoteRepostActionRedisLock(req.payload.repostId),
+      withNoteRepostActionLock(req.payload.repostId),
       Effect.withSpan('createRepostNotePrivatePart'),
       makeEndpointEffect
     )

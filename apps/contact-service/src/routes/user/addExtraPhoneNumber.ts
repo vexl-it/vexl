@@ -6,12 +6,11 @@ import {
 } from '@vexl-next/rest-api/src/services/contact/contracts'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect} from 'effect'
 import {ContactDbService} from '../../db/ContactDbService'
 import {UserDbService} from '../../db/UserDbService'
 import {serverHashPhoneNumber} from '../../utils/serverHashContact'
-import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
+import {withUserActionLock} from '../../utils/withUserActionLock'
 import {notifyOthersAboutNewUserForked} from '../contacts/utils/notifyOthersAboutNewUser'
 import {findUserOrFail} from './utils/refreshUserRecord'
 import {releasePhoneNumber} from './utils/releasePhoneNumber'
@@ -70,11 +69,7 @@ export const addExtraPhoneNumber = HttpApiBuilder.handler(
           )
           return {extraNumberHash, contactsToNotify}
         }).pipe(
-          withDbTransaction,
-          withUserActionRedisLock(
-            security.hash,
-            security.extraNumberClientHash
-          ),
+          withUserActionLock(security.hash, security.extraNumberClientHash),
           Effect.tap(({extraNumberHash, contactsToNotify}) =>
             Array.isNonEmptyReadonlyArray(contactsToNotify)
               ? notifyOthersAboutNewUserForked({

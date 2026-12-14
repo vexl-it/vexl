@@ -3,11 +3,10 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {CanNotDeletePrivatePartOfAuthor} from '@vexl-next/rest-api/src/services/offer/contracts'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect, Option, flow, pipe} from 'effect'
 import {NoteDbService} from '../../db/NoteDbService'
 import {hashNoteAdminId} from '../../utils/hashNoteIds'
-import {withNoteAdminActionRedisLock} from '../../utils/withNoteRedisLock'
+import {withNoteAdminActionLock} from '../../utils/withOfferLock'
 
 export const deleteNotePrivatePart = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -70,8 +69,7 @@ export const deleteNotePrivatePart = HttpApiBuilder.handler(
       )
       return {}
     }).pipe(
-      withDbTransaction,
-      withNoteAdminActionRedisLock([...req.payload.adminIds]),
+      withNoteAdminActionLock(...req.payload.adminIds),
       makeEndpointEffect
     )
 )

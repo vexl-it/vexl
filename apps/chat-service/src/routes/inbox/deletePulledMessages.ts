@@ -4,13 +4,12 @@ import {InboxDoesNotExistError} from '@vexl-next/rest-api/src/services/contact/c
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {InboxDbService} from '../../db/InboxDbService'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {hashPublicKey} from '../../db/domain'
 import {reportMessageFetchedAndRemoved} from '../../metrics'
-import {withInboxActionRedisLock} from '../../utils/withInboxActionRedisLock'
+import {withInboxActionLock} from '../../utils/withInboxActionLock'
 
 export const deletePulledMessages = HttpApiBuilder.handler(
   ChatApiSpecification,
@@ -48,9 +47,5 @@ export const deletePulledMessages = HttpApiBuilder.handler(
       )
 
       return {}
-    }).pipe(
-      withInboxActionRedisLock(req.payload.publicKey),
-      withDbTransaction,
-      makeEndpointEffect
-    )
+    }).pipe(withInboxActionLock(req.payload.publicKey), makeEndpointEffect)
 )

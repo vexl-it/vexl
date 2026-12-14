@@ -4,12 +4,11 @@ import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect, Option} from 'effect'
 import {UserDbService} from '../../db/UserDbService'
 import {reportUserLoggedIn} from '../../metrics'
 import {serverHashPhoneNumber} from '../../utils/serverHashContact'
-import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
+import {withUserActionLock} from '../../utils/withUserActionLock'
 import {ensureLoginSessionProof} from './utils/ensureLoginSessionProof'
 import {releasePhoneNumber} from './utils/releasePhoneNumber'
 
@@ -69,7 +68,7 @@ export const createUser = HttpApiBuilder.handler(
             })
           )
           return {}
-        }).pipe(withDbTransaction, withUserActionRedisLock(security.hash))
+        }).pipe(withUserActionLock(security.hash))
       ),
       makeEndpointEffect
     )

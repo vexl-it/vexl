@@ -14,9 +14,7 @@ import {
 
 const REPEAT_QUEUE_NAME = 'notification-service-repeatable-jobs'
 const ISSUE_NOTIFICATION_BATCH_JOB_NAME = 'issue_notification_batch'
-const ISSUE_NOTIFICATION_BATCH_LOCK_RESOURCE =
-  'notification-service:vexl-product-notification-batch'
-const ISSUE_NOTIFICATION_BATCH_LOCK_DURATION = '5 minutes'
+
 type EnqueueUserNotificationContext =
   'mqService/contact-service_new-user-notifications-processing-queue'
 
@@ -87,7 +85,5 @@ export const VexlProductNotificationBatchWorkerLayer = makeRepeatingTaskLayer({
   queueName: REPEAT_QUEUE_NAME,
   jobName: ISSUE_NOTIFICATION_BATCH_JOB_NAME,
   intervalMs: vexlProductNotificationBatchSendIntervalMsConfig,
-  lockResource: ISSUE_NOTIFICATION_BATCH_LOCK_RESOURCE,
-  lockDuration: ISSUE_NOTIFICATION_BATCH_LOCK_DURATION,
   task: issueNotificationBatch,
 })

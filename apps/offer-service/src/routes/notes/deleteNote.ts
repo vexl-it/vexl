@@ -1,11 +1,10 @@
 import {HttpApiBuilder} from '@effect/platform/index'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect} from 'effect'
 import {NoteDbService} from '../../db/NoteDbService'
 import {hashNoteAdminId} from '../../utils/hashNoteIds'
-import {withNoteAdminActionRedisLock} from '../../utils/withNoteRedisLock'
+import {withNoteAdminActionLock} from '../../utils/withOfferLock'
 
 export const deleteNote = HttpApiBuilder.handler(
   OfferApiSpecification,
@@ -28,8 +27,7 @@ export const deleteNote = HttpApiBuilder.handler(
 
       return {}
     }).pipe(
-      withDbTransaction,
-      withNoteAdminActionRedisLock([...req.urlParams.adminIds]),
+      withNoteAdminActionLock(...req.urlParams.adminIds),
       makeEndpointEffect
     )
 )

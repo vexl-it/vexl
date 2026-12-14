@@ -4,7 +4,6 @@ import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specif
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Effect} from 'effect'
 import {MessagesDbService} from '../../db/MessagesDbService'
 import {encryptPublicKey} from '../../db/domain'
@@ -14,7 +13,7 @@ import {
   reportRequestRejected,
 } from '../../metrics'
 import {findAndEnsureReceiverAndSenderInbox} from '../../utils/findAndEnsureReceiverAndSenderInbox'
-import {withInboxActionRedisLock} from '../../utils/withInboxActionRedisLock'
+import {withInboxActionLock} from '../../utils/withInboxActionLock'
 import {messageRecordToServerMessage} from '../messages/messageRecordToServerMessage'
 
 export const approveRequest = HttpApiBuilder.handler(
@@ -66,11 +65,10 @@ export const approveRequest = HttpApiBuilder.handler(
         notificationHandled: false,
       } satisfies ApproveRequestResponse
     }).pipe(
-      withInboxActionRedisLock(
+      withInboxActionLock(
         req.payload.publicKey,
         req.payload.publicKeyToConfirm
       ),
-      withDbTransaction,
       Effect.zipLeft(
         reportMessageSent(1, commonMetricAttributesFromHeaders(req.headers))
       ),

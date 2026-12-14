@@ -9,10 +9,6 @@ import {
 } from '@vexl-next/rest-api/src/services/chat/contracts'
 import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specification'
 import {ForbiddenMessageTyperror} from '@vexl-next/rest-api/src/services/contact/contracts'
-import {
-  type RedisLockError,
-  type RedisService,
-} from '@vexl-next/server-utils/src/RedisService'
 import {type ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {type MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
@@ -21,7 +17,6 @@ import {
   type CommonMetricAttributes,
 } from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
 import {Array, Effect, Option, pipe, type ConfigError} from 'effect'
 import {InboxDbService} from '../../db/InboxDbService'
 import {MessagesDbService} from '../../db/MessagesDbService'
@@ -32,7 +27,7 @@ import {
 } from '../../metrics'
 import {findAndEnsureReceiverInbox} from '../../utils/findAndEnsureReceiverInbox'
 import {forbiddenMessageTypes} from '../../utils/forbiddenMessageTypes'
-import {withInboxActionRedisLock} from '../../utils/withInboxActionRedisLock'
+import {withInboxActionLock} from '../../utils/withInboxActionLock'
 import {messageRecordToServerMessage} from './messageRecordToServerMessage'
 
 const sendMessage = (
@@ -44,13 +39,8 @@ const sendMessage = (
   | ReceiverInboxDoesNotExistError
   | UnexpectedServerError
   | ConfigError.ConfigError
-  | RedisLockError
   | ForbiddenMessageTyperror,
-  | MessagesDbService
-  | InboxDbService
-  | ServerCrypto
-  | RedisService
-  | MetricsClientService
+  MessagesDbService | InboxDbService | ServerCrypto | MetricsClientService
 > =>
   Effect.gen(function* (_) {
     const receiverInbox = yield* _(
@@ -76,7 +66,6 @@ const sendMessage = (
       notificationHandled: false,
     } satisfies SendMessageResponse
   }).pipe(
-    withInboxActionRedisLock(message.receiverPublicKey),
     Effect.zipLeft(
       Effect.all([
         reportMessageSent(1, commonMetricAttributes),
@@ -86,7 +75,7 @@ const sendMessage = (
         ),
       ])
     )
-  ) // TODO lock two inboxes
+  )
 
 export const sendMessages = HttpApiBuilder.handler(
   ChatApiSpecification,
@@ -134,7 +123,11 @@ export const sendMessages = HttpApiBuilder.handler(
       ),
       Effect.all,
       Effect.map(Array.flatten),
-      withDbTransaction,
+      withInboxActionLock(
+        ...Array.flatMap(req.payload.data, (inbox) =>
+          Array.map(inbox.messages, (message) => message.receiverPublicKey)
+        )
+      ),
       makeEndpointEffect
     )
 )

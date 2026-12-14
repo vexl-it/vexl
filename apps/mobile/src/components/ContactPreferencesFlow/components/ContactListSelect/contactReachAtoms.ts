@@ -51,10 +51,16 @@ export function createContactReachAtoms({
       )
   )
   const graphAtom = atom((get) => {
-    const {commonFriends, firstLevel} = get(connectionStateAtom)
+    const {commonFriends, firstLevel, syncedContactHashes} =
+      get(connectionStateAtom)
     return buildContactReachGraph(
       HashMap.entries(commonFriends),
-      new Set(get(importedByNumberAtom).values()),
+      new Set(
+        Array.filter(
+          get(importedByNumberAtom).values(),
+          (hash) => syncedContactHashes?.has(hash) === true
+        )
+      ),
       new Set(firstLevel)
     )
   })

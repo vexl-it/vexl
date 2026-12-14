@@ -4,8 +4,8 @@
  * through numbers banned from connecting people). Only device IO, network,
  * UI and notes are mocked.
  */
-import {Array, Effect, Schema} from 'effect'
-import {createStore, type ExtractAtomArgs} from 'jotai'
+import {Array, Effect, HashMap, Schema} from 'effect'
+import {atom, createStore, type ExtractAtomArgs} from 'jotai'
 import {Alert} from 'react-native'
 
 jest.mock('react-native-mmkv')
@@ -205,7 +205,9 @@ import {
 // eslint-disable-next-line import/first
 import {updateAndReencryptAllConnectionsActionAtom} from '../../connections/atom/updateAndReencryptAllConnectionsActionAtom'
 // eslint-disable-next-line import/first
-import {importedContactsCountAtom} from './contactsStore'
+import {createContactReachAtoms} from '../../../components/ContactPreferencesFlow/components/ContactListSelect/contactReachAtoms'
+// eslint-disable-next-line import/first
+import {importedContactsAtom, importedContactsCountAtom} from './contactsStore'
 // eslint-disable-next-line import/first
 import {submitContactsActionAtom} from './submitContactsActionAtom'
 
@@ -266,6 +268,65 @@ beforeEach(() => {
       })),
     })
   )
+})
+
+it('hides old reach after removal and re-import until a refresh succeeds', async () => {
+  const store = storeWithLostNetwork()
+  const keys = Array.makeBy(60, (i) => `V2_PUB_${i}`)
+  mockFirstLevelKeys.mockReturnValue(keys)
+  await Effect.runPromise(store.set(submitContactsActionAtom, reimportParams))
+  const contacts = store.get(importedContactsAtom)
+  const numbers = Array.map(
+    contacts,
+    (contact) => contact.computedValues.normalizedNumber
+  )
+  const removed = Array.unsafeGet(numbers, 0)
+  const retained = Array.unsafeGet(numbers, 1)
+  const graph = store.get(connectionStateAtom)
+  store.set(connectionStateAtom, {
+    ...graph,
+    commonFriends: HashMap.make([
+      Array.unsafeGet(graph.firstLevel, 0),
+      [Array.unsafeGet(contacts, 0).computedValues.hash],
+    ]),
+  })
+  const {contactReachAtom} = createContactReachAtoms({
+    selectedNumbersAtom: atom(new Set(numbers)),
+    pendingOffOrderAtom: atom([]),
+  })
+  expect(store.get(contactReachAtom(removed))).toMatchObject({
+    type: 'active',
+    people: 1,
+  })
+
+  // Both imports succeed, but the reach-drop guard rejects both empty refreshes.
+  mockFirstLevelKeys.mockReturnValue([])
+  const onConnectionsRefresh = jest.fn()
+  for (const numbersToImport of [Array.drop(numbers, 1), numbers]) {
+    const result = await Effect.runPromise(
+      store.set(submitContactsActionAtom, {
+        normalizeAndImportAll: false,
+        numbersToImport,
+        showOfferReencryptionDialog: false,
+        onConnectionsRefresh,
+      })
+    )
+    expect(result).toBe('success')
+    expect(store.get(importedContactsCountAtom)).toBe(numbersToImport.length)
+  }
+  expect(onConnectionsRefresh.mock.calls).toEqual([[false], [false]])
+  expect(store.get(contactReachAtom(removed))).toEqual({type: 'notSynced'})
+  expect(store.get(contactReachAtom(retained)).type).toBe('active')
+  expect(store.get(connectionStateAtom).lastUpdate).toBe(graph.lastUpdate)
+
+  mockFirstLevelKeys.mockReturnValue(keys)
+  await Effect.runPromise(
+    store.set(updateAndReencryptAllConnectionsActionAtom, {})
+  )
+  expect(store.get(contactReachAtom(removed))).toMatchObject({
+    type: 'active',
+    people: 0,
+  })
 })
 
 it('accepts an empty graph after the user confirmed the re-import', async () => {

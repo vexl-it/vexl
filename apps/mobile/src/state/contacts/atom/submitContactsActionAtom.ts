@@ -20,7 +20,10 @@ import {formattingLocaleAtom} from '../../../utils/localization/formattingLocale
 import reportError from '../../../utils/reportError'
 import {waitForNextAnimationFrameEffect} from '../../../utils/runAfterAnimationFrames'
 import {toCommonErrorMessage} from '../../../utils/useCommonErrorMessages'
-import {fistAndSecondLevelConnectionsReachAtom} from '../../connections/atom/connectionStateAtom'
+import {
+  fistAndSecondLevelConnectionsReachAtom,
+  pruneSyncedContactHashesActionAtom,
+} from '../../connections/atom/connectionStateAtom'
 import {noteRecordsToReencryptCountAtom} from '../../connections/atom/noteToConnectionsAtom'
 import {offersToReencryptCountAtom} from '../../connections/atom/offerToConnectionsAtom'
 import {
@@ -421,6 +424,7 @@ const updateStoredContactsAfterImportActionAtom = atom(
           })
         )
       )
+      set(pruneSyncedContactHashesActionAtom)
     })
   }
 )

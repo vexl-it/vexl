@@ -83,7 +83,7 @@
   "contactPreferences.reachBanner.offersLabel": "{{country}}の有効なオファー",
   "contactPreferences.reachBanner.offersLabelRegion": "あなたの地域の有効なオファー",
   "contactPreferences.reachBanner.offersCount_other": "{{localizedString}}件のオファー",
-  "contactPreferences.reachBanner.offersSeen_other": "あなたのつながりを通じて見えるオファーは{{localizedString}}件です。連絡先を追加してつながりを広げると、もっと多くのオファーが見えるようになります。",
+  "contactPreferences.reachBanner.offersSeen_other": "今、あなたのつながりを通じて見られるオファーは全部で{{localizedString}}件です。連絡先を追加して、もっと多くのオファーを見つけましょう。",
   "contactPreferences.reachBanner.offersSeenZero": "連絡先を追加するほど、見えるオファーが増えます。",
   "contactPreferences.reachBanner.networkTitle": "連絡先の先にいる人ともつながろう",
   "contactPreferences.reachBanner.networkDescription": "連絡先を追加すると、その人の知り合いともつながれます。",

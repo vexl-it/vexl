@@ -16,7 +16,7 @@ beforeEach(async () => {
 describe('expireAnalyticsStatesTask', () => {
   it('nulls expired ids per definition and deletes rows past retention', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const liveJourney = newStateId()
         const expiredJourney = newStateId()
         const liveBucket = newStateId()
@@ -54,11 +54,11 @@ describe('expireAnalyticsStatesTask', () => {
             startDay: daysAgo(541),
           },
         ]
-        yield* _(Effect.forEach(rows, insertStoredState))
+        yield* Effect.forEach(rows, insertStoredState)
 
-        yield* _(expireAnalyticsStatesTask)
+        yield* expireAnalyticsStatesTask
 
-        const stored = yield* _(readStoredStates)
+        const stored = yield* readStoredStates
         expect(stored.map((row) => [row.startDay, row.id])).toEqual([
           [daysAgo(14), liveJourney],
           [daysAgo(15), null],

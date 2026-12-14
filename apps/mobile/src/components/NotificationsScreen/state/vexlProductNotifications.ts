@@ -1,5 +1,5 @@
 import {VexlProductNotificationUuid} from '@vexl-next/domain/src/general/vexlProductNotification'
-import {Array, Effect, Option, Schema} from 'effect/index'
+import {Array, Effect, Option, pipe, Schema} from 'effect/index'
 import {atom} from 'jotai'
 import {addNotificationToCenterActionAtom} from '.'
 import {apiAtom} from '../../../api'
@@ -61,7 +61,7 @@ export const vexlProductNotificationsLoadingErrorAtom = atom((get) => {
 })
 
 export const fetchVexlProductNotificationsActionAtom = atom(null, (get, set) =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     if (get(vexlProductNotificationsFetchStateAtom).state === 'loading') return
 
     const contentApi = get(apiAtom).content
@@ -70,7 +70,7 @@ export const fetchVexlProductNotificationsActionAtom = atom(null, (get, set) =>
     set(vexlProductNotificationsFetchStateAtom, {state: 'loading'})
     set(setVexlProductNotificationsCursorImmediatelyAtom, cursor)
 
-    const response = yield* _(
+    const response = yield* pipe(
       contentApi.getVexlProductNotifications({
         newerThan: cursor.activeSince,
         lastVexlProductNotificationUuidFetched: Option.getOrUndefined(
@@ -101,7 +101,7 @@ export const fetchVexlProductNotificationsActionAtom = atom(null, (get, set) =>
       return
     }
 
-    yield* _(
+    yield* pipe(
       fetchedNotifications,
       Array.map((productNotification) =>
         Effect.sync(() => {

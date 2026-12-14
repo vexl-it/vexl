@@ -5,8 +5,8 @@ import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
 import {Effect, flow, Schema} from 'effect'
 
-export const createDeleteUserByPublicKeyAndHash = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteUserByPublicKeyAndHash = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: Schema.Struct({

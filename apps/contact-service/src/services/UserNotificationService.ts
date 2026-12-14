@@ -87,11 +87,11 @@ export class UserNotificationService extends Context.Tag(
 )<UserNotificationService, UserNotificationServiceOperations>() {
   static Layer = Layer.effect(
     UserNotificationService,
-    Effect.gen(function* (_) {
-      const userDbService = yield* _(UserDbService)
-      const enqueueUserNotification = yield* _(EnqueueUserNotification)
-      const clubMemberDb = yield* _(ClubMembersDbService)
-      const clubsDb = yield* _(ClubsDbService)
+    Effect.gen(function* () {
+      const userDbService = yield* UserDbService
+      const enqueueUserNotification = yield* EnqueueUserNotification
+      const clubMemberDb = yield* ClubMembersDbService
+      const clubsDb = yield* ClubsDbService
 
       return {
         notifyOthersAboutNewUser: (
@@ -99,33 +99,29 @@ export class UserNotificationService extends Context.Tag(
           ownerHash: ServerHashedNumber,
           options?: {addedNumber: ServerHashedNumber}
         ) =>
-          Effect.gen(function* (_) {
-            const publicImportCountThreshold = yield* _(
-              contactPublicImportCountThresholdConfig
-            )
-            const firstLevelTokens = yield* _(
-              userDbService.findVexlNotificationTokensOfUsersWhoDirectlyImportedHash(
+          Effect.gen(function* () {
+            const publicImportCountThreshold =
+              yield* contactPublicImportCountThresholdConfig
+            const firstLevelTokens =
+              yield* userDbService.findVexlNotificationTokensOfUsersWhoDirectlyImportedHash(
                 {
                   importedHashes,
                   userHash: ownerHash,
                   savedNumber: options?.addedNumber,
                 }
               )
-            )
 
             const secondLevelTokens = options
               ? []
-              : yield* _(
-                  userDbService.findVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact(
-                    {
-                      importedHashes,
-                      ownerHash,
-                      publicImportCountThreshold,
-                    }
-                  )
+              : yield* userDbService.findVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact(
+                  {
+                    importedHashes,
+                    ownerHash,
+                    publicImportCountThreshold,
+                  }
                 )
 
-            yield* _(
+            yield* pipe(
               firstLevelTokens,
               Array.appendAll(secondLevelTokens),
               Array.map((entry) => entry.vexlNotificationToken),
@@ -164,8 +160,8 @@ export class UserNotificationService extends Context.Tag(
           clubUuid: ClubUuid,
           triggeringUser: PublicKeyPemBase64 | PublicKeyV2
         ) =>
-          Effect.gen(function* (_) {
-            const club = yield* _(
+          Effect.gen(function* () {
+            const club = yield* pipe(
               clubsDb.findClubByUuid({uuid: clubUuid}),
               Effect.flatten,
               Effect.catchTag(
@@ -179,11 +175,9 @@ export class UserNotificationService extends Context.Tag(
               )
             )
 
-            const members = yield* _(
-              clubMemberDb.queryAllClubMembers({
-                id: club.id,
-              })
-            )
+            const members = yield* clubMemberDb.queryAllClubMembers({
+              id: club.id,
+            })
 
             const notificationsRecords = pipe(
               members,
@@ -202,7 +196,7 @@ export class UserNotificationService extends Context.Tag(
 
             if (!Array.isNonEmptyArray(notificationsRecords)) return
 
-            yield* _(
+            yield* pipe(
               notificationsRecords,
               Array.map((record) =>
                 pipe(
@@ -222,8 +216,8 @@ export class UserNotificationService extends Context.Tag(
             )
           }),
         notifyUserAboutClubAddmission: (publicKey: PublicKeyPemBase64) =>
-          Effect.gen(function* (_) {
-            const member = yield* _(
+          Effect.gen(function* () {
+            const member = yield* pipe(
               clubMemberDb.findClubMemberByPublicKey({publicKey}),
               Effect.flatten,
               Effect.catchTag(
@@ -238,16 +232,14 @@ export class UserNotificationService extends Context.Tag(
             )
 
             if (member.vexlNotificationToken === null) {
-              yield* _(
-                Effect.logWarning(
-                  'No notification token found for user admitted to club, skipping notification',
-                  {publicKey}
-                )
+              yield* Effect.logWarning(
+                'No notification token found for user admitted to club, skipping notification',
+                {publicKey}
               )
               return
             }
 
-            yield* _(
+            yield* pipe(
               enqueueUserNotification(
                 new UserAdmittedToClubNotificationMqEntry({
                   token: member.vexlNotificationToken,
@@ -264,20 +256,17 @@ export class UserNotificationService extends Context.Tag(
             )
           }),
         notifyUsersAboutInactivity: () =>
-          Effect.gen(function* (_) {
-            const inactivityNotificationAfterDays = yield* _(
-              inactivityNotificationAfterDaysConfig
-            )
-            const followUpAfterDays = yield* _(
-              inactivityNotificationFollowUpAfterDaysConfig
-            )
-            const recurringIntervalDays = yield* _(
-              inactivityNotificationRecurringIntervalDaysConfig
-            )
+          Effect.gen(function* () {
+            const inactivityNotificationAfterDays =
+              yield* inactivityNotificationAfterDaysConfig
+            const followUpAfterDays =
+              yield* inactivityNotificationFollowUpAfterDaysConfig
+            const recurringIntervalDays =
+              yield* inactivityNotificationRecurringIntervalDaysConfig
 
             const now = dayjs()
-            const usersToNotify = yield* _(
-              userDbService.findUsersToNotifyAboutInactivity({
+            const usersToNotify =
+              yield* userDbService.findUsersToNotifyAboutInactivity({
                 firstNotificationBefore: now
                   .subtract(inactivityNotificationAfterDays, 'day')
                   .toDate(),
@@ -288,7 +277,6 @@ export class UserNotificationService extends Context.Tag(
                   .subtract(recurringIntervalDays, 'day')
                   .toDate(),
               })
-            )
 
             // Users inactive for longer than the first-notification window
             // get the follow-up wording right away - their offers are no
@@ -307,37 +295,31 @@ export class UserNotificationService extends Context.Tag(
             )
 
             if (Array.isEmptyReadonlyArray(usersToNotify)) {
-              yield* _(Effect.log('No inactive users to notify'))
+              yield* Effect.log('No inactive users to notify')
             }
 
-            yield* _(
-              Effect.log('Notifying inactive users', {
-                firstNotificationCount: firstTimeUsers.length,
-                followUpNotificationCount: followUpUsers.length,
-              })
-            )
+            yield* Effect.log('Notifying inactive users', {
+              firstNotificationCount: firstTimeUsers.length,
+              followUpNotificationCount: followUpUsers.length,
+            })
 
             // Record the sends before enqueueing: a failed enqueue only
             // delays that user's reminder until the next cadence step,
             // while enqueueing first and failing to record would re-send
             // to everyone on every run.
             if (Array.isNonEmptyReadonlyArray(firstTimeUsers)) {
-              yield* _(
-                userDbService.updateInactivityNotificationSent({
-                  ids: Array.map(firstTimeUsers, (user) => user.id),
-                  sentAt: now.toDate(),
-                  variant: 'FIRST',
-                })
-              )
+              yield* userDbService.updateInactivityNotificationSent({
+                ids: Array.map(firstTimeUsers, (user) => user.id),
+                sentAt: now.toDate(),
+                variant: 'FIRST',
+              })
             }
             if (Array.isNonEmptyReadonlyArray(followUpUsers)) {
-              yield* _(
-                userDbService.updateInactivityNotificationSent({
-                  ids: Array.map(followUpUsers, (user) => user.id),
-                  sentAt: now.toDate(),
-                  variant: 'OFFERS_DEACTIVATED',
-                })
-              )
+              yield* userDbService.updateInactivityNotificationSent({
+                ids: Array.map(followUpUsers, (user) => user.id),
+                sentAt: now.toDate(),
+                variant: 'OFFERS_DEACTIVATED',
+              })
             }
 
             const toMqEntry =
@@ -348,7 +330,7 @@ export class UserNotificationService extends Context.Tag(
                   variant,
                 })
 
-            yield* _(
+            yield* pipe(
               pipe(
                 Array.map(firstTimeUsers, toMqEntry('FIRST')),
                 Array.appendAll(
@@ -376,15 +358,13 @@ export class UserNotificationService extends Context.Tag(
             )
 
             if (Array.isNonEmptyReadonlyArray(firstTimeUsers)) {
-              yield* _(
-                reportInactivityNotificationsSent({
-                  count: firstTimeUsers.length,
-                  variant: 'FIRST',
-                  notificationOrdinal: 1,
-                })
-              )
+              yield* reportInactivityNotificationsSent({
+                count: firstTimeUsers.length,
+                variant: 'FIRST',
+                notificationOrdinal: 1,
+              })
             }
-            yield* _(
+            yield* pipe(
               followUpUsers,
               Array.groupBy((user) =>
                 String(
@@ -402,9 +382,9 @@ export class UserNotificationService extends Context.Tag(
               Effect.all
             )
 
-            yield* _(Effect.logInfo('Reporting number of inactive users'))
-            yield* _(queryAndReportNumberOfInactiveUsers)
-            yield* _(queryAndReportInactiveUsersByRemindersSent)
+            yield* Effect.logInfo('Reporting number of inactive users')
+            yield* queryAndReportNumberOfInactiveUsers
+            yield* queryAndReportInactiveUsersByRemindersSent
           }).pipe(
             Effect.tapError((e) =>
               Effect.logError('Error processing user inactivity', e)
@@ -421,8 +401,8 @@ export class UserNotificationService extends Context.Tag(
             Effect.withSpan('ProcessUserInactivity')
           ),
         notifyUsersAboutFlaggedClub: (id: ClubRecordId, clubUuid: ClubUuid) =>
-          Effect.gen(function* (_) {
-            const flaggedClubNotifications = yield* _(
+          Effect.gen(function* () {
+            const flaggedClubNotifications = yield* pipe(
               clubMemberDb.queryAllClubMembers({id}),
               Effect.map(
                 flow(
@@ -437,7 +417,7 @@ export class UserNotificationService extends Context.Tag(
               )
             )
 
-            yield* _(
+            yield* pipe(
               flaggedClubNotifications,
               Array.map((one) =>
                 pipe(
@@ -460,8 +440,8 @@ export class UserNotificationService extends Context.Tag(
             )
           }),
         notifyUsersAboutExpiredClub: (id: ClubRecordId, clubUuid: ClubUuid) =>
-          Effect.gen(function* (_) {
-            const expiredClubNotifications = yield* _(
+          Effect.gen(function* () {
+            const expiredClubNotifications = yield* pipe(
               clubMemberDb.queryAllClubMembers({id}),
               Effect.map(
                 flow(
@@ -476,7 +456,7 @@ export class UserNotificationService extends Context.Tag(
               )
             )
 
-            yield* _(
+            yield* pipe(
               expiredClubNotifications,
               Array.map((one) =>
                 pipe(
@@ -511,18 +491,17 @@ export class UserNotificationService extends Context.Tag(
             )
           ),
         notifyUsersAboutNewContent: () =>
-          Effect.gen(function* (_) {
+          Effect.gen(function* () {
             const notifyBeforeDate = dayjs()
-              .subtract(yield* _(newContentNotificationAfterConfig), 'day')
+              .subtract(yield* newContentNotificationAfterConfig, 'day')
               .toDate()
 
-            const tokensToNofify = yield* _(
-              userDbService.findVexlNotificationTokensForNewContentNotification(
+            const tokensToNofify =
+              yield* userDbService.findVexlNotificationTokensForNewContentNotification(
                 notifyBeforeDate
               )
-            )
 
-            yield* _(
+            yield* pipe(
               tokensToNofify,
               Array.map((entry) =>
                 pipe(
@@ -546,12 +525,10 @@ export class UserNotificationService extends Context.Tag(
               )
             )
 
-            yield* _(
-              Effect.log('Sent new content notification', {
-                VexlNotificationToken: tokensToNofify.length,
-                total: tokensToNofify.length,
-              })
-            )
+            yield* Effect.log('Sent new content notification', {
+              VexlNotificationToken: tokensToNofify.length,
+              total: tokensToNofify.length,
+            })
           }).pipe(
             Effect.tapError((e) =>
               Effect.logError('Error processing new content notification', e)

@@ -6,7 +6,7 @@ import {
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {DateTime, Effect, Option} from 'effect'
+import {DateTime, Effect, Option, pipe} from 'effect'
 import {ClubMembersDbService} from '../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
 import {findClubMemberByPublicKeyV1OrV2} from '../../../utils/findClubMemberByPublicKeyV1OrV2'
@@ -16,37 +16,31 @@ export const getClubInfo = HttpApiBuilder.handler(
   'ClubsMember',
   'getClubInfo',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const clubsDb = yield* _(ClubsDbService)
-      const membersDb = yield* _(ClubMembersDbService)
+      const clubsDb = yield* ClubsDbService
+      const membersDb = yield* ClubMembersDbService
 
-      const member = yield* _(
-        findClubMemberByPublicKeyV1OrV2(
-          Option.getOrElse(req.payload.publicKeyV2, () => req.payload.publicKey)
-        )
+      const member = yield* findClubMemberByPublicKeyV1OrV2(
+        Option.getOrElse(req.payload.publicKeyV2, () => req.payload.publicKey)
       )
 
       if (Option.isSome(req.payload.vexlNotificationToken)) {
-        yield* _(
-          membersDb.updateVexlNotificationToken({
-            id: member.clubId,
-            publicKey: member.publicKey,
-            vexlNotificationToken: req.payload.vexlNotificationToken.value,
-          })
-        )
+        yield* membersDb.updateVexlNotificationToken({
+          id: member.clubId,
+          publicKey: member.publicKey,
+          vexlNotificationToken: req.payload.vexlNotificationToken.value,
+        })
       } else {
-        yield* _(
-          membersDb.updateLastRefreshedAt({
-            id: member.clubId,
-            publicKey: member.publicKey,
-            lastRefreshedAt: new Date(),
-          })
-        )
+        yield* membersDb.updateLastRefreshedAt({
+          id: member.clubId,
+          publicKey: member.publicKey,
+          lastRefreshedAt: new Date(),
+        })
       }
 
-      const club = yield* _(
+      const club = yield* pipe(
         clubsDb.findClub({
           id: member.clubId,
         }),

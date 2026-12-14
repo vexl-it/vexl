@@ -86,9 +86,9 @@ export class TurnstileService extends Context.Tag('TurnstileService')<
 >() {
   static readonly Live = Layer.effect(
     TurnstileService,
-    Effect.gen(function* (_) {
-      const turnstileSecretKey = yield* _(turnstileSecretKeyConfig)
-      const expectedHostname = yield* _(turnstileExpectedHostnameConfig)
+    Effect.gen(function* () {
+      const turnstileSecretKey = yield* turnstileSecretKeyConfig
+      const expectedHostname = yield* turnstileExpectedHostnameConfig
 
       const verifyToken: TurnstileOperations['verifyToken'] = ({
         expectedAction,

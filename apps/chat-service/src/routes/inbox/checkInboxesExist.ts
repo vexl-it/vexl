@@ -10,23 +10,19 @@ export const checkInboxesExist = HttpApiBuilder.handler(
   'Inboxes',
   'checkInboxesExist',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const publicKeys = Array.dedupe(req.payload.publicKeys)
       if (!Array.isNonEmptyReadonlyArray(publicKeys))
         return {existingPublicKeys: []}
 
-      const hashedPublicKeys = yield* _(
-        Effect.forEach(publicKeys, (publicKey) =>
-          Effect.map(hashPublicKey(publicKey), (hash) => ({hash, publicKey}))
-        )
+      const hashedPublicKeys = yield* Effect.forEach(publicKeys, (publicKey) =>
+        Effect.map(hashPublicKey(publicKey), (hash) => ({hash, publicKey}))
       )
 
-      const inboxDb = yield* _(InboxDbService)
+      const inboxDb = yield* InboxDbService
       const existingHashes = HashSet.fromIterable(
-        yield* _(
-          inboxDb.findExistingInboxPublicKeys(
-            Array.map(hashedPublicKeys, (one) => one.hash)
-          )
+        yield* inboxDb.findExistingInboxPublicKeys(
+          Array.map(hashedPublicKeys, (one) => one.hash)
         )
       )
 

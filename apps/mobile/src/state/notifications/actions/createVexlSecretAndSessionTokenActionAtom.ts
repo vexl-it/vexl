@@ -1,4 +1,4 @@
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {atom} from 'jotai'
 import {getNotificationTokenE} from '../../../utils/notifications'
 import {vexlNotificationTokenAtom} from '../vexlNotificationTokenAtom'
@@ -11,7 +11,7 @@ import {syncVexlNotificationTokensActionAtom} from './syncVexlNotificationTokens
 export const createVexlSecretAndSessionTokenActionAtom = atom(
   null,
   (get, set) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       if (get(vexlNotificationTokenAtom).secret) {
         console.log(
           'Vexl notification secret already exists, this should not happen, lets remove it first'
@@ -26,9 +26,9 @@ export const createVexlSecretAndSessionTokenActionAtom = atom(
       }
 
       console.log('Vexl notification secret does not exist, creating...')
-      const expoToken = yield* _(getNotificationTokenE())
+      const expoToken = yield* getNotificationTokenE()
 
-      yield* _(
+      yield* pipe(
         set(createVexlSecretActionAtom, {
           expoNotificationToken: expoToken,
         }),
@@ -41,7 +41,7 @@ export const createVexlSecretAndSessionTokenActionAtom = atom(
         expoNotificationToken: expoToken,
       })
 
-      const sessionNotificationToken = yield* _(
+      const sessionNotificationToken = yield* pipe(
         set(generateVexlTokenActionAtom),
         Effect.option
       )

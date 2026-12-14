@@ -59,14 +59,14 @@ const generateQrcode = (
     catch: (e) => new GeneratingQrCodeError({originalData: e}),
   })
 
-export const program = Effect.gen(function* (_) {
+export const program = Effect.gen(function* () {
   const csvFilePath = './inout/input.csv'
   const outputFilePath = './inout/output.csv'
   const outputQrcodeFolder = `./inout/qrcodes-${Date.now()}`
-  const filesystem = yield* _(FileSystem.FileSystem)
+  const filesystem = yield* FileSystem.FileSystem
 
-  const {publicKeyPemBase64} = yield* _(keyHolder)
-  yield* _(Effect.log(`Using ${publicKeyPemBase64}`))
+  const {publicKeyPemBase64} = yield* keyHolder
+  yield* Effect.log(`Using ${publicKeyPemBase64}`)
 
   const encryptPayload = encryptPayloadWithkey(publicKeyPemBase64)
 
@@ -79,10 +79,10 @@ export const program = Effect.gen(function* (_) {
       Effect.flatMap(generateLink)
     )
 
-  yield* _(filesystem.makeDirectory(outputQrcodeFolder))
+  yield* filesystem.makeDirectory(outputQrcodeFolder)
 
-  yield* _(Effect.log('Reading links from file and encrypting'))
-  const links = yield* _(
+  yield* Effect.log('Reading links from file and encrypting')
+  const links = yield* pipe(
     filesystem.readFileString(csvFilePath),
     // Encrpt links
     Effect.flatMap(
@@ -95,23 +95,24 @@ export const program = Effect.gen(function* (_) {
       )
     )
   )
-  yield* _(Effect.log('Done'))
+  yield* Effect.log('Done')
 
-  yield* _(Effect.log('Generating qrcodes'))
-  yield* _(
+  yield* Effect.log('Generating qrcodes')
+  yield* pipe(
     links,
     Array.map((link, i) =>
       generateQrcode(`${outputQrcodeFolder}/${i}.png`, link)
     ),
     Effect.allWith({concurrency: 'unbounded'})
   )
-  yield* _(Effect.log('Done'))
+  yield* Effect.log('Done')
 
-  yield* _(Effect.log('Writing output file'))
-  yield* _(
-    filesystem.writeFileString(outputFilePath, Array.join(links, CSV_DELIMITER))
+  yield* Effect.log('Writing output file')
+  yield* filesystem.writeFileString(
+    outputFilePath,
+    Array.join(links, CSV_DELIMITER)
   )
-  yield* _(Effect.log('Done'))
+  yield* Effect.log('Done')
 })
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

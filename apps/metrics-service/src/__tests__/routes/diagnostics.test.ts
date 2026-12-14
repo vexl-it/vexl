@@ -24,51 +24,51 @@ const seal = (value: unknown): ReturnType<typeof encapsulateRequest> =>
 
 it('accepts only reviewed diagnostic fields through either OHTTP path and expires counts independently', async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
-      const client = yield* _(NodeTestingApp)
-      yield* _(client.relayDiagnostic({payload: yield* _(seal(report))}))
-      yield* _(client.relayAnalyticsState({payload: yield* _(seal(report))}))
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      const client = yield* NodeTestingApp
+      yield* client.relayDiagnostic({payload: yield* seal(report)})
+      yield* client.relayAnalyticsState({payload: yield* seal(report)})
       for (const bad of [
         {...report, installationId: 'test'},
         {...report, stack: {...report.stack, message: 'test'}},
         {...report, stack: {...report.stack, frames: ['https://example.test']}},
       ]) {
-        const payload = yield* _(seal(bad))
+        const payload = yield* seal(bad)
         expectErrorResponse(InvalidAnalyticsStateError)(
-          yield* _(Effect.either(client.relayDiagnostic({payload})))
+          yield* Effect.either(client.relayDiagnostic({payload}))
         )
       }
       expect(
-        yield* _(sql`
+        yield* sql`
           SELECT
             report,
             occurrences::int
           FROM
             diagnostic_reports
-        `)
+        `
       ).toEqual([{report, occurrences: 2}])
       expect(
-        yield* _(sql`
+        yield* sql`
           SELECT
             *
           FROM
             analytics_states
-        `)
+        `
       ).toEqual([])
-      yield* _(sql`
+      yield* sql`
         UPDATE diagnostic_reports
         SET
           DAY = DAY -30
-      `)
-      yield* _(expireAnalyticsStatesTask)
+      `
+      yield* expireAnalyticsStatesTask
       expect(
-        yield* _(sql`
+        yield* sql`
           SELECT
             *
           FROM
             diagnostic_reports
-        `)
+        `
       ).toEqual([])
     })
   )

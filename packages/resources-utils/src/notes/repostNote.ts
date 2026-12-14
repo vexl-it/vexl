@@ -68,15 +68,13 @@ export default function repostNote({
   | ApiErrorWhileRepostingNote
   | NotePrivatePartEncryptionError
 > {
-  return Effect.gen(function* (_) {
-    const connectionsInfo = yield* _(
-      fetchContactsForOffer({
-        contactApi,
-        intendedConnectionLevel: 'ALL',
-        intendedClubs: {},
-        serverToClientHashesToHashedPhoneNumbersMap,
-      })
-    )
+  return Effect.gen(function* () {
+    const connectionsInfo = yield* fetchContactsForOffer({
+      contactApi,
+      intendedConnectionLevel: 'ALL',
+      intendedClubs: {},
+      serverToClientHashesToHashedPhoneNumbersMap,
+    })
 
     const recipients = pipe(
       [
@@ -92,7 +90,7 @@ export default function repostNote({
       )
     )
 
-    const encryptionResult = yield* _(
+    const encryptionResult = yield* pipe(
       recipients,
       Array.map((toPublicKey) =>
         Effect.either(
@@ -122,7 +120,7 @@ export default function repostNote({
       Array.dedupeWith((one, two) => one.userPublicKey === two.userPublicKey)
     )
 
-    yield* _(
+    yield* pipe(
       Array.chunksOf(notePrivateList, PRIVATE_PARTS_BATCH_SIZE),
       Array.map((batch) =>
         offerApi.repostNote({noteId, repostId, notePrivateList: batch})

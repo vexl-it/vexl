@@ -15,10 +15,9 @@ const contactInfoEquivalence = Schema.equivalence(ContactInfoE)
 export const loadingContactsFromDeviceAtom = atom<boolean>(false)
 
 const loadContactsFromDeviceActionAtom = atom(null, (get, set) => {
-  return Effect.gen(function* (_) {
-    const contactsFromDevice = yield* _(
-      getContactsAndTryToResolveThePermissionsAlongTheWay()
-    )
+  return Effect.gen(function* () {
+    const contactsFromDevice =
+      yield* getContactsAndTryToResolveThePermissionsAlongTheWay()
     set(
       loadedDeviceContactsSnapshotAtom,
       set(setDeviceContactsSnapshotFromContactsActionAtom, contactsFromDevice)

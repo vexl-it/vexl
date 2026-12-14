@@ -346,15 +346,15 @@ const makeCredentials = (
   keyPair: PrivateKeyHolder,
   keyPairV2: KeyPairV2
 ): Effect.Effect<UserSessionCredentials, unknown> =>
-  Effect.gen(function* (_) {
-    const hash = yield* _(hashPhoneNumber(phone))
-    const signature = yield* _(
-      ecdsaSignE(DEV_SERVER_PRIVATE_KEY)(`${keyPair.publicKeyPemBase64}${hash}`)
+  Effect.gen(function* () {
+    const hash = yield* hashPhoneNumber(phone)
+    const signature = yield* ecdsaSignE(DEV_SERVER_PRIVATE_KEY)(
+      `${keyPair.publicKeyPemBase64}${hash}`
     )
     const userData = {pk: keyPairV2.publicKey, hash}
-    const userDataEncoded = yield* _(Schema.encode(UserDataShape)(userData))
-    const vexlAuthSignature = yield* _(
-      cryptoBoxSign(DEV_LIBSODIUM_PRIVATE_KEY)(userDataEncoded)
+    const userDataEncoded = yield* Schema.encode(UserDataShape)(userData)
+    const vexlAuthSignature = yield* cryptoBoxSign(DEV_LIBSODIUM_PRIVATE_KEY)(
+      userDataEncoded
     )
     return {
       publicKey: keyPair.publicKeyPemBase64,
@@ -380,11 +380,11 @@ function makeApis(credentials: UserSessionCredentials): Apis {
     appSource: APP_SOURCE,
     getUserSessionCredentials: () => credentials,
   }
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     return {
-      contact: yield* _(contact.api({...common, url: CONTACT_URL})),
-      offer: yield* _(offer.api({...common, url: OFFER_URL})),
-      chat: yield* _(chat.api({...common, url: CHAT_URL})),
+      contact: yield* contact.api({...common, url: CONTACT_URL}),
+      offer: yield* offer.api({...common, url: OFFER_URL}),
+      chat: yield* chat.api({...common, url: CHAT_URL}),
     }
   }).pipe(Effect.provide(FetchHttpClient.layer), Effect.runSync)
 }
@@ -395,10 +395,12 @@ const userKeyPair = (user: SeedUser): PrivateKeyHolder =>
 const apisForUser = (
   user: SeedUser
 ): Effect.Effect<{apis: Apis; keyPair: PrivateKeyHolder}, unknown> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const keyPair = userKeyPair(user)
-    const credentials = yield* _(
-      makeCredentials(user.phone, keyPair, user.keyPairV2)
+    const credentials = yield* makeCredentials(
+      user.phone,
+      keyPair,
+      user.keyPairV2
     )
     return {apis: makeApis(credentials), keyPair}
   })
@@ -515,20 +517,20 @@ async function phaseRegister(targetPhone: E164PhoneNumber): Promise<void> {
   const stateForClosure = state
 
   const registerOne = (user: SeedUser): Effect.Effect<void, unknown> =>
-    Effect.gen(function* (_) {
-      const {apis} = yield* _(apisForUser(user))
-      yield* _(
-        apis.contact.createUser({
-          vexlNotificationToken: Option.none(),
-          publicKeyV2: Option.none(),
-        })
+    Effect.gen(function* () {
+      const {apis} = yield* apisForUser(user)
+      yield* apis.contact.createUser({
+        vexlNotificationToken: Option.none(),
+        publicKeyV2: Option.none(),
+      })
+      const contactHashes = yield* Effect.forEach(
+        contactsForUser(user, stateForClosure),
+        hashPhoneNumber
       )
-      const contactHashes = yield* _(
-        Effect.forEach(contactsForUser(user, stateForClosure), hashPhoneNumber)
-      )
-      yield* _(
-        apis.contact.importContacts({contacts: contactHashes, replace: true})
-      )
+      yield* apis.contact.importContacts({
+        contacts: contactHashes,
+        replace: true,
+      })
       progress()
     })
 
@@ -650,8 +652,8 @@ async function phaseOffers(): Promise<void> {
   const createOffersForUser = (
     user: SeedUser
   ): Effect.Effect<SeedOffer[], unknown> =>
-    Effect.gen(function* (_) {
-      const {apis, keyPair} = yield* _(apisForUser(user))
+    Effect.gen(function* () {
+      const {apis, keyPair} = yield* apisForUser(user)
       const created: SeedOffer[] = []
       const alreadyHave = offersByCreator.get(user.index) ?? 0
       for (let k = alreadyHave; k < OFFERS_PER_USER; k++) {
@@ -659,25 +661,23 @@ async function phaseOffers(): Promise<void> {
         const offerKey = generatePrivateKey()
 
         // Give the offer a real inbox on chat-service, like the app does
-        yield* _(apis.chat.createInbox({keyPair: offerKey}))
+        yield* apis.chat.createInbox({keyPair: offerKey})
 
-        const result = yield* _(
-          createNewOfferForMyContacts({
-            offerApi: apis.offer,
-            contactApi: apis.contact,
-            publicPart: buildOfferPublicPart({
-              globalIndex,
-              offerPublicKey: offerKey.publicKeyPemBase64,
-            }),
-            ownerKeyPair: keyPair,
-            ownerKeyPairV2: user.keyPairV2,
-            countryPrefix: COUNTRY_PREFIX,
-            intendedConnectionLevel: 'ALL',
-            intendedClubs: {},
-            offerId: newOfferId(),
-            serverToClientHashesToHashedPhoneNumbersMap: HashMap.empty(),
-          })
-        )
+        const result = yield* createNewOfferForMyContacts({
+          offerApi: apis.offer,
+          contactApi: apis.contact,
+          publicPart: buildOfferPublicPart({
+            globalIndex,
+            offerPublicKey: offerKey.publicKeyPemBase64,
+          }),
+          ownerKeyPair: keyPair,
+          ownerKeyPairV2: user.keyPairV2,
+          countryPrefix: COUNTRY_PREFIX,
+          intendedConnectionLevel: 'ALL',
+          intendedClubs: {},
+          offerId: newOfferId(),
+          serverToClientHashesToHashedPhoneNumbersMap: HashMap.empty(),
+        })
         created.push({
           offerId: result.offerInfo.offerId,
           adminId: result.adminId,
@@ -778,28 +778,24 @@ async function phaseChats(): Promise<void> {
     user: SeedUser,
     orderIndex: number
   ): Effect.Effect<SeedChat, unknown> =>
-    Effect.gen(function* (_) {
-      const {apis, keyPair} = yield* _(apisForUser(user))
+    Effect.gen(function* () {
+      const {apis, keyPair} = yield* apisForUser(user)
 
-      const allOffers = yield* _(fetchAllOffersForMe(apis))
+      const allOffers = yield* fetchAllOffersForMe(apis)
       const candidates = allOffers.filter((o) => !seedOfferIds.has(o.offerId))
       if (candidates.length === 0) {
-        return yield* _(
-          Effect.fail(
-            new Error(
-              `Fake user ${user.index} sees no offers created by the target. ` +
-                'Did the emulator user import the fake numbers AND create own offers in the app?'
-            )
+        return yield* Effect.fail(
+          new Error(
+            `Fake user ${user.index} sees no offers created by the target. ` +
+              'Did the emulator user import the fake numbers AND create own offers in the app?'
           )
         )
       }
 
-      const decryptedEithers = yield* _(
-        Effect.forEach(
-          candidates,
-          (c) => decryptOffer(keyPair, user.keyPairV2)(c).pipe(Effect.either),
-          {concurrency: 5}
-        )
+      const decryptedEithers = yield* Effect.forEach(
+        candidates,
+        (c) => decryptOffer(keyPair, user.keyPairV2)(c).pipe(Effect.either),
+        {concurrency: 5}
       )
       const targetOffers = pipe(
         decryptedEithers,
@@ -808,23 +804,21 @@ async function phaseChats(): Promise<void> {
         )
       )
       if (!Array.isNonEmptyArray(targetOffers)) {
-        return yield* _(
-          Effect.fail(
-            new Error(
-              `Fake user ${user.index} could not decrypt any target offer.`
-            )
+        return yield* Effect.fail(
+          new Error(
+            `Fake user ${user.index} could not decrypt any target offer.`
           )
         )
       }
 
       const pickedOffer = targetOffers[orderIndex % targetOffers.length]
       if (pickedOffer === undefined) {
-        return yield* _(Effect.fail(new Error('No offer picked')))
+        return yield* Effect.fail(new Error('No offer picked'))
       }
       const receiverPublicKey = pickedOffer.publicPart.offerPublicKey
 
       // The sender needs their own inbox for the request handshake
-      yield* _(apis.chat.createInbox({keyPair}))
+      yield* apis.chat.createInbox({keyPair})
 
       const requestMessage: ChatMessage = {
         uuid: generateChatMessageId(),
@@ -835,16 +829,14 @@ async function phaseChats(): Promise<void> {
         myVersion: CLIENT_SEMVER,
         senderPublicKey: keyPair.publicKeyPemBase64,
       }
-      const cypher = yield* _(
-        taskEitherToEffect(messageToNetwork(receiverPublicKey)(requestMessage))
+      const cypher = yield* taskEitherToEffect(
+        messageToNetwork(receiverPublicKey)(requestMessage)
       )
-      yield* _(
-        apis.chat.requestApprovalV2({
-          keyPair,
-          receiverPublicKey,
-          message: cypher,
-        })
-      )
+      yield* apis.chat.requestApprovalV2({
+        keyPair,
+        receiverPublicKey,
+        message: cypher,
+      })
       progress()
       return {
         userIndex: user.index,
@@ -929,14 +921,14 @@ async function phaseMessages(): Promise<void> {
   const sendMessagesForChat = (
     seedChat: MutableSeedChat
   ): Effect.Effect<void, unknown> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const user = state.users.find((u) => u.index === seedChat.userIndex)
       if (user === undefined) {
-        return yield* _(
-          Effect.fail(new Error(`No seed user ${seedChat.userIndex}`))
+        return yield* Effect.fail(
+          new Error(`No seed user ${seedChat.userIndex}`)
         )
       }
-      const {apis, keyPair} = yield* _(apisForUser(user))
+      const {apis, keyPair} = yield* apisForUser(user)
 
       for (let m = seedChat.messagesSent; m < MSGS_PER_CHAT; m++) {
         const message: ChatMessage = {
@@ -949,23 +941,19 @@ async function phaseMessages(): Promise<void> {
           myVersion: CLIENT_SEMVER,
           senderPublicKey: keyPair.publicKeyPemBase64,
         }
-        const cypher = yield* _(
-          taskEitherToEffect(messageToNetwork(seedChat.offerPublicKey)(message))
+        const cypher = yield* taskEitherToEffect(
+          messageToNetwork(seedChat.offerPublicKey)(message)
         )
-        yield* _(
-          apis.chat.sendMessage({
-            keyPair,
-            senderPublicKey: keyPair.publicKeyPemBase64,
-            receiverPublicKey: seedChat.offerPublicKey,
-            message: cypher,
-            messageType: 'MESSAGE',
-          })
-        )
-        yield* _(
-          Effect.sync(() => {
-            recordMessageSent(seedChat, m + 1)
-          })
-        )
+        yield* apis.chat.sendMessage({
+          keyPair,
+          senderPublicKey: keyPair.publicKeyPemBase64,
+          receiverPublicKey: seedChat.offerPublicKey,
+          message: cypher,
+          messageType: 'MESSAGE',
+        })
+        yield* Effect.sync(() => {
+          recordMessageSent(seedChat, m + 1)
+        })
       }
       progress()
     })
@@ -1019,43 +1007,37 @@ async function phaseVerify(): Promise<void> {
   )
 
   const verifyUser = (user: SeedUser): Effect.Effect<void, unknown> =>
-    Effect.gen(function* (_) {
-      const {apis, keyPair} = yield* _(apisForUser(user))
-      const first = yield* _(
-        fetchAllPaginatedData({
-          fetchEffectToRun: (nextPageToken) =>
-            apis.contact.fetchMyContactsPaginated({
-              level: 'FIRST',
-              limit: 500,
-              nextPageToken:
-                nextPageToken === undefined
-                  ? undefined
-                  : Schema.decodeSync(Base64String)(nextPageToken),
-            }),
-        })
-      )
-      const second = yield* _(
-        fetchAllPaginatedData({
-          fetchEffectToRun: (nextPageToken) =>
-            apis.contact.fetchMyContactsPaginated({
-              level: 'SECOND',
-              limit: 500,
-              nextPageToken:
-                nextPageToken === undefined
-                  ? undefined
-                  : Schema.decodeSync(Base64String)(nextPageToken),
-            }),
-        })
-      )
-      const offersForMe = yield* _(fetchAllOffersForMe(apis))
+    Effect.gen(function* () {
+      const {apis, keyPair} = yield* apisForUser(user)
+      const first = yield* fetchAllPaginatedData({
+        fetchEffectToRun: (nextPageToken) =>
+          apis.contact.fetchMyContactsPaginated({
+            level: 'FIRST',
+            limit: 500,
+            nextPageToken:
+              nextPageToken === undefined
+                ? undefined
+                : Schema.decodeSync(Base64String)(nextPageToken),
+          }),
+      })
+      const second = yield* fetchAllPaginatedData({
+        fetchEffectToRun: (nextPageToken) =>
+          apis.contact.fetchMyContactsPaginated({
+            level: 'SECOND',
+            limit: 500,
+            nextPageToken:
+              nextPageToken === undefined
+                ? undefined
+                : Schema.decodeSync(Base64String)(nextPageToken),
+          }),
+      })
+      const offersForMe = yield* fetchAllOffersForMe(apis)
       const fromTarget = offersForMe.filter((o) => !seedOfferIds.has(o.offerId))
       let decryptedOk = 0
       if (offersForMe.length > 0) {
         const sample = offersForMe.slice(0, 3)
-        const decrypted = yield* _(
-          Effect.forEach(sample, (o) =>
-            decryptOffer(keyPair, user.keyPairV2)(o).pipe(Effect.either)
-          )
+        const decrypted = yield* Effect.forEach(sample, (o) =>
+          decryptOffer(keyPair, user.keyPairV2)(o).pipe(Effect.either)
         )
         decryptedOk = decrypted.filter((d) => d._tag === 'Right').length
       }

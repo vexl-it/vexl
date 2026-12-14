@@ -35,24 +35,22 @@ export const decodePaginatedOfferNextPageToken = ({
 }: {
   nextPageToken: string | undefined
 }): Effect.Effect<PaginatedOfferNextPageToken, InvalidNextPageTokenError> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     if (!nextPageToken) {
       return defaultPaginatedOfferNextPageToken
     }
 
-    return yield* _(
-      base64UrlStringToDecoded({
-        base64UrlString: nextPageToken,
-        decodeSchema: PaginatedOfferNextPageToken,
-      }).pipe(
-        Effect.catchTag('ParseError', (newTokenError) =>
-          base64UrlStringToDecoded({
-            base64UrlString: nextPageToken,
-            decodeSchema: LegacyPaginatedOfferNextPageToken,
-          }).pipe(
-            Effect.as(defaultPaginatedOfferNextPageToken),
-            Effect.catchTag('ParseError', () => Effect.fail(newTokenError))
-          )
+    return yield* base64UrlStringToDecoded({
+      base64UrlString: nextPageToken,
+      decodeSchema: PaginatedOfferNextPageToken,
+    }).pipe(
+      Effect.catchTag('ParseError', (newTokenError) =>
+        base64UrlStringToDecoded({
+          base64UrlString: nextPageToken,
+          decodeSchema: LegacyPaginatedOfferNextPageToken,
+        }).pipe(
+          Effect.as(defaultPaginatedOfferNextPageToken),
+          Effect.catchTag('ParseError', () => Effect.fail(newTokenError))
         )
       )
     )

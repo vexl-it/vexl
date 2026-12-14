@@ -10,24 +10,22 @@ export const createClub = HttpApiBuilder.handler(
   'ClubsAdmin',
   'createClub',
   (req) =>
-    Effect.gen(function* (_) {
-      const clubsDb = yield* _(ClubsDbService)
+    Effect.gen(function* () {
+      const clubsDb = yield* ClubsDbService
 
-      const existingClub = yield* _(
-        clubsDb.findClubByUuid({uuid: req.payload.club.uuid})
-      )
+      const existingClub = yield* clubsDb.findClubByUuid({
+        uuid: req.payload.club.uuid,
+      })
       if (Option.isSome(existingClub)) {
-        return yield* _(new ClubAlreadyExistsError())
+        return yield* new ClubAlreadyExistsError()
       }
 
-      const createdClub = yield* _(
-        clubsDb.insertClub({
-          ...req.payload.club,
-          madeInactiveAt: Option.none(),
-          madeInactiveReason: Option.none(),
-          report: 0,
-        })
-      )
+      const createdClub = yield* clubsDb.insertClub({
+        ...req.payload.club,
+        madeInactiveAt: Option.none(),
+        madeInactiveReason: Option.none(),
+        report: 0,
+      })
       return {
         clubInfo: createdClub,
       }

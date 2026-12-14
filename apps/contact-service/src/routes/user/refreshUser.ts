@@ -80,33 +80,27 @@ export const refreshUser = HttpApiBuilder.handler(
     CurrentSecurity.pipe(
       Effect.bind('serverHash', (s) => serverHashPhoneNumber(s.hash)),
       Effect.flatMap((security) =>
-        Effect.gen(function* (_) {
-          yield* _(
-            reportUserRefresh({
-              ...commonMetricAttributesFromHeaders(req.headers),
-              analyticsConsent: req.payload.analyticsConsent,
-            })
-          )
+        Effect.gen(function* () {
+          yield* reportUserRefresh({
+            ...commonMetricAttributesFromHeaders(req.headers),
+            analyticsConsent: req.payload.analyticsConsent,
+          })
 
-          const existingUser = yield* _(findUserOrFail(security))
-          yield* _(
-            ensureSameLoginSession({
-              security,
-              stored: existingUser.loginSessionId,
-              received: Option.fromNullable(req.payload.loginSessionId),
-              loginSessionProof: req.payload.loginSessionProof,
-            })
-          )
+          const existingUser = yield* findUserOrFail(security)
+          yield* ensureSameLoginSession({
+            security,
+            stored: existingUser.loginSessionId,
+            received: Option.fromNullable(req.payload.loginSessionId),
+            loginSessionProof: req.payload.loginSessionProof,
+          })
 
-          return yield* _(
-            refreshUserRecord({
-              security,
-              headers: req.headers,
-              vexlNotificationToken: req.payload.vexlNotificationToken,
-              analyticsConsent: Option.some(req.payload.analyticsConsent),
-              existingUser,
-            })
-          )
+          return yield* refreshUserRecord({
+            security,
+            headers: req.headers,
+            vexlNotificationToken: req.payload.vexlNotificationToken,
+            analyticsConsent: Option.some(req.payload.analyticsConsent),
+            existingUser,
+          })
         }).pipe(
           withDbTransaction,
           withUserActionRedisLock(security.hash),

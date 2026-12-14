@@ -79,7 +79,7 @@ export const newsAndAnonouncementsHandler = HttpApiBuilder.handler(
   'NewsAndAnnouncements',
   'getNewsAndAnnouncements',
   ({headers}) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       // const vexlBotNewsForBlog1: VexlBotNews = {
       //   id: Schema.decodeSync(Uuid)('085f7bbe-f142-4e71-8b80-eb9b9107ddef'),
       //   type: 'info',
@@ -144,7 +144,7 @@ export const newsAndAnonouncementsHandler = HttpApiBuilder.handler(
       //   cancelable: true,
       // }
 
-      const appInMaintenanceMode = yield* _(appInMaintenanceModeConfig)
+      const appInMaintenanceMode = yield* appInMaintenanceModeConfig
       if (appInMaintenanceMode) {
         return {
           fullScreenWarning: Option.some({
@@ -162,9 +162,8 @@ export const newsAndAnonouncementsHandler = HttpApiBuilder.handler(
         } satisfies NewsAndAnnouncementsResponse
       }
 
-      const forceUpdateForVersionAndLower = yield* _(
-        forceUpdateForVersionAndLowerConfig
-      )
+      const forceUpdateForVersionAndLower =
+        yield* forceUpdateForVersionAndLowerConfig
       if (
         !Option.isSome(headers.clientVersionOrNone) ||
         headers.clientVersionOrNone.value <= forceUpdateForVersionAndLower
@@ -185,8 +184,8 @@ export const newsAndAnonouncementsHandler = HttpApiBuilder.handler(
         } satisfies NewsAndAnnouncementsResponse
       }
 
-      const legalDocumentsUpdates = yield* _(
-        getLegalDocumentsUpdateNotices(headers.language)
+      const legalDocumentsUpdates = yield* getLegalDocumentsUpdateNotices(
+        headers.language
       )
 
       return {

@@ -35,7 +35,7 @@ const CLUB_COUNTS: ReadonlyArray<readonly [string, ClubCountBucket]> = [
 type Onboarding = Partial<OnboardingState>
 
 export const loadClubs = (scope: QueryScope): QueryResult<ClubsData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     const backendBuckets = bucketsOf(filters, 'backend')
     const weekBuckets = bucketsOf(
@@ -45,46 +45,44 @@ export const loadClubs = (scope: QueryScope): QueryResult<ClubsData> =>
     const lastWeek = lastFinalWeek(activityWeeklyAggregation)
     const snapshot = onboardingSnapshot(scope)
 
-    const data = yield* _(
-      Effect.all(
-        {
-          joins: sumMetric({
-            name: 'USER_JOINED_CLUB_AND_IMPORTED_CONTACTS',
-            days: daysOf(backendBuckets),
-            period: filters.period,
-            dimensions: {
-              country: 'clientCountryPrefix',
-              platform: 'appPlatform',
-            },
-            scope,
-          }),
-          weekly: countStates(activityWeeklyAggregation.name, {
-            state: activityWeeklyAggregation.payloadSchema.pick(
-              'clubs',
-              'coreActionMain',
-              'coreActionClub'
-            ),
-            days: daysOf(weekBuckets),
-            period: 'week',
-            scope,
-          }),
-          onboarding: countStates(onboardingJourney.name, {
-            state: onboardingJourney.payloadSchema.pick(
-              'step',
-              'existingAccount',
-              'clubJoin',
-              'contactsImport',
-              'offersVisible',
-              'offerOpened',
-              'activation',
-              'clubActivation'
-            ),
-            days: snapshot.days,
-            scope,
-          }),
-        },
-        {concurrency: 'unbounded'}
-      )
+    const data = yield* Effect.all(
+      {
+        joins: sumMetric({
+          name: 'USER_JOINED_CLUB_AND_IMPORTED_CONTACTS',
+          days: daysOf(backendBuckets),
+          period: filters.period,
+          dimensions: {
+            country: 'clientCountryPrefix',
+            platform: 'appPlatform',
+          },
+          scope,
+        }),
+        weekly: countStates(activityWeeklyAggregation.name, {
+          state: activityWeeklyAggregation.payloadSchema.pick(
+            'clubs',
+            'coreActionMain',
+            'coreActionClub'
+          ),
+          days: daysOf(weekBuckets),
+          period: 'week',
+          scope,
+        }),
+        onboarding: countStates(onboardingJourney.name, {
+          state: onboardingJourney.payloadSchema.pick(
+            'step',
+            'existingAccount',
+            'clubJoin',
+            'contactsImport',
+            'offersVisible',
+            'offerOpened',
+            'activation',
+            'clubActivation'
+          ),
+          days: snapshot.days,
+          scope,
+        }),
+      },
+      {concurrency: 'unbounded'}
     )
 
     const marketplaceUse = seriesOf(weekBuckets, (bucket) => {

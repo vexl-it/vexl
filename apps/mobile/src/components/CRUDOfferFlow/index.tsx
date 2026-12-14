@@ -126,16 +126,14 @@ function CRUDOfferFlow(): React.ReactElement {
 
   const confirmDiscardNewOffer = useCallback(
     () =>
-      Effect.gen(function* (_) {
-        return yield* _(
-          showDialog({
-            title: t('offerForm.discardNewOffer'),
-            subtitle: t('offerForm.discardNewOfferDescription'),
-            positiveButtonText: t('common.discard'),
-            positiveButtonVariant: 'destructive',
-            negativeButtonText: t('common.goBack'),
-          })
-        )
+      Effect.gen(function* () {
+        return yield* showDialog({
+          title: t('offerForm.discardNewOffer'),
+          subtitle: t('offerForm.discardNewOfferDescription'),
+          positiveButtonText: t('common.discard'),
+          positiveButtonVariant: 'destructive',
+          negativeButtonText: t('common.goBack'),
+        })
       }),
     [showDialog, t]
   )

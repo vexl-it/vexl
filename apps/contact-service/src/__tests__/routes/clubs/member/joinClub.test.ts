@@ -11,7 +11,7 @@ import {
   MemberAlreadyInClubError,
 } from '@vexl-next/rest-api/src/services/contact/contracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {ClubInvitationLinkDbService} from '../../../../db/ClubInvitationLinkDbService'
 import {ClubMembersDbService} from '../../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../../db/ClubsDbService'
@@ -53,41 +53,37 @@ const user3 = generatePrivateKey()
 
 beforeEach(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      yield* _(clearEnqueuedNotifications)
+    Effect.gen(function* () {
+      yield* clearEnqueuedNotifications
 
-      const sql = yield* _(SqlClient.SqlClient)
-      yield* _(sql`DELETE FROM club_invitation_link`)
-      yield* _(sql`DELETE FROM club_member`)
-      yield* _(sql`DELETE FROM club_member_count_change`)
-      yield* _(sql`DELETE FROM club`)
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`DELETE FROM club_invitation_link`
+      yield* sql`DELETE FROM club_member`
+      yield* sql`DELETE FROM club_member_count_change`
+      yield* sql`DELETE FROM club`
 
-      const internalApp = yield* _(NodeTestingInternalApp)
-      yield* _(
-        internalApp.ClubsAdmin.createClub({
-          payload: {
-            club,
-          },
-        })
-      )
+      const internalApp = yield* NodeTestingInternalApp
+      yield* internalApp.ClubsAdmin.createClub({
+        payload: {
+          club,
+        },
+      })
 
-      const clubsDb = yield* _(ClubsDbService)
-      const clubInDb = yield* _(
+      const clubsDb = yield* ClubsDbService
+      const clubInDb = yield* pipe(
         clubsDb.findClubByUuid({uuid: club.uuid}),
         Effect.flatten
       )
 
       clubId = clubInDb.id
 
-      const invitationService = yield* _(ClubInvitationLinkDbService)
-      yield* _(
-        invitationService.insertInvitationLink({
-          clubId,
-          code: INVITATION_CODE,
-          forAdmin: false,
-          createdByMemberId: null,
-        })
-      )
+      const invitationService = yield* ClubInvitationLinkDbService
+      yield* invitationService.insertInvitationLink({
+        clubId,
+        code: INVITATION_CODE,
+        forAdmin: false,
+        createdByMemberId: null,
+      })
     })
   )
 })
@@ -95,35 +91,31 @@ beforeEach(async () => {
 describe('Join club', () => {
   it('Should join club with invitation link', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
-        const joinedClub = yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
+        const joinedClub = yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            contactsImported: false,
+            publicKeyV2: Option.none(),
+          },
+        })
 
-        const joinedClub2 = yield* _(
-          app.ClubsMember.getClubInfo({
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        const joinedClub2 = yield* app.ClubsMember.getClubInfo({
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
 
         expect(joinedClub2.clubInfoForUser).toEqual(joinedClub.clubInfoForUser)
         expect(joinedClub.clubInfoForUser).toEqual({
@@ -134,7 +126,7 @@ describe('Join club', () => {
           ),
         })
 
-        const clubs = yield* _(internalApp.ClubsAdmin.listClubs({}))
+        const clubs = yield* internalApp.ClubsAdmin.listClubs({})
         expect(clubs.clubs).toEqual([
           expect.objectContaining({
             uuid: club.uuid,
@@ -148,44 +140,39 @@ describe('Join club', () => {
   })
   it('Should join club as moderator with moderator invitation link', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
 
-        const inviteLink = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: club.uuid,
             },
           })
-        )
 
-        const joinedClub = yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: inviteLink.link.code,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        const joinedClub = yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: inviteLink.link.code,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            contactsImported: false,
+            publicKeyV2: Option.none(),
+          },
+        })
 
-        const joinedClub2 = yield* _(
-          app.ClubsMember.getClubInfo({
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        const joinedClub2 = yield* app.ClubsMember.getClubInfo({
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
 
         expect(joinedClub2.clubInfoForUser).toEqual(joinedClub.clubInfoForUser)
         expect(joinedClub.clubInfoForUser).toEqual({
@@ -201,38 +188,35 @@ describe('Join club', () => {
 
   it('Moderator invitation link should only be valid once', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
 
-        const inviteLink = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: club.uuid,
             },
           })
-        )
 
-        yield* _(
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: inviteLink.link.code,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            contactsImported: false,
+            publicKeyV2: Option.none(),
+          },
+        })
+
+        const errorResponse = yield* pipe(
           app.ClubsMember.joinClub({
             headers: testCommonHeaders,
             payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: inviteLink.link.code,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
-
-        const errorResponse = yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(generatePrivateKey()))),
+              ...(yield* generateAndSignChallenge(generatePrivateKey())),
               code: inviteLink.link.code,
               vexlNotificationToken: Option.some(
                 'vexl_nt_test' as VexlNotificationToken
@@ -251,43 +235,39 @@ describe('Join club', () => {
 
   it('Fail when club limit is exceeded', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(user1))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(user1)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            contactsImported: false,
+            publicKeyV2: Option.none(),
+          },
+        })
 
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(user2))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(user2)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            contactsImported: false,
+            publicKeyV2: Option.none(),
+          },
+        })
 
-        const failedResponse = yield* _(
+        const failedResponse = yield* pipe(
           app.ClubsMember.joinClub({
             headers: testCommonHeaders,
             payload: {
-              ...(yield* _(generateAndSignChallenge(user3))),
+              ...(yield* generateAndSignChallenge(user3)),
               code: INVITATION_CODE,
               vexlNotificationToken: Option.some(
                 'vexl_nt_test' as VexlNotificationToken
@@ -306,12 +286,12 @@ describe('Join club', () => {
 
   it('Returns error when invalid challenge', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const signedChallenge = yield* _(generateAndSignChallenge(userKey))
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const signedChallenge = yield* generateAndSignChallenge(userKey)
         const invalidKey = generatePrivateKey()
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.joinClub({
             headers: testCommonHeaders,
             payload: {
@@ -333,28 +313,26 @@ describe('Join club', () => {
   })
   it('Returns error when member already in club', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            contactsImported: false,
+            publicKeyV2: Option.none(),
+          },
+        })
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.joinClub({
             headers: testCommonHeaders,
             payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
+              ...(yield* generateAndSignChallenge(userKey)),
               code: INVITATION_CODE,
               vexlNotificationToken: Option.some(
                 'vexl_nt_test' as VexlNotificationToken
@@ -371,13 +349,13 @@ describe('Join club', () => {
   })
   it('Returns error when invitation link not found', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const errorResponse = yield* _(
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const errorResponse = yield* pipe(
           app.ClubsMember.joinClub({
             headers: testCommonHeaders,
             payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
+              ...(yield* generateAndSignChallenge(userKey)),
               code: Schema.decodeSync(ClubCode)('m9n8p7q6r5'),
               vexlNotificationToken: Option.some(
                 'vexl_nt_test' as VexlNotificationToken
@@ -395,68 +373,60 @@ describe('Join club', () => {
 
   it('Enqueues VexlNotificationToken notifications for club members when user joins', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const clubDb = yield* _(ClubsDbService)
-        yield* _(
-          clubDb.updateClub({
-            id: clubId,
-            data: {
-              ...club,
-              madeInactiveAt: Option.none(),
-              madeInactiveReason: Option.none(),
-              membersCountLimit: 100,
-              report: 0,
-              reportLimit: 10,
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const clubDb = yield* ClubsDbService
+        yield* clubDb.updateClub({
+          id: clubId,
+          data: {
+            ...club,
+            madeInactiveAt: Option.none(),
+            madeInactiveReason: Option.none(),
+            membersCountLimit: 100,
+            report: 0,
+            reportLimit: 10,
+          },
+        })
 
-        const membersDb = yield* _(ClubMembersDbService)
+        const membersDb = yield* ClubMembersDbService
 
         // Insert members WITH vexlNotificationToken
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user1.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member1_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user2.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member2_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user1.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member1_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user2.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member2_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
 
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_joiner_token' as VexlNotificationToken
-              ),
-              contactsImported: false,
-            },
-          })
-        )
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_joiner_token' as VexlNotificationToken
+            ),
+            contactsImported: false,
+          },
+        })
 
         // Wait for forked daemon to complete
-        yield* _(Effect.sleep('100 millis'))
+        yield* Effect.sleep('100 millis')
 
-        const enqueuedNotifications = yield* _(getEnqueuedNotifications)
+        const enqueuedNotifications = yield* getEnqueuedNotifications
 
         // Should have enqueued notifications for user1 and user2 (not the joiner)
         const clubNotifications = enqueuedNotifications.filter(
@@ -483,80 +453,70 @@ describe('Join club', () => {
 
   it('Does NOT enqueue VexlNotificationToken for members without token', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const clubDb = yield* _(ClubsDbService)
-        yield* _(
-          clubDb.updateClub({
-            id: clubId,
-            data: {
-              ...club,
-              madeInactiveAt: Option.none(),
-              madeInactiveReason: Option.none(),
-              membersCountLimit: 100,
-              report: 0,
-              reportLimit: 10,
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const clubDb = yield* ClubsDbService
+        yield* clubDb.updateClub({
+          id: clubId,
+          data: {
+            ...club,
+            madeInactiveAt: Option.none(),
+            madeInactiveReason: Option.none(),
+            membersCountLimit: 100,
+            report: 0,
+            reportLimit: 10,
+          },
+        })
 
-        const membersDb = yield* _(ClubMembersDbService)
+        const membersDb = yield* ClubMembersDbService
 
         // Insert member WITH vexlNotificationToken
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user1.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member1_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user1.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member1_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
         // Member without a notification token
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user2.publicKeyPemBase64,
-            vexlNotificationToken: null,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user2.publicKeyPemBase64,
+          vexlNotificationToken: null,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
         // Insert member with NO tokens at all
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user3.publicKeyPemBase64,
-            vexlNotificationToken: null,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user3.publicKeyPemBase64,
+          vexlNotificationToken: null,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
 
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_joiner_token' as VexlNotificationToken
-              ),
-              contactsImported: false,
-            },
-          })
-        )
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_joiner_token' as VexlNotificationToken
+            ),
+            contactsImported: false,
+          },
+        })
 
-        yield* _(Effect.sleep('100 millis'))
+        yield* Effect.sleep('100 millis')
 
-        const enqueuedNotifications = yield* _(getEnqueuedNotifications)
+        const enqueuedNotifications = yield* getEnqueuedNotifications
 
         // Notifications are sent to all members, filter for those with vexlNotificationToken
         const clubNotifications = enqueuedNotifications.filter(
@@ -583,59 +543,53 @@ describe('Join club', () => {
 
   it('Does NOT enqueue notification for the joining user themselves', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const clubDb = yield* _(ClubsDbService)
-        yield* _(
-          clubDb.updateClub({
-            id: clubId,
-            data: {
-              ...club,
-              madeInactiveAt: Option.none(),
-              madeInactiveReason: Option.none(),
-              membersCountLimit: 100,
-              report: 0,
-              reportLimit: 10,
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const clubDb = yield* ClubsDbService
+        yield* clubDb.updateClub({
+          id: clubId,
+          data: {
+            ...club,
+            madeInactiveAt: Option.none(),
+            madeInactiveReason: Option.none(),
+            membersCountLimit: 100,
+            report: 0,
+            reportLimit: 10,
+          },
+        })
 
-        const membersDb = yield* _(ClubMembersDbService)
+        const membersDb = yield* ClubMembersDbService
 
         // Insert a member who will join again (simulating edge case)
         // The joining user's public key should be filtered out
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user1.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member1_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user1.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member1_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
 
         // user1 tries to join again - should fail but let's test notification filtering
         // with a different user who has same token pattern
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_joiner_token' as VexlNotificationToken
-              ),
-              contactsImported: false,
-            },
-          })
-        )
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_joiner_token' as VexlNotificationToken
+            ),
+            contactsImported: false,
+          },
+        })
 
-        yield* _(Effect.sleep('100 millis'))
+        yield* Effect.sleep('100 millis')
 
-        const enqueuedNotifications = yield* _(getEnqueuedNotifications)
+        const enqueuedNotifications = yield* getEnqueuedNotifications
 
         const clubNotifications = enqueuedNotifications.filter(
           (n) => n.task._tag === 'NewClubUserNotificationMqEntry'
@@ -655,69 +609,61 @@ describe('Join club', () => {
 
   it('Routes notifications correctly when members have mixed token types', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const clubDb = yield* _(ClubsDbService)
-        yield* _(
-          clubDb.updateClub({
-            id: clubId,
-            data: {
-              ...club,
-              madeInactiveAt: Option.none(),
-              madeInactiveReason: Option.none(),
-              membersCountLimit: 100,
-              report: 0,
-              reportLimit: 10,
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const clubDb = yield* ClubsDbService
+        yield* clubDb.updateClub({
+          id: clubId,
+          data: {
+            ...club,
+            madeInactiveAt: Option.none(),
+            madeInactiveReason: Option.none(),
+            membersCountLimit: 100,
+            report: 0,
+            reportLimit: 10,
+          },
+        })
 
-        const membersDb = yield* _(ClubMembersDbService)
+        const membersDb = yield* ClubMembersDbService
 
         // Member without a notification token
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user1.publicKeyPemBase64,
-            vexlNotificationToken: null,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user1.publicKeyPemBase64,
+          vexlNotificationToken: null,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
         // Member with a notification token
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user2.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member2_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user2.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member2_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
 
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_joiner_token' as VexlNotificationToken
-              ),
-              contactsImported: false,
-            },
-          })
-        )
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_joiner_token' as VexlNotificationToken
+            ),
+            contactsImported: false,
+          },
+        })
 
-        yield* _(Effect.sleep('100 millis'))
+        yield* Effect.sleep('100 millis')
 
         // Notifications are sent to all members, filter for those with vexlNotificationToken
-        const enqueuedNotifications = yield* _(getEnqueuedNotifications)
+        const enqueuedNotifications = yield* getEnqueuedNotifications
         const clubNotifications = enqueuedNotifications.filter(
           (n) => n.task._tag === 'NewClubUserNotificationMqEntry'
         )
@@ -742,78 +688,68 @@ describe('Join club', () => {
 
   it('Includes correct clubUuid in enqueued notifications', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const clubDb = yield* _(ClubsDbService)
-        yield* _(
-          clubDb.updateClub({
-            id: clubId,
-            data: {
-              ...club,
-              madeInactiveAt: Option.none(),
-              madeInactiveReason: Option.none(),
-              membersCountLimit: 100,
-              report: 0,
-              reportLimit: 10,
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const clubDb = yield* ClubsDbService
+        yield* clubDb.updateClub({
+          id: clubId,
+          data: {
+            ...club,
+            madeInactiveAt: Option.none(),
+            madeInactiveReason: Option.none(),
+            membersCountLimit: 100,
+            report: 0,
+            reportLimit: 10,
+          },
+        })
 
-        const membersDb = yield* _(ClubMembersDbService)
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user1.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member2_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user2.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member3_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        const membersDb = yield* ClubMembersDbService
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user1.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member2_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user2.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member3_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
-        yield* _(
-          membersDb.insertClubMember({
-            clubId,
-            publicKey: user3.publicKeyPemBase64,
-            vexlNotificationToken:
-              'vexl_nt_member1_token' as VexlNotificationToken,
-            isModerator: false,
-            lastRefreshedAt: new Date(),
-            publicKeyV2: null,
-          })
-        )
+        yield* membersDb.insertClubMember({
+          clubId,
+          publicKey: user3.publicKeyPemBase64,
+          vexlNotificationToken:
+            'vexl_nt_member1_token' as VexlNotificationToken,
+          isModerator: false,
+          lastRefreshedAt: new Date(),
+          publicKeyV2: null,
+        })
 
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
 
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: testCommonHeaders,
-            payload: {
-              ...(yield* _(generateAndSignChallenge(userKey))),
-              code: INVITATION_CODE,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_joiner_token' as VexlNotificationToken
-              ),
-              contactsImported: false,
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        yield* app.ClubsMember.joinClub({
+          headers: testCommonHeaders,
+          payload: {
+            ...(yield* generateAndSignChallenge(userKey)),
+            code: INVITATION_CODE,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_joiner_token' as VexlNotificationToken
+            ),
+            contactsImported: false,
+            publicKeyV2: Option.none(),
+          },
+        })
 
-        yield* _(Effect.sleep('100 millis'))
+        yield* Effect.sleep('100 millis')
 
-        const enqueuedNotifications = yield* _(getEnqueuedNotifications)
+        const enqueuedNotifications = yield* getEnqueuedNotifications
 
         const clubNotifications = enqueuedNotifications.filter(
           (n) => n.task._tag === 'NewClubUserNotificationMqEntry'

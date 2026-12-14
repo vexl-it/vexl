@@ -26,9 +26,9 @@ export const createPresignedUpload = ({
   RequestUploadResponse,
   S3UploadRequestError | ConfigError.ConfigError
 > =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {region, bucketName, resourcesBaseUrl, endpoint, forcePathStyle} =
-      yield* _(slideshowS3Config)
+      yield* slideshowS3Config
     const s3Client = new S3Client({
       region,
       endpoint: endpoint.length > 0 ? endpoint : undefined,
@@ -40,21 +40,19 @@ export const createPresignedUpload = ({
       ContentType: contentType,
     })
 
-    const presignedUrl = yield* _(
-      Effect.tryPromise({
-        // Unsigned by default, which would let the uploader pick any type.
-        try: () =>
-          getSignedUrl(s3Client, command, {
-            expiresIn: EXPIRES_IN_SECONDS,
-            signableHeaders: new Set(['content-type']),
-          }),
-        catch: (error) =>
-          new S3UploadRequestError({
-            cause: error,
-            message: 'Failed to generate presigned upload URL',
-          }),
-      })
-    )
+    const presignedUrl = yield* Effect.tryPromise({
+      // Unsigned by default, which would let the uploader pick any type.
+      try: () =>
+        getSignedUrl(s3Client, command, {
+          expiresIn: EXPIRES_IN_SECONDS,
+          signableHeaders: new Set(['content-type']),
+        }),
+      catch: (error) =>
+        new S3UploadRequestError({
+          cause: error,
+          message: 'Failed to generate presigned upload URL',
+        }),
+    })
 
     return Schema.decodeUnknownSync(RequestUploadResponse)({
       presignedUrl,

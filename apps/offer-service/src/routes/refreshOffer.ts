@@ -10,17 +10,17 @@ export const refreshOffer = HttpApiBuilder.handler(
   'root',
   'refreshOffer',
   (req) =>
-    Effect.gen(function* (_) {
-      const offerDbService = yield* _(OfferDbService)
+    Effect.gen(function* () {
+      const offerDbService = yield* OfferDbService
 
-      const hashedIds = yield* _(
-        Effect.forEach(req.payload.adminIds, hashAdminId)
-      )
+      const hashedIds = yield* Effect.forEach(req.payload.adminIds, hashAdminId)
 
-      const offersForAdminIds = yield* _(
-        Effect.forEach(hashedIds, offerDbService.queryPublicPartByAdminId, {
+      const offersForAdminIds = yield* Effect.forEach(
+        hashedIds,
+        offerDbService.queryPublicPartByAdminId,
+        {
           batching: true,
-        })
+        }
       )
 
       const existingHashedIds = pipe(
@@ -29,10 +29,12 @@ export const refreshOffer = HttpApiBuilder.handler(
         )(hashedIds)
       )
 
-      return yield* _(
-        Effect.forEach(existingHashedIds, offerDbService.updateRefreshOffer, {
+      return yield* Effect.forEach(
+        existingHashedIds,
+        offerDbService.updateRefreshOffer,
+        {
           batching: true,
-        })
+        }
       )
     }).pipe(makeEndpointEffect)
 )

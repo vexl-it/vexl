@@ -11,6 +11,7 @@ import {
   Layer,
   Option,
   Order,
+  pipe,
   Schema,
   Stream,
   SubscriptionRef,
@@ -51,10 +52,10 @@ export const syncCountriesToConnectionsEffect =
   CountriesToConnectionsCountState.pipe(
     Effect.flatMap(
       SubscriptionRef.updateEffect((value) =>
-        Effect.gen(function* (_) {
+        Effect.gen(function* () {
           const now = unixMillisecondsNow()
-          const maxId = yield* _(queryMaxIdConnections)
-          const delta = yield* _(
+          const maxId = yield* queryMaxIdConnections
+          const delta = yield* pipe(
             queryPubkeysToConnections({maxId, minId: value.lastIdFetched}),
             Effect.map(
               Array.map(
@@ -68,7 +69,7 @@ export const syncCountriesToConnectionsEffect =
             Effect.map(HashMap.fromIterable)
           )
 
-          yield* _(Effect.log(`Got ${HashMap.size(delta)} new connections`))
+          yield* Effect.log(`Got ${HashMap.size(delta)} new connections`)
 
           const updatedState = HashMap.union(
             value.pubKeyToConnectionsCount,

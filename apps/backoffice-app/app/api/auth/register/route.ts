@@ -18,22 +18,21 @@ export const runtime = 'nodejs'
 /** Finishes a first-admin setup or an invite and signs the new passkey in. */
 export const POST = (request: NextRequest) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(assertSameOrigin(request))
-      const response = yield* _(decodeBody(request, RegistrationResponse))
-      const challenge = yield* _(takeChallenge(request))
+    Effect.gen(function* () {
+      yield* assertSameOrigin(request)
+      const response = yield* decodeBody(request, RegistrationResponse)
+      const challenge = yield* takeChallenge(request)
       if (challenge.kind === 'login') {
-        return yield* _(accessError(400, 'Expected a registration'))
+        return yield* accessError(400, 'Expected a registration')
       }
 
-      const credential = yield* _(
-        verifyRegistration(response, challenge.challenge)
+      const credential = yield* verifyRegistration(
+        response,
+        challenge.challenge
       )
-      const passkey = yield* _(
-        challenge.kind === 'setup'
-          ? registerFirstPasskey(credential, challenge.label)
-          : registerInvitedPasskey(credential, challenge.inviteTokenHash)
-      )
-      return yield* _(signIn(passkey))
+      const passkey = yield* challenge.kind === 'setup'
+        ? registerFirstPasskey(credential, challenge.label)
+        : registerInvitedPasskey(credential, challenge.inviteTokenHash)
+      return yield* signIn(passkey)
     })
   )

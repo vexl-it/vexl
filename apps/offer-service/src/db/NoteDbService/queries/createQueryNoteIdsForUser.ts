@@ -16,9 +16,9 @@ export type QueryNoteIdsForUserRequest = Schema.Schema.Type<
   typeof QueryNoteIdsForUserRequest
 >
 
-export const createQueryNoteIdsForUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const noteReportFilter = yield* _(offerReportFilterConfig)
+export const createQueryNoteIdsForUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const noteReportFilter = yield* offerReportFilterConfig
 
   const query = SqlSchema.findAll({
     Request: QueryNoteIdsForUserRequest,

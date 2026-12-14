@@ -3,7 +3,7 @@ import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {Array, Effect, Option} from 'effect'
+import {Array, Effect, Option, pipe} from 'effect'
 import {contactHideUsersWithoutPublicKeyV2Config} from '../../../configs'
 import {ClubMembersDbService} from '../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
@@ -15,13 +15,13 @@ export const getClubContacts = HttpApiBuilder.handler(
   'ClubsMember',
   'getClubContacts',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const clubsDb = yield* _(ClubsDbService)
-      const clubMembersDb = yield* _(ClubMembersDbService)
+      const clubsDb = yield* ClubsDbService
+      const clubMembersDb = yield* ClubMembersDbService
 
-      const club = yield* _(
+      const club = yield* pipe(
         clubsDb.findClubByUuid({uuid: req.payload.clubUuid}),
         Effect.flatten,
         Effect.catchTag(
@@ -30,7 +30,7 @@ export const getClubContacts = HttpApiBuilder.handler(
         )
       )
 
-      yield* _(
+      yield* pipe(
         findClubMemberByPublicKeyV1OrV2(
           Option.getOrElse(req.payload.publicKeyV2, () => req.payload.publicKey)
         ),
@@ -40,10 +40,9 @@ export const getClubContacts = HttpApiBuilder.handler(
         )
       )
 
-      const hideUsersWithoutPublicKeyV2 = yield* _(
-        contactHideUsersWithoutPublicKeyV2Config
-      )
-      const clubContacts = yield* _(
+      const hideUsersWithoutPublicKeyV2 =
+        yield* contactHideUsersWithoutPublicKeyV2Config
+      const clubContacts = yield* pipe(
         clubMembersDb.queryAllClubMembers({id: club.id}),
         Effect.map(
           Array.filter(

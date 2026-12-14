@@ -13,11 +13,11 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      yield* _(clearTestAuthHeaders)
-      const sql = yield* _(SqlClient.SqlClient)
-      yield* _(sql`DELETE FROM club_member_count_change`)
-      yield* _(sql`DELETE FROM banned_number`)
+    Effect.gen(function* () {
+      yield* clearTestAuthHeaders
+      const sql = yield* SqlClient.SqlClient
+      yield* sql`DELETE FROM club_member_count_change`
+      yield* sql`DELETE FROM banned_number`
     })
   )
 })

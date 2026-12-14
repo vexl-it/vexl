@@ -1,6 +1,6 @@
 import {FetchHttpClient, HttpApiClient} from '@effect/platform'
 import {DashboardInternalApiSpecification} from '@vexl-next/rest-api/src/services/dashboard/internalSpecification'
-import {Context, Effect, Layer, Option, type ConfigError} from 'effect'
+import {Context, Effect, Layer, Option, pipe, type ConfigError} from 'effect'
 import {dashboardUpdatesUrlConfig} from './commonConfigs'
 
 export interface DashboardReportsOperations {
@@ -32,8 +32,8 @@ export class DashboardReportsService extends Context.Tag(
     ConfigError.ConfigError
   > = Layer.effect(
     DashboardReportsService,
-    Effect.gen(function* (_) {
-      const dashboardUrl = yield* _(dashboardUpdatesUrlConfig)
+    Effect.gen(function* () {
+      const dashboardUrl = yield* dashboardUpdatesUrlConfig
 
       if (Option.isNone(dashboardUrl)) {
         const notReporting = Effect.log(
@@ -45,7 +45,7 @@ export class DashboardReportsService extends Context.Tag(
         }
       }
 
-      const client = yield* _(
+      const client = yield* pipe(
         HttpApiClient.make(DashboardInternalApiSpecification, {
           baseUrl: dashboardUrl.value,
         }),

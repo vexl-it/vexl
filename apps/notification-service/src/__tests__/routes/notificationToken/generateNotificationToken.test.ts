@@ -9,7 +9,7 @@ import {
   AppSource,
   makeCommonHeaders,
 } from '@vexl-next/rest-api/src/commonHeaders'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {NodeTestingApp} from '../../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../../utils/runPromiseInMockedEnvironment'
 
@@ -39,11 +39,11 @@ const nonExistentSecret = Schema.decodeSync(VexlNotificationTokenSecret)(
 describe('GenerateNotificationToken', () => {
   it('Should generate token for valid secret', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
         // First create a secret
-        const createResp = yield* _(
+        const createResp = yield* pipe(
           app.NotificationTokenGroup.CreateNotificationSecret({
             payload: {
               expoNotificationToken: validExpoToken,
@@ -57,7 +57,7 @@ describe('GenerateNotificationToken', () => {
         if (createResp._tag !== 'Right') return
 
         // Then generate a token
-        const resp = yield* _(
+        const resp = yield* pipe(
           app.NotificationTokenGroup.generateNotificationToken({
             payload: {
               secret: createResp.right.secret,
@@ -76,10 +76,10 @@ describe('GenerateNotificationToken', () => {
 
   it('Should fail with NotFoundError when secret not found', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
-        const resp = yield* _(
+        const resp = yield* pipe(
           app.NotificationTokenGroup.generateNotificationToken({
             payload: {
               secret: nonExistentSecret,

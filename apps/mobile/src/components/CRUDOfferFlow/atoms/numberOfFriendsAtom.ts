@@ -38,28 +38,24 @@ const numberOfFriendsAtom = atom(
   (get, set) => {
     const api = get(apiAtom)
 
-    return Effect.gen(function* (_) {
-      const firstLevelConnections = yield* _(
-        fetchAllPaginatedData({
-          fetchEffectToRun: (nextPageToken) =>
-            api.contact.fetchMyContactsPaginated({
-              level: 'FIRST',
-              limit: FETCH_CONNECTIONS_PAGE_SIZE,
-              nextPageToken,
-            }),
-        })
-      )
+    return Effect.gen(function* () {
+      const firstLevelConnections = yield* fetchAllPaginatedData({
+        fetchEffectToRun: (nextPageToken) =>
+          api.contact.fetchMyContactsPaginated({
+            level: 'FIRST',
+            limit: FETCH_CONNECTIONS_PAGE_SIZE,
+            nextPageToken,
+          }),
+      })
 
-      const secondLevelConnections = yield* _(
-        fetchAllPaginatedData({
-          fetchEffectToRun: (nextPageToken) =>
-            api.contact.fetchMyContactsPaginated({
-              level: 'SECOND',
-              limit: FETCH_CONNECTIONS_PAGE_SIZE,
-              nextPageToken,
-            }),
-        })
-      )
+      const secondLevelConnections = yield* fetchAllPaginatedData({
+        fetchEffectToRun: (nextPageToken) =>
+          api.contact.fetchMyContactsPaginated({
+            level: 'SECOND',
+            limit: FETCH_CONNECTIONS_PAGE_SIZE,
+            nextPageToken,
+          }),
+      })
 
       const firstAndSecondLevelFriendsDeduped = Array.dedupe([
         ...firstLevelConnections,

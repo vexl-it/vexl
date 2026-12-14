@@ -3,7 +3,7 @@ import {seedPlacesInDb} from '@vexl-next/geocoding-db/src/tests/seedPlaces'
 import {LocationNotFoundError} from '@vexl-next/rest-api/src/services/location/contracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
 import {setDummyAuthHeaders} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 import {NodeTestingApp} from '../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../utils/runPromiseInMockedEnvironment'
 
@@ -17,13 +17,13 @@ beforeAll(async () => {
 describe('localized addresses', () => {
   it('renders a suggestion id like the suggest rows', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        yield* _(setDummyAuthHeaders)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        yield* setDummyAuthHeaders
 
-        const response = yield* _(
-          client.getLocalizedAddresses({urlParams: {placeId: placeId('osm:1')}})
-        )
+        const response = yield* client.getLocalizedAddresses({
+          urlParams: {placeId: placeId('osm:1')},
+        })
 
         expect(response.localizedAddresses).toMatchObject({
           de: 'Pressburg, Slowakei',
@@ -35,15 +35,13 @@ describe('localized addresses', () => {
 
   it('renders a geocoded pin id like the geocode address', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        yield* _(setDummyAuthHeaders)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        yield* setDummyAuthHeaders
 
-        const response = yield* _(
-          client.getLocalizedAddresses({
-            urlParams: {placeId: placeId('osm:3@50.0760,14.4380')},
-          })
-        )
+        const response = yield* client.getLocalizedAddresses({
+          urlParams: {placeId: placeId('osm:3@50.0760,14.4380')},
+        })
 
         expect(response.localizedAddresses).toMatchObject({
           en: 'Vinohrady, Prague - CZ',
@@ -55,12 +53,12 @@ describe('localized addresses', () => {
 
   it('returns 404 for unknown and legacy place ids', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        yield* _(setDummyAuthHeaders)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        yield* setDummyAuthHeaders
 
         for (const id of ['osm:999', 'ChIJi3lwCZyTC0cRkEAWZg-vAAQ']) {
-          const response = yield* _(
+          const response = yield* pipe(
             client.getLocalizedAddresses({urlParams: {placeId: placeId(id)}}),
             Effect.either
           )

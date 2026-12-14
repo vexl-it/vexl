@@ -14,17 +14,13 @@ export const banNumbers = (phoneNumbers: readonly E164PhoneNumber[]) =>
 
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export const unbanNumber = (phoneNumber: E164PhoneNumber) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingInternalApp)
-    const {items} = yield* _(
-      app.BannedNumbersAdmin.listBannedNumbers({
-        payload: {search: phoneNumber, limit: 1},
-      })
-    )
-    const bannedNumber = yield* _(Array.head(items))
-    yield* _(
-      app.BannedNumbersAdmin.deleteBannedNumber({
-        path: {id: bannedNumber.id},
-      })
-    )
+  Effect.gen(function* () {
+    const app = yield* NodeTestingInternalApp
+    const {items} = yield* app.BannedNumbersAdmin.listBannedNumbers({
+      payload: {search: phoneNumber, limit: 1},
+    })
+    const bannedNumber = yield* Array.head(items)
+    yield* app.BannedNumbersAdmin.deleteBannedNumber({
+      path: {id: bannedNumber.id},
+    })
   })

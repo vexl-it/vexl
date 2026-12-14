@@ -14,8 +14,8 @@ export class GoogleMapsService extends Context.Tag('GoogleMapsService')<
 >() {
   static readonly Live = Layer.effect(
     GoogleMapsService,
-    Effect.gen(function* (_) {
-      const apiKey = yield* _(googlePlacesApiKeyConfig)
+    Effect.gen(function* () {
+      const apiKey = yield* googlePlacesApiKeyConfig
 
       return {
         queryGeocode: googleGeocode(apiKey),

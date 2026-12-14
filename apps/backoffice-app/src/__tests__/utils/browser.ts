@@ -73,22 +73,20 @@ export const signedInBrowser = async (
   sections: readonly BackofficeSection[]
 ): Promise<Browser & {readonly passkeyId: string}> => {
   const {passkeyId, sessionToken} = await runDb(
-    Effect.gen(function* (_) {
-      const invite = yield* _(createInvite('Tester', sections))
-      const passkey = yield* _(
-        registerInvitedPasskey(
-          {
-            id: randomUUID(),
-            publicKey: new Uint8Array([1, 2, 3]),
-            counter: 0,
-            transports: [],
-          },
-          hashToken(invite.token)
-        )
+    Effect.gen(function* () {
+      const invite = yield* createInvite('Tester', sections)
+      const passkey = yield* registerInvitedPasskey(
+        {
+          id: randomUUID(),
+          publicKey: new Uint8Array([1, 2, 3]),
+          counter: 0,
+          transports: [],
+        },
+        hashToken(invite.token)
       )
       return {
         passkeyId: passkey.id,
-        sessionToken: yield* _(createSession(passkey.id)),
+        sessionToken: yield* createSession(passkey.id),
       }
     })
   )

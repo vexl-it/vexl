@@ -18,7 +18,7 @@ export const ensureSessionNotificationTokenExistsTaskId =
       runOn: 'resume',
     },
     task: (store) =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const session = store.get(sessionDataOrDummyAtom)
         if (session.sessionNotificationToken) return
 
@@ -31,23 +31,21 @@ export const ensureSessionNotificationTokenExistsTaskId =
           return
         }
 
-        const sessionNotificationToken = yield* _(
-          Effect.either(
-            store.set(generateVexlTokenActionAtom).pipe(
-              Effect.tapError((e) =>
-                reportErrorE(
-                  'error',
-                  new Error('Error creating session notification token'),
-                  {e}
-                )
-              ),
-              Effect.mapError(
-                (e) =>
-                  new InAppLoadingTaskError({
-                    message: 'Failed to create session notification token',
-                    cause: e,
-                  })
+        const sessionNotificationToken = yield* Effect.either(
+          store.set(generateVexlTokenActionAtom).pipe(
+            Effect.tapError((e) =>
+              reportErrorE(
+                'error',
+                new Error('Error creating session notification token'),
+                {e}
               )
+            ),
+            Effect.mapError(
+              (e) =>
+                new InAppLoadingTaskError({
+                  message: 'Failed to create session notification token',
+                  cause: e,
+                })
             )
           )
         )

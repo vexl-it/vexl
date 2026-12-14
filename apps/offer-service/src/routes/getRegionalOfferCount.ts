@@ -13,10 +13,10 @@ export const getRegionalOfferCount = HttpApiBuilder.handler(
   'root',
   'getRegionalOfferCount',
   (req) =>
-    Effect.gen(function* (_) {
-      const redis = yield* _(RedisService)
-      const key = yield* _(regionalOfferCountsKey)
-      const counts = yield* _(
+    Effect.gen(function* () {
+      const redis = yield* RedisService
+      const key = yield* regionalOfferCountsKey
+      const counts = yield* pipe(
         redis.get(RegionalOfferCounts)(key),
         Effect.catchTag('NoSuchElementException', () => Effect.succeed([])),
         Effect.catchAll(() =>

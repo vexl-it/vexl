@@ -21,53 +21,45 @@ export const createUser = HttpApiBuilder.handler(
     CurrentSecurity.pipe(
       Effect.bind('serverHash', (s) => serverHashPhoneNumber(s.hash)),
       Effect.flatMap((security) =>
-        Effect.gen(function* (_) {
-          yield* _(
-            ensureLoginSessionProof({
-              publicKey: security.publicKey,
-              loginSessionId: req.payload.loginSessionId,
-              loginSessionProof: req.payload.loginSessionProof,
-            })
-          )
-          const userDb = yield* _(UserDbService)
-          const numberExists = yield* _(releasePhoneNumber(security.serverHash))
+        Effect.gen(function* () {
+          yield* ensureLoginSessionProof({
+            publicKey: security.publicKey,
+            loginSessionId: req.payload.loginSessionId,
+            loginSessionProof: req.payload.loginSessionProof,
+          })
+          const userDb = yield* UserDbService
+          const numberExists = yield* releasePhoneNumber(security.serverHash)
           const vexlNotificationToken = req.payload.vexlNotificationToken
 
-          yield* _(
-            reportUserLoggedIn({
-              countryPrefix: Option.getOrElse(
-                req.headers.prefixOrNone,
-                (): CountryPrefix | 'none' => 'none'
-              ),
-              numberExists,
-              commonMetricAttributes: commonMetricAttributesFromHeaders(
-                req.headers
-              ),
-            })
-          )
+          yield* reportUserLoggedIn({
+            countryPrefix: Option.getOrElse(
+              req.headers.prefixOrNone,
+              (): CountryPrefix | 'none' => 'none'
+            ),
+            numberExists,
+            commonMetricAttributes: commonMetricAttributesFromHeaders(
+              req.headers
+            ),
+          })
 
           if (Option.isSome(vexlNotificationToken)) {
-            yield* _(
-              userDb.clearVexlNotificationTokenHeldByOtherUsers({
-                publicKey: security.publicKey,
-                hash: security.serverHash,
-                token: vexlNotificationToken.value,
-              })
-            )
-          }
-
-          yield* _(
-            userDb.insertUser({
+            yield* userDb.clearVexlNotificationTokenHeldByOtherUsers({
               publicKey: security.publicKey,
               hash: security.serverHash,
-              vexlNotificationToken,
-              clientVersion: req.headers.clientVersionOrNone,
-              platform: req.headers.clientPlatformOrNone,
-              appSource: req.headers.appSourceOrNone,
-              publicKeyV2: security.publicKeyV2,
-              loginSessionId: Option.fromNullable(req.payload.loginSessionId),
+              token: vexlNotificationToken.value,
             })
-          )
+          }
+
+          yield* userDb.insertUser({
+            publicKey: security.publicKey,
+            hash: security.serverHash,
+            vexlNotificationToken,
+            clientVersion: req.headers.clientVersionOrNone,
+            platform: req.headers.clientPlatformOrNone,
+            appSource: req.headers.appSourceOrNone,
+            publicKeyV2: security.publicKeyV2,
+            loginSessionId: Option.fromNullable(req.payload.loginSessionId),
+          })
           return {}
         }).pipe(withDbTransaction, withUserActionRedisLock(security.hash))
       ),

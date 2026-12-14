@@ -6,7 +6,7 @@ import {hashPhoneNumber} from '@vexl-next/server-utils/src/generateUserAuthData'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {createShortLivedTokenForErasingUser} from '@vexl-next/server-utils/src/shortLivedTokenForErasingUserUtils'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {loginCodeDummyForAll} from '../../../configs'
 import {checkVerification} from '../../../utils/smsVerificationUtils'
 import {validateAndDecodeVerificationId} from '../utils'
@@ -18,34 +18,29 @@ export const verifyAndEraseUser = HttpApiBuilder.handler(
   'EraseUser',
   'verifyAndEraseuser',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const verificationId = req.payload.verificationId
 
-      const dummyCodeForAll = yield* _(loginCodeDummyForAll)
-      const decodedVerificationId = yield* _(
-        validateAndDecodeVerificationId(verificationId)
-      )
-      const redis = yield* _(RedisService)
+      const dummyCodeForAll = yield* loginCodeDummyForAll
+      const decodedVerificationId =
+        yield* validateAndDecodeVerificationId(verificationId)
+      const redis = yield* RedisService
       const usedVerificationIdRedisKey = `${USED_ERASE_VERIFICATION_ID_PREFIX}${verificationId}`
 
       if (Option.isSome(dummyCodeForAll)) {
         if (dummyCodeForAll.value !== req.payload.code)
-          return yield* _(
-            new UnableToVerifySmsCodeError({
-              status: 400,
-              code: '100104',
-              reason: 'BadCode',
-            })
-          )
-      } else {
-        yield* _(
-          checkVerification({
-            code: req.payload.code,
-            sid: decodedVerificationId.verificationId,
+          return yield* new UnableToVerifySmsCodeError({
+            status: 400,
+            code: '100104',
+            reason: 'BadCode',
           })
-        )
+      } else {
+        yield* checkVerification({
+          code: req.payload.code,
+          sid: decodedVerificationId.verificationId,
+        })
       }
-      const verificationIdWasClaimed = yield* _(
+      const verificationIdWasClaimed = yield* pipe(
         redis.setIfNotExists(Schema.Boolean)(usedVerificationIdRedisKey, true, {
           expiresAt: decodedVerificationId.expiresAt,
         }),
@@ -55,16 +50,14 @@ export const verifyAndEraseUser = HttpApiBuilder.handler(
       )
 
       if (!verificationIdWasClaimed) {
-        return yield* _(
-          new UnableToVerifySmsCodeError({
-            status: 400,
-            code: '100104',
-            reason: 'BadCode',
-          })
-        )
+        return yield* new UnableToVerifySmsCodeError({
+          status: 400,
+          code: '100104',
+          reason: 'BadCode',
+        })
       }
 
-      return yield* _(
+      return yield* pipe(
         hashPhoneNumber(decodedVerificationId.phoneNumber),
         Effect.flatMap((hashedPhoneNumber) =>
           createShortLivedTokenForErasingUser(hashedPhoneNumber)

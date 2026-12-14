@@ -51,45 +51,39 @@ export default function fetchContactsForOffer({
     {keyPair: KeyPairV2; oldKeyPair: PrivateKeyHolder}
   >
 }): Effect.Effect<ConnectionsInfoForOffer, ApiErrorFetchingContactsForOffer> {
-  return Effect.gen(function* (_) {
-    const firstDegreeConnections = yield* _(
-      fetchAllPaginatedData({
-        fetchEffectToRun: (nextPageToken) =>
-          contactApi.fetchMyContactsPaginated({
-            level: 'FIRST',
-            limit: FETCH_CONNECTIONS_PAGE_SIZE,
-            nextPageToken,
-          }),
-      })
-    )
+  return Effect.gen(function* () {
+    const firstDegreeConnections = yield* fetchAllPaginatedData({
+      fetchEffectToRun: (nextPageToken) =>
+        contactApi.fetchMyContactsPaginated({
+          level: 'FIRST',
+          limit: FETCH_CONNECTIONS_PAGE_SIZE,
+          nextPageToken,
+        }),
+    })
 
     const secondDegreeConnections =
       intendedConnectionLevel === 'FIRST'
         ? []
-        : yield* _(
-            fetchAllPaginatedData({
-              fetchEffectToRun: (nextPageToken) =>
-                contactApi.fetchMyContactsPaginated({
-                  level: 'SECOND',
-                  limit: FETCH_CONNECTIONS_PAGE_SIZE,
-                  nextPageToken,
-                }),
-            })
-          )
+        : yield* fetchAllPaginatedData({
+            fetchEffectToRun: (nextPageToken) =>
+              contactApi.fetchMyContactsPaginated({
+                level: 'SECOND',
+                limit: FETCH_CONNECTIONS_PAGE_SIZE,
+                nextPageToken,
+              }),
+          })
 
-    const commonConnectionsData = yield* _(
-      fetchAllPaginatedData({
-        fetchEffectToRun: (nextPageToken) =>
-          contactApi.fetchCommonConnectionsPaginated({
-            publicKeys: pipe(
-              [...firstDegreeConnections, ...secondDegreeConnections],
-              Array.dedupe
-            ),
-            nextPageToken,
-            limit: FETCH_CONNECTIONS_PAGE_SIZE,
-          }),
-      })
-    )
+    const commonConnectionsData = yield* fetchAllPaginatedData({
+      fetchEffectToRun: (nextPageToken) =>
+        contactApi.fetchCommonConnectionsPaginated({
+          publicKeys: pipe(
+            [...firstDegreeConnections, ...secondDegreeConnections],
+            Array.dedupe
+          ),
+          nextPageToken,
+          limit: FETCH_CONNECTIONS_PAGE_SIZE,
+        }),
+    })
 
     const commonFriends = pipe(
       commonConnectionsData,
@@ -119,24 +113,22 @@ export default function fetchContactsForOffer({
       HashMap.fromIterable
     )
 
-    const clubsConnections = yield* _(
-      pipe(
-        intendedClubs,
-        Record.toEntries,
-        Array.map(([clubUuid, keyPair]) =>
-          contactApi
-            .getClubContacts({
-              clubUuid,
-              keyPair: keyPair.oldKeyPair,
-              keyPairV2: keyPair.keyPair,
-            })
-            .pipe(Effect.option)
-        ),
-        Effect.all,
-        Effect.map(Array.getSomes),
-        Effect.map(Array.map((one) => [one.clubUuid, one.items] as const)),
-        Effect.map(Record.fromEntries)
-      )
+    const clubsConnections = yield* pipe(
+      intendedClubs,
+      Record.toEntries,
+      Array.map(([clubUuid, keyPair]) =>
+        contactApi
+          .getClubContacts({
+            clubUuid,
+            keyPair: keyPair.oldKeyPair,
+            keyPairV2: keyPair.keyPair,
+          })
+          .pipe(Effect.option)
+      ),
+      Effect.all,
+      Effect.map(Array.getSomes),
+      Effect.map(Array.map((one) => [one.clubUuid, one.items] as const)),
+      Effect.map(Record.fromEntries)
     )
 
     return {

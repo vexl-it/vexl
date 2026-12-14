@@ -7,11 +7,12 @@ import {OfferAdminIdHashed, PublicPartRecord} from '../domain'
 export const QueryOfferByAdminIdRequest = OfferAdminIdHashed
 export type QueryOfferByAdminIdRequest = typeof QueryOfferByAdminIdRequest.Type
 
-export const createQueryPublicPartByAdminId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryPublicPartByAdminId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const QueryPublicPartByAdminId = yield* _(
-    SqlResolver.grouped('QueryPublicPartByAdminId', {
+  const QueryPublicPartByAdminId = yield* SqlResolver.grouped(
+    'QueryPublicPartByAdminId',
+    {
       Request: QueryOfferByAdminIdRequest,
       RequestGroupKey: (req) => req,
       ResultGroupKey: (res) => res.adminId,
@@ -26,7 +27,7 @@ export const createQueryPublicPartByAdminId = Effect.gen(function* (_) {
             ${sql.in('admin_id', adminIds)}
         `
       },
-    })
+    }
   )
   return flow(
     QueryPublicPartByAdminId.execute,

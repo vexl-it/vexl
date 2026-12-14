@@ -18,8 +18,8 @@ export const UpdateInactivityNotificationSentParams = Schema.Struct({
 export type UpdateInactivityNotificationSentParams =
   typeof UpdateInactivityNotificationSentParams.Type
 
-export const createUpdateInactivityNotificationSent = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateInactivityNotificationSent = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdateInactivityNotificationSentParams,

@@ -11,8 +11,8 @@ export const UpdateUserInitialImportDoneParams = Schema.Struct({
 export type UpdateUserInitialImportDoneParams =
   typeof UpdateUserInitialImportDoneParams.Type
 
-export const createUpdateUserInitialImportDone = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateUserInitialImportDone = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdateUserInitialImportDoneParams,

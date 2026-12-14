@@ -52,12 +52,12 @@ export class PubKeyToCountryPrefixState extends Context.Tag(
 export const syncPubKeyToCountryEffect = PubKeyToCountryPrefixState.pipe(
   Effect.flatMap(
     SubscriptionRef.modifyEffect((value) =>
-      Effect.gen(function* (_) {
-        const newDataSinceLastFetch = yield* _(
-          queryPubkeyToCountryPrefix(value.lastIdFetched)
+      Effect.gen(function* () {
+        const newDataSinceLastFetch = yield* queryPubkeyToCountryPrefix(
+          value.lastIdFetched
         )
 
-        yield* _(Effect.log(`Got ${newDataSinceLastFetch.length} new users`))
+        yield* Effect.log(`Got ${newDataSinceLastFetch.length} new users`)
 
         const lastIdFetched = pipe(
           Array.last(newDataSinceLastFetch),

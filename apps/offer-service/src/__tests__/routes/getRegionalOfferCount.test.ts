@@ -19,9 +19,9 @@ const insertActiveOffers = (
   countryPrefix: number,
   count: number
 ): Effect.Effect<void, SqlError.SqlError, SqlClient.SqlClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(SqlClient.SqlClient)
-    yield* _(sql`
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    yield* sql`
       INSERT INTO
         offer_public (
           admin_id,
@@ -52,19 +52,19 @@ const insertActiveOffers = (
         ${countryPrefix}::integer
       FROM
         generate_series(1, ${count}::integer) AS i
-    `)
+    `
   })
 
 beforeAll(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
-      yield* _(insertActiveOffers(420, 29))
-      yield* _(insertActiveOffers(421, 19))
-      yield* _(insertActiveOffers(43, 20))
-      yield* _(insertActiveOffers(49, 38))
-      yield* _(insertActiveOffers(44, 105))
-      yield* _(sql`
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
+      yield* insertActiveOffers(420, 29)
+      yield* insertActiveOffers(421, 19)
+      yield* insertActiveOffers(43, 20)
+      yield* insertActiveOffers(49, 38)
+      yield* insertActiveOffers(44, 105)
+      yield* sql`
         INSERT INTO
           offer_public (
             admin_id,
@@ -103,7 +103,7 @@ beforeAll(async () => {
             now(),
             NULL
           )
-      `)
+      `
     })
   )
 })
@@ -111,10 +111,10 @@ beforeAll(async () => {
 describe('Get regional offer count', () => {
   it('requires credentials', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(HttpClient.HttpClient)
-        const response = yield* _(client.get('/api/v1/offers/regional-count'))
-        expect(yield* _(response.json)).toMatchObject({
+      Effect.gen(function* () {
+        const client = yield* HttpClient.HttpClient
+        const response = yield* client.get('/api/v1/offers/regional-count')
+        expect(yield* response.json).toMatchObject({
           _tag: 'UnauthorizedError',
           status: 401,
         })
@@ -124,9 +124,9 @@ describe('Get regional offer count', () => {
 
   it('returns only the rounded count of the requested region', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const user = yield* _(createMockedUser('+420733333330'))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const user = yield* createMockedUser('+420733333330')
         const headers = makeTestCommonAndSecurityHeaders(user.authHeaders)
         const getCount = (
           countryPrefix?: number
@@ -149,70 +149,66 @@ describe('Get regional offer count', () => {
             .pipe(Effect.map(({count}) => count))
 
         // Before the first job, even a populated region has no estimate.
-        expect(yield* _(getCount(420))).toBe(0)
-        yield* _(refreshRegionalOfferCounts)
+        expect(yield* getCount(420)).toBe(0)
+        yield* refreshRegionalOfferCounts
 
         // The expired and flagged rows must not push 29 active offers up to 30.
-        expect(yield* _(getCount(420))).toBe(20)
-        expect(yield* _(getCount(421))).toBe(0)
-        expect(yield* _(getCount(43))).toBe(20)
-        expect(yield* _(getCount(49))).toBe(30)
-        expect(yield* _(getCount(44))).toBe(100)
-        expect(yield* _(getCount())).toBe(0)
+        expect(yield* getCount(420)).toBe(20)
+        expect(yield* getCount(421)).toBe(0)
+        expect(yield* getCount(43)).toBe(20)
+        expect(yield* getCount(49)).toBe(30)
+        expect(yield* getCount(44)).toBe(100)
+        expect(yield* getCount()).toBe(0)
 
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE offer_public
           SET
             report = 1
           WHERE
             country_prefix = 420
-        `)
-        yield* _(insertActiveOffers(48, 30))
-        expect(yield* _(getCount(48))).toBe(0)
-        expect(yield* _(getCount(420))).toBe(20)
+        `
+        yield* insertActiveOffers(48, 30)
+        expect(yield* getCount(48)).toBe(0)
+        expect(yield* getCount(420)).toBe(20)
 
-        const db = yield* _(OfferDbService)
-        const failed = yield* _(
-          refreshRegionalOfferCounts.pipe(
-            Effect.provideService(OfferDbService, {
-              ...db,
-              queryActiveOffersPerCountry: () =>
-                Effect.fail(UnexpectedServerError.blindError()),
-            }),
-            Effect.flip
-          )
+        const db = yield* OfferDbService
+        const failed = yield* refreshRegionalOfferCounts.pipe(
+          Effect.provideService(OfferDbService, {
+            ...db,
+            queryActiveOffersPerCountry: () =>
+              Effect.fail(UnexpectedServerError.blindError()),
+          }),
+          Effect.flip
         )
         expect(failed._tag).toBe('UnexpectedServerError')
-        expect(yield* _(getCount(420))).toBe(20)
+        expect(yield* getCount(420)).toBe(20)
 
-        yield* _(refreshRegionalOfferCounts)
-        expect(yield* _(getCount(420))).toBe(0)
-        expect(yield* _(getCount(48))).toBe(30)
+        yield* refreshRegionalOfferCounts
+        expect(yield* getCount(420)).toBe(0)
+        expect(yield* getCount(48)).toBe(30)
 
-        const redis = yield* _(RedisService)
-        const key = yield* _(regionalOfferCountsKey)
-        yield* _(redis.set(Schema.String)(key, 'invalid'))
-        expect(yield* _(getCount(48))).toBe(0)
+        const redis = yield* RedisService
+        const key = yield* regionalOfferCountsKey
+        yield* redis.set(Schema.String)(key, 'invalid')
+        expect(yield* getCount(48)).toBe(0)
 
-        yield* _(refreshRegionalOfferCounts)
-        expect(yield* _(getCount(48))).toBe(30)
+        yield* refreshRegionalOfferCounts
+        expect(yield* getCount(48)).toBe(30)
       })
     )
   })
 
   it('leaves the offer sync response unchanged', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const user = yield* _(createMockedUser('+420733333330'))
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const user = yield* createMockedUser('+420733333330')
         expect(
-          yield* _(
-            app.getOffersForMeModifiedOrCreatedAfterPaginated({
-              urlParams: {limit: 30},
-              headers: makeTestCommonAndSecurityHeaders(user.authHeaders),
-            })
-          )
+          yield* app.getOffersForMeModifiedOrCreatedAfterPaginated({
+            urlParams: {limit: 30},
+            headers: makeTestCommonAndSecurityHeaders(user.authHeaders),
+          })
         ).toEqual({
           items: [],
           hasNext: false,

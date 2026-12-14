@@ -28,11 +28,9 @@ export class LocalConnectionRegistry extends Context.Tag(
 )<LocalConnectionRegistry, SocketRegistryOperations>() {
   static Live = Layer.scoped(
     LocalConnectionRegistry,
-    Effect.gen(function* (_) {
-      const registryRef = yield* _(
-        SynchronizedRef.make(
-          HashMap.empty<StreamConnectionId, ConnectionToClient>()
-        )
+    Effect.gen(function* () {
+      const registryRef = yield* SynchronizedRef.make(
+        HashMap.empty<StreamConnectionId, ConnectionToClient>()
       )
 
       return {

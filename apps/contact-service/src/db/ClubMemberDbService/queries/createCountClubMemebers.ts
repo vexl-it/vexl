@@ -9,8 +9,8 @@ export const CountClubMemebersParams = Schema.Struct({
 })
 export type CountClubMemebersParams = typeof CountClubMemebersParams.Type
 
-export const createCountClubMemebers = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createCountClubMemebers = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: CountClubMemebersParams,

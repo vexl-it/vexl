@@ -21,8 +21,8 @@ const SuggestPlacesRequest = Schema.Struct({
   limit: Schema.Int,
 })
 
-export const createQuerySuggestPlaces = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQuerySuggestPlaces = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: SuggestPlacesRequest,

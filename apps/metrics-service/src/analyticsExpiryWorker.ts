@@ -11,43 +11,35 @@ import {
 import {MetricsDbService} from './db/MetricsDbService'
 import {todayDay} from './utils/analyticsStateRules'
 
-export const expireAnalyticsStatesTask = Effect.gen(function* (_) {
-  const today = yield* _(todayDay)
-  const sql = yield* _(SqlClient.SqlClient)
-  yield* _(sql`
+export const expireAnalyticsStatesTask = Effect.gen(function* () {
+  const today = yield* todayDay
+  const sql = yield* SqlClient.SqlClient
+  yield* sql`
     DELETE FROM diagnostic_reports
     WHERE
       DAY <= ${today}::date - 30
-  `)
-  const db = yield* _(MetricsDbService)
-  const window = yield* _(analyticsWindowConfig)
-  const retentionDays = yield* _(analyticsRetentionDaysConfig)
+  `
+  const db = yield* MetricsDbService
+  const window = yield* analyticsWindowConfig
+  const retentionDays = yield* analyticsRetentionDaysConfig
 
-  yield* _(
-    Effect.forEach(Record.values(analyticsDefinitions), (definition) =>
-      db
-        .expireAnalyticsStateIds({
-          name: definition.name,
-          maxAgeDays: analyticsStateMaxAgeDays(definition, window),
-          today,
-        })
-        .pipe(
-          Effect.tap((count) =>
-            Effect.log(
-              `Expired ${count} ${definition.name} analytics state ids`
-            )
-          )
+  yield* Effect.forEach(Record.values(analyticsDefinitions), (definition) =>
+    db
+      .expireAnalyticsStateIds({
+        name: definition.name,
+        maxAgeDays: analyticsStateMaxAgeDays(definition, window),
+        today,
+      })
+      .pipe(
+        Effect.tap((count) =>
+          Effect.log(`Expired ${count} ${definition.name} analytics state ids`)
         )
-    )
+      )
   )
 
-  const deleted = yield* _(
-    db.deleteExpiredAnalyticsStates({retentionDays, today})
-  )
-  yield* _(
-    Effect.log(
-      `Deleted ${deleted} analytics states older than ${retentionDays} days`
-    )
+  const deleted = yield* db.deleteExpiredAnalyticsStates({retentionDays, today})
+  yield* Effect.log(
+    `Deleted ${deleted} analytics states older than ${retentionDays} days`
   )
 })
 

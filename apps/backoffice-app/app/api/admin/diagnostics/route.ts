@@ -33,8 +33,8 @@ export async function GET(request: NextRequest): Promise<Response> {
     const {platform, kind, version, days, order} =
       download === 'all' ? {} : input.value
     return await runMetricsDb(
-      Effect.gen(function* (_) {
-        const sql = yield* _(PgClient.PgClient)
+      Effect.gen(function* () {
+        const sql = yield* PgClient.PgClient
         const where = sql.and([
           sql`
             DAY > (now() AT TIME ZONE 'UTC')::date - ${Number(days ?? 30)}::int
@@ -82,7 +82,7 @@ export async function GET(request: NextRequest): Promise<Response> {
                 occurrences DESC,
                 last_day DESC
               `
-        const rows = yield* _(sql`
+        const rows = yield* sql`
           SELECT
             report -> 'stack' AS stack,
             report ->> 'version' AS version,
@@ -108,8 +108,8 @@ export async function GET(request: NextRequest): Promise<Response> {
             stack
           LIMIT
             100
-        `)
-        const groups = yield* _(Schema.decodeUnknown(DiagnosticGroups)(rows))
+        `
+        const groups = yield* Schema.decodeUnknown(DiagnosticGroups)(rows)
         return NextResponse.json(groups, {headers})
       })
     )

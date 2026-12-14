@@ -79,7 +79,7 @@ const notifyContactsRemovedFromPhoneActionAtom = atom(null, (get, set) => {
 export const removeContactsDeletedFromPhoneActionAtom = atom(
   null,
   (get, set): Effect.Effect<void> =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const rawNumbersOnDevice = get(loadedDeviceContactsSnapshotAtom)
       if (
         !canDetectContactsRemovedFromPhone(rawNumbersOnDevice) ||
@@ -138,18 +138,16 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
       }
 
       const activeNumbers = findActiveNumbers(storedContacts)
-      const result = yield* _(
-        set(submitContactsUnderLockActionAtom, {
-          normalizeAndImportAll: false,
-          numbersToImport: pipe(
-            Array.fromIterable(activeNumbers),
-            Array.filter((number) => !numbersToRemove.has(number))
-          ),
-          showOfferReencryptionDialog: false,
-          manageLoadingOverlay: false,
-          showErrorAlerts: false,
-        })
-      )
+      const result = yield* set(submitContactsUnderLockActionAtom, {
+        normalizeAndImportAll: false,
+        numbersToImport: pipe(
+          Array.fromIterable(activeNumbers),
+          Array.filter((number) => !numbersToRemove.has(number))
+        ),
+        showOfferReencryptionDialog: false,
+        manageLoadingOverlay: false,
+        showErrorAlerts: false,
+      })
       if (result !== 'success') {
         rememberNumbersInPhone()
         return
@@ -160,6 +158,6 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
         Array.filter(prev, (contact) => !isRemoved(contact))
       )
       rememberNumbersInPhone(missingNumbers)
-      yield* _(set(notifyContactsRemovedFromPhoneActionAtom))
+      yield* set(notifyContactsRemovedFromPhoneActionAtom)
     }).pipe(withContactImportLock(get, undefined))
 )

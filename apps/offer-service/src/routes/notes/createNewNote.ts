@@ -6,7 +6,7 @@ import {InvalidNoteExpirationError} from '@vexl-next/rest-api/src/services/offer
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {NoteDbService} from '../../db/NoteDbService'
 import {hashNoteAdminId} from '../../utils/hashNoteIds'
 import {notePartsToServerNote} from '../../utils/notePartsToServerNote'
@@ -22,55 +22,47 @@ export const createNewNote = HttpApiBuilder.handler(
   'Notes',
   'createNewNote',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const noteDb = yield* _(NoteDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const noteDb = yield* NoteDbService
 
       const nowMs = Date.now()
       if (
         req.payload.expiresAt <= nowMs ||
         req.payload.expiresAt > nowMs + MAX_EXPIRATION_IN_MS
       ) {
-        return yield* _(
-          Effect.fail(new InvalidNoteExpirationError({status: 400}))
-        )
+        return yield* Effect.fail(new InvalidNoteExpirationError({status: 400}))
       }
 
-      yield* _(
-        validatePrivatePartsWhenSavingAll({
-          ownersPublicKey: Option.getOrElse(
-            security.publicKeyV2,
-            () => security.publicKey
-          ),
-          privateParts: req.payload.notePrivateList,
-        })
+      yield* validatePrivatePartsWhenSavingAll({
+        ownersPublicKey: Option.getOrElse(
+          security.publicKeyV2,
+          () => security.publicKey
+        ),
+        privateParts: req.payload.notePrivateList,
+      })
+
+      const hashedAdminId = yield* hashNoteAdminId(req.payload.adminId)
+
+      const insertedNote = yield* noteDb.insertNotePublicPart({
+        adminId: hashedAdminId,
+        noteId: req.payload.noteId,
+        payloadPublic: req.payload.payloadPublic,
+        expiresAt: new Date(req.payload.expiresAt),
+      })
+
+      yield* Effect.forEach(
+        req.payload.notePrivateList,
+        (privatePart) =>
+          noteDb.insertNotePrivatePart({
+            ...privatePart,
+            noteId: insertedNote.id,
+            repostId: null,
+          }),
+        {batching: true}
       )
 
-      const hashedAdminId = yield* _(hashNoteAdminId(req.payload.adminId))
-
-      const insertedNote = yield* _(
-        noteDb.insertNotePublicPart({
-          adminId: hashedAdminId,
-          noteId: req.payload.noteId,
-          payloadPublic: req.payload.payloadPublic,
-          expiresAt: new Date(req.payload.expiresAt),
-        })
-      )
-
-      yield* _(
-        Effect.forEach(
-          req.payload.notePrivateList,
-          (privatePart) =>
-            noteDb.insertNotePrivatePart({
-              ...privatePart,
-              noteId: insertedNote.id,
-              repostId: null,
-            }),
-          {batching: true}
-        )
-      )
-
-      return yield* _(
+      return yield* pipe(
         noteDb.queryNoteByPublicKeyAndNoteId({
           id: insertedNote.noteId,
           userPublicKey: security.publicKey,

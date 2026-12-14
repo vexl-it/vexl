@@ -1,5 +1,5 @@
 import {type OneOfferInState} from '@vexl-next/domain/src/general/offers'
-import {Array, Effect, Either, Option, Record} from 'effect'
+import {Array, Effect, Either, Option, pipe, Record} from 'effect'
 import {atom} from 'jotai'
 import {Alert} from 'react-native'
 import {apiAtom} from '../../api'
@@ -39,16 +39,14 @@ export const reportOfferActionAtom = atom(
   (get, set, offer: OneOfferInState) => {
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
-      const confirmed = yield* _(
-        set(globalDialogAtom, {
-          title: t('offer.report.areYouSureTitle'),
-          subtitle: t('offer.report.areYouSureText'),
-          positiveButtonText: t('offer.report.yes'),
-          positiveButtonVariant: 'destructive',
-          negativeButtonText: t('common.cancel'),
-        })
-      )
+    return Effect.gen(function* () {
+      const confirmed = yield* set(globalDialogAtom, {
+        title: t('offer.report.areYouSureTitle'),
+        subtitle: t('offer.report.areYouSureText'),
+        positiveButtonText: t('offer.report.yes'),
+        positiveButtonVariant: 'destructive',
+        negativeButtonText: t('common.cancel'),
+      })
 
       if (!confirmed) return false
 
@@ -63,7 +61,7 @@ export const reportOfferActionAtom = atom(
       set(loadingOverlayDisplayedAtom, true)
 
       if (isClubOffer) {
-        yield* _(
+        yield* pipe(
           Record.toEntries(get(clubsToKeyHolderAtom)),
           Array.findFirst(
             ([clubUuid]) =>
@@ -80,15 +78,13 @@ export const reportOfferActionAtom = atom(
           Effect.flatten
         )
       } else {
-        yield* _(
-          api.offer.reportOffer({
-            offerId: offer.offerInfo.offerId,
-          })
-        )
+        yield* api.offer.reportOffer({
+          offerId: offer.offerInfo.offerId,
+        })
       }
 
       if (isClubOffer) {
-        yield* _(
+        yield* pipe(
           offer.offerInfo.privatePart.clubIds,
           Array.filterMap((clubUuid) =>
             Record.get(get(clubsToKeyHolderAtom), clubUuid).pipe(
@@ -124,13 +120,11 @@ export const reportOfferActionAtom = atom(
       set(reportedFlagAtom, true)
       set(loadingOverlayDisplayedAtom, false)
 
-      yield* _(
-        set(globalDialogAtom, {
-          title: t('offer.report.thankYou'),
-          subtitle: t('offer.report.inappropriateContentWasReported'),
-          positiveButtonText: t('common.continue'),
-        })
-      )
+      yield* set(globalDialogAtom, {
+        title: t('offer.report.thankYou'),
+        subtitle: t('offer.report.inappropriateContentWasReported'),
+        positiveButtonText: t('common.continue'),
+      })
 
       return true
     }).pipe(

@@ -17,8 +17,8 @@ export const QueryVexlProductNotificationsParams = Schema.Struct({
 export type QueryVexlProductNotificationsParams =
   typeof QueryVexlProductNotificationsParams.Type
 
-export const createQueryVexlProductNotifications = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryVexlProductNotifications = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: QueryVexlProductNotificationsParams,

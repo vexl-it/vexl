@@ -29,22 +29,20 @@ export class UpdateInvoiceStateWebhookService extends Context.Tag(
 )<UpdateInvoiceStateWebhookService, UpdateInvoiceStateWebhookOperations>() {
   static readonly Live = Layer.effect(
     UpdateInvoiceStateWebhookService,
-    Effect.gen(function* (_) {
-      const redis = yield* _(RedisService)
+    Effect.gen(function* () {
+      const redis = yield* RedisService
 
       const toReturn: UpdateInvoiceStateWebhookOperations = {
         createOrUpdateInvoiceState: ({invoiceId, type}) =>
-          Effect.gen(function* (_) {
+          Effect.gen(function* () {
             const invoiceRecordKey = createInvoiceRecordKey(invoiceId)
             const expiresAt = Schema.decodeSync(UnixMilliseconds)(
               DateTime.now().plus({days: 1}).toMillis()
             )
 
-            yield* _(
-              redis.set(InvoiceStatusType)(invoiceRecordKey, type, {
-                expiresAt,
-              })
-            )
+            yield* redis.set(InvoiceStatusType)(invoiceRecordKey, type, {
+              expiresAt,
+            })
           }).pipe(
             Effect.catchAll((e) =>
               Effect.fail(
@@ -57,11 +55,10 @@ export class UpdateInvoiceStateWebhookService extends Context.Tag(
             )
           ),
         getInvoiceStatusType: ({invoiceId}) =>
-          Effect.gen(function* (_) {
+          Effect.gen(function* () {
             const invoiceRecordKey = createInvoiceRecordKey(invoiceId)
-            const invoiceState = yield* _(
-              redis.get(InvoiceStatusType)(invoiceRecordKey)
-            )
+            const invoiceState =
+              yield* redis.get(InvoiceStatusType)(invoiceRecordKey)
 
             return invoiceState
           }).pipe(

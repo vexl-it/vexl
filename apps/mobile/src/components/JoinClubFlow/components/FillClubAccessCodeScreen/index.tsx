@@ -49,18 +49,16 @@ function FillClubAccessCodeScreen({
     setIsCodeInvalid(false)
 
     void Effect.runPromise(
-      Effect.gen(function* (_) {
-        const success = yield* _(
-          validateCodeToJoinClub({
-            code: accessCode,
-            onCodeNotFound: () => {
-              setIsCodeInvalid(true)
-            },
-          })
-        )
+      Effect.gen(function* () {
+        const success = yield* validateCodeToJoinClub({
+          code: accessCode,
+          onCodeNotFound: () => {
+            setIsCodeInvalid(true)
+          },
+        })
 
         if (success) {
-          yield* _(Effect.promise(dismissKeyboardAndResolveOnLayoutUpdate))
+          yield* Effect.promise(dismissKeyboardAndResolveOnLayoutUpdate)
           navigation.navigate('MakingSureScreen', {code: accessCode})
         }
       })

@@ -19,7 +19,7 @@ import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber} from '@vexl-next/server-utils/src/shortLivedTokenForAddingExtraPhoneNumberUtils'
 import {createDummyAuthHeadersForUser} from '@vexl-next/server-utils/src/tests/createDummyAuthHeaders'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 import {commonHeaders} from '../utils/createTestCommonAndSecurityHeaders'
 import {generateAndSignChallenge} from '../utils/loginChalenge'
 import {checkVerificationMock} from '../utils/mockedPreludeClient'
@@ -44,19 +44,17 @@ const extraPhoneNumber = Schema.decodeSync(E164PhoneNumber)('+420733333334')
 const initVerification = (
   phoneNumber: E164PhoneNumber
 ): Effect.Effect<InitPhoneVerificationResponse, unknown, MockedContexts> =>
-  Effect.gen(function* (_) {
-    const client = yield* _(NodeTestingApp)
-    return yield* _(
-      client.Login.initVerification({
-        headers: Schema.decodeSync(CommonHeaders)({
-          'user-agent': 'Vexl/2 (1.0.0) IOS',
-        }),
-        payload: {
-          challenge: yield* _(generateAndSignChallenge),
-          phoneNumber,
-        },
-      })
-    )
+  Effect.gen(function* () {
+    const client = yield* NodeTestingApp
+    return yield* client.Login.initVerification({
+      headers: Schema.decodeSync(CommonHeaders)({
+        'user-agent': 'Vexl/2 (1.0.0) IOS',
+      }),
+      payload: {
+        challenge: yield* generateAndSignChallenge,
+        phoneNumber,
+      },
+    })
   })
 
 const makeHeaders = (
@@ -66,15 +64,13 @@ const makeHeaders = (
   unknown,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const authHeaders = yield* _(
-      createDummyAuthHeadersForUser({
-        phoneNumber: mainPhoneNumber,
-        publicKey: generatePrivateKey().publicKeyPemBase64,
-      })
-    )
+  Effect.gen(function* () {
+    const authHeaders = yield* createDummyAuthHeadersForUser({
+      phoneNumber: mainPhoneNumber,
+      publicKey: generatePrivateKey().publicKeyPemBase64,
+    })
     const vexlAuthHeader = publicKeyV2
-      ? yield* _(
+      ? yield* pipe(
           Schema.encode(UserDataShape)({
             hash: authHeaders.hash,
             pk: publicKeyV2,
@@ -108,25 +104,23 @@ const generatePublicKeyV2 = Effect.promise(generateKeyPair).pipe(
 describe('verifyExtraPhoneNumber', () => {
   it('returns a token bound to the publicKeyV2 of the caller', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const publicKeyV2 = yield* _(generatePublicKeyV2)
-        const {verificationId} = yield* _(initVerification(extraPhoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const publicKeyV2 = yield* generatePublicKeyV2
+        const {verificationId} = yield* initVerification(extraPhoneNumber)
 
-        const {hash, token} = yield* _(
-          client.ExtraPhoneNumber.verifyExtraPhoneNumber({
+        const {hash, token} =
+          yield* client.ExtraPhoneNumber.verifyExtraPhoneNumber({
             payload: {id: verificationId, code: '123456'},
-            headers: yield* _(makeHeaders(publicKeyV2)),
+            headers: yield* makeHeaders(publicKeyV2),
           })
-        )
 
-        expect(hash).toEqual(yield* _(hashPhoneNumber(extraPhoneNumber)))
-        const decoded = yield* _(
-          verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
+        expect(hash).toEqual(yield* hashPhoneNumber(extraPhoneNumber))
+        const decoded =
+          yield* verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber({
             token,
             expectedPublicKeyV2: publicKeyV2,
           })
-        )
         expect(decoded.phoneNumberHash).toEqual(hash)
         expect(decoded.publicKeyV2).toEqual(publicKeyV2)
       })
@@ -135,28 +129,26 @@ describe('verifyExtraPhoneNumber', () => {
 
   it('rejects callers without publicKeyV2 and keeps the verification', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const {verificationId} = yield* _(initVerification(extraPhoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const {verificationId} = yield* initVerification(extraPhoneNumber)
         const payload = {id: verificationId, code: '123456'}
 
         expectErrorResponse(UnauthorizedError)(
-          yield* _(
+          yield* pipe(
             client.ExtraPhoneNumber.verifyExtraPhoneNumber({
               payload,
-              headers: yield* _(makeHeaders()),
+              headers: yield* makeHeaders(),
             }),
             Effect.either
           )
         )
 
-        const publicKeyV2 = yield* _(generatePublicKeyV2)
-        const {token} = yield* _(
-          client.ExtraPhoneNumber.verifyExtraPhoneNumber({
-            payload,
-            headers: yield* _(makeHeaders(publicKeyV2)),
-          })
-        )
+        const publicKeyV2 = yield* generatePublicKeyV2
+        const {token} = yield* client.ExtraPhoneNumber.verifyExtraPhoneNumber({
+          payload,
+          headers: yield* makeHeaders(publicKeyV2),
+        })
         expect(token).toBeDefined()
       })
     )
@@ -164,9 +156,9 @@ describe('verifyExtraPhoneNumber', () => {
 
   it('rejects a wrong code', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const {verificationId} = yield* _(initVerification(extraPhoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const {verificationId} = yield* initVerification(extraPhoneNumber)
 
         checkVerificationMock.mockReturnValueOnce(
           Effect.fail(
@@ -179,10 +171,10 @@ describe('verifyExtraPhoneNumber', () => {
         )
 
         expectErrorResponse(UnableToVerifySmsCodeError)(
-          yield* _(
+          yield* pipe(
             client.ExtraPhoneNumber.verifyExtraPhoneNumber({
               payload: {id: verificationId, code: '654321'},
-              headers: yield* _(makeHeaders(yield* _(generatePublicKeyV2))),
+              headers: yield* makeHeaders(yield* generatePublicKeyV2),
             }),
             Effect.either
           )
@@ -193,18 +185,19 @@ describe('verifyExtraPhoneNumber', () => {
 
   it('consumes the verification', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const {verificationId} = yield* _(initVerification(extraPhoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const {verificationId} = yield* initVerification(extraPhoneNumber)
         const payload = {id: verificationId, code: '123456'}
-        const headers = yield* _(makeHeaders(yield* _(generatePublicKeyV2)))
+        const headers = yield* makeHeaders(yield* generatePublicKeyV2)
 
-        yield* _(
-          client.ExtraPhoneNumber.verifyExtraPhoneNumber({payload, headers})
-        )
+        yield* client.ExtraPhoneNumber.verifyExtraPhoneNumber({
+          payload,
+          headers,
+        })
 
         expectErrorResponse(VerificationNotFoundError)(
-          yield* _(
+          yield* pipe(
             client.ExtraPhoneNumber.verifyExtraPhoneNumber({payload, headers}),
             Effect.either
           )

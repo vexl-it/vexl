@@ -10,8 +10,8 @@ const DeleteContactParams = Schema.Struct({
 })
 export type DeleteContactParams = typeof DeleteContactParams.Type
 
-export const createDeleteContact = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteContact = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: DeleteContactParams,

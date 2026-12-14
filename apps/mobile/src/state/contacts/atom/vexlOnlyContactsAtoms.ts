@@ -50,16 +50,15 @@ export const setDeviceContactsSnapshotFromContactsActionAtom = atom(
 )
 
 export const refreshDeviceContactsSnapshotActionAtom = atom(null, (get, set) =>
-  Effect.gen(function* (_) {
-    const permissionsGranted = yield* _(areContactsPermissionsAlreadyGranted())
+  Effect.gen(function* () {
+    const permissionsGranted = yield* areContactsPermissionsAlreadyGranted()
     if (!permissionsGranted) {
       set(deviceContactsSnapshotAtom, undefined)
       return
     }
 
-    const contactsFromDevice = yield* _(
-      getContactsAndTryToResolveThePermissionsAlongTheWay()
-    )
+    const contactsFromDevice =
+      yield* getContactsAndTryToResolveThePermissionsAlongTheWay()
     set(setDeviceContactsSnapshotFromContactsActionAtom, contactsFromDevice)
   }).pipe(
     Effect.catchAll(() =>

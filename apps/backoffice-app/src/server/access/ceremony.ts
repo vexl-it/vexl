@@ -1,6 +1,6 @@
 import {type PgClient} from '@effect/sql-pg'
 import {type SqlError} from '@effect/sql/SqlError'
-import {type ConfigError, Effect, Option} from 'effect'
+import {type ConfigError, Effect, Option, pipe} from 'effect'
 import {type NextRequest, type NextResponse} from 'next/server'
 import {jsonOk} from '../http'
 import {accessError, type AccessRequestError} from './errors'
@@ -35,12 +35,12 @@ export const respondWithChallenge = (
   )
 
 export const takeChallenge = (request: NextRequest): Handler<StoredChallenge> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const token = request.cookies.get(CHALLENGE_COOKIE)?.value
     const challenge = token
-      ? yield* _(consumeChallenge(token))
+      ? yield* consumeChallenge(token)
       : Option.none<StoredChallenge>()
-    return yield* _(
+    return yield* pipe(
       challenge,
       Effect.mapError(() =>
         accessError(400, 'This attempt has expired. Please try again.')
@@ -50,9 +50,9 @@ export const takeChallenge = (request: NextRequest): Handler<StoredChallenge> =>
 
 /** Starts a session for the passkey and answers with what it may access. */
 export const signIn = (passkey: SignedInPasskey): Handler<NextResponse> =>
-  Effect.gen(function* (_) {
-    const token = yield* _(createSession(passkey.id))
+  Effect.gen(function* () {
+    const token = yield* createSession(passkey.id)
     const response = jsonOk({label: passkey.label, sections: passkey.sections})
-    yield* _(setSessionCookie(response, token))
-    return yield* _(clearCookie(response, CHALLENGE_COOKIE))
+    yield* setSessionCookie(response, token)
+    return yield* clearCookie(response, CHALLENGE_COOKIE)
   })

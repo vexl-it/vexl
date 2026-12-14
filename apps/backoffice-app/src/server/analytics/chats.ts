@@ -32,7 +32,7 @@ const REQUEST_CLASSES: ReadonlyArray<readonly [string, RequestClass]> = [
 const isPositive = (value: MetricValue): boolean => value.key === 'true'
 
 export const loadChats = (scope: QueryScope): QueryResult<ChatsData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     const snapshot = snapshotOf(
       filters.range,
@@ -50,26 +50,24 @@ export const loadChats = (scope: QueryScope): QueryResult<ChatsData> =>
         scope,
       })
 
-    const data = yield* _(
-      Effect.all(
-        {
-          requests: countStates(requestJourney.name, {
-            state: requestJourney.payloadSchema.pick(
-              'class',
-              'outcome',
-              'bothWrote'
-            ),
-            days: snapshot.days,
-            scope,
-          }),
-          ratings: ratingsOf(daysOf(backendBuckets), true),
-          rangeRatings: ratingsOf(
-            {from: rangeStartDay(filters.range), to: addDays(today(), 1)},
-            false
+    const data = yield* Effect.all(
+      {
+        requests: countStates(requestJourney.name, {
+          state: requestJourney.payloadSchema.pick(
+            'class',
+            'outcome',
+            'bothWrote'
           ),
-        },
-        {concurrency: 'unbounded'}
-      )
+          days: snapshot.days,
+          scope,
+        }),
+        ratings: ratingsOf(daysOf(backendBuckets), true),
+        rangeRatings: ratingsOf(
+          {from: rangeStartDay(filters.range), to: addDays(today(), 1)},
+          false
+        ),
+      },
+      {concurrency: 'unbounded'}
     )
 
     return {

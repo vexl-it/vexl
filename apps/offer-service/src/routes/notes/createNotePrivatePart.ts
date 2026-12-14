@@ -26,20 +26,18 @@ export const createNotePrivatePart = HttpApiBuilder.handler(
   'Notes',
   'createNotePrivatePart',
   (req) =>
-    Effect.gen(function* (_) {
-      const noteDb = yield* _(NoteDbService)
+    Effect.gen(function* () {
+      const noteDb = yield* NoteDbService
 
       if (!isWithoutDuplicates(req.payload.notePrivateList)) {
-        return yield* _(
-          Effect.fail(new DuplicatedPublicKeyError({status: 400}))
-        )
+        return yield* Effect.fail(new DuplicatedPublicKeyError({status: 400}))
       }
 
-      const hashedAdminId = yield* _(hashNoteAdminId(req.payload.adminId))
+      const hashedAdminId = yield* hashNoteAdminId(req.payload.adminId)
 
-      const note = yield* _(noteDb.queryNotePublicPartByAdminId(hashedAdminId))
+      const note = yield* noteDb.queryNotePublicPartByAdminId(hashedAdminId)
       if (Option.isNone(note)) {
-        return yield* _(Effect.fail(new NotFoundError()))
+        return yield* Effect.fail(new NotFoundError())
       }
 
       yield* replaceNotePrivateParts(

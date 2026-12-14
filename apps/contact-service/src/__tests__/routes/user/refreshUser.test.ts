@@ -1,6 +1,6 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {generateKeyPair} from '@vexl-next/cryptography/src/operations/cryptobox'
-import {Array, Effect, Option, Schema} from 'effect'
+import {Array, Effect, Option, pipe, Schema} from 'effect'
 import {NodeTestingApp} from '../../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../../utils/runPromiseInMockedEnvironment'
 
@@ -33,16 +33,14 @@ const commonHeaders = Schema.decodeSync(CommonHeaders)({
 
 beforeAll(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const app = yield* _(NodeTestingApp)
+    Effect.gen(function* () {
+      const app = yield* NodeTestingApp
 
-      const authHeaders = yield* _(
-        createDummyAuthHeadersForUser({
-          phoneNumber,
-          publicKey: keys.publicKeyPemBase64,
-        })
-      )
-      yield* _(setAuthHeaders(authHeaders))
+      const authHeaders = yield* createDummyAuthHeadersForUser({
+        phoneNumber,
+        publicKey: keys.publicKeyPemBase64,
+      })
+      yield* setAuthHeaders(authHeaders)
 
       const commonAndSecurityHeaders = makeCommonAndSecurityHeaders(
         () => ({
@@ -53,27 +51,25 @@ beforeAll(async () => {
         commonHeaders
       )
 
-      yield* _(
-        app.User.createUser({
-          payload: {
-            vexlNotificationToken: Option.some(
-              Schema.decodeSync(VexlNotificationToken)('vexl_nt_test')
-            ),
-            publicKeyV2: Option.none(),
-          },
-          headers: commonAndSecurityHeaders,
-        })
-      )
+      yield* app.User.createUser({
+        payload: {
+          vexlNotificationToken: Option.some(
+            Schema.decodeSync(VexlNotificationToken)('vexl_nt_test')
+          ),
+          publicKeyV2: Option.none(),
+        },
+        headers: commonAndSecurityHeaders,
+      })
     })
   )
 })
 describe('Refresh user', () => {
   it('Refreshses user in database (refreshedAt clientVersion, and countryPrefix)', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         mockedReportMetric.mockClear()
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE users
           SET
             refreshed_at = CURRENT_DATE - 180,
@@ -81,15 +77,13 @@ describe('Refresh user', () => {
             country_prefix = NULL
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(authHeaders))
+        `
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/2 (1.0.0) ANDROID',
@@ -106,25 +100,23 @@ describe('Refresh user', () => {
           testCommonHeaders
         )
 
-        yield* _(
-          app.User.refreshUser({
-            payload: {
-              offersAlive: true,
-              analyticsConsent: true,
-              vexlNotificationToken: Option.none(),
-            },
-            headers: commonAndSecurityHeaders,
-          })
-        )
+        yield* app.User.refreshUser({
+          payload: {
+            offersAlive: true,
+            analyticsConsent: true,
+            vexlNotificationToken: Option.none(),
+          },
+          headers: commonAndSecurityHeaders,
+        })
 
-        const userInDb = yield* _(sql`
+        const userInDb = yield* sql`
           SELECT
             *
           FROM
             users
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
         expect(userInDb[0]).toHaveProperty('clientVersion', 2)
         expect(userInDb[0]).toHaveProperty('refreshedAt', expect.any(Date))
         expect(userInDb[0]).toHaveProperty('appSource', 'Some test123')
@@ -153,15 +145,13 @@ describe('Refresh user', () => {
   })
   it('Updates vexlNotificationToken when provided', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(authHeaders))
+      Effect.gen(function* () {
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(authHeaders)
 
         const commonAndSecurityHeaders = makeCommonAndSecurityHeaders(
           () => ({
@@ -172,28 +162,26 @@ describe('Refresh user', () => {
           commonHeaders
         )
 
-        yield* _(
-          app.User.refreshUser({
-            payload: {
-              offersAlive: true,
-              analyticsConsent: false,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_refreshed' as VexlNotificationToken
-              ),
-            },
-            headers: commonAndSecurityHeaders,
-          })
-        )
+        yield* app.User.refreshUser({
+          payload: {
+            offersAlive: true,
+            analyticsConsent: false,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_refreshed' as VexlNotificationToken
+            ),
+          },
+          headers: commonAndSecurityHeaders,
+        })
 
-        const sql = yield* _(SqlClient.SqlClient)
-        const userInDb = yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        const userInDb = yield* sql`
           SELECT
             *
           FROM
             users
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
         expect(userInDb[0]).toHaveProperty(
           'vexlNotificationToken',
           'vexl_nt_refreshed'
@@ -204,15 +192,13 @@ describe('Refresh user', () => {
 
   it('Returns userNotFound error when user does not exists', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333334'),
-            publicKey: generatePrivateKey().publicKeyPemBase64,
-          })
-        )
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(authHeaders))
+      Effect.gen(function* () {
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333334'),
+          publicKey: generatePrivateKey().publicKeyPemBase64,
+        })
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/2 (1.0.0) ANDROID',
@@ -227,7 +213,7 @@ describe('Refresh user', () => {
           testCommonHeaders
         )
 
-        const result = yield* _(
+        const result = yield* pipe(
           app.User.refreshUser({
             payload: {
               offersAlive: true,
@@ -245,25 +231,21 @@ describe('Refresh user', () => {
 
   it('Notifies contacts when user transitions from inactive to active', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        const app = yield* _(NodeTestingApp)
-        const firstUserAuthHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        const app = yield* NodeTestingApp
+        const firstUserAuthHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
 
         const secondUserKeys = generatePrivateKey()
         const secondUserPhoneNumber =
           Schema.decodeSync(E164PhoneNumber)('+420733333335')
-        const secondUserAuthHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber: secondUserPhoneNumber,
-            publicKey: secondUserKeys.publicKeyPemBase64,
-          })
-        )
+        const secondUserAuthHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber: secondUserPhoneNumber,
+          publicKey: secondUserKeys.publicKeyPemBase64,
+        })
 
         const secondUserHeaders = makeCommonAndSecurityHeaders(
           () => ({
@@ -274,26 +256,22 @@ describe('Refresh user', () => {
           commonHeaders
         )
 
-        yield* _(setAuthHeaders(secondUserAuthHeaders))
-        yield* _(
-          app.User.createUser({
-            payload: {
-              vexlNotificationToken: Option.some(
-                Schema.decodeSync(VexlNotificationToken)(
-                  'vexl_nt_refresh_contact'
-                )
-              ),
-              publicKeyV2: Option.none(),
-            },
-            headers: secondUserHeaders,
-          })
-        )
+        yield* setAuthHeaders(secondUserAuthHeaders)
+        yield* app.User.createUser({
+          payload: {
+            vexlNotificationToken: Option.some(
+              Schema.decodeSync(VexlNotificationToken)(
+                'vexl_nt_refresh_contact'
+              )
+            ),
+            publicKeyV2: Option.none(),
+          },
+          headers: secondUserHeaders,
+        })
 
-        const firstUserHashedPhoneNumber = yield* _(
-          hashPhoneNumber(phoneNumber)
-        )
-        const secondUserHashedPhoneNumber = yield* _(
-          hashPhoneNumber(secondUserPhoneNumber)
+        const firstUserHashedPhoneNumber = yield* hashPhoneNumber(phoneNumber)
+        const secondUserHashedPhoneNumber = yield* hashPhoneNumber(
+          secondUserPhoneNumber
         )
 
         const firstUserHeaders = makeCommonAndSecurityHeaders(
@@ -305,50 +283,44 @@ describe('Refresh user', () => {
           commonHeaders
         )
 
-        yield* _(setAuthHeaders(firstUserAuthHeaders))
-        yield* _(
-          app.Contact.importContacts({
-            payload: {
-              contacts: [secondUserHashedPhoneNumber],
-              replace: true,
-            },
-            headers: firstUserHeaders,
-          })
-        )
+        yield* setAuthHeaders(firstUserAuthHeaders)
+        yield* app.Contact.importContacts({
+          payload: {
+            contacts: [secondUserHashedPhoneNumber],
+            replace: true,
+          },
+          headers: firstUserHeaders,
+        })
 
-        yield* _(setAuthHeaders(secondUserAuthHeaders))
-        yield* _(
-          app.Contact.importContacts({
-            payload: {
-              contacts: [firstUserHashedPhoneNumber],
-              replace: true,
-            },
-            headers: secondUserHeaders,
-          })
-        )
+        yield* setAuthHeaders(secondUserAuthHeaders)
+        yield* app.Contact.importContacts({
+          payload: {
+            contacts: [firstUserHashedPhoneNumber],
+            replace: true,
+          },
+          headers: secondUserHeaders,
+        })
 
-        yield* _(sql`
+        yield* sql`
           UPDATE users
           SET
             refreshed_at = CURRENT_DATE - 180
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
 
-        yield* _(clearEnqueuedNotifications)
+        yield* clearEnqueuedNotifications
         mockedReportMetric.mockClear()
-        yield* _(setAuthHeaders(firstUserAuthHeaders))
-        yield* _(
-          app.User.refreshUser({
-            payload: {
-              offersAlive: true,
-              analyticsConsent: false,
-              vexlNotificationToken: Option.none(),
-            },
-            headers: firstUserHeaders,
-          })
-        )
-        yield* _(Effect.sleep(200))
+        yield* setAuthHeaders(firstUserAuthHeaders)
+        yield* app.User.refreshUser({
+          payload: {
+            offersAlive: true,
+            analyticsConsent: false,
+            vexlNotificationToken: Option.none(),
+          },
+          headers: firstUserHeaders,
+        })
+        yield* Effect.sleep(200)
 
         expect(mockedReportMetric).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -366,7 +338,7 @@ describe('Refresh user', () => {
           })
         )
 
-        const notifications = yield* _(getEnqueuedNotifications)
+        const notifications = yield* getEnqueuedNotifications
         const newUserNotifications = notifications.filter(
           (one) =>
             one.task._tag === 'NewUserNotificationMqEntry' &&
@@ -380,9 +352,9 @@ describe('Refresh user', () => {
 
   it('Reports USER_REACTIVATED for a reminded user below the metrics window', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE users
           SET
             refreshed_at = CURRENT_DATE - 10,
@@ -390,16 +362,14 @@ describe('Refresh user', () => {
             last_inactivity_notification_sent_at = now() - INTERVAL '3 days'
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
 
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(authHeaders))
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(authHeaders)
 
         const commonAndSecurityHeaders = makeCommonAndSecurityHeaders(
           () => ({
@@ -411,17 +381,15 @@ describe('Refresh user', () => {
         )
 
         mockedReportMetric.mockClear()
-        yield* _(
-          app.User.refreshUser({
-            payload: {
-              offersAlive: true,
-              analyticsConsent: false,
-              vexlNotificationToken: Option.none(),
-            },
-            headers: commonAndSecurityHeaders,
-          })
-        )
-        yield* _(Effect.sleep(200))
+        yield* app.User.refreshUser({
+          payload: {
+            offersAlive: true,
+            analyticsConsent: false,
+            vexlNotificationToken: Option.none(),
+          },
+          headers: commonAndSecurityHeaders,
+        })
+        yield* Effect.sleep(200)
 
         expect(mockedReportMetric).toHaveBeenCalledWith(
           expect.objectContaining({
@@ -439,9 +407,9 @@ describe('Refresh user', () => {
 
   it('Does not report USER_REACTIVATED for a recently active user without reminders', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE users
           SET
             refreshed_at = CURRENT_DATE - 10,
@@ -449,16 +417,14 @@ describe('Refresh user', () => {
             last_inactivity_notification_sent_at = NULL
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
 
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(authHeaders))
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(authHeaders)
 
         const commonAndSecurityHeaders = makeCommonAndSecurityHeaders(
           () => ({
@@ -470,17 +436,15 @@ describe('Refresh user', () => {
         )
 
         mockedReportMetric.mockClear()
-        yield* _(
-          app.User.refreshUser({
-            payload: {
-              offersAlive: true,
-              analyticsConsent: false,
-              vexlNotificationToken: Option.none(),
-            },
-            headers: commonAndSecurityHeaders,
-          })
-        )
-        yield* _(Effect.sleep(200))
+        yield* app.User.refreshUser({
+          payload: {
+            offersAlive: true,
+            analyticsConsent: false,
+            vexlNotificationToken: Option.none(),
+          },
+          headers: commonAndSecurityHeaders,
+        })
+        yield* Effect.sleep(200)
 
         expect(mockedReportMetric).not.toHaveBeenCalledWith(
           expect.objectContaining({name: 'USER_REACTIVATED'})
@@ -508,17 +472,15 @@ describe('Refresh user', () => {
         'true',
         async () => {
           await runPromiseInMockedEnvironment(
-            Effect.gen(function* (_) {
-              const sql = yield* _(SqlClient.SqlClient)
-              const app = yield* _(NodeTestingApp)
+            Effect.gen(function* () {
+              const sql = yield* SqlClient.SqlClient
+              const app = yield* NodeTestingApp
 
               const contactKeys = generatePrivateKey()
-              const contactAuthHeaders = yield* _(
-                createDummyAuthHeadersForUser({
-                  phoneNumber: contactPhoneNumber,
-                  publicKey: contactKeys.publicKeyPemBase64,
-                })
-              )
+              const contactAuthHeaders = yield* createDummyAuthHeadersForUser({
+                phoneNumber: contactPhoneNumber,
+                publicKey: contactKeys.publicKeyPemBase64,
+              })
               const contactHeaders = makeCommonAndSecurityHeaders(
                 () => ({
                   publicKey: contactAuthHeaders['public-key'],
@@ -527,63 +489,53 @@ describe('Refresh user', () => {
                 }),
                 commonHeaders
               )
-              yield* _(setAuthHeaders(contactAuthHeaders))
-              yield* _(
-                app.User.createUser({
-                  payload: {
-                    vexlNotificationToken: Option.some(
-                      contactNotificationToken
-                    ),
-                    publicKeyV2: Option.none(),
-                  },
-                  headers: contactHeaders,
-                })
-              )
-              yield* _(
-                app.Contact.importContacts({
-                  payload: {
-                    contacts: [yield* _(hashPhoneNumber(phoneNumber))],
-                    replace: true,
-                  },
-                  headers: contactHeaders,
-                })
-              )
+              yield* setAuthHeaders(contactAuthHeaders)
+              yield* app.User.createUser({
+                payload: {
+                  vexlNotificationToken: Option.some(contactNotificationToken),
+                  publicKeyV2: Option.none(),
+                },
+                headers: contactHeaders,
+              })
+              yield* app.Contact.importContacts({
+                payload: {
+                  contacts: [yield* hashPhoneNumber(phoneNumber)],
+                  replace: true,
+                },
+                headers: contactHeaders,
+              })
 
-              const authHeaders = yield* _(
-                createDummyAuthHeadersForUser({
-                  phoneNumber,
-                  publicKey: keys.publicKeyPemBase64,
-                })
-              )
-              yield* _(setAuthHeaders(authHeaders))
-              yield* _(
-                app.Contact.importContacts({
-                  payload: {
-                    contacts: [yield* _(hashPhoneNumber(contactPhoneNumber))],
-                    replace: true,
-                  },
-                  headers: makeCommonAndSecurityHeaders(
-                    () => ({
-                      publicKey: authHeaders['public-key'],
-                      hash: authHeaders.hash,
-                      signature: authHeaders.signature,
-                    }),
-                    commonHeaders
-                  ),
-                })
-              )
+              const authHeaders = yield* createDummyAuthHeadersForUser({
+                phoneNumber,
+                publicKey: keys.publicKeyPemBase64,
+              })
+              yield* setAuthHeaders(authHeaders)
+              yield* app.Contact.importContacts({
+                payload: {
+                  contacts: [yield* hashPhoneNumber(contactPhoneNumber)],
+                  replace: true,
+                },
+                headers: makeCommonAndSecurityHeaders(
+                  () => ({
+                    publicKey: authHeaders['public-key'],
+                    hash: authHeaders.hash,
+                    signature: authHeaders.signature,
+                  }),
+                  commonHeaders
+                ),
+              })
 
-              yield* _(sql`
+              yield* sql`
                 UPDATE users
                 SET
                   refreshed_at = CURRENT_DATE,
                   public_key_v2 = NULL
                 WHERE
                   public_key = ${keys.publicKeyPemBase64}
-              `)
+              `
 
               const vexlAuthHeader = withPublicKeyV2
-                ? yield* _(
+                ? yield* pipe(
                     Effect.promise(async () => await generateKeyPair()),
                     Effect.flatMap(({publicKey}) =>
                       createVexlAuthHeader({
@@ -594,29 +546,27 @@ describe('Refresh user', () => {
                   )
                 : undefined
 
-              yield* _(clearEnqueuedNotifications)
-              yield* _(setAuthHeaders(authHeaders))
-              yield* _(
-                app.User.refreshUser({
-                  payload: {
-                    offersAlive: true,
-                    analyticsConsent: false,
-                    vexlNotificationToken: Option.none(),
-                  },
-                  headers: makeCommonAndSecurityHeaders(
-                    () => ({
-                      publicKey: authHeaders['public-key'],
-                      hash: authHeaders.hash,
-                      signature: authHeaders.signature,
-                      vexlAuthHeader,
-                    }),
-                    commonHeaders
-                  ),
-                })
-              )
-              yield* _(Effect.sleep(200))
+              yield* clearEnqueuedNotifications
+              yield* setAuthHeaders(authHeaders)
+              yield* app.User.refreshUser({
+                payload: {
+                  offersAlive: true,
+                  analyticsConsent: false,
+                  vexlNotificationToken: Option.none(),
+                },
+                headers: makeCommonAndSecurityHeaders(
+                  () => ({
+                    publicKey: authHeaders['public-key'],
+                    hash: authHeaders.hash,
+                    signature: authHeaders.signature,
+                    vexlAuthHeader,
+                  }),
+                  commonHeaders
+                ),
+              })
+              yield* Effect.sleep(200)
 
-              const notifications = yield* _(getEnqueuedNotifications)
+              const notifications = yield* getEnqueuedNotifications
               const contactNotified = Array.some(
                 notifications,
                 (one) =>
@@ -649,20 +599,81 @@ describe('Refresh user', () => {
 describe('Refresh user analytics consent', () => {
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
   const refreshWithConsent = (analyticsConsent: boolean) =>
-    Effect.gen(function* (_) {
-      const app = yield* _(NodeTestingApp)
-      const authHeaders = yield* _(
-        createDummyAuthHeadersForUser({
+    Effect.gen(function* () {
+      const app = yield* NodeTestingApp
+      const authHeaders = yield* createDummyAuthHeadersForUser({
+        phoneNumber,
+        publicKey: keys.publicKeyPemBase64,
+      })
+      yield* setAuthHeaders(authHeaders)
+      yield* app.User.refreshUser({
+        payload: {
+          offersAlive: true,
+          analyticsConsent,
+          vexlNotificationToken: Option.none(),
+        },
+        headers: makeCommonAndSecurityHeaders(
+          () => ({
+            publicKey: authHeaders['public-key'],
+            hash: authHeaders.hash,
+            signature: authHeaders.signature,
+          }),
+          commonHeaders
+        ),
+      })
+      const sql = yield* SqlClient.SqlClient
+      const userInDb = yield* sql`
+        SELECT
+          analytics_consent
+        FROM
+          users
+        WHERE
+          public_key = ${keys.publicKeyPemBase64}
+      `
+      return userInDb[0]
+    })
+
+  it('Stores the consent sent with each refresh, both ways', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* () {
+        expect(yield* refreshWithConsent(true)).toEqual({
+          analyticsConsent: true,
+        })
+        expect(yield* refreshWithConsent(false)).toEqual({
+          analyticsConsent: false,
+        })
+        expect(yield* refreshWithConsent(true)).toEqual({
+          analyticsConsent: true,
+        })
+      })
+    )
+  })
+})
+
+describe('Refresh user notification token', () => {
+  it('Keeps the stored vexlNotificationToken when the request carries none', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
+          UPDATE users
+          SET
+            vexl_notification_token = 'vexl_nt_keep_me'
+          WHERE
+            public_key = ${keys.publicKeyPemBase64}
+        `
+
+        const app = yield* NodeTestingApp
+        const authHeaders = yield* createDummyAuthHeadersForUser({
           phoneNumber,
           publicKey: keys.publicKeyPemBase64,
         })
-      )
-      yield* _(setAuthHeaders(authHeaders))
-      yield* _(
-        app.User.refreshUser({
+        yield* setAuthHeaders(authHeaders)
+
+        yield* app.User.refreshUser({
           payload: {
             offersAlive: true,
-            analyticsConsent,
+            analyticsConsent: false,
             vexlNotificationToken: Option.none(),
           },
           headers: makeCommonAndSecurityHeaders(
@@ -674,84 +685,15 @@ describe('Refresh user analytics consent', () => {
             commonHeaders
           ),
         })
-      )
-      const sql = yield* _(SqlClient.SqlClient)
-      const userInDb = yield* _(sql`
-        SELECT
-          analytics_consent
-        FROM
-          users
-        WHERE
-          public_key = ${keys.publicKeyPemBase64}
-      `)
-      return userInDb[0]
-    })
 
-  it('Stores the consent sent with each refresh, both ways', async () => {
-    await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        expect(yield* _(refreshWithConsent(true))).toEqual({
-          analyticsConsent: true,
-        })
-        expect(yield* _(refreshWithConsent(false))).toEqual({
-          analyticsConsent: false,
-        })
-        expect(yield* _(refreshWithConsent(true))).toEqual({
-          analyticsConsent: true,
-        })
-      })
-    )
-  })
-})
-
-describe('Refresh user notification token', () => {
-  it('Keeps the stored vexlNotificationToken when the request carries none', async () => {
-    await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
-          UPDATE users
-          SET
-            vexl_notification_token = 'vexl_nt_keep_me'
-          WHERE
-            public_key = ${keys.publicKeyPemBase64}
-        `)
-
-        const app = yield* _(NodeTestingApp)
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        yield* _(setAuthHeaders(authHeaders))
-
-        yield* _(
-          app.User.refreshUser({
-            payload: {
-              offersAlive: true,
-              analyticsConsent: false,
-              vexlNotificationToken: Option.none(),
-            },
-            headers: makeCommonAndSecurityHeaders(
-              () => ({
-                publicKey: authHeaders['public-key'],
-                hash: authHeaders.hash,
-                signature: authHeaders.signature,
-              }),
-              commonHeaders
-            ),
-          })
-        )
-
-        const userInDb = yield* _(sql`
+        const userInDb = yield* sql`
           SELECT
             *
           FROM
             users
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
         expect(userInDb[0]).toHaveProperty(
           'vexlNotificationToken',
           'vexl_nt_keep_me'

@@ -18,8 +18,8 @@ export class CacheService extends Context.Tag('CacheService')<
 >() {
   static readonly Live = Layer.effect(
     CacheService,
-    Effect.gen(function* (_) {
-      const redisService = yield* _(RedisService)
+    Effect.gen(function* () {
+      const redisService = yield* RedisService
 
       const getMapStylesFromRedis = redisService
         .get(MapStylesResponse)(MAP_STYLES_REDIS_KEY)

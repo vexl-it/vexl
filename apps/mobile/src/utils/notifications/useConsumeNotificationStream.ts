@@ -88,14 +88,12 @@ const makeClient = RpcClient.make(Rpcs)
 const processNewChatMessageActionAtom = atom(
   null,
   (get, set, message: NewChatMessageNoticeMessage | StreamOnlyChatMessage) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       if (message._tag === 'NewChatMessageNoticeMessage') {
-        yield* _(
-          Console.log('📩 Processing chat message notification from stream')
+        yield* Console.log(
+          '📩 Processing chat message notification from stream'
         )
-        yield* _(
-          set(fetchMessagesForNotifiedInboxActionAtom, message.targetToken)
-        )
+        yield* set(fetchMessagesForNotifiedInboxActionAtom, message.targetToken)
         return
       }
 
@@ -114,23 +112,19 @@ const processNewChatMessageActionAtom = atom(
             inboxForToken.publicKeyPemBase64
         )
         if (Option.isNone(inbox)) {
-          yield* _(
-            reportErrorE(
-              'warn',
-              new Error(
-                'Got inbox key for notification token but no matching inbox in state'
-              )
+          yield* reportErrorE(
+            'warn',
+            new Error(
+              'Got inbox key for notification token but no matching inbox in state'
             )
           )
           return
         }
 
-        yield* _(
-          set(processStreamOnlyNotificationActionAtom, {
-            message,
-            inbox: inbox.value,
-          })
-        )
+        yield* set(processStreamOnlyNotificationActionAtom, {
+          message,
+          inbox: inbox.value,
+        })
       }
     })
 )
@@ -138,51 +132,43 @@ const processNewChatMessageActionAtom = atom(
 const processNewUserNotificationActionAtom = atom(
   null,
   (get, set, message: NewUserNoticeMessage) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const api = get(apiAtom)
 
-      yield* _(
-        reportNewConnectionNotificationForked(
-          api.metrics,
-          Option.some(message.trackingId)
-        )
+      yield* reportNewConnectionNotificationForked(
+        api.metrics,
+        Option.some(message.trackingId)
       )
-      yield* _(
-        set(updateAndReencryptAllConnectionsActionAtom, {
-          isInBackground: false,
-        })
-      )
+      yield* set(updateAndReencryptAllConnectionsActionAtom, {
+        isInBackground: false,
+      })
     })
 )
 
 const processNewClubConnectionNotificationActionAtom = atom(
   null,
   (get, set, message: NewClubUserNoticeMessage) =>
-    Effect.gen(function* (_) {
-      yield* _(
-        set(syncAllClubsHandleStateWhenNotFoundActionAtom, {
-          updateOnlyUuids: [message.clubUuid],
-        })
-      )
+    Effect.gen(function* () {
+      yield* set(syncAllClubsHandleStateWhenNotFoundActionAtom, {
+        updateOnlyUuids: [message.clubUuid],
+      })
 
-      yield* _(
-        set(updateAndReencryptAllOffersConnectionsActionAtom, {
-          isInBackground: false,
-        })
-      )
+      yield* set(updateAndReencryptAllOffersConnectionsActionAtom, {
+        isInBackground: false,
+      })
     })
 )
 
 const processUserAdmittedToClubNotificationActionAtom = atom(null, (get, set) =>
-  Effect.gen(function* (_) {
-    yield* _(set(checkForClubsAdmissionActionAtom))
+  Effect.gen(function* () {
+    yield* set(checkForClubsAdmissionActionAtom)
   })
 )
 
 const processClubExpiredOrFlaggedNotificationActionAtom = atom(
   null,
   (get, set, message: ClubExpiredNoticeMessage | ClubFlaggedNoticeMessage) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {t} = get(translationAtom)
 
       const publicKeyO = Record.get(
@@ -190,21 +176,19 @@ const processClubExpiredOrFlaggedNotificationActionAtom = atom(
         message.clubUuid
       ).pipe(Option.map((k) => k.keyPair.publicKey))
 
-      yield* _(
-        set(syncSingleClubHandleStateWhenNotFoundActionAtom, {
-          clubUuid: message.clubUuid,
-        }).pipe(
-          Effect.catchAll((e) => {
-            if (
-              e._tag === 'ClubNotFoundError' ||
-              e._tag === 'FetchingClubError' ||
-              e._tag === 'NoSuchElementException'
-            )
-              return Effect.succeed(Effect.void)
+      yield* set(syncSingleClubHandleStateWhenNotFoundActionAtom, {
+        clubUuid: message.clubUuid,
+      }).pipe(
+        Effect.catchAll((e) => {
+          if (
+            e._tag === 'ClubNotFoundError' ||
+            e._tag === 'FetchingClubError' ||
+            e._tag === 'NoSuchElementException'
+          )
+            return Effect.succeed(Effect.void)
 
-            return Effect.fail(e)
-          })
-        )
+          return Effect.fail(e)
+        })
       )
 
       const reason =
@@ -215,29 +199,25 @@ const processClubExpiredOrFlaggedNotificationActionAtom = atom(
         reason,
       })
 
-      yield* _(
-        Effect.log(
-          `📳 Received notification about club deactivation ${message.clubUuid}`
-        )
+      yield* Effect.log(
+        `📳 Received notification about club deactivation ${message.clubUuid}`
       )
 
       const clubInfo = get(createSingleRemovedClubAtom(message.clubUuid))
 
       if (clubInfo) {
-        yield* _(
-          Effect.promise(async () => {
-            await displayLocalNotification({
-              channelId: await getDefaultChannel(),
-              content: {
-                title: t(`notifications.CLUB_DEACTIVATED.${reason}.title`),
-                body: t(`notifications.CLUB_DEACTIVATED.${reason}.body`, {
-                  name: clubInfo.clubInfo.name,
-                }),
-                data: {type: CLUB_DEACTIVATED},
-              },
-            })
+        yield* Effect.promise(async () => {
+          await displayLocalNotification({
+            channelId: await getDefaultChannel(),
+            content: {
+              title: t(`notifications.CLUB_DEACTIVATED.${reason}.title`),
+              body: t(`notifications.CLUB_DEACTIVATED.${reason}.body`, {
+                name: clubInfo.clubInfo.name,
+              }),
+              data: {type: CLUB_DEACTIVATED},
+            },
           })
-        )
+        })
 
         if (Option.isSome(publicKeyO))
           set(addNotificationToCenterActionAtom, {
@@ -257,21 +237,19 @@ const processClubExpiredOrFlaggedNotificationActionAtom = atom(
 const processUserInactivityNotificationActionAtom = atom(
   null,
   (get, set, message: UserInactivityNoticeMessage) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {t} = get(translationAtom)
       const notificationPreferences = get(notificationPreferencesAtom)
 
       if (!notificationPreferences.inactivityWarnings) {
-        yield* _(
-          Effect.log(
-            'Received inactivity reminder notification but INACTIVITY_REMINDER notifications are disabled. Not showing notification.'
-          )
+        yield* Effect.log(
+          'Received inactivity reminder notification but INACTIVITY_REMINDER notifications are disabled. Not showing notification.'
         )
         return true
       }
 
-      yield* _(
-        Effect.promise(() => showUserInactivityNotification(t, message.variant))
+      yield* Effect.promise(() =>
+        showUserInactivityNotification(t, message.variant)
       )
     })
 )
@@ -279,11 +257,9 @@ const processUserInactivityNotificationActionAtom = atom(
 const processNewStreamNotificationActionAtom = atom(
   null,
   (get, set, message: NotificationStreamMessage) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       if (message._tag === 'DebugMessage') {
-        yield* _(
-          Console.debug('Received debug message from notification stream')
-        )
+        yield* Console.debug('Received debug message from notification stream')
         return
       }
 
@@ -301,52 +277,48 @@ const processNewStreamNotificationActionAtom = atom(
           ),
         })
 
-      yield* _(
-        Match.value(message).pipe(
-          Match.tag('NewChatMessageNoticeMessage', (m) =>
-            set(processNewChatMessageActionAtom, m)
-          ),
-          Match.tag('StreamOnlyChatMessage', (m) =>
-            set(processNewChatMessageActionAtom, m)
-          ),
-          Match.tag('NewUserNoticeMessage', (m) =>
-            set(processNewUserNotificationActionAtom, m)
-          ),
-          Match.tag('NewClubUserNoticeMessage', (m) =>
-            set(processNewClubConnectionNotificationActionAtom, m)
-          ),
-          Match.tag('UserAdmittedToClubNoticeMessage', () =>
-            set(processUserAdmittedToClubNotificationActionAtom)
-          ),
-          Match.tag('ClubExpiredNoticeMessage', (m) =>
-            set(processClubExpiredOrFlaggedNotificationActionAtom, m)
-          ),
-          Match.tag('ClubFlaggedNoticeMessage', (m) =>
-            set(processClubExpiredOrFlaggedNotificationActionAtom, m)
-          ),
-          Match.tag('UserInactivityNoticeMessage', (m) =>
-            set(processUserInactivityNotificationActionAtom, m)
-          ),
-          Match.tag('UserLoginOnDifferentDeviceNoticeMessage', (m) =>
-            handleUserLoginOnDifferentDeviceNotice(getDefaultStore(), m)
-          ),
-          Match.tag('VexlProductNotificationMessage', (v) =>
-            set(
-              processVexlProductNotificationActionAtom,
-              new VexlProductNotificationData({
-                ...v.vexlProductNotification,
-                trackingId: Option.some(v.trackingId),
-              })
-            )
-          ),
-          Match.tag('NewContentNoticeMessage', () => Effect.void),
-          Match.exhaustive
-        )
+      yield* Match.value(message).pipe(
+        Match.tag('NewChatMessageNoticeMessage', (m) =>
+          set(processNewChatMessageActionAtom, m)
+        ),
+        Match.tag('StreamOnlyChatMessage', (m) =>
+          set(processNewChatMessageActionAtom, m)
+        ),
+        Match.tag('NewUserNoticeMessage', (m) =>
+          set(processNewUserNotificationActionAtom, m)
+        ),
+        Match.tag('NewClubUserNoticeMessage', (m) =>
+          set(processNewClubConnectionNotificationActionAtom, m)
+        ),
+        Match.tag('UserAdmittedToClubNoticeMessage', () =>
+          set(processUserAdmittedToClubNotificationActionAtom)
+        ),
+        Match.tag('ClubExpiredNoticeMessage', (m) =>
+          set(processClubExpiredOrFlaggedNotificationActionAtom, m)
+        ),
+        Match.tag('ClubFlaggedNoticeMessage', (m) =>
+          set(processClubExpiredOrFlaggedNotificationActionAtom, m)
+        ),
+        Match.tag('UserInactivityNoticeMessage', (m) =>
+          set(processUserInactivityNotificationActionAtom, m)
+        ),
+        Match.tag('UserLoginOnDifferentDeviceNoticeMessage', (m) =>
+          handleUserLoginOnDifferentDeviceNotice(getDefaultStore(), m)
+        ),
+        Match.tag('VexlProductNotificationMessage', (v) =>
+          set(
+            processVexlProductNotificationActionAtom,
+            new VexlProductNotificationData({
+              ...v.vexlProductNotification,
+              trackingId: Option.some(v.trackingId),
+            })
+          )
+        ),
+        Match.tag('NewContentNoticeMessage', () => Effect.void),
+        Match.exhaustive
       )
 
-      yield* _(
-        Console.log('Received notification stream message', message._tag)
-      )
+      yield* Console.log('Received notification stream message', message._tag)
     }).pipe(
       Effect.exit,
       Effect.tap((e) => {
@@ -376,8 +348,8 @@ const reportForegroundStreamConnected = (connected: boolean): void => {
 const startListeningToNotificationStreamActionAtom = atom(
   null,
   (get, set, notificationSecret: VexlNotificationTokenSecret) =>
-    Effect.gen(function* (_) {
-      const rpc = yield* _(makeClient)
+    Effect.gen(function* () {
+      const rpc = yield* makeClient
       return yield* rpc
         .listenToNotifications({
           notificationToken: notificationSecret,

@@ -15,8 +15,8 @@ export const UpdateVexlNotificationTokenParams = Schema.Struct({
 export type UpdateVexlNotificationTokenParams =
   typeof UpdateVexlNotificationTokenParams.Type
 
-export const createUpdateVexlNotificationToken = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateVexlNotificationToken = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: UpdateVexlNotificationTokenParams,

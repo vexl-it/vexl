@@ -102,7 +102,7 @@ const countryKeys = (
   Array.map(keys, (key) => ({key, label: countryLabel(key)}))
 
 export const loadLiquidity = (scope: QueryScope): QueryResult<LiquidityData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     const backendBuckets = bucketsOf(filters, 'backend')
     const backendDays = daysOf(backendBuckets)
@@ -141,83 +141,81 @@ export const loadLiquidity = (scope: QueryScope): QueryResult<LiquidityData> =>
         scope: withCountry(scope, country),
       })
 
-    const data = yield* _(
-      Effect.all(
-        {
-          offers: gaugeMetric({
-            names: ['TOTAL_BUY_OFFERS', 'TOTAL_SELL_OFFERS'],
-            pick: 'last',
-            days: backendDays,
-            period: filters.period,
-            country: 'countryPrefix',
-            scope,
-          }),
-          medians: gaugeMetric({
-            names: ['MEDIAN_OFFER_VISIBILITY_PER_COUNTRY'],
-            pick: 'last',
-            days: backendDays,
-            period: filters.period,
-            country: 'countryPrefix',
-          }),
-          created: sumMetric({
-            name: 'OFFER_CREATED',
-            by: 'offerType',
-            days: backendDays,
-            period: filters.period,
-            dimensions: {country: 'countryPrefix', platform: 'appPlatform'},
-            scope,
-          }),
-          requestsSent: sumMetric({
-            name: 'REQUEST_SENT',
-            days: backendDays,
-            period: filters.period,
-            dimensions: {
-              country: 'clientCountryPrefix',
-              platform: 'appPlatform',
-            },
-            scope,
-          }),
-          emptyRows: Effect.forEach(
-            emptyCountries,
-            (country) => offersVisibleIn(daysOf(weekBuckets), country),
-            {concurrency: 'unbounded'}
-          ),
-          tableRows: Effect.forEach(
-            tableCountries,
-            (country) =>
-              offersVisibleIn(
-                Option.match(lastWeek, {
-                  onNone: () => undefined,
-                  onSome: (week) => daysOf([week]),
-                }),
-                country
-              ),
-            {concurrency: 'unbounded'}
-          ),
-          outcomeRows: countStates(requestJourney.name, {
-            state: requestJourney.payloadSchema.pick('class', 'outcome'),
-            days: daysOf(outcomeBuckets),
-            period: filters.period,
-            scope,
-          }),
-          responseRows: countStates(requestJourney.name, {
-            state: requestJourney.payloadSchema.pick('class', 'answerAfter'),
-            days: requestSnapshot.days,
-            scope,
-          }),
-          offerRows: countStates(offerJourney.name, {
-            state: offerJourney.payloadSchema.pick(
-              'class',
-              'offerType',
-              'firstRequestAfter',
-              'removed'
+    const data = yield* Effect.all(
+      {
+        offers: gaugeMetric({
+          names: ['TOTAL_BUY_OFFERS', 'TOTAL_SELL_OFFERS'],
+          pick: 'last',
+          days: backendDays,
+          period: filters.period,
+          country: 'countryPrefix',
+          scope,
+        }),
+        medians: gaugeMetric({
+          names: ['MEDIAN_OFFER_VISIBILITY_PER_COUNTRY'],
+          pick: 'last',
+          days: backendDays,
+          period: filters.period,
+          country: 'countryPrefix',
+        }),
+        created: sumMetric({
+          name: 'OFFER_CREATED',
+          by: 'offerType',
+          days: backendDays,
+          period: filters.period,
+          dimensions: {country: 'countryPrefix', platform: 'appPlatform'},
+          scope,
+        }),
+        requestsSent: sumMetric({
+          name: 'REQUEST_SENT',
+          days: backendDays,
+          period: filters.period,
+          dimensions: {
+            country: 'clientCountryPrefix',
+            platform: 'appPlatform',
+          },
+          scope,
+        }),
+        emptyRows: Effect.forEach(
+          emptyCountries,
+          (country) => offersVisibleIn(daysOf(weekBuckets), country),
+          {concurrency: 'unbounded'}
+        ),
+        tableRows: Effect.forEach(
+          tableCountries,
+          (country) =>
+            offersVisibleIn(
+              Option.match(lastWeek, {
+                onNone: () => undefined,
+                onSome: (week) => daysOf([week]),
+              }),
+              country
             ),
-            days: offerSnapshot.days,
-            scope,
-          }),
-        },
-        {concurrency: 'unbounded'}
-      )
+          {concurrency: 'unbounded'}
+        ),
+        outcomeRows: countStates(requestJourney.name, {
+          state: requestJourney.payloadSchema.pick('class', 'outcome'),
+          days: daysOf(outcomeBuckets),
+          period: filters.period,
+          scope,
+        }),
+        responseRows: countStates(requestJourney.name, {
+          state: requestJourney.payloadSchema.pick('class', 'answerAfter'),
+          days: requestSnapshot.days,
+          scope,
+        }),
+        offerRows: countStates(offerJourney.name, {
+          state: offerJourney.payloadSchema.pick(
+            'class',
+            'offerType',
+            'firstRequestAfter',
+            'removed'
+          ),
+          days: offerSnapshot.days,
+          scope,
+        }),
+      },
+      {concurrency: 'unbounded'}
     )
 
     const offersOf = (

@@ -14,9 +14,9 @@ export const deleteNotePrivatePart = HttpApiBuilder.handler(
   'Notes',
   'deleteNotePrivatePart',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const noteDb = yield* _(NoteDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const noteDb = yield* NoteDbService
 
       // The author's own private part carries the note's adminId. Deleting it
       // would strip the author of admin access, so it must never be removed.
@@ -27,20 +27,19 @@ export const deleteNotePrivatePart = HttpApiBuilder.handler(
           Option.getOrElse(security.publicKeyV2, () => 'none')
         )
       ) {
-        return yield* _(
-          Effect.fail(
-            new CanNotDeletePrivatePartOfAuthor({
-              status: 400,
-            })
-          )
+        return yield* Effect.fail(
+          new CanNotDeletePrivatePartOfAuthor({
+            status: 400,
+          })
         )
       }
 
-      const hashedAdminIds = yield* _(
-        Effect.forEach(req.payload.adminIds, hashNoteAdminId)
+      const hashedAdminIds = yield* Effect.forEach(
+        req.payload.adminIds,
+        hashNoteAdminId
       )
 
-      const notes = yield* _(
+      const notes = yield* pipe(
         Effect.forEach(hashedAdminIds, noteDb.queryNotePublicPartByAdminId, {
           batching: true,
         }),
@@ -63,10 +62,12 @@ export const deleteNotePrivatePart = HttpApiBuilder.handler(
         Array.flatten
       )
 
-      yield* _(
-        Effect.forEach(combinationsToDelete, noteDb.deleteNotePrivatePart, {
+      yield* Effect.forEach(
+        combinationsToDelete,
+        noteDb.deleteNotePrivatePart,
+        {
           batching: true,
-        })
+        }
       )
       return {}
     }).pipe(

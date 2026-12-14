@@ -14,8 +14,8 @@ export const UpdateLastRefreshedAtParams = Schema.Struct({
 export type UpdateLastRefreshedAtParams =
   typeof UpdateLastRefreshedAtParams.Type
 
-export const CreateUpdateLastRefreshedAt = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const CreateUpdateLastRefreshedAt = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: UpdateLastRefreshedAtParams,

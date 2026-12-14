@@ -62,24 +62,22 @@ export const createNodeTestingApp = <
   | HttpClient.HttpClient
   | TestRequestHeaders
 > =>
-  Effect.gen(function* (_) {
-    const testRequestHeadersRef = yield* _(TestRequestHeaders)
+  Effect.gen(function* () {
+    const testRequestHeadersRef = yield* TestRequestHeaders
 
-    return yield* _(
-      HttpApiClient.make(api, {
-        transformClient: flow(
-          HttpClient.mapRequestEffect((r) =>
-            Effect.gen(function* (_) {
-              const testHeaders = yield* _(Ref.get(testRequestHeadersRef))
-              return HttpClientRequest.setHeaders({
-                ...r.headers,
-                ...testHeaders,
-              })(r)
-            })
-          )
-        ),
-      })
-    )
+    return yield* HttpApiClient.make(api, {
+      transformClient: flow(
+        HttpClient.mapRequestEffect((r) =>
+          Effect.gen(function* () {
+            const testHeaders = yield* Ref.get(testRequestHeadersRef)
+            return HttpClientRequest.setHeaders({
+              ...r.headers,
+              ...testHeaders,
+            })(r)
+          })
+        )
+      ),
+    })
   })
 
 export class InternalServerTestClient extends Context.Tag(

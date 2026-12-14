@@ -42,33 +42,29 @@ export class LoggedInUsersDbService extends Context.Tag(
 )<LoggedInUsersDbService, LoggedInUsersDbOperations>() {
   static readonly Live = Layer.effect(
     LoggedInUsersDbService,
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
 
-      const insertUserResolver = yield* _(
-        SqlResolver.void('insertUser', {
-          Request: UserInsert,
-          execute: (requests) => {
-            return sql`
-              INSERT INTO
-                users ${sql.insert(requests)}
-            `
-          },
-        })
-      )
+      const insertUserResolver = yield* SqlResolver.void('insertUser', {
+        Request: UserInsert,
+        execute: (requests) => {
+          return sql`
+            INSERT INTO
+              users ${sql.insert(requests)}
+          `
+        },
+      })
 
-      const deleteUserResolver = yield* _(
-        SqlResolver.void('deleteUser', {
-          Request: PublicKeyPemBase64,
-          execute: (requests) => {
-            return sql`
-              DELETE FROM users
-              WHERE
-                ${sql.in('public_key', requests)}
-            `
-          },
-        })
-      )
+      const deleteUserResolver = yield* SqlResolver.void('deleteUser', {
+        Request: PublicKeyPemBase64,
+        execute: (requests) => {
+          return sql`
+            DELETE FROM users
+            WHERE
+              ${sql.in('public_key', requests)}
+          `
+        },
+      })
 
       const updatePublicKeyV2Query = SqlSchema.void({
         Request: UpdatePublicKeyV2Input,

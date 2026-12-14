@@ -82,21 +82,18 @@ export class ContactDbService extends Context.Tag('ContactDbService')<
 >() {
   static readonly Live = Layer.effect(
     ContactDbService,
-    Effect.gen(function* (_) {
-      const deleteContact = yield* _(createDeleteContact)
-      const deleteContactsByHashFrom = yield* _(createDeleteContactsByHashFrom)
-      const findContactsByHashFrom = yield* _(createFindContactsByHashFrom)
-      const insertContact = yield* _(createInsertContact)
-      const lockContactsByHashFrom = yield* _(createLockContactsByHashFrom)
-      const findFirstLevelContactsPublicKeysByHashFromPaginated = yield* _(
-        createFindFirstLevelContactsPublicKeysByHashFromPaginated
-      )
-      const findSecondLevelContactsPublicKeysByHashFromPaginated = yield* _(
-        createFindSecondLevelContactsPublicKeysByHashFromPaginated
-      )
-      const findCommonFriendsPaginated = yield* _(
-        createFindCommonFriendsByOwnerHashAndPublicKeysPaginated
-      )
+    Effect.gen(function* () {
+      const deleteContact = yield* createDeleteContact
+      const deleteContactsByHashFrom = yield* createDeleteContactsByHashFrom
+      const findContactsByHashFrom = yield* createFindContactsByHashFrom
+      const insertContact = yield* createInsertContact
+      const lockContactsByHashFrom = yield* createLockContactsByHashFrom
+      const findFirstLevelContactsPublicKeysByHashFromPaginated =
+        yield* createFindFirstLevelContactsPublicKeysByHashFromPaginated
+      const findSecondLevelContactsPublicKeysByHashFromPaginated =
+        yield* createFindSecondLevelContactsPublicKeysByHashFromPaginated
+      const findCommonFriendsPaginated =
+        yield* createFindCommonFriendsByOwnerHashAndPublicKeysPaginated
 
       return {
         deleteContact,

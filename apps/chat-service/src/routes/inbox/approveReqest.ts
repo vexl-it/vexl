@@ -22,41 +22,37 @@ export const approveRequest = HttpApiBuilder.handler(
   'Inboxes',
   'approveRequest',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const commonMetricAttributes = commonMetricAttributesFromHeaders(
         req.headers
       )
-      yield* _(validateChallengeInBody(req.payload))
+      yield* validateChallengeInBody(req.payload)
 
       // from the point of view of the one that sent the request
-      const {senderInbox} = yield* _(
-        findAndEnsureReceiverAndSenderInbox({
-          receiver: req.payload.publicKey,
-          sender: req.payload.publicKeyToConfirm,
-        })
-      )
+      const {senderInbox} = yield* findAndEnsureReceiverAndSenderInbox({
+        receiver: req.payload.publicKey,
+        sender: req.payload.publicKeyToConfirm,
+      })
 
-      const messagesDb = yield* _(MessagesDbService)
+      const messagesDb = yield* MessagesDbService
       if (req.payload.approve) {
-        yield* _(reportRequestApproved(1, commonMetricAttributes))
+        yield* reportRequestApproved(1, commonMetricAttributes)
       } else {
-        yield* _(reportRequestRejected(1, commonMetricAttributes))
+        yield* reportRequestRejected(1, commonMetricAttributes)
       }
 
-      const encryptedSenderPublicKey = yield* _(
-        encryptPublicKey(req.payload.publicKey)
+      const encryptedSenderPublicKey = yield* encryptPublicKey(
+        req.payload.publicKey
       )
 
-      const sentMessage = yield* _(
-        messagesDb.insertMessageForInbox({
-          inboxId: senderInbox.id,
-          senderPublicKey: encryptedSenderPublicKey,
-          message: req.payload.message,
-          type: req.payload.approve
-            ? 'APPROVE_MESSAGING'
-            : 'DISAPPROVE_MESSAGING',
-        })
-      )
+      const sentMessage = yield* messagesDb.insertMessageForInbox({
+        inboxId: senderInbox.id,
+        senderPublicKey: encryptedSenderPublicKey,
+        message: req.payload.message,
+        type: req.payload.approve
+          ? 'APPROVE_MESSAGING'
+          : 'DISAPPROVE_MESSAGING',
+      })
 
       return {
         ...messageRecordToServerMessage({

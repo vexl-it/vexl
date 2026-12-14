@@ -4,8 +4,8 @@ import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {BannedNumberId} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {Effect, flow, Option, Schema} from 'effect'
 
-export const createDeleteBannedNumber = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteBannedNumber = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: BannedNumberId,

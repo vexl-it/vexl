@@ -39,23 +39,21 @@ export function api({
   osVersion?: string
   prefix?: CountryPrefix
 }) {
-  return Effect.gen(function* (_) {
-    const client = yield* _(
-      createClientInstance({
-        api: BtcExchangeRateApiSpecification,
-        platform,
-        clientVersion,
-        clientSemver,
-        language,
-        appSource,
-        isDeveloper,
-        url,
-        loggingFunction,
-        deviceModel,
-        osVersion,
-        prefix,
-      })
-    )
+  return Effect.gen(function* () {
+    const client = yield* createClientInstance({
+      api: BtcExchangeRateApiSpecification,
+      platform,
+      clientVersion,
+      clientSemver,
+      language,
+      appSource,
+      isDeveloper,
+      url,
+      loggingFunction,
+      deviceModel,
+      osVersion,
+      prefix,
+    })
 
     return {
       getExchangeRate: (exchangeRateInput: GetExchangeRateInput) =>

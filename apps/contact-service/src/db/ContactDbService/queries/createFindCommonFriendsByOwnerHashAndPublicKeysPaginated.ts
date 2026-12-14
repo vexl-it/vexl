@@ -33,8 +33,8 @@ export type FindCommonFriendsPaginatedResult =
   typeof FindCommonFriendsPaginatedResult.Type
 
 export const createFindCommonFriendsByOwnerHashAndPublicKeysPaginated =
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
 
     const sharedNumberAccountHash = createAccountMainHashFragment({
       hashColumn: sql`imported_my_contact.hash_to`,

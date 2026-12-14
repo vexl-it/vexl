@@ -39,8 +39,8 @@ export class PreludeService extends Context.Tag('PreludeService')<
 >() {
   static readonly Live = Layer.effect(
     PreludeService,
-    Effect.gen(function* (_) {
-      const preludeApiToken = yield* _(preludeApiTokenConfig)
+    Effect.gen(function* () {
+      const preludeApiToken = yield* preludeApiTokenConfig
       const preludeClient = new Prelude({apiToken: preludeApiToken})
 
       const createVerification: PreludeOperations['createVerification'] = (

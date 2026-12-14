@@ -20,7 +20,7 @@ import {
 } from '@vexl-next/rest-api/src/services/content/contracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
 import {InternalServerTestClient} from '@vexl-next/server-utils/src/tests/nodeTestingApp'
-import {Array, Effect, Option, Schema} from 'effect'
+import {Array, Effect, Option, pipe, Schema} from 'effect'
 import legalDocumentsSnapshot from '../../db/migrations/legalDocumentsSnapshot.json'
 import {
   NodeTestingApp,
@@ -88,45 +88,40 @@ const getUpdateNotices = (
 describe('legal documents', () => {
   it('serves the seeded snapshot without a banner', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const websiteApp = yield* _(NodeTestingInternalAppWithoutToken)
-        const response = yield* _(getDocuments('cs'))
+      Effect.gen(function* () {
+        const websiteApp = yield* NodeTestingInternalAppWithoutToken
+        const response = yield* getDocuments('cs')
 
         expect(response.documents).toEqual(legalDocumentsSnapshot.documents.cs)
         expect(
-          yield* _(
-            websiteApp.Website.getLegalDocuments({urlParams: {locale: 'cs'}})
-          )
+          yield* websiteApp.Website.getLegalDocuments({
+            urlParams: {locale: 'cs'},
+          })
         ).toEqual(response)
-        expect(yield* _(getUpdateNotices('en'))).toEqual([])
+        expect(yield* getUpdateNotices('en')).toEqual([])
       })
     )
   })
 
   it('publishes versions, lists them newest first and serves the latest', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
-        const first = yield* _(
-          publish({
-            documents: {en: makeDocuments('first')},
-            banner: Option.none(),
-          })
-        )
-        const second = yield* _(
-          publish({
-            documents: {en: makeDocuments('second')},
-            banner: Option.some(makeBanner('Second')),
-          })
-        )
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
+        const first = yield* publish({
+          documents: {en: makeDocuments('first')},
+          banner: Option.none(),
+        })
+        const second = yield* publish({
+          documents: {en: makeDocuments('second')},
+          banner: Option.some(makeBanner('Second')),
+        })
 
-        const {versions} = yield* _(
-          internalApp.LegalDocuments.listLegalDocumentsVersions({})
-        )
+        const {versions} =
+          yield* internalApp.LegalDocuments.listLegalDocumentsVersions({})
         expect(Array.take(versions, 2)).toEqual([second, first])
         expect(versions).toHaveLength(3)
 
-        expect(yield* _(getDocuments('en'))).toEqual({
+        expect(yield* getDocuments('en')).toEqual({
           publishedAt: second.publishedAt,
           documents: makeDocuments('second'),
         })
@@ -136,24 +131,22 @@ describe('legal documents', () => {
 
   it('falls back to English per document and matches locales leniently', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        yield* _(
-          publish({
-            documents: {
-              en: makeDocuments('en'),
-              cs: {...makeDocuments('cs'), childSafety: '  '},
-            },
-            banner: Option.none(),
-          })
-        )
+      Effect.gen(function* () {
+        yield* publish({
+          documents: {
+            en: makeDocuments('en'),
+            cs: {...makeDocuments('cs'), childSafety: '  '},
+          },
+          banner: Option.none(),
+        })
         const czech = {...makeDocuments('cs'), childSafety: 'en child safety'}
 
-        expect((yield* _(getDocuments('cs'))).documents).toEqual(czech)
-        expect((yield* _(getDocuments('cs-CZ'))).documents).toEqual(czech)
-        expect((yield* _(getDocuments('en_dev'))).documents).toEqual(
+        expect((yield* getDocuments('cs')).documents).toEqual(czech)
+        expect((yield* getDocuments('cs-CZ')).documents).toEqual(czech)
+        expect((yield* getDocuments('en_dev')).documents).toEqual(
           makeDocuments('en')
         )
-        expect((yield* _(getDocuments('de'))).documents).toEqual(
+        expect((yield* getDocuments('de')).documents).toEqual(
           makeDocuments('en')
         )
       })
@@ -162,32 +155,28 @@ describe('legal documents', () => {
 
   it('announces the recent versions with a banner in the requested language', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const second = Array.unsafeGet(yield* _(getUpdateNotices('de')), 0)
-        const customized = yield* _(
-          publish({
-            documents: {en: makeDocuments('customized')},
-            banner: Option.some({
-              title: {en: 'Updated', cs: 'Aktualizováno'},
-              description: {en: 'What changed', cs: 'Co se změnilo'},
-              leftButton: {
-                text: {en: 'Read', cs: 'Číst'},
-                link: Schema.decodeSync(HttpsUrlString)(
-                  'https://vexl.it/terms-privacy'
-                ),
-              },
-              rightButton: {text: {en: 'Close'}},
-            }),
-          })
-        )
-        yield* _(
-          publish({
-            documents: {en: makeDocuments('typo fix')},
-            banner: Option.none(),
-          })
-        )
+      Effect.gen(function* () {
+        const second = Array.unsafeGet(yield* getUpdateNotices('de'), 0)
+        const customized = yield* publish({
+          documents: {en: makeDocuments('customized')},
+          banner: Option.some({
+            title: {en: 'Updated', cs: 'Aktualizováno'},
+            description: {en: 'What changed', cs: 'Co se změnilo'},
+            leftButton: {
+              text: {en: 'Read', cs: 'Číst'},
+              link: Schema.decodeSync(HttpsUrlString)(
+                'https://vexl.it/terms-privacy'
+              ),
+            },
+            rightButton: {text: {en: 'Close'}},
+          }),
+        })
+        yield* publish({
+          documents: {en: makeDocuments('typo fix')},
+          banner: Option.none(),
+        })
 
-        expect(yield* _(getUpdateNotices('cs-CZ'))).toEqual([
+        expect(yield* getUpdateNotices('cs-CZ')).toEqual([
           {
             publishedAt: customized.publishedAt,
             title: 'Aktualizováno',
@@ -200,7 +189,7 @@ describe('legal documents', () => {
           },
           second,
         ])
-        expect(yield* _(getUpdateNotices('de'))).toEqual([
+        expect(yield* getUpdateNotices('de')).toEqual([
           {
             publishedAt: customized.publishedAt,
             title: 'Updated',
@@ -225,17 +214,15 @@ describe('legal documents', () => {
 
   it('announces at most the 10 most recent versions with a banner', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const published = yield* _(
-          Effect.forEach(Array.range(1, 11), (i) =>
-            publish({
-              documents: {en: makeDocuments(`bulk ${i}`)},
-              banner: Option.some(makeBanner('bulk')),
-            })
-          )
+      Effect.gen(function* () {
+        const published = yield* Effect.forEach(Array.range(1, 11), (i) =>
+          publish({
+            documents: {en: makeDocuments(`bulk ${i}`)},
+            banner: Option.some(makeBanner('bulk')),
+          })
         )
         expect(
-          Array.map(yield* _(getUpdateNotices('en')), (one) => one.publishedAt)
+          Array.map(yield* getUpdateNotices('en'), (one) => one.publishedAt)
         ).toEqual(
           Array.map(
             Array.reverse(Array.drop(published, 1)),
@@ -248,16 +235,17 @@ describe('legal documents', () => {
 
   it('refuses a banner users cannot close', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalClient = yield* _(InternalServerTestClient)
-        const response = yield* _(
-          internalClient.post('/content/admin/legal-documents', {
+      Effect.gen(function* () {
+        const internalClient = yield* InternalServerTestClient
+        const response = yield* internalClient.post(
+          '/content/admin/legal-documents',
+          {
             headers: {'x-admin-token': TEST_ADMIN_TOKEN},
             body: HttpBody.unsafeJson({
               documents: {en: makeDocuments('no buttons')},
               banner: {title: {en: 'Title'}, description: {en: 'Text'}},
             }),
-          })
+          }
         )
 
         expect(response.status).toBe(400)
@@ -267,16 +255,16 @@ describe('legal documents', () => {
 
   it('requires the admin token to list and publish', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const websiteApp = yield* _(NodeTestingInternalAppWithoutToken)
+      Effect.gen(function* () {
+        const websiteApp = yield* NodeTestingInternalAppWithoutToken
         expectErrorResponse(InvalidAdminTokenError)(
-          yield* _(
+          yield* pipe(
             websiteApp.LegalDocuments.listLegalDocumentsVersions({}),
             Effect.either
           )
         )
         expectErrorResponse(InvalidAdminTokenError)(
-          yield* _(
+          yield* pipe(
             websiteApp.LegalDocuments.publishLegalDocumentsVersion({
               payload: {
                 documents: {en: makeDocuments('unauthorized')},

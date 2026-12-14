@@ -12,7 +12,7 @@ import {
   AesGtmCypher,
   type CryptoError,
 } from '@vexl-next/generic-utils/src/effect-helpers/crypto'
-import {Effect, Schema} from 'effect/index'
+import {Effect, pipe, Schema} from 'effect/index'
 import {type ParseError} from 'effect/ParseResult'
 import {ServerCrypto} from './ServerCrypto'
 
@@ -25,13 +25,13 @@ export const createShortLivedTokenForErasingUser = (
   ParseError | CryptoError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const expiresAt = unixMillisecondsFromNow(
       SHORT_LIVED_TOKEN_EXPIRES_AFTER_MILIS
     )
 
-    const crypto = yield* _(ServerCrypto)
-    return yield* _(
+    const crypto = yield* ServerCrypto
+    return yield* pipe(
       crypto.encryptAES(ShortLivedTokenForErasingUserOnContactServicePayload)({
         phoneNumberHash,
         expiresAt,
@@ -49,9 +49,9 @@ export const verifyAndDecodeShortLivedTokenForErasingUser = (
   BadShortLivedTokenForErasingUserOnContactServiceError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const crypto = yield* _(ServerCrypto)
-    const decryptedToken = yield* _(
+  Effect.gen(function* () {
+    const crypto = yield* ServerCrypto
+    const decryptedToken = yield* pipe(
       Schema.decode(AesGtmCypher)(token),
       Effect.flatMap(
         crypto.decryptAES(ShortLivedTokenForErasingUserOnContactServicePayload)
@@ -67,12 +67,10 @@ export const verifyAndDecodeShortLivedTokenForErasingUser = (
     )
 
     if (decryptedToken.expiresAt < unixMillisecondsNow()) {
-      return yield* _(
-        new BadShortLivedTokenForErasingUserOnContactServiceError({
-          reason: 'Expired',
-          status: 400,
-        })
-      )
+      return yield* new BadShortLivedTokenForErasingUserOnContactServiceError({
+        reason: 'Expired',
+        status: 400,
+      })
     }
 
     return decryptedToken

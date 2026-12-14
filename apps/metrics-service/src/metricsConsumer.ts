@@ -1,7 +1,7 @@
 import {type UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {MetricsMessage} from '@vexl-next/server-utils/src/metrics/domain'
 import {type Job} from 'bullmq'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {type ParseError} from 'effect/ParseResult'
 import {MetricsDbService} from './db/MetricsDbService'
 import {MetricsConsumerService} from './utils/MetricsConsumerService/index'
@@ -9,14 +9,14 @@ import {MetricsConsumerService} from './utils/MetricsConsumerService/index'
 const consumeMessage = (
   job: Job
 ): Effect.Effect<void, ParseError | UnexpectedServerError, MetricsDbService> =>
-  Effect.gen(function* (_) {
-    const {message, meta} = yield* _(MetricsMessage.fromJob(job))
+  Effect.gen(function* () {
+    const {message, meta} = yield* MetricsMessage.fromJob(job)
 
-    yield* _(Effect.log('Received message', message))
-    const metricsDb = yield* _(MetricsDbService)
-    yield* _(metricsDb.insertMetricRecord(message))
+    yield* Effect.log('Received message', message)
+    const metricsDb = yield* MetricsDbService
+    yield* metricsDb.insertMetricRecord(message)
 
-    yield* _(
+    yield* pipe(
       metricsDb.insertLastReportedByService({
         lastEventAt: message.timestamp,
         serviceName: meta.serviceName,

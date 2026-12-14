@@ -6,7 +6,7 @@ import {
   resolveProxyRequest,
   type ResolvedProxyRequest,
 } from '@/src/server/proxyRules'
-import {Array, Effect, Option, Redacted} from 'effect'
+import {Array, Effect, Option, pipe, Redacted} from 'effect'
 import {NextResponse, type NextRequest} from 'next/server'
 
 export const runtime = 'nodejs'
@@ -82,18 +82,16 @@ const forward = async (
 
 const proxyRequest = (request: NextRequest): Promise<NextResponse> =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      const resolved = yield* _(
+    Effect.gen(function* () {
+      const resolved = yield* pipe(
         resolveProxyRequest(request.method, request.nextUrl),
         Effect.mapError(() => accessError(404, 'Unknown proxy path'))
       )
-      yield* _(requireSessionSection(request, resolved.section))
+      yield* requireSessionSection(request, resolved.section)
       const adminToken = resolved.target.sendsAdminToken
-        ? Option.some(Redacted.value(yield* _(adminTokenConfig)))
+        ? Option.some(Redacted.value(yield* adminTokenConfig))
         : Option.none()
-      return yield* _(
-        Effect.promise(() => forward(request, resolved, adminToken))
-      )
+      return yield* Effect.promise(() => forward(request, resolved, adminToken))
     })
   )
 

@@ -10,17 +10,15 @@ export const getRemovedClubOffers = HttpApiBuilder.handler(
   'root',
   'getRemovedClubOffers',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const offerDbService = yield* _(OfferDbService)
+      const offerDbService = yield* OfferDbService
 
-      const existingIds = yield* _(
-        offerDbService.queryOffersIds({
-          userPublicKey: req.payload.publicKey,
-          userPublicKeyV2: req.payload.publicKeyV2,
-        })
-      )
+      const existingIds = yield* offerDbService.queryOffersIds({
+        userPublicKey: req.payload.publicKey,
+        userPublicKeyV2: req.payload.publicKeyV2,
+      })
 
       const nonExistingIds = Array.filter(
         req.payload.offerIds,

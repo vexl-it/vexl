@@ -10,8 +10,8 @@ export const IncrementLeftParams = Schema.Struct({
 })
 export type IncrementLeftParams = typeof IncrementLeftParams.Type
 
-export const createIncrementLeft = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createIncrementLeft = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: IncrementLeftParams,

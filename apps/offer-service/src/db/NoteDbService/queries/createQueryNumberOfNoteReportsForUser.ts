@@ -5,12 +5,13 @@ import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {Array, Effect, flow, Option, Schema} from 'effect'
 import {reportLimitIntervalDaysConfig} from '../../../configs'
 
-export const createQueryNumberOfNoteReportsForUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const reportLimitIntervalDays = yield* _(reportLimitIntervalDaysConfig)
+export const createQueryNumberOfNoteReportsForUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const reportLimitIntervalDays = yield* reportLimitIntervalDaysConfig
 
-  const QueryReports = yield* _(
-    SqlResolver.grouped('NumberOfNoteReportsForUser', {
+  const QueryReports = yield* SqlResolver.grouped(
+    'NumberOfNoteReportsForUser',
+    {
       Request: PublicKeyPemBase64,
       RequestGroupKey: (userPublicKey) => userPublicKey,
       Result: Schema.Struct({
@@ -36,7 +37,7 @@ export const createQueryNumberOfNoteReportsForUser = Effect.gen(function* (_) {
         GROUP BY
           user_public_key
       `,
-    })
+    }
   )
 
   return flow(

@@ -154,7 +154,7 @@ export default function updateRepostNotePrivateParts({
   },
   Effect.Effect.Error<ReturnType<OfferApi['deleteRepostNotePrivatePart']>>
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const removedConnections = subtractArrays(
       deduplicate([
         ...currentConnections.firstLevel,
@@ -203,7 +203,7 @@ export default function updateRepostNotePrivateParts({
     )
 
     const yieldToUi = createEncryptionYield()
-    const encryptionResult = yield* _(
+    const encryptionResult = yield* pipe(
       privatePayloads,
       Array.map((payload, i) =>
         pipe(
@@ -254,7 +254,7 @@ export default function updateRepostNotePrivateParts({
       error: CreateRepostNotePrivatePartError
     }> = []
     if (encryptionResult.privateParts.length > 0) {
-      uploadErrors = yield* _(
+      uploadErrors = yield* pipe(
         uploadRepostNotePrivatePartsBatch({
           offerApi: api,
           repostId,

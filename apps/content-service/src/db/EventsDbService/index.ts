@@ -32,8 +32,8 @@ export class EventsDbService extends Context.Tag('EventsDbService')<
 >() {
   static readonly Live = Layer.effect(
     EventsDbService,
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
 
       const setEventStatus = SqlSchema.findOne({
         Request: Schema.Struct({id: EventId, status: CmsStatus}),

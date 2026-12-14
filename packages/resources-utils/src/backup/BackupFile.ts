@@ -20,7 +20,7 @@ import {UserName} from '@vexl-next/domain/src/general/UserName.brand'
 import {Base64String} from '@vexl-next/domain/src/utility/Base64String.brand'
 import {CryptoError} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {UserSessionCredentialsV2} from '@vexl-next/rest-api/src/UserSessionCredentials.brand'
-import {Effect, Schema} from 'effect'
+import {Effect, pipe, Schema} from 'effect'
 
 export const BACKUP_FILE_EXTENSION = 'vexl-backup'
 
@@ -121,25 +121,23 @@ export const encryptBackupFile = ({
   pin: BackupPin
   publicKey: PublicKeyV2
 }): Effect.Effect<EncryptedBackupFile, CryptoError> =>
-  Effect.gen(function* (_) {
-    const json = yield* _(
+  Effect.gen(function* () {
+    const json = yield* pipe(
       Schema.encode(BackupFileFromJson)(backup),
       Effect.mapError(
         () => new CryptoError({message: 'Unable to encode backup file'})
       )
     )
 
-    const ciphertext = yield* _(
-      Effect.tryPromise({
-        try: async () =>
-          await seal(
-            await encryptWithPassword({data: json, password: pin}),
-            publicKey
-          ),
-        catch: (error) =>
-          new CryptoError({message: 'Unable to encrypt backup file', error}),
-      })
-    )
+    const ciphertext = yield* Effect.tryPromise({
+      try: async () =>
+        await seal(
+          await encryptWithPassword({data: json, password: pin}),
+          publicKey
+        ),
+      catch: (error) =>
+        new CryptoError({message: 'Unable to encrypt backup file', error}),
+    })
 
     const encrypted: EncryptedBackupFile = {
       version: 1,
@@ -164,30 +162,26 @@ export const decryptBackupFile = ({
   | BackupFileWrongPinError
   | BackupFileCorruptedError
 > =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     if (file.publicKey !== keyPair.publicKey)
-      return yield* _(new BackupFileWrongPhoneNumberError())
+      return yield* new BackupFileWrongPhoneNumberError()
 
-    const pinEncrypted = yield* _(
-      Effect.tryPromise({
-        try: async () => await unseal(file.ciphertext, keyPair),
-        catch: () => new BackupFileCorruptedError(),
-      })
-    )
+    const pinEncrypted = yield* Effect.tryPromise({
+      try: async () => await unseal(file.ciphertext, keyPair),
+      catch: () => new BackupFileCorruptedError(),
+    })
 
-    const json = yield* _(
-      Effect.tryPromise({
-        try: async () =>
-          await decryptWithPassword({data: pinEncrypted, password: pin}),
-        catch: (e) =>
-          e instanceof WrongPasswordError
-            ? new BackupFileWrongPinError()
-            : new BackupFileCorruptedError(),
-      })
-    )
+    const json = yield* Effect.tryPromise({
+      try: async () =>
+        await decryptWithPassword({data: pinEncrypted, password: pin}),
+      catch: (e) =>
+        e instanceof WrongPasswordError
+          ? new BackupFileWrongPinError()
+          : new BackupFileCorruptedError(),
+    })
 
     // Parse errors would echo the decrypted keys, so they are not passed on.
-    return yield* _(
+    return yield* pipe(
       Schema.decode(BackupFileFromJson)(json),
       Effect.mapError(() => new BackupFileCorruptedError())
     )

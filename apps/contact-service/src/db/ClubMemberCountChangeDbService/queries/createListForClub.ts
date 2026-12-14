@@ -16,8 +16,8 @@ export const ListForClubResult = Schema.Struct({
 })
 export type ListForClubResult = typeof ListForClubResult.Type
 
-export const createListForClub = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createListForClub = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: ListForClubParams,

@@ -149,22 +149,18 @@ export const finishLoginActionAtom = atom(
     const {t} = get(translationAtom)
     const api = get(apiAtom)
 
-    return Effect.gen(function* (_) {
-      const signature = yield* _(
-        ecdsaSignE(privateKey.privateKeyPemBase64)(
-          verifyPhoneNumberResponse.challenge
-        )
+    return Effect.gen(function* () {
+      const signature = yield* ecdsaSignE(privateKey.privateKeyPemBase64)(
+        verifyPhoneNumberResponse.challenge
       )
 
-      const verifiedChallengeResponse = yield* _(
-        api.user.verifyChallenge({
-          userPublicKey: privateKey.publicKeyPemBase64,
-          signature: Schema.decodeSync(EcdsaSignature)(signature),
-        })
-      )
+      const verifiedChallengeResponse = yield* api.user.verifyChallenge({
+        userPublicKey: privateKey.publicKeyPemBase64,
+        signature: Schema.decodeSync(EcdsaSignature)(signature),
+      })
 
-      const {sessionNotificationToken} = yield* _(
-        set(createVexlSecretAndSessionTokenActionAtom)
+      const {sessionNotificationToken} = yield* set(
+        createVexlSecretAndSessionTokenActionAtom
       )
 
       const session = yield* upgradeSession(
@@ -185,45 +181,38 @@ export const finishLoginActionAtom = atom(
         masterSeed
       )
 
-      const userExists = yield* _(
-        contactApiForSession(get, session).checkUserExists({
-          notifyExistingUserAboutLogin: true,
-        })
-      )
+      const userExists = yield* contactApiForSession(
+        get,
+        session
+      ).checkUserExists({
+        notifyExistingUserAboutLogin: true,
+      })
 
       set(reportExistingAccountActionAtom, userExists.exists)
 
       if (userExists.exists) {
-        const confirmed = yield* _(
-          set(globalDialogAtom, {
-            title: t('loginFlow.userAlreadyExists'),
-            subtitle: t('loginFlow.phoneNumberPreviouslyRegistered'),
-            negativeButtonText: t('common.cancel'),
-            positiveButtonText: t('common.continue'),
-          })
-        )
+        const confirmed = yield* set(globalDialogAtom, {
+          title: t('loginFlow.userAlreadyExists'),
+          subtitle: t('loginFlow.phoneNumberPreviouslyRegistered'),
+          negativeButtonText: t('common.cancel'),
+          positiveButtonText: t('common.continue'),
+        })
 
         if (confirmed) {
-          yield* _(
-            set(handleUserCreationActionAtom, {
-              session,
-              existingAccount: true,
-            })
-          )
+          yield* set(handleUserCreationActionAtom, {
+            session,
+            existingAccount: true,
+          })
         } else {
-          yield* _(
-            set(deleteUserAndResetFlowActionAtom, {
-              session,
-            })
-          )
+          yield* set(deleteUserAndResetFlowActionAtom, {
+            session,
+          })
         }
       } else {
-        yield* _(
-          set(handleUserCreationActionAtom, {
-            session,
-            existingAccount: false,
-          })
-        )
+        yield* set(handleUserCreationActionAtom, {
+          session,
+          existingAccount: false,
+        })
       }
 
       set(defaultCurrencyBaseOnCountryCodeActionAtom)

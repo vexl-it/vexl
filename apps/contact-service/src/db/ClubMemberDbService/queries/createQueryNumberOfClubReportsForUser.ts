@@ -5,11 +5,9 @@ import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {Array, Effect, flow, Option, Schema} from 'effect'
 import {clubReportLimitIntervalDaysConfig} from '../../../configs'
 
-export const createQueryNumberOfClubReportsForUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
-  const clubReportLimitIntervalDays = yield* _(
-    clubReportLimitIntervalDaysConfig
-  )
+export const createQueryNumberOfClubReportsForUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+  const clubReportLimitIntervalDays = yield* clubReportLimitIntervalDaysConfig
 
   const query = SqlSchema.findAll({
     Request: PublicKeyPemBase64,

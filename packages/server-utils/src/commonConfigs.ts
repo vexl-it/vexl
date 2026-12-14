@@ -3,7 +3,7 @@ import {
   PrivateKeyPemBase64,
   PublicKeyPemBase64,
 } from '@vexl-next/cryptography/src/KeyHolder/brands'
-import {Config, ConfigError, Effect, Either, Option, Schema} from 'effect'
+import {Config, ConfigError, Effect, Either, Option, pipe, Schema} from 'effect'
 import {makeDatabaseConfig} from './databaseConfig'
 
 export const nodeEnvConfig = Config.string('NODE_ENV').pipe(
@@ -168,24 +168,22 @@ export const disableMetricsInDevelopmentConfig = Config.option(
   Config.boolean('DISABLE_METRICS')
 )
 
-export const shouldDisableMetrics = Effect.gen(function* (_) {
-  const isRunningInDevelopment = yield* _(isRunningInDevelopmentConfig)
-  const disableMetrics = yield* _(
+export const shouldDisableMetrics = Effect.gen(function* () {
+  const isRunningInDevelopment = yield* isRunningInDevelopmentConfig
+  const disableMetrics = yield* pipe(
     disableMetricsInDevelopmentConfig,
     Effect.map(Option.getOrElse(() => false))
   )
 
   if (disableMetrics && !isRunningInDevelopment) {
-    yield* _(
-      Effect.logWarning(
-        'Trying to disable metrics when NOT in development mode. To prevent accidents, metrics will NOT be disabled.'
-      )
+    yield* Effect.logWarning(
+      'Trying to disable metrics when NOT in development mode. To prevent accidents, metrics will NOT be disabled.'
     )
     return false
   }
 
   const disable = isRunningInDevelopment && disableMetrics
-  if (disable) yield* _(Effect.log('Disabling metrics in development mode'))
+  if (disable) yield* Effect.log('Disabling metrics in development mode')
   return disable
 })
 

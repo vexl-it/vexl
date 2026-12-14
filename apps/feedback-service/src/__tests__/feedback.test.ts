@@ -30,18 +30,16 @@ const headers = Schema.decodeSync(CommonHeaders)({
 const submitFeedback = (
   feedback: Omit<SubmitFeedbackRequest, 'formId'> & {formId: string}
 ): Effect.Effect<void, unknown, MockedContexts> =>
-  Effect.gen(function* (_) {
-    const client = yield* _(NodeTestingApp)
-    yield* _(setDummyAuthHeaders)
-    yield* _(
-      client.submitFeedback({
-        payload: new SubmitFeedbackRequest({
-          ...feedback,
-          formId: Schema.decodeSync(FeedbackFormId)(feedback.formId),
-        }),
-        headers,
-      })
-    )
+  Effect.gen(function* () {
+    const client = yield* NodeTestingApp
+    yield* setDummyAuthHeaders
+    yield* client.submitFeedback({
+      payload: new SubmitFeedbackRequest({
+        ...feedback,
+        formId: Schema.decodeSync(FeedbackFormId)(feedback.formId),
+      }),
+      headers,
+    })
   })
 
 describe('Feedback service test', () => {
@@ -51,27 +49,25 @@ describe('Feedback service test', () => {
 
   it('should submit feedback', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        yield* _(
-          submitFeedback({
-            formId: 'testFeedbackFormId',
-            type: 'create',
-            countryCode: Schema.decodeSync(RegionCode)('CZ'),
-            objections: 'testObjections',
-            stars: 5,
-            textComment: 'testTextComment',
-          })
-        )
+      Effect.gen(function* () {
+        yield* submitFeedback({
+          formId: 'testFeedbackFormId',
+          type: 'create',
+          countryCode: Schema.decodeSync(RegionCode)('CZ'),
+          objections: 'testObjections',
+          stars: 5,
+          textComment: 'testTextComment',
+        })
 
-        const sql = yield* _(SqlClient.SqlClient)
-        const insertedFeedbackInDb = yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        const insertedFeedbackInDb = yield* sql`
           SELECT
             *
           FROM
             feedback_submit
           WHERE
             form_id = ${'testFeedbackFormId'}
-        `)
+        `
 
         expect(insertedFeedbackInDb).toHaveLength(1)
         expect(insertedFeedbackInDb[0].textComment).toEqual('testTextComment')
@@ -82,12 +78,12 @@ describe('Feedback service test', () => {
 
   it('reports TRADE_FEEDBACK_SUBMITTED once, when trade stars are first set', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const formId = 'tradeFeedbackFormId'
-        yield* _(submitFeedback({formId, type: 'trade', objections: 'slow'}))
-        yield* _(submitFeedback({formId, type: 'trade', stars: 4}))
-        yield* _(submitFeedback({formId, type: 'trade', textComment: 'ok'}))
-        yield* _(submitFeedback({formId, type: 'trade', stars: 1}))
+        yield* submitFeedback({formId, type: 'trade', objections: 'slow'})
+        yield* submitFeedback({formId, type: 'trade', stars: 4})
+        yield* submitFeedback({formId, type: 'trade', textComment: 'ok'})
+        yield* submitFeedback({formId, type: 'trade', stars: 1})
 
         expect(mockedReportMetric).toHaveBeenCalledTimes(1)
         expect(mockedReportMetric).toHaveBeenCalledWith(

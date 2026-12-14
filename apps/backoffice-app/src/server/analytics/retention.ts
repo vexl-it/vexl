@@ -103,7 +103,7 @@ const d30Unknown = (state: {registeredAfter?: string}): boolean =>
   state.registeredAfter === 'd2To7' || state.registeredAfter === 'd8Plus'
 
 export const loadRetention = (scope: QueryScope): QueryResult<RetentionData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     // Tenure is counted in weeks, so the finest cohort is a registration week
     const cohortPeriod = filters.period === 'day' ? 'week' : filters.period
@@ -128,88 +128,86 @@ export const loadRetention = (scope: QueryScope): QueryResult<RetentionData> =>
       filters: {...filters, country: 'all', platform: 'all'},
     }
 
-    const data = yield* _(
-      Effect.all(
-        {
-          weekly: countStates(activityWeeklyAggregation.name, {
-            state: activityWeeklyAggregation.payloadSchema.pick(
-              'tenure',
-              'coreActionMain',
-              'coreActionClub'
-            ),
-            days: pipe(
-              daysOf(cohortBuckets),
-              (days) => days && {from: days.from, to: addDays(today(), 1)}
-            ),
-            period: 'week',
-            scope,
-          }),
-          onboarding: countStates(onboardingJourney.name, {
-            state: onboardingJourney.payloadSchema.pick(
-              'step',
-              'existingAccount',
-              'activation',
-              'activatedAfter',
-              'clubJoin',
-              'registeredAfter',
-              'coreActionD1',
-              'coreActionD7',
-              'coreActionD30'
-            ),
-            days: registrationSnapshot.days,
-            scope,
-          }),
-          dormant: gaugeMetric({
-            names: ['COUNT_OF_INACTIVE_USERS'],
-            pick: 'last',
-            days: daysOf(backendWeeks),
-            period: 'week',
-          }),
-          dormantAtWeekStart: gaugeMetric({
-            names: ['COUNT_OF_INACTIVE_USERS'],
-            pick: 'first',
-            days: daysOf(backendWeeks),
-            period: 'week',
-          }),
-          weeklyReturns: sumMetric({
-            name: 'USER_REACTIVATED',
-            atLeast: REACTIVATED_AFTER_DAYS,
-            days: daysOf(backendWeeks),
-            period: 'week',
-            dimensions: {},
-            scope: allUsers,
-          }),
-          returns: sumMetric({
-            name: 'USER_REACTIVATED',
-            atLeast: REACTIVATED_AFTER_DAYS,
-            days: daysOf(backendBuckets),
-            period: filters.period,
-            dimensions: {
-              country: 'clientCountryPrefix',
-              platform: 'appPlatform',
-            },
-            scope,
-          }),
-          reactivations: countStates(reactivationJourney.name, {
-            state: reactivationJourney.payloadSchema.pick('coreAction'),
-            days: daysOf(reactivationBuckets),
-            period: filters.period,
-            scope,
-          }),
-          returnRows: countStates(reactivationJourney.name, {
-            state: reactivationJourney.payloadSchema.pick(
-              'openedFrom',
-              'coreAction',
-              'firstAction',
-              'dormantFor',
-              'clubMember'
-            ),
-            days: reactivationSnapshot.days,
-            scope,
-          }),
-        },
-        {concurrency: 'unbounded'}
-      )
+    const data = yield* Effect.all(
+      {
+        weekly: countStates(activityWeeklyAggregation.name, {
+          state: activityWeeklyAggregation.payloadSchema.pick(
+            'tenure',
+            'coreActionMain',
+            'coreActionClub'
+          ),
+          days: pipe(
+            daysOf(cohortBuckets),
+            (days) => days && {from: days.from, to: addDays(today(), 1)}
+          ),
+          period: 'week',
+          scope,
+        }),
+        onboarding: countStates(onboardingJourney.name, {
+          state: onboardingJourney.payloadSchema.pick(
+            'step',
+            'existingAccount',
+            'activation',
+            'activatedAfter',
+            'clubJoin',
+            'registeredAfter',
+            'coreActionD1',
+            'coreActionD7',
+            'coreActionD30'
+          ),
+          days: registrationSnapshot.days,
+          scope,
+        }),
+        dormant: gaugeMetric({
+          names: ['COUNT_OF_INACTIVE_USERS'],
+          pick: 'last',
+          days: daysOf(backendWeeks),
+          period: 'week',
+        }),
+        dormantAtWeekStart: gaugeMetric({
+          names: ['COUNT_OF_INACTIVE_USERS'],
+          pick: 'first',
+          days: daysOf(backendWeeks),
+          period: 'week',
+        }),
+        weeklyReturns: sumMetric({
+          name: 'USER_REACTIVATED',
+          atLeast: REACTIVATED_AFTER_DAYS,
+          days: daysOf(backendWeeks),
+          period: 'week',
+          dimensions: {},
+          scope: allUsers,
+        }),
+        returns: sumMetric({
+          name: 'USER_REACTIVATED',
+          atLeast: REACTIVATED_AFTER_DAYS,
+          days: daysOf(backendBuckets),
+          period: filters.period,
+          dimensions: {
+            country: 'clientCountryPrefix',
+            platform: 'appPlatform',
+          },
+          scope,
+        }),
+        reactivations: countStates(reactivationJourney.name, {
+          state: reactivationJourney.payloadSchema.pick('coreAction'),
+          days: daysOf(reactivationBuckets),
+          period: filters.period,
+          scope,
+        }),
+        returnRows: countStates(reactivationJourney.name, {
+          state: reactivationJourney.payloadSchema.pick(
+            'openedFrom',
+            'coreAction',
+            'firstAction',
+            'dormantFor',
+            'clubMember'
+          ),
+          days: reactivationSnapshot.days,
+          scope,
+        }),
+      },
+      {concurrency: 'unbounded'}
     )
 
     const weeklyCount = (

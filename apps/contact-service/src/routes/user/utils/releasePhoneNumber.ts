@@ -16,26 +16,24 @@ export const releasePhoneNumber = (
   UnexpectedServerError,
   UserDbService | ContactDbService
 > =>
-  Effect.gen(function* (_) {
-    const userDb = yield* _(UserDbService)
-    const contactDb = yield* _(ContactDbService)
+  Effect.gen(function* () {
+    const userDb = yield* UserDbService
+    const contactDb = yield* ContactDbService
 
-    yield* _(userDb.deleteExtraNumber(hash))
+    yield* userDb.deleteExtraNumber(hash)
 
-    const user = yield* _(userDb.findUserByHash(hash))
+    const user = yield* userDb.findUserByHash(hash)
     if (Option.isNone(user)) {
-      yield* _(Effect.logInfo('No existing user found. Db is clean.'))
+      yield* Effect.logInfo('No existing user found. Db is clean.')
       return false
     }
 
-    yield* _(Effect.log('Removing existing user from database'))
+    yield* Effect.log('Removing existing user from database')
 
-    yield* _(contactDb.deleteContactsByHashFrom(user.value.hash))
-    yield* _(
-      userDb.deleteUserByPublicKeyAndHash({
-        publicKey: user.value.publicKey,
-        hash: user.value.hash,
-      })
-    )
+    yield* contactDb.deleteContactsByHashFrom(user.value.hash)
+    yield* userDb.deleteUserByPublicKeyAndHash({
+      publicKey: user.value.publicKey,
+      hash: user.value.hash,
+    })
     return true
   }).pipe(Effect.withSpan('Release phone number'))

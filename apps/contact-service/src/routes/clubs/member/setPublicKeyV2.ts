@@ -4,7 +4,7 @@ import {PublicKeyV2MissingError} from '@vexl-next/rest-api/src/challenges/contra
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {contactHideUsersWithoutPublicKeyV2Config} from '../../../configs'
 import {ClubMembersDbService} from '../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
@@ -15,19 +15,19 @@ export const setPublicKeyV2 = HttpApiBuilder.handler(
   'ClubsMember',
   'setPublicKeyV2',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const clubsDb = yield* _(ClubsDbService)
-      const membersDb = yield* _(ClubMembersDbService)
-      const club = yield* _(
+      const clubsDb = yield* ClubsDbService
+      const membersDb = yield* ClubMembersDbService
+      const club = yield* pipe(
         clubsDb.findClubByUuid({
           uuid: req.payload.clubUuid,
         }),
         Effect.flatten
       )
 
-      const member = yield* _(
+      const member = yield* pipe(
         membersDb.findClubMember({
           id: club.id,
           publicKey: req.payload.publicKey,
@@ -36,26 +36,21 @@ export const setPublicKeyV2 = HttpApiBuilder.handler(
       )
 
       if (Option.isNone(req.payload.publicKeyV2)) {
-        return yield* _(new PublicKeyV2MissingError())
+        return yield* new PublicKeyV2MissingError()
       }
 
-      yield* _(
-        membersDb.updateClubMemberPublicKeyV2({
-          clubMemberId: member.id,
-          publicKeyV2: req.payload.publicKeyV2.value,
-        })
-      )
+      yield* membersDb.updateClubMemberPublicKeyV2({
+        clubMemberId: member.id,
+        publicKeyV2: req.payload.publicKeyV2.value,
+      })
 
-      const hideUsersWithoutPublicKeyV2 = yield* _(
-        contactHideUsersWithoutPublicKeyV2Config
-      )
+      const hideUsersWithoutPublicKeyV2 =
+        yield* contactHideUsersWithoutPublicKeyV2Config
       if (hideUsersWithoutPublicKeyV2 && member.publicKeyV2 === null) {
-        const userNotificationService = yield* _(UserNotificationService)
-        yield* _(
-          userNotificationService.notifyOthersAboutNewClubUser(
-            club.uuid,
-            req.payload.publicKeyV2.value
-          )
+        const userNotificationService = yield* UserNotificationService
+        yield* userNotificationService.notifyOthersAboutNewClubUser(
+          club.uuid,
+          req.payload.publicKeyV2.value
         )
       }
 

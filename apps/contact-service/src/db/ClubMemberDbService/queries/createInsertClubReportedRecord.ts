@@ -12,8 +12,8 @@ export const InsertClubReportedRecordParams = Schema.Struct({
 export type InsertClubReportedRecordParams =
   typeof InsertClubReportedRecordParams.Type
 
-export const createInsertClubReportedRecord = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertClubReportedRecord = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: InsertClubReportedRecordParams,

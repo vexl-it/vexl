@@ -14,9 +14,9 @@ export const deletePrivatePart = HttpApiBuilder.handler(
   'root',
   'deletePrivatePart',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const offerDbService = yield* _(OfferDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const offerDbService = yield* OfferDbService
 
       if (
         Array.contains(req.payload.publicKeys, security.publicKey) ||
@@ -25,20 +25,19 @@ export const deletePrivatePart = HttpApiBuilder.handler(
           Option.getOrElse(security.publicKeyV2, () => 'none')
         )
       ) {
-        return yield* _(
-          Effect.fail(
-            new CanNotDeletePrivatePartOfAuthor({
-              status: 400,
-            })
-          )
+        return yield* Effect.fail(
+          new CanNotDeletePrivatePartOfAuthor({
+            status: 400,
+          })
         )
       }
 
-      const hashedAdminIds = yield* _(
-        Effect.forEach(req.payload.adminIds, hashAdminId)
+      const hashedAdminIds = yield* Effect.forEach(
+        req.payload.adminIds,
+        hashAdminId
       )
 
-      const offers = yield* _(
+      const offers = yield* pipe(
         Effect.forEach(
           hashedAdminIds,
           offerDbService.queryPublicPartByAdminId,
@@ -64,10 +63,12 @@ export const deletePrivatePart = HttpApiBuilder.handler(
         Array.flatten
       )
 
-      yield* _(
-        Effect.forEach(combinationsToDelete, offerDbService.deletePrivatePart, {
+      yield* Effect.forEach(
+        combinationsToDelete,
+        offerDbService.deletePrivatePart,
+        {
           batching: true,
-        })
+        }
       )
       return {}
     }).pipe(

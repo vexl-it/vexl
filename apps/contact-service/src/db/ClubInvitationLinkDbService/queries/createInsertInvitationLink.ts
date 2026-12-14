@@ -11,8 +11,8 @@ export const InsertClubInvitationLinkParams = Schema.Struct({
 export type InsertClubInvitationLinkParams =
   typeof InsertClubInvitationLinkParams.Type
 
-export const createInsertInvitationLink = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertInvitationLink = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: InsertClubInvitationLinkParams,

@@ -71,23 +71,21 @@ export function sendCancelMessagingRequest({
   | ParseResult.ParseError
   | ErrorEncryptingMessage
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const cancelRequestMessage = createCancelRequestChatMessage({
       text,
       myVersion,
       senderPublicKey: fromKeypair.publicKeyPemBase64,
     })
 
-    const serverMessage = yield* _(
-      sendMessage({
-        api,
-        receiverPublicKey: toPublicKey,
-        message: cancelRequestMessage,
-        senderKeypair: fromKeypair,
-        theirNotificationToken,
-        notificationApi,
-      })
-    )
+    const serverMessage = yield* sendMessage({
+      api,
+      receiverPublicKey: toPublicKey,
+      message: cancelRequestMessage,
+      senderKeypair: fromKeypair,
+      theirNotificationToken,
+      notificationApi,
+    })
 
     return {
       message: cancelRequestMessage,

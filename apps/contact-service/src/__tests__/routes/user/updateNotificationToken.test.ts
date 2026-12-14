@@ -10,21 +10,17 @@ import {makeTestCommonAndSecurityHeaders} from '../contacts/utils'
 describe('updateNotificationToken (no-op kept for old clients)', () => {
   it('Returns success even when the user does not exist', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333334'),
-            publicKey: generatePrivateKey().publicKeyPemBase64,
-          })
-        )
-        yield* _(setAuthHeaders(authHeaders))
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333334'),
+          publicKey: generatePrivateKey().publicKeyPemBase64,
+        })
+        yield* setAuthHeaders(authHeaders)
 
-        yield* _(
-          app.User.updateNotificationToken({
-            headers: makeTestCommonAndSecurityHeaders(authHeaders),
-          })
-        )
+        yield* app.User.updateNotificationToken({
+          headers: makeTestCommonAndSecurityHeaders(authHeaders),
+        })
       })
     )
   })

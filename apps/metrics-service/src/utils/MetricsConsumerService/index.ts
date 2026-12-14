@@ -25,53 +25,49 @@ export class MetricsConsumerService extends Context.Tag(
   > =>
     Layer.scoped(
       MetricsConsumerService,
-      Effect.gen(function* (_) {
-        const queueName = yield* _(metricsQueueNameConfig)
+      Effect.gen(function* () {
+        const queueName = yield* metricsQueueNameConfig
 
-        const redisConnection = yield* _(RedisConnectionService)
+        const redisConnection = yield* RedisConnectionService
 
-        yield* _(Effect.log('Creating consumer worker'))
+        yield* Effect.log('Creating consumer worker')
 
-        const runPromise = Runtime.runPromise(yield* _(Effect.runtime<R>()))
-        const worker = yield* _(
-          Effect.try({
-            try: () =>
-              new Worker(
-                queueName,
-                async (job) => {
-                  await runPromise(
-                    messageHandler(job).pipe(
-                      Effect.tapError((e) =>
-                        Effect.logError('Error handling message', e, {
-                          jobId: job.id,
-                          jobName: job.name,
-                        })
-                      ),
-                      Effect.andThen(Effect.log('Message consumed')),
-                      Effect.withSpan('Processing message', {
-                        attributes: {jobId: job.id},
+        const runPromise = Runtime.runPromise(yield* Effect.runtime<R>())
+        const worker = yield* Effect.try({
+          try: () =>
+            new Worker(
+              queueName,
+              async (job) => {
+                await runPromise(
+                  messageHandler(job).pipe(
+                    Effect.tapError((e) =>
+                      Effect.logError('Error handling message', e, {
+                        jobId: job.id,
+                        jobName: job.name,
                       })
-                    )
+                    ),
+                    Effect.andThen(Effect.log('Message consumed')),
+                    Effect.withSpan('Processing message', {
+                      attributes: {jobId: job.id},
+                    })
                   )
-                },
-                {
-                  connection: redisConnection,
-                }
-              ),
-            catch: (e) =>
-              new ErrorSettingUpConsumer({
-                message: 'Error creating worker',
-                cause: e,
-              }),
-          })
-        )
+                )
+              },
+              {
+                connection: redisConnection,
+              }
+            ),
+          catch: (e) =>
+            new ErrorSettingUpConsumer({
+              message: 'Error creating worker',
+              cause: e,
+            }),
+        })
 
-        yield* _(
-          Effect.addFinalizer(() =>
-            Effect.promise(async () => {
-              await worker.close()
-            }).pipe(Effect.ignore)
-          )
+        yield* Effect.addFinalizer(() =>
+          Effect.promise(async () => {
+            await worker.close()
+          }).pipe(Effect.ignore)
         )
 
         return {worker}

@@ -20,36 +20,32 @@ export class MetricsClientService extends Context.Tag('MetricsClientService')<
 >() {
   static readonly Live = Layer.scoped(
     MetricsClientService,
-    Effect.gen(function* (_) {
-      const redisConnection = yield* _(RedisConnectionService)
-      const queueName = yield* _(metricsQueueNameConfig)
+    Effect.gen(function* () {
+      const redisConnection = yield* RedisConnectionService
+      const queueName = yield* metricsQueueNameConfig
 
-      const queue = yield* _(
-        Effect.try({
-          try: () =>
-            new Queue(queueName, {
-              defaultJobOptions: {
-                removeOnComplete: true,
-              },
-              connection: redisConnection,
-            }),
-          catch: (error) =>
-            new CreatingMetricsClientError({
-              message: 'Error creating queue',
-              cause: error,
-            }),
-        })
-      )
+      const queue = yield* Effect.try({
+        try: () =>
+          new Queue(queueName, {
+            defaultJobOptions: {
+              removeOnComplete: true,
+            },
+            connection: redisConnection,
+          }),
+        catch: (error) =>
+          new CreatingMetricsClientError({
+            message: 'Error creating queue',
+            cause: error,
+          }),
+      })
 
       const shutdownSilentlyEffect = Effect.promise(async () => {
         await queue.close()
       }).pipe(Effect.ignore)
-      yield* _(
-        Effect.addFinalizer(() =>
-          Effect.zip(
-            shutdownSilentlyEffect,
-            Effect.logInfo('Closing down client queue instance')
-          )
+      yield* Effect.addFinalizer(() =>
+        Effect.zip(
+          shutdownSilentlyEffect,
+          Effect.logInfo('Closing down client queue instance')
         )
       )
 

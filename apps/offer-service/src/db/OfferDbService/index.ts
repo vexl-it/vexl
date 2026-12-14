@@ -150,39 +150,29 @@ export class OfferDbService extends Context.Tag('OfferDbService')<
 >() {
   static readonly Live = Layer.effect(
     OfferDbService,
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       return {
-        queryOffersForUserPaginated: yield* _(
-          createQueryOffersForUserPaginated
-        ),
-        queryOfferByPublicKeyAndOfferId: yield* _(
-          createQueryOfferByPublicKeyAndOfferId
-        ),
-        queryOffersIds: yield* _(createQueryOfferIdsForUser),
-        queryActiveOffersPerCountry: yield* _(
-          createQueryActiveOffersPerCountry
-        ),
-        queryNumberOfReportsForUser: yield* _(
-          createQueryNumberOfReportsForUser
-        ),
-        queryPublicPartByAdminId: yield* _(createQueryPublicPartByAdminId),
-        queryAllPrivateRecordsByPublicRecordId: yield* _(
-          createQueryAllPrivateRecordsByPublicRecordId
-        ),
-        insertPublicPart: yield* _(createInsertPublicPart),
-        insertOfferPrivatePart: yield* _(createInsertOfferPrivatePart),
-        insertOfferReportedRecord: yield* _(createInsertOfferReportedRecord),
-        updateReportOffer: yield* _(createUpdateReportOffer),
-        updateRefreshOffer: yield* _(createUpdateRefreshOffer),
-        updateOfferPublicPayload: yield* _(createUpdateOfferPublicPayload),
-        deletePublicPart: yield* _(createDeletePublicPart),
-        deletePrivatePart: yield* _(createDeletePrivatePart),
-        deleteAllPrivatePartsForAdminId: yield* _(
-          createDeleteAllPrivatePartsForAdminId
-        ),
-        deleteOfferReportedRecordByReportedAtBefore: yield* _(
-          createDeleteOfferReportedRecordByReportedAtBefore
-        ),
+        queryOffersForUserPaginated: yield* createQueryOffersForUserPaginated,
+        queryOfferByPublicKeyAndOfferId:
+          yield* createQueryOfferByPublicKeyAndOfferId,
+        queryOffersIds: yield* createQueryOfferIdsForUser,
+        queryActiveOffersPerCountry: yield* createQueryActiveOffersPerCountry,
+        queryNumberOfReportsForUser: yield* createQueryNumberOfReportsForUser,
+        queryPublicPartByAdminId: yield* createQueryPublicPartByAdminId,
+        queryAllPrivateRecordsByPublicRecordId:
+          yield* createQueryAllPrivateRecordsByPublicRecordId,
+        insertPublicPart: yield* createInsertPublicPart,
+        insertOfferPrivatePart: yield* createInsertOfferPrivatePart,
+        insertOfferReportedRecord: yield* createInsertOfferReportedRecord,
+        updateReportOffer: yield* createUpdateReportOffer,
+        updateRefreshOffer: yield* createUpdateRefreshOffer,
+        updateOfferPublicPayload: yield* createUpdateOfferPublicPayload,
+        deletePublicPart: yield* createDeletePublicPart,
+        deletePrivatePart: yield* createDeletePrivatePart,
+        deleteAllPrivatePartsForAdminId:
+          yield* createDeleteAllPrivatePartsForAdminId,
+        deleteOfferReportedRecordByReportedAtBefore:
+          yield* createDeleteOfferReportedRecordByReportedAtBefore,
       }
     })
   )

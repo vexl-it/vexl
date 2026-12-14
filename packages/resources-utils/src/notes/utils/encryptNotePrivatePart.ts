@@ -10,7 +10,7 @@ import {
 } from '@vexl-next/domain/src/general/offers'
 import {cryptoBoxSeal} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {type ServerNotePrivatePart} from '@vexl-next/rest-api/src/services/offer/notesContracts'
-import {Effect, flow, Schema} from 'effect'
+import {Effect, flow, pipe, Schema} from 'effect'
 import {eciesEncryptE} from '../../utils/crypto'
 import {stringifyE} from '../../utils/parsing'
 
@@ -30,12 +30,12 @@ export class NotePrivatePartEncryptionError extends Schema.TaggedError<NotePriva
 export function encryptNotePrivatePart(
   privatePart: NotePrivatePayloadToEncrypt
 ): Effect.Effect<ServerNotePrivatePart, NotePrivatePartEncryptionError> {
-  return Effect.gen(function* (_) {
-    const privatePartsStringified = yield* _(
-      stringifyE(privatePart.payloadPrivate)
+  return Effect.gen(function* () {
+    const privatePartsStringified = yield* stringifyE(
+      privatePart.payloadPrivate
     )
 
-    const encrypted = yield* _(
+    const encrypted = yield* pipe(
       privatePartsStringified,
       isPublicKeyV2(privatePart.toPublicKey)
         ? flow(

@@ -16,25 +16,23 @@ export const listBannedNumbers = HttpApiBuilder.handler(
   'BannedNumbersAdmin',
   'listBannedNumbers',
   (req) =>
-    Effect.gen(function* (_) {
-      const bannedNumberDb = yield* _(BannedNumberDbService)
+    Effect.gen(function* () {
+      const bannedNumberDb = yield* BannedNumberDbService
 
-      return yield* _(
-        createPaginatedResponse({
-          nextPageTokenSchema: ListBannedNumbersNextPageToken,
-          nextPageToken: req.payload.nextPageToken,
-          defaultNextPageToken: {},
-          limit: req.payload.limit,
-          createNextPageToken: (lastItem: BannedNumberListItem) => ({
-            beforeId: lastItem.id,
+      return yield* createPaginatedResponse({
+        nextPageTokenSchema: ListBannedNumbersNextPageToken,
+        nextPageToken: req.payload.nextPageToken,
+        defaultNextPageToken: {},
+        limit: req.payload.limit,
+        createNextPageToken: (lastItem: BannedNumberListItem) => ({
+          beforeId: lastItem.id,
+        }),
+        dbEffectToRun: ({limit, decodedNextPageToken}) =>
+          bannedNumberDb.listBannedNumbers({
+            search: req.payload.search?.trim() ?? '',
+            beforeId: decodedNextPageToken.beforeId,
+            limit,
           }),
-          dbEffectToRun: ({limit, decodedNextPageToken}) =>
-            bannedNumberDb.listBannedNumbers({
-              search: req.payload.search?.trim() ?? '',
-              beforeId: decodedNextPageToken.beforeId,
-              limit,
-            }),
-        })
-      )
+      })
     }).pipe(makeEndpointEffect)
 )

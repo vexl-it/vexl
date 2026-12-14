@@ -10,6 +10,7 @@ import {
   Logger,
   LogLevel,
   Option,
+  pipe,
   Redacted,
   Tracer,
   type ConfigError,
@@ -162,18 +163,16 @@ const makeSentryCaptureLogger = (
  */
 export const sentryLayer: Layer.Layer<never, ConfigError.ConfigError> =
   Layer.unwrapEffect(
-    Effect.gen(function* (_) {
-      const dsn = yield* _(sentryDsnConfig)
+    Effect.gen(function* () {
+      const dsn = yield* sentryDsnConfig
       if (Option.isNone(dsn)) {
-        yield* _(
-          Effect.log(
-            'Sentry error reporting is disabled because SENTRY_DSN is not configured.'
-          )
+        yield* Effect.log(
+          'Sentry error reporting is disabled because SENTRY_DSN is not configured.'
         )
         return Layer.empty
       }
 
-      const environment = yield* _(
+      const environment = yield* pipe(
         sentryEnvironmentConfig,
         Effect.flatMap(
           Option.match({
@@ -182,31 +181,27 @@ export const sentryLayer: Layer.Layer<never, ConfigError.ConfigError> =
           })
         )
       )
-      const release = yield* _(serviceVersionConfig)
-      const grafanaUrl = yield* _(grafanaUrlConfig)
-      const grafanaTempoDatasourceUid = yield* _(
-        grafanaTempoDatasourceUidConfig
-      )
+      const release = yield* serviceVersionConfig
+      const grafanaUrl = yield* grafanaUrlConfig
+      const grafanaTempoDatasourceUid = yield* grafanaTempoDatasourceUidConfig
 
-      yield* _(
-        Effect.sync(() => {
-          Sentry.init({
-            dsn: Redacted.value(dsn.value),
-            environment,
-            release,
-            // The app runs its own OpenTelemetry NodeSdk for tracing; without
-            // this flag Sentry would register a competing tracer provider.
-            skipOpenTelemetrySetup: true,
-            sendDefaultPii: false,
-            beforeBreadcrumb: () => null,
-            beforeSend: (event) => {
-              scrubSensitiveDataInPlace(event)
-              return event
-            },
-          })
+      yield* Effect.sync(() => {
+        Sentry.init({
+          dsn: Redacted.value(dsn.value),
+          environment,
+          release,
+          // The app runs its own OpenTelemetry NodeSdk for tracing; without
+          // this flag Sentry would register a competing tracer provider.
+          skipOpenTelemetrySetup: true,
+          sendDefaultPii: false,
+          beforeBreadcrumb: () => null,
+          beforeSend: (event) => {
+            scrubSensitiveDataInPlace(event)
+            return event
+          },
         })
-      )
-      yield* _(Effect.logInfo('Sentry error reporting enabled', {environment}))
+      })
+      yield* Effect.logInfo('Sentry error reporting enabled', {environment})
 
       return Layer.merge(
         Logger.add(

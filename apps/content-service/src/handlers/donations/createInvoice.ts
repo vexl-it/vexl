@@ -17,26 +17,22 @@ export const createInvoiceHandler = HttpApiBuilder.handler(
   'Donations',
   'createInvoice',
   (req) =>
-    Effect.gen(function* (_) {
-      const btcPayServerService = yield* _(BtcPayServerService)
-      const updateInvoiceStateWebhookService = yield* _(
-        UpdateInvoiceStateWebhookService
-      )
+    Effect.gen(function* () {
+      const btcPayServerService = yield* BtcPayServerService
+      const updateInvoiceStateWebhookService =
+        yield* UpdateInvoiceStateWebhookService
 
-      const createInvoiceResponse = yield* _(
-        btcPayServerService.createInvoice({
-          amount: req.payload.amount,
-          currency: req.payload.currency,
-          paymentMethod: req.payload.paymentMethod,
-        })
-      )
+      const createInvoiceResponse = yield* btcPayServerService.createInvoice({
+        amount: req.payload.amount,
+        currency: req.payload.currency,
+        paymentMethod: req.payload.paymentMethod,
+      })
 
-      const paymentMethods = yield* _(
-        btcPayServerService.getInvoicePaymentMethods({
+      const paymentMethods =
+        yield* btcPayServerService.getInvoicePaymentMethods({
           invoiceId: createInvoiceResponse.id,
           storeId: createInvoiceResponse.storeId,
         })
-      )
 
       const paymentMethod = Array.findFirst(
         paymentMethods,
@@ -44,23 +40,19 @@ export const createInvoiceHandler = HttpApiBuilder.handler(
       )
 
       if (Option.isNone(paymentMethod))
-        return yield* _(
-          Effect.fail(
-            new CreateInvoiceError({
-              cause: new Error(
-                `No ${req.payload.paymentMethod} payment method found`
-              ),
-              message: `No ${req.payload.paymentMethod} payment method found`,
-            })
-          )
+        return yield* Effect.fail(
+          new CreateInvoiceError({
+            cause: new Error(
+              `No ${req.payload.paymentMethod} payment method found`
+            ),
+            message: `No ${req.payload.paymentMethod} payment method found`,
+          })
         )
 
-      yield* _(
-        updateInvoiceStateWebhookService.createOrUpdateInvoiceState({
-          invoiceId: Schema.decodeSync(InvoiceId)(createInvoiceResponse.id),
-          type: 'InvoiceCreated',
-        })
-      )
+      yield* updateInvoiceStateWebhookService.createOrUpdateInvoiceState({
+        invoiceId: Schema.decodeSync(InvoiceId)(createInvoiceResponse.id),
+        type: 'InvoiceCreated',
+      })
 
       const toReturn = {
         invoiceId: Schema.decodeSync(InvoiceId)(createInvoiceResponse.id),

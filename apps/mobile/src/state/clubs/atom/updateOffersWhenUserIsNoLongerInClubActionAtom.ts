@@ -52,7 +52,7 @@ export const updateOffersWhenUserIsNoLongerInClubActionAtom = atom(
       clubUuid: ClubUuid
     }
   ) => {
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const offerApi = get(apiAtom).offer
       const offerConnectionsToDeleteFromServer = set(
         deleteClubForAllConnectionsActionAtom,
@@ -82,7 +82,7 @@ export const updateOffersWhenUserIsNoLongerInClubActionAtom = atom(
         )
       )
 
-      yield* _(
+      yield* pipe(
         deletePrivatePartsForOffers(myOffersWithConnectionsForClub, offerApi),
         ignoreReportErrors(
           'warn',
@@ -90,7 +90,7 @@ export const updateOffersWhenUserIsNoLongerInClubActionAtom = atom(
         )
       )
 
-      yield* _(
+      yield* pipe(
         myOffersWithConnectionsForClub,
         Array.map(({offer}) =>
           set(updateMyOfferPrivatePayloadActionAtom, {

@@ -11,9 +11,9 @@ export class TaskProcessor extends Context.Tag('TaskProcessor')<
 >() {
   static Live = Layer.effect(
     TaskProcessor,
-    Effect.gen(function* (_) {
-      const localConnectionRegistry = yield* _(LocalConnectionRegistry)
-      const notificationMetrics = yield* _(NotificationMetricsService)
+    Effect.gen(function* () {
+      const localConnectionRegistry = yield* LocalConnectionRegistry
+      const notificationMetrics = yield* NotificationMetricsService
 
       return (task: SendMessageTask) =>
         pipe(
@@ -69,8 +69,8 @@ export class TimeoutProcessor extends Context.Tag('TimeoutProcessor')<
 >() {
   static Live = Layer.effect(
     TimeoutProcessor,
-    Effect.gen(function* (_) {
-      const {issuePushNotification} = yield* _(ThrottledPushNotificationService)
+    Effect.gen(function* () {
+      const {issuePushNotification} = yield* ThrottledPushNotificationService
 
       return (task: SendMessageTask) =>
         task._tag === 'StreamOnlyChatMessageSendTask'

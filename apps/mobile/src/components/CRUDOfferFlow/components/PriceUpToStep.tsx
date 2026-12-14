@@ -198,8 +198,8 @@ function PriceUpToStep({
           disabled={nextDisabled}
           onPress={() => {
             void Effect.runPromise(
-              Effect.gen(function* (_) {
-                const ok = yield* _(checkAmountExceedsLimit())
+              Effect.gen(function* () {
+                const ok = yield* checkAmountExceedsLimit()
                 if (ok) onComplete()
               })
             )

@@ -49,12 +49,10 @@ const getExchangeRatePrice =
   (
     request: GetExchangeRateRequest
   ): Effect.Effect<GetExchangeRateResponse, GetExchangeRateError> => {
-    return Effect.gen(function* (_) {
-      return yield* _(
-        cache
-          .get(request.currency)
-          .pipe(Effect.tapErrorCause(() => cache.invalidate(request.currency)))
-      )
+    return Effect.gen(function* () {
+      return yield* cache
+        .get(request.currency)
+        .pipe(Effect.tapErrorCause(() => cache.invalidate(request.currency)))
     }).pipe(
       Effect.withSpan('getExchangeRateFromCache', {
         attributes: {currency: request.currency},
@@ -72,14 +70,12 @@ export class YadioService extends Context.Tag('YadioService')<
 >() {
   static readonly Live = Layer.effect(
     YadioService,
-    Effect.gen(function* (_) {
-      const cache = yield* _(
-        Cache.make({
-          capacity: Number.MAX_SAFE_INTEGER,
-          timeToLive: Duration.minutes(10),
-          lookup: fetchExchangePrice,
-        })
-      )
+    Effect.gen(function* () {
+      const cache = yield* Cache.make({
+        capacity: Number.MAX_SAFE_INTEGER,
+        timeToLive: Duration.minutes(10),
+        lookup: fetchExchangePrice,
+      })
       return {
         getExchangeRatePrice: getExchangeRatePrice(cache),
       }

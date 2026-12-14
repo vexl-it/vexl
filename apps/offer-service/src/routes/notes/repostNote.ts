@@ -27,28 +27,24 @@ export const repostNote = HttpApiBuilder.handler(
   'Notes',
   'repostNote',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const noteDb = yield* _(NoteDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const noteDb = yield* NoteDbService
 
       if (!isWithoutDuplicates(req.payload.notePrivateList)) {
-        return yield* _(
-          Effect.fail(new DuplicatedPublicKeyError({status: 400}))
-        )
+        return yield* Effect.fail(new DuplicatedPublicKeyError({status: 400}))
       }
 
-      const note = yield* _(
-        noteDb.queryNoteByPublicKeyAndNoteId({
-          userPublicKey: security.publicKey,
-          userPublicKeyV2: security.publicKeyV2,
-          id: req.payload.noteId,
-        })
-      )
+      const note = yield* noteDb.queryNoteByPublicKeyAndNoteId({
+        userPublicKey: security.publicKey,
+        userPublicKeyV2: security.publicKeyV2,
+        id: req.payload.noteId,
+      })
       if (Option.isNone(note)) {
-        return yield* _(Effect.fail(new NotFoundError()))
+        return yield* Effect.fail(new NotFoundError())
       }
 
-      const hashedRepostId = yield* _(hashNoteRepostId(req.payload.repostId))
+      const hashedRepostId = yield* hashNoteRepostId(req.payload.repostId)
 
       yield* replaceNotePrivateParts(
         Array.map(req.payload.notePrivateList, (part) => ({

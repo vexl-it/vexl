@@ -11,19 +11,17 @@ import {
 
 const refreshIntervalMs = Duration.toMillis('24 hours')
 
-export const refreshRegionalOfferCounts = Effect.gen(function* (_) {
-  const db = yield* _(OfferDbService)
-  const redis = yield* _(RedisService)
-  const key = yield* _(regionalOfferCountsKey)
-  const rows = yield* _(db.queryActiveOffersPerCountry())
+export const refreshRegionalOfferCounts = Effect.gen(function* () {
+  const db = yield* OfferDbService
+  const redis = yield* RedisService
+  const key = yield* regionalOfferCountsKey
+  const rows = yield* db.queryActiveOffersPerCountry()
 
   // Replace all regions atomically, including those that fell below the threshold.
   // Keep the last successful snapshot through two missed daily runs.
-  yield* _(
-    redis.set(RegionalOfferCounts)(key, rows, {
-      expiresAt: unixMillisecondsFromNow(3 * refreshIntervalMs),
-    })
-  )
+  yield* redis.set(RegionalOfferCounts)(key, rows, {
+    expiresAt: unixMillisecondsFromNow(3 * refreshIntervalMs),
+  })
 }).pipe(
   Effect.timeout('1 minute'),
   // The scheduler logs failures. Never include Redis data or database errors.

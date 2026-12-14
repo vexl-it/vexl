@@ -32,7 +32,7 @@ function mockedDbEffect(
   readonly MockedDataSchema[],
   ParseResult.ParseError | UnexpectedServerError
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     return data.slice(startIndex)
   })
 }

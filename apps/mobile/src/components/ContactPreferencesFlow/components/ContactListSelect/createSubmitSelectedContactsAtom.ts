@@ -23,7 +23,7 @@ export function createSubmitSelectedContactsAtom({
   readonly shouldShowContactImportProgressDialogAtom: Atom<boolean>
 }): WritableAtom<null, [], Effect.Effect<boolean>> {
   return atom(null, (get, set) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const {t} = get(translationAtom)
       const locale = get(formattingLocaleAtom)
       const selected = get(selectedNumbersAtom)
@@ -43,20 +43,18 @@ export function createSubmitSelectedContactsAtom({
         ...HashMap.keys(before.commonFriends),
       ])
       let connectionsRefreshed = false
-      const result = yield* _(
-        set(submitContactsActionAtom, {
-          onConnectionsRefresh: (succeeded) => {
-            connectionsRefreshed = succeeded
-          },
-          numbersToImport: Array.fromIterable(selected),
-          normalizeAndImportAll: false,
-          showOfferReencryptionDialog: selected.size > 0,
-          manageLoadingOverlay: false,
-          showContactImportProgressDialog: get(
-            shouldShowContactImportProgressDialogAtom
-          ),
-        })
-      )
+      const result = yield* set(submitContactsActionAtom, {
+        onConnectionsRefresh: (succeeded) => {
+          connectionsRefreshed = succeeded
+        },
+        numbersToImport: Array.fromIterable(selected),
+        normalizeAndImportAll: false,
+        showOfferReencryptionDialog: selected.size > 0,
+        manageLoadingOverlay: false,
+        showContactImportProgressDialog: get(
+          shouldShowContactImportProgressDialogAtom
+        ),
+      })
       if (result !== 'success') return false
       const after = get(connectionStateAtom)
       if (!connectionsRefreshed || after.lastUpdate <= before.lastUpdate) {

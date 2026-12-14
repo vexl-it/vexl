@@ -7,11 +7,12 @@ import {NoteAdminIdHashed, NotePublicPartRecord} from '../domain'
 export const QueryNoteByAdminIdRequest = NoteAdminIdHashed
 export type QueryNoteByAdminIdRequest = typeof QueryNoteByAdminIdRequest.Type
 
-export const createQueryNotePublicPartByAdminId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryNotePublicPartByAdminId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const QueryNotePublicPartByAdminId = yield* _(
-    SqlResolver.grouped('QueryNotePublicPartByAdminId', {
+  const QueryNotePublicPartByAdminId = yield* SqlResolver.grouped(
+    'QueryNotePublicPartByAdminId',
+    {
       Request: QueryNoteByAdminIdRequest,
       RequestGroupKey: (req) => req,
       ResultGroupKey: (res) => res.adminId,
@@ -24,7 +25,7 @@ export const createQueryNotePublicPartByAdminId = Effect.gen(function* (_) {
         WHERE
           ${sql.in('admin_id', adminIds)}
       `,
-    })
+    }
   )
   return flow(
     QueryNotePublicPartByAdminId.execute,

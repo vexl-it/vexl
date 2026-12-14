@@ -70,11 +70,13 @@ export function determineContactsImportUpdatePlan({
 
 export function updateStoredContactImportState({
   contact,
+  ownNumbers = [],
   doIncrementalUpdate,
   hashedNumbersToServerClientHash,
   importedNumbers,
 }: {
   readonly contact: StoredContact
+  readonly ownNumbers?: readonly E164PhoneNumber[]
   readonly doIncrementalUpdate: boolean
   readonly hashedNumbersToServerClientHash: HashMap.HashMap<
     HashedPhoneNumber,
@@ -82,7 +84,10 @@ export function updateStoredContactImportState({
   >
   readonly importedNumbers: HashSet.HashSet<E164PhoneNumber>
 }): StoredContact {
-  if (Option.isNone(contact.computedValues)) {
+  if (
+    Option.isNone(contact.computedValues) ||
+    Array.contains(ownNumbers, contact.computedValues.value.normalizedNumber)
+  ) {
     return {
       ...contact,
       flags: {...contact.flags, imported: false},

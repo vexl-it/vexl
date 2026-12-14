@@ -42,7 +42,6 @@ import {
 import {
   lastImportOfContactsAtom,
   needsFullContactsReplaceAfterContactEditAtom,
-  normalizedContactsAtom,
   storedContactsAtom,
 } from './contactsStore'
 import {contactsWithoutOwnNumbersAtom} from './contactsWithoutOwnNumbersAtom'
@@ -280,20 +279,15 @@ const determineContactsImportUpdatePlanActionAtom = atom(
     const {t} = get(translationAtom)
 
     return Effect.gen(function* (_) {
-      const allContacts = get(normalizedContactsAtom)
+      // Older clients marked own numbers imported locally but never sent them.
+      // Keep them out of both the removal check and the upload lookup.
+      const allContacts = get(contactsWithoutOwnNumbersAtom)
       const needsFullContactsReplaceAfterContactEdit = get(
         needsFullContactsReplaceAfterContactEditAtom
       )
-      const ownNumbers = get(userPhoneNumbersAtom)
-      const numbersToImport = pipe(
-        !contactsImportSource.normalizeAndImportAll
-          ? contactsImportSource.numbersToImport
-          : Array.map(
-              allContacts,
-              (one) => one.computedValues.normalizedNumber
-            ),
-        Array.filter((number) => !Array.contains(ownNumbers, number))
-      )
+      const numbersToImport = contactsImportSource.normalizeAndImportAll
+        ? Array.map(allContacts, (one) => one.computedValues.normalizedNumber)
+        : contactsImportSource.numbersToImport
       const numbersToImportSet = HashSet.fromIterable(numbersToImport)
       const contactsToCheckTotal = allContacts.length + numbersToImport.length
 
@@ -415,10 +409,12 @@ const updateStoredContactsAfterImportActionAtom = atom(
       // overwriting the store with a chunk-processed stale snapshot -
       // updateStoredContactImportState is a cheap per-contact mapping, so
       // chunking is not needed to keep the UI responsive.
+      const ownNumbers = get(userPhoneNumbersAtom)
       set(storedContactsAtom, (prev) =>
         Array.map(prev, (contact) =>
           updateStoredContactImportState({
             contact,
+            ownNumbers,
             doIncrementalUpdate,
             hashedNumbersToServerClientHash,
             importedNumbers,

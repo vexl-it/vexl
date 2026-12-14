@@ -193,7 +193,7 @@
   "appSettings.allowScreencapture": "允许截屏",
   "appSettings.usageStatistics": "分享使用统计",
   "appSettings.usageStatisticsLink": "使用统计如何运作",
-  "diagnostics.ask": "遇到未导致应用退出的错误时询问我",
+  "diagnostics.ask": "报告未导致应用退出的错误",
   "diagnostics.crash": "Vexl 意外退出了",
   "diagnostics.error": "Vexl 出了点问题",
   "diagnostics.description": "要发送报告来帮我们修复问题吗？报告包含错误和设备的技术信息，不含账号 ID 或安装 ID。发送前可以查看全部内容。",

@@ -196,7 +196,7 @@
   "appSettings.allowScreencapture": "Autoriser les captures d'écran",
   "appSettings.usageStatistics": "Partager les statistiques d'utilisation",
   "appSettings.usageStatisticsLink": "Comment fonctionnent les statistiques d'utilisation",
-  "diagnostics.ask": "Me demander pour les erreurs qui ne ferment pas l’appli",
+  "diagnostics.ask": "Signaler les erreurs qui ne ferment pas l’appli",
   "diagnostics.crash": "Vexl s’est fermé de façon inattendue",
   "diagnostics.error": "Il y a eu un problème dans Vexl",
   "diagnostics.description": "Tu veux envoyer un rapport pour nous aider à corriger le problème ? Il contient des détails techniques sur l’erreur et ton appareil, sans identifiant de compte ni d’installation. Tu peux tout vérifier avant de l’envoyer.",

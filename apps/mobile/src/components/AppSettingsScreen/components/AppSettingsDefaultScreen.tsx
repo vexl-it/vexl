@@ -73,12 +73,6 @@ function AppSettingsDefaultScreen({
           showChevron={false}
           tag={<Switch valueAtom={allowScreenshotsAtom} />}
         />
-        <MenuItem
-          label={t('diagnostics.ask')}
-          icon={InfoCircle}
-          showChevron={false}
-          tag={<Switch valueAtom={askAboutErrorsAtom} />}
-        />
         <Menu>
           <MenuItem
             label={t('appSettings.usageStatistics')}
@@ -92,6 +86,12 @@ function AppSettingsDefaultScreen({
             onPress={openUrl(analyticsBlogPostUrl)}
           />
         </Menu>
+        <MenuItem
+          label={t('diagnostics.ask')}
+          icon={InfoCircle}
+          showChevron={false}
+          tag={<Switch valueAtom={askAboutErrorsAtom} />}
+        />
       </YStack>
     </Screen>
   )

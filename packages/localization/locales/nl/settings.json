@@ -194,7 +194,7 @@
   "appSettings.allowScreencapture": "Schermafbeeldingen toestaan",
   "appSettings.usageStatistics": "Gebruiksstatistieken delen",
   "appSettings.usageStatisticsLink": "Zo werken gebruiksstatistieken",
-  "diagnostics.ask": "Bij fouten zonder crash om toestemming vragen",
+  "diagnostics.ask": "Fouten zonder crash melden",
   "diagnostics.crash": "Vexl is onverwacht afgesloten",
   "diagnostics.error": "Er ging iets mis in Vexl",
   "diagnostics.description": "Wil je een rapport sturen om ons te helpen het probleem op te lossen? Het bevat technische details over de fout en je apparaat, zonder account- of installatie-ID. Je kunt alles bekijken voordat je het verstuurt.",

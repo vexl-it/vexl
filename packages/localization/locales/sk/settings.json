@@ -198,7 +198,7 @@
   "appSettings.allowScreencapture": "Povoliť snímky obrazovky",
   "appSettings.usageStatistics": "Zdieľať štatistiky používania",
   "appSettings.usageStatisticsLink": "Ako fungujú štatistiky používania",
-  "diagnostics.ask": "Pýtať sa ma na chyby, pri ktorých aplikácia nespadne",
+  "diagnostics.ask": "Hlásiť chyby, pri ktorých aplikácia nespadne",
   "diagnostics.crash": "Aplikácia Vexl sa nečakane zatvorila",
   "diagnostics.error": "V aplikácii Vexl sa niečo pokazilo",
   "diagnostics.description": "Pošleš nám hlásenie, aby sme mohli chybu opraviť? Obsahuje technické údaje o chybe a tvojom zariadení. ID účtu ani inštalácie v ňom nie je. Pred odoslaním si môžeš všetko pozrieť.",

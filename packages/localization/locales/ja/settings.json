@@ -193,7 +193,7 @@
   "appSettings.allowScreencapture": "スクリーンキャプチャを許可",
   "appSettings.usageStatistics": "利用統計を共有",
   "appSettings.usageStatisticsLink": "利用統計のしくみ",
-  "diagnostics.ask": "アプリが終了しないエラーでも確認する",
+  "diagnostics.ask": "アプリが終了しないエラーを報告",
   "diagnostics.crash": "Vexlが突然終了しました",
   "diagnostics.error": "Vexlで問題が起きました",
   "diagnostics.description": "問題の解決に役立つレポートを送りますか？ レポートにはエラーと端末に関する技術情報が含まれます。アカウントIDやインストールIDは含まれません。送信前に内容をすべて確認できます。",

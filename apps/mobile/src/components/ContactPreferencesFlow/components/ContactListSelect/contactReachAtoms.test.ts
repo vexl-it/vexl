@@ -230,10 +230,22 @@ it('hides unknown/legacy snapshots and newly imported rows until covered by a su
     pendingOffOrderAtom: order,
   })
   store.set(connectionStateAtom, {
-    ...initial,
+    ...store.get(connectionStateAtom),
     syncedContactHashes: new Set([annaHash]),
   })
   expect(store.get(state.contactReachAtom(petr))).toEqual({type: 'notSynced'})
+  // Petr's old path must not reduce Anna's exclusive count or loss preview.
+  expect(store.get(state.contactReachAtom(anna))).toEqual({
+    type: 'active',
+    people: 1,
+    exclusive: 1,
+  })
+  store.set(selected, new Set([petr]))
+  store.set(order, [anna])
+  expect(store.get(state.contactReachAtom(anna))).toEqual({
+    type: 'pendingOff',
+    loss: 1,
+  })
   store.set(connectionStateAtom, {...initial, syncedContactHashes: undefined})
   expect(store.get(state.contactReachAtom(anna))).toEqual({type: 'notSynced'})
   store.set(connectionStateAtom, initial)

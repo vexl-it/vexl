@@ -19,7 +19,7 @@ import reportError from '../../../utils/reportError'
 import {effectWithEnsuredBenchmark} from '../../ActionBenchmarks'
 import {clubsWithMembersAtom} from '../../clubs/atom/clubsWithMembersAtom'
 import {getClubReach} from '../../clubs/utils'
-import {importedContactsAtom} from '../../contacts/atom/contactsStore'
+import {importedContactsHashesAtom} from '../../contacts/atom/contactsStore'
 import {ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom} from '../../contacts/atom/ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom'
 import {ConnectionsState} from '../domain'
 import {persistedReachRequiresConnectionsAtom} from './reachNumberWithoutClubsConnectionsMmkvAtom'
@@ -37,6 +37,20 @@ const connectionStateAtom = atomWithParsedMmkvStorage(
 )
 
 export default connectionStateAtom
+
+// Only a successful refresh can add coverage. A removed number may be
+// imported again before then, so forget it even if the old graph survives.
+export const pruneSyncedContactHashesActionAtom = atom(null, (get, set) => {
+  const previous = get(connectionStateAtom)
+  const synced = previous.syncedContactHashes
+  if (!synced?.size) return
+
+  const retained = new Set(
+    Array.filter(get(importedContactsHashesAtom), (hash) => synced.has(hash))
+  )
+  if (retained.size !== synced.size)
+    set(connectionStateAtom, {...previous, syncedContactHashes: retained})
+})
 
 export class UnexpectedReachDropError extends Schema.TaggedError<UnexpectedReachDropError>()(
   'UnexpectedReachDropError',
@@ -81,12 +95,7 @@ export const fetchConnectionsActionAtom = atom(
 
       console.log('🦋 Refreshing connections state')
       const updateStarted = unixMillisecondsNow()
-      const syncedContactHashes = new Set(
-        Array.map(
-          get(importedContactsAtom),
-          (contact) => contact.computedValues.hash
-        )
-      )
+      const syncedContactHashes = new Set(get(importedContactsHashesAtom))
 
       const {firstLevel, secondLevel} = yield* _(
         Effect.all(

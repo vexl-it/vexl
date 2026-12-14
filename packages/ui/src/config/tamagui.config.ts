@@ -1,12 +1,12 @@
 import {shorthands} from '@tamagui/shorthands'
+import {Platform} from 'react-native'
 import type {GenericFont} from 'tamagui'
 import {createFont, createTamagui} from 'tamagui'
 import {bodyFont, headingFont} from './fonts'
 import {darkTheme, lightTheme} from './themes'
 import {tokens} from './tokens'
 
-// Legacy per-weight font aliases (old config compat — remove when mobile app is redesigned)
-const legacyFont = (family: string): GenericFont =>
+const systemFont = (family: string): GenericFont =>
   createFont({
     family,
     lineHeight: {},
@@ -26,11 +26,12 @@ export const config = createTamagui({
   fonts: {
     body: bodyFont,
     heading: headingFont,
+    code: systemFont(Platform.OS === 'ios' ? 'Menlo' : 'monospace'),
     // Legacy aliases (old config compat — remove when mobile app is redesigned)
-    body400: legacyFont('TTSatoshi400'),
-    body500: legacyFont('TTSatoshi500'),
-    body600: legacyFont('TTSatoshi600'),
-    body700: legacyFont('TTSatoshi700'),
+    body400: systemFont('TTSatoshi400'),
+    body500: systemFont('TTSatoshi500'),
+    body600: systemFont('TTSatoshi600'),
+    body700: systemFont('TTSatoshi700'),
   },
   shorthands,
   settings: {

@@ -10,6 +10,7 @@ import {Typography} from './Typography'
 export interface NavigationBarAction {
   readonly icon: React.ComponentType<IconProps>
   readonly onPress: () => void
+  readonly accessibilityLabel?: string
   readonly variant?: NavButtonVariant
   readonly disabled?: boolean
 }
@@ -125,6 +126,7 @@ function HighlightedNavAction({
     <NavButton
       variant={action.variant ?? 'highlighted'}
       icon={action.icon}
+      aria-label={action.accessibilityLabel}
       onPress={action.onPress}
       disabled={action.disabled}
     />
@@ -140,6 +142,7 @@ function RightNavAction({
     <NavButton
       variant={action.variant ?? 'normal'}
       icon={action.icon}
+      aria-label={action.accessibilityLabel}
       onPress={action.onPress}
       disabled={action.disabled}
     />

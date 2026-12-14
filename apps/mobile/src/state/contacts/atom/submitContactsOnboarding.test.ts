@@ -1,16 +1,18 @@
 /**
- * Regression tests for the onboarding contact import flow (fresh device).
+ * Regression tests for contact imports on fresh and upgraded devices.
  * Runs the REAL pipeline - loadContactsFromDevice -> normalize -> plan ->
  * import -> update imported flags -> persist - with only device IO, network
  * and UI mocked.
  */
 import {Effect} from 'effect'
+import {filter, map} from 'effect/Array'
 import {createStore} from 'jotai'
 
 jest.mock('react-native-mmkv')
+let mockOwnNumbers: readonly string[] = []
 jest.mock('../../session/userDataAtoms', () => {
   const {atom} = jest.requireActual('jotai')
-  return {userPhoneNumbersAtom: atom([])}
+  return {userPhoneNumbersAtom: atom(() => mockOwnNumbers)}
 })
 
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -238,7 +240,12 @@ jest.mock('../../../api', () => {
 })
 
 // eslint-disable-next-line import/first
-import {importedContactsCountAtom, storedContactsAtom} from './contactsStore'
+import {
+  importedContactsAtom,
+  importedContactsCountAtom,
+  normalizedContactsAtom,
+  storedContactsAtom,
+} from './contactsStore'
 // eslint-disable-next-line import/first
 import loadAndNormalizeContactsFromDeviceActionAtom from './loadAndNormalizeContactsFromDeviceActionAtom'
 // eslint-disable-next-line import/first
@@ -251,12 +258,101 @@ const onboardingSubmitParams = {
   manageLoadingOverlay: false,
 } as const
 
-describe('Onboarding contact import (fresh device)', () => {
+describe('Contact import', () => {
   beforeEach(() => {
+    mockOwnNumbers = []
     // The MMKV mock is module-scoped - clear it so persisted state from one
     // test cannot leak into the next via the atom's on-mount re-decode.
     const {storage} = jest.requireActual('../../../utils/mmkv/effectMmkv')
     storage._storage.clearAll()
+  })
+
+  async function loadLegacyContacts(
+    count: number
+  ): Promise<ReturnType<typeof createStore>> {
+    mockOwnNumbers = ['+420601000100', '+420601000101']
+    mockDeviceContactsState.count = count + mockOwnNumbers.length
+    const store = createStore()
+    await Effect.runPromise(
+      store.set(loadAndNormalizeContactsFromDeviceActionAtom)
+    )
+    // Older clients marked the entire batch imported, including own numbers.
+    store.set(storedContactsAtom, (contacts) =>
+      map(contacts, (contact) => ({
+        ...contact,
+        flags: {...contact.flags, imported: true},
+      }))
+    )
+    mockImportContacts.mockClear()
+    return store
+  }
+
+  it.each([999, 1000, 1001, 1101])(
+    'clears legacy own-number flags without re-uploading %i unchanged contacts',
+    async (count) => {
+      const store = await loadLegacyContacts(count)
+      const selected = filter(
+        map(
+          store.get(normalizedContactsAtom),
+          (contact) => contact.computedValues.normalizedNumber
+        ),
+        (number) => !mockOwnNumbers.includes(number)
+      )
+      const result = await Effect.runPromise(
+        store.set(submitContactsActionAtom, {
+          normalizeAndImportAll: false,
+          numbersToImport: selected,
+          showOfferReencryptionDialog: false,
+        })
+      )
+
+      expect(result).toBe('success')
+      expect(mockImportContacts).not.toHaveBeenCalled()
+      expect(store.get(storedContactsAtom)).toHaveLength(
+        count + mockOwnNumbers.length
+      )
+      expect(selected).toHaveLength(count)
+      expect(
+        map(
+          store.get(importedContactsAtom),
+          (contact) => contact.computedValues.normalizedNumber
+        )
+      ).toEqual(selected)
+    }
+  )
+
+  it('uploads only the new contact when importing all with legacy own-number flags', async () => {
+    const store = await loadLegacyContacts(1)
+    mockDeviceContactsState.count++
+    const result = await Effect.runPromise(
+      store.set(submitContactsActionAtom, onboardingSubmitParams)
+    )
+    const added = store.get(normalizedContactsAtom).at(-1)
+    expect(result).toBe('success')
+    expect(mockImportContacts).toHaveBeenCalledTimes(1)
+    expect(mockImportContacts).toHaveBeenCalledWith({
+      contacts: [added?.computedValues.hash],
+      replace: false,
+    })
+    expect(store.get(importedContactsCountAtom)).toBe(2)
+  })
+
+  it('still replaces the contact list when a real contact is removed', async () => {
+    const store = await loadLegacyContacts(1)
+    const result = await Effect.runPromise(
+      store.set(submitContactsActionAtom, {
+        normalizeAndImportAll: false,
+        numbersToImport: [],
+        showOfferReencryptionDialog: false,
+      })
+    )
+    expect(result).toBe('success')
+    expect(mockImportContacts).toHaveBeenCalledTimes(1)
+    expect(mockImportContacts).toHaveBeenCalledWith({
+      contacts: [],
+      replace: true,
+    })
+    expect(store.get(importedContactsCountAtom)).toBe(0)
   })
 
   it('imports all device contacts, marks them imported and persists them', async () => {

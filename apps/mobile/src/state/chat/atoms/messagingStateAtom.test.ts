@@ -66,6 +66,10 @@ function savedMessagingState(): unknown {
     .messagingState
 }
 
+afterEach(() => {
+  storage._storage.remove('messagingState')
+})
+
 it('loads a legacy MMKV chat and saves it in the Effect v3 format', () => {
   const inbox = {
     privateKey: {publicKeyPemBase64: 'public', privateKeyPemBase64: 'private'},

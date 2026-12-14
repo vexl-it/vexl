@@ -41,7 +41,7 @@ describe('Effect v3 payloads', () => {
     expect(JSON.parse(json)).toEqual(payload)
   })
 
-  it('applies missing private payload defaults and omits admin-only fields', () => {
+  it('applies defaults when reading legacy private offer and note payloads', () => {
     const legacy = {
       commonFriends: ['fixture'],
       friendLevel: ['SECOND_DEGREE'],
@@ -55,8 +55,10 @@ describe('Effect v3 payloads', () => {
     const expectedNote = {...common, viaRepost: false}
     expect(offer).toEqual(expectedOffer)
     expect(note).toEqual(expectedNote)
-    expect(Schema.encodeSync(OfferPrivatePart)(offer)).toEqual(expectedOffer)
-    expect(Schema.encodeSync(NotePrivatePart)(note)).toEqual(expectedNote)
+    expect(Schema.encodeSync(OfferPrivatePart)(offer)).toStrictEqual(
+      expectedOffer
+    )
+    expect(Schema.encodeSync(NotePrivatePart)(note)).toStrictEqual(expectedNote)
   })
 
   it('keeps absent tracking IDs and explicit false flags distinct on the wire', () => {
@@ -76,6 +78,6 @@ describe('Effect v3 payloads', () => {
     expect(data.trackingId).toEqual(Option.none())
     expect(
       Schema.encodeSync(NewChatMessageNoticeNotificationData)(data)
-    ).toEqual(wire)
+    ).toStrictEqual(wire)
   })
 })

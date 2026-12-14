@@ -9,6 +9,9 @@ import './src/utils/setupCrypto'
 
 // Order matters: runs before MMKV creates its directory on first use.
 import './src/utils/setupBackupExclusion'
+
+import './src/utils/diagnostics/start'
+
 // INITIAL SETUP - KEEP THIS AT THE TOP
 import '@vexl-next/ui/src/config/tamagui.config'
 import 'intl-pluralrules'

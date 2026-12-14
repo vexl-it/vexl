@@ -73,6 +73,8 @@ describe('uploadAnalyticsStateAtom', () => {
       method: 'POST',
       headers: {'content-type': 'message/ohttp-req'},
       body: expect.any(Uint8Array),
+      credentials: 'omit',
+      redirect: 'error',
       signal: expect.any(AbortSignal),
     })
 

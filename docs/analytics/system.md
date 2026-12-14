@@ -2,6 +2,8 @@
 
 Design for the privacy-aware client analytics described in `README.md`. `metrics.md` and `definitions.md` say _what_ to collect; this document says _how_.
 
+The OHTTP gateway also accepts [mobile diagnostics](../mobile_diagnostics.md) through existing fixed-upstream relays. Diagnostics have separate consent, validation, storage and retention.
+
 ## 1. Goals and constraints
 
 Goal: answer the business questions in `metrics.md` (funnels, cohorts, activity, retention and reactivation) without the server ever holding a record that describes an identifiable user or device.

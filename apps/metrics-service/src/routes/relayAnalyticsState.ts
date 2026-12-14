@@ -1,4 +1,5 @@
 import {HttpApiBuilder} from '@effect/platform/index'
+import {SqlClient} from '@effect/sql'
 import {analyticsStateMaxAgeDays} from '@vexl-next/analytics-definitions/src/core'
 import {
   decodeAnalyticsPayload,
@@ -6,12 +7,16 @@ import {
 } from '@vexl-next/analytics-definitions/src/registry'
 import {decapsulateRequest} from '@vexl-next/cryptography/src/operations/ohttp'
 import {OhttpGatewaySecret} from '@vexl-next/cryptography/src/operations/ohttp.brand'
-import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
+import {
+  type NotFoundError,
+  UnexpectedServerError,
+} from '@vexl-next/domain/src/general/commonErrors'
 import {
   AnalyticsGatewayKeyUnavailableError,
   InvalidAnalyticsStateError,
   RelayedAnalyticsState,
 } from '@vexl-next/rest-api/src/services/metrics/contracts'
+import {DiagnosticReport} from '@vexl-next/rest-api/src/services/metrics/diagnostics'
 import {MetricsApiSpecification} from '@vexl-next/rest-api/src/services/metrics/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {
@@ -22,6 +27,7 @@ import {
   Redacted,
   Schema,
 } from 'effect/index'
+import {createHash} from 'node:crypto'
 import {
   analyticsOhttpGatewaySecretsConfig,
   analyticsWindowConfig,
@@ -35,9 +41,10 @@ import {
 } from '../utils/analyticsStateRules'
 
 const openRelayedState = (
-  request: Uint8Array
+  request: Uint8Array,
+  diagnosticsOnly: boolean
 ): Effect.Effect<
-  RelayedAnalyticsState,
+  RelayedAnalyticsState | DiagnosticReport,
   | AnalyticsGatewayKeyUnavailableError
   | InvalidAnalyticsStateError
   | UnexpectedServerError
@@ -52,9 +59,13 @@ const openRelayedState = (
     )
     const plaintext = yield* _(decapsulateRequest({gatewaySecrets, request}))
     return yield* _(
-      Schema.decodeUnknown(Schema.parseJson(RelayedAnalyticsState))(
-        new TextDecoder().decode(plaintext)
-      )
+      Schema.decodeUnknown(
+        Schema.parseJson(
+          diagnosticsOnly
+            ? DiagnosticReport
+            : Schema.Union(DiagnosticReport, RelayedAnalyticsState)
+        )
+      )(new TextDecoder().decode(plaintext))
     )
   }).pipe(
     Effect.catchTags({
@@ -149,14 +160,65 @@ const storeAnalyticsState = ({
   )
 }
 
+const storeDiagnostic = (
+  report: DiagnosticReport
+): Effect.Effect<void, UnexpectedServerError, SqlClient.SqlClient> =>
+  Effect.gen(function* (_) {
+    const sql = yield* _(SqlClient.SqlClient)
+    const json = JSON.stringify(report)
+    const digest = createHash('sha256').update(json).digest('hex')
+    yield* _(
+      sql`
+        INSERT INTO
+          diagnostic_reports (digest, report)
+        VALUES
+          (
+            ${digest},
+            ${json}::jsonb
+          )
+        ON CONFLICT (DAY, digest) DO UPDATE
+        SET
+          occurrences = diagnostic_reports.occurrences + 1
+      `,
+      Effect.mapError(
+        () => new UnexpectedServerError({message: 'Diagnostic storage failed'})
+      )
+    )
+  })
+
+// Existing independent relays have a fixed upstream. Route by the encrypted
+// schema there until they can target the dedicated gateway directly.
+const receive = (
+  payload: Uint8Array,
+  diagnosticsOnly: boolean
+): Effect.Effect<
+  Uint8Array,
+  | AnalyticsGatewayKeyUnavailableError
+  | InvalidAnalyticsStateError
+  | NotFoundError
+  | UnexpectedServerError,
+  SqlClient.SqlClient | MetricsDbService
+> =>
+  openRelayedState(payload, diagnosticsOnly).pipe(
+    Effect.flatMap((value) =>
+      Effect.gen(function* (_) {
+        if ('diagnostic' in value) yield* _(storeDiagnostic(value))
+        else yield* _(storeAnalyticsState(value))
+      })
+    ),
+    Effect.as(new Uint8Array()),
+    makeEndpointEffect
+  )
+
 export const relayAnalyticsState = HttpApiBuilder.handler(
   MetricsApiSpecification,
   'root',
   'relayAnalyticsState',
-  ({payload}) =>
-    openRelayedState(payload).pipe(
-      Effect.flatMap(storeAnalyticsState),
-      Effect.as(new Uint8Array()),
-      makeEndpointEffect
-    )
+  ({payload}) => receive(payload, false)
+)
+export const relayDiagnostic = HttpApiBuilder.handler(
+  MetricsApiSpecification,
+  'root',
+  'relayDiagnostic',
+  ({payload}) => receive(payload, true)
 )

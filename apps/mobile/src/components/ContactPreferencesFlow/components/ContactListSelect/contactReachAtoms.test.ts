@@ -17,6 +17,7 @@ import {type submitContactsActionAtom} from '../../../../state/contacts/atom/sub
 import {StoredContact} from '../../../../state/contacts/domain'
 import {toastNotificationAtom} from '../../../ToastNotification/atom'
 import {createContactReachAtoms} from './contactReachAtoms'
+import {createContactsFilterAtoms} from './createContactsFilterAtoms'
 import {createSubmitSelectedContactsAtom} from './createSubmitSelectedContactsAtom'
 
 jest.mock('../../../../state/connections/atom/connectionStateAtom', () => {
@@ -111,13 +112,14 @@ const mockSubmit = jest.fn(
 function contact(
   number: typeof anna,
   hash: typeof annaHash,
-  imported: boolean
+  imported: boolean,
+  seen = true
 ): StoredContact {
   return Schema.decodeUnknownSync(StoredContact)({
     info: {name: hash, rawNumber: number, numberToDisplay: number},
     computedValues: {normalizedNumber: number, hash},
     flags: {
-      seen: true,
+      seen,
       imported,
       importedManually: false,
       invalidNumber: 'valid',
@@ -153,6 +155,58 @@ function setup(): {
 beforeEach(() => {
   mockSubmit.mockReset()
   mockOwnNumbers = []
+})
+
+describe('contact preferences opening tab', () => {
+  const unseen = contact(petr, petrHash, false, false)
+
+  it('opens New for cached unseen contacts and respects a switch to All', () => {
+    const {store} = setup()
+    store.set(storedContactsAtom, [contact(anna, annaHash, true), unseen])
+    const {contactsFilterAtom, finishInitialContactsLoadActionAtom} =
+      createContactsFilterAtoms()
+    expect(store.get(contactsFilterAtom)).toBe('new')
+
+    store.set(contactsFilterAtom, 'all')
+    store.set(finishInitialContactsLoadActionAtom)
+    store.set(storedContactsAtom, [unseen])
+    expect(store.get(contactsFilterAtom)).toBe('all')
+    expect(store.get(createContactsFilterAtoms().contactsFilterAtom)).toBe(
+      'new'
+    )
+  })
+
+  it('includes unseen contacts discovered by the first device load', () => {
+    const {store} = setup()
+    const {contactsFilterAtom, finishInitialContactsLoadActionAtom} =
+      createContactsFilterAtoms()
+    expect(store.get(contactsFilterAtom)).toBe('all')
+    store.set(storedContactsAtom, [unseen])
+    store.set(finishInitialContactsLoadActionAtom)
+    expect(store.get(contactsFilterAtom)).toBe('new')
+  })
+
+  it('keeps All when only an own number is unseen or new contacts arrive later', () => {
+    const {store} = setup()
+    mockOwnNumbers = [petr]
+    store.set(storedContactsAtom, [contact(anna, annaHash, false), unseen])
+    const {contactsFilterAtom, finishInitialContactsLoadActionAtom} =
+      createContactsFilterAtoms()
+    expect(store.get(contactsFilterAtom)).toBe('all')
+    store.set(finishInitialContactsLoadActionAtom)
+    store.set(storedContactsAtom, [contact(anna, annaHash, false, false)])
+    expect(store.get(contactsFilterAtom)).toBe('all')
+  })
+
+  it('preserves a tab picked before the initial device load finishes', () => {
+    const {store} = setup()
+    const {contactsFilterAtom, finishInitialContactsLoadActionAtom} =
+      createContactsFilterAtoms()
+    store.set(contactsFilterAtom, 'submitted')
+    store.set(storedContactsAtom, [unseen])
+    store.set(finishInitialContactsLoadActionAtom)
+    expect(store.get(contactsFilterAtom)).toBe('submitted')
+  })
 })
 
 it('updates usage, row costs and total together, without pending additions offsetting losses', () => {

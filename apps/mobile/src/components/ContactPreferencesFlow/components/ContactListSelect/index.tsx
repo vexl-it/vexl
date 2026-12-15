@@ -8,7 +8,7 @@ import {
 } from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/dist/react'
 import {Array, pipe} from 'effect'
-import {useAtomValue} from 'jotai'
+import {useAtom, useAtomValue} from 'jotai'
 import React, {useMemo} from 'react'
 import {type LayoutChangeEvent} from 'react-native'
 import {type ContactsFilter} from '../../../../state/contacts/domain'
@@ -26,7 +26,6 @@ import ContactsListEmpty from './components/ContactsListEmpty'
 import FilteredContacts from './components/FilteredContactsWithProvider'
 import SearchBar from './components/SearchBar'
 import useContactListSelectLifecycle from './hooks/useContactListSelectLifecycle'
-import usePreparedContactsFilter from './hooks/usePreparedContactsFilter'
 import useSubmitSelectedContacts from './hooks/useSubmitSelectedContacts'
 
 function ContactsListSelect({
@@ -37,6 +36,7 @@ function ContactsListSelect({
   const {t} = useTranslation()
   const {
     areThereAnyContactsToDisplayForSelectedTabAtom,
+    contactsFilterAtom,
     contactsToDisplayCountAtom,
     searchTextAtom,
     isBulkSelectionPreparingAtom,
@@ -56,7 +56,7 @@ function ContactsListSelect({
   const areThereAnyContactsToDisplayForSelectedTab = useAtomValue(
     areThereAnyContactsToDisplayForSelectedTabAtom
   )
-  const {selectedFilter, setSelectedFilter} = usePreparedContactsFilter()
+  const [selectedFilter, setSelectedFilter] = useAtom(contactsFilterAtom)
   const {isSubmittingContacts, submitSelectedContacts} =
     useSubmitSelectedContacts()
   const submitBarHeightRef = React.useRef(0)

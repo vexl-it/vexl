@@ -95,13 +95,14 @@ function FilteredContacts({
     useState(false)
   const {width: pageWidth} = useWindowDimensions()
   const scrollViewRef = useRef<ScrollView>(null)
-  const settledOffsetXRef = useRef(0)
   const selectedOffsetX =
     pipe(
       filters,
       Array.findFirstIndex((filter) => filter === contactsFilter),
       Option.getOrElse(() => 0)
     ) * pageWidth
+  const [initialOffset] = useState(() => ({x: selectedOffsetX, y: 0}))
+  const settledOffsetXRef = useRef(initialOffset.x)
 
   useEffect(() => {
     return runAfterAnimationFrame(() => {
@@ -166,6 +167,7 @@ function FilteredContacts({
   return (
     <ScrollView
       ref={scrollViewRef}
+      contentOffset={initialOffset}
       horizontal
       pagingEnabled
       bounces={false}

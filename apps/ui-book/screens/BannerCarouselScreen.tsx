@@ -23,7 +23,7 @@ function Demos(): React.JSX.Element {
             <StatBanner
               color="green"
               fillHeight
-              label="Active in Czechia"
+              label="From Czechia"
               value="1,240 offers"
               description="You currently see 31 offers across your network. Add more contacts to discover more."
             />

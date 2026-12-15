@@ -47,6 +47,10 @@ import {askAreYouSureActionAtom, globalDialogAtom} from '../../../GlobalDialog'
 import {toastNotificationAtom} from '../../../ToastNotification/atom'
 import {updatePendingOffOrder} from './contactReach'
 import {createContactReachAtoms} from './contactReachAtoms'
+import {
+  createContactsFilterAtoms,
+  isNewContact,
+} from './createContactsFilterAtoms'
 import {createOfferStatsAtoms} from './createOfferStatsAtoms'
 import {createSubmitSelectedContactsAtom} from './createSubmitSelectedContactsAtom'
 import {createUpdateContactActionAtom} from './createUpdateContactActionAtom'
@@ -99,10 +103,6 @@ function isContactDefaultSelected(
   return contact.flags.imported || !contact.flags.seen
 }
 
-function isNewContact(contact: StoredContactWithComputedValues): boolean {
-  return !contact.flags.seen
-}
-
 function isSubmittedContact(contact: StoredContactWithComputedValues): boolean {
   return contact.flags.imported
 }
@@ -120,8 +120,8 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     undefined
   )
   const searchTextAtom = atom('')
-  const contactsFilterAtom = atom<ContactsFilter>('all')
-  const requestedContactsFilterAtom = atom<ContactsFilter>('all')
+  const {contactsFilterAtom, finishInitialContactsLoadActionAtom} =
+    createContactsFilterAtoms()
   const requestedSearchTextAtom = atom('')
   const readyContactsQueryAtom = atom<ContactsQuery>({
     contactsFilter: 'all',
@@ -131,7 +131,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     const readyContactsQuery = get(readyContactsQueryAtom)
 
     return (
-      get(requestedContactsFilterAtom) !== readyContactsQuery.contactsFilter ||
+      get(contactsFilterAtom) !== readyContactsQuery.contactsFilter ||
       get(requestedSearchTextAtom) !== readyContactsQuery.searchText
     )
   })
@@ -140,19 +140,6 @@ export const contactSelectMolecule = molecule((_, getScope) => {
       get(requestedSearchTextAtom) !== get(readyContactsQueryAtom).searchText
     )
   })
-  const selectContactsFilterActionAtom = atom(
-    null,
-    (get, set, contactsFilter: ContactsFilter) => {
-      const readyContactsQuery = get(readyContactsQueryAtom)
-
-      set(requestedContactsFilterAtom, contactsFilter)
-      set(contactsFilterAtom, contactsFilter)
-      set(readyContactsQueryAtom, {
-        ...readyContactsQuery,
-        contactsFilter,
-      })
-    }
-  )
   const searchedContactsToDisplayAtom = atom((get) => {
     const searchText = get(searchTextAtom)
 
@@ -543,7 +530,10 @@ export const contactSelectMolecule = molecule((_, getScope) => {
       }).pipe(
         Effect.tap((contactsLoaded) =>
           Effect.sync(() => {
-            if (contactsLoaded) reloadContacts()
+            if (contactsLoaded) {
+              set(finishInitialContactsLoadActionAtom)
+              reloadContacts()
+            }
           })
         ),
         Effect.catchAll(() => Effect.succeed(false)),
@@ -979,12 +969,10 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     isBulkSelectionPreparingAtom,
     toggleAllContactsToDisplayActionAtom,
     searchTextAtom,
-    requestedContactsFilterAtom,
     requestedSearchTextAtom,
     readyContactsQueryAtom,
     isContactsPreparingAtom,
     isContactsSearchPreparingAtom,
-    selectContactsFilterActionAtom,
     selectContactAtom,
     addNewContactSelectedCountryCodeAtom,
     addNewContactActionAtom,

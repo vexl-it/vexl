@@ -25,10 +25,11 @@ export default function AddNewContactScreen({
 }: Props): React.ReactElement {
   const {t} = useTranslation()
   const safeGoBack = useSafeGoBack()
-  const {importVexlOnlyContactsActionAtom, selectContactsFilterActionAtom} =
-    useMolecule(contactSelectMolecule)
+  const {importVexlOnlyContactsActionAtom, contactsFilterAtom} = useMolecule(
+    contactSelectMolecule
+  )
   const importVexlOnlyContacts = useSetAtom(importVexlOnlyContactsActionAtom)
-  const selectContactsFilter = useSetAtom(selectContactsFilterActionAtom)
+  const selectContactsFilter = useSetAtom(contactsFilterAtom)
   const editContactNumber = params?.editContactNumber
   const contactToEditFromStore = useAtomValue(
     contactByNormalizedNumberAtom(editContactNumber)

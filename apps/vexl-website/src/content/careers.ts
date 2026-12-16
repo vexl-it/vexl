@@ -1,4 +1,5 @@
 import {Array, Effect, type Option, pipe, Schema} from 'effect'
+import {globalValue} from 'effect/GlobalValue'
 import {cacheSuccess} from './cache'
 
 const Posting = Schema.Struct({
@@ -60,7 +61,11 @@ const fetchJobs = Effect.gen(function* () {
   return yield* listedJobs(payload)
 })
 
-const loadJobs = cacheSuccess(fetchJobs, '10 minutes')
+// The proxy and the page are compiled separately but run in the same Node process.
+const loadJobs = globalValue(Symbol.for('vexl.website.careersJobs'), () =>
+  cacheSuccess(fetchJobs, '10 minutes')
+)
+export const careersUnavailableHeader = 'x-vexl-careers-unavailable'
 
 /** An unavailable board is distinct from a successful response with no openings. */
 export async function careersJobs(): Promise<readonly Job[] | undefined> {

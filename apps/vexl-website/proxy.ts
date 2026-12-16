@@ -3,7 +3,11 @@ import {withSecurityHeaders} from '@vexl-next/website-utils/src/securityHeaders'
 import {Option} from 'effect'
 import {NextResponse, type NextRequest} from 'next/server'
 import {blogPageCount, blogPosts, findBlogPost} from './src/content/blog'
-import {careersJobs, findJob} from './src/content/careers'
+import {
+  careersJobs,
+  careersUnavailableHeader,
+  findJob,
+} from './src/content/careers'
 import {type Locale} from './src/i18n/locales'
 import {parseListPage} from './src/pageParams'
 import {loadEvents, pastEventsPageCount} from './src/views/community/events'
@@ -13,12 +17,13 @@ const UNMATCHED_PATH = '/_unmatched'
 const CONTENT_PATH =
   /^(?:\/(cs))?\/(careers|post|blog\/page|community\/page)\/([^/]+)$/
 
-async function contentExists(pathname: string): Promise<boolean> {
+async function contentExists(pathname: string): Promise<boolean | undefined> {
   const [, cs, kind, param = ''] = CONTENT_PATH.exec(pathname) ?? []
   if (kind === undefined) return true
   if (kind === 'careers') {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*-[a-fA-F0-9]{8}$/.test(param)) return false
     const jobs = await careersJobs()
-    return jobs === undefined || Option.isSome(findJob(jobs, param))
+    return jobs && Option.isSome(findJob(jobs, param))
   }
   const locale: Locale = cs === undefined ? 'en' : 'cs'
   if (kind === 'post' && param === 'rss.xml') return locale === 'en'
@@ -53,9 +58,13 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       img: ['https://resources.vexl.it', ...fathomSources.img],
       frame: ['https://www.youtube-nocookie.com'],
     },
-    (init) =>
-      exists
-        ? NextResponse.next(init)
-        : NextResponse.rewrite(new URL(UNMATCHED_PATH, request.url), init)
+    (init) => {
+      if (exists === false)
+        return NextResponse.rewrite(new URL(UNMATCHED_PATH, request.url), init)
+      init.request.headers.delete(careersUnavailableHeader)
+      if (exists === undefined)
+        init.request.headers.set(careersUnavailableHeader, '1')
+      return NextResponse.next(init)
+    }
   )
 }

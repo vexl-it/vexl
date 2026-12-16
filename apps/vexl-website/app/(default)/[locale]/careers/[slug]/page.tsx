@@ -1,6 +1,10 @@
 import {ArrowIcon} from '@/src/components/ArrowIcon'
 import {toReact} from '@/src/content/blogRichText'
-import {careersJobs, findJob} from '@/src/content/careers'
+import {
+  careersJobs,
+  careersUnavailableHeader,
+  findJob,
+} from '@/src/content/careers'
 import {sanitizeJobHtml} from '@/src/content/sanitizePostHtml'
 import {pageCopy} from '@/src/copy/pageCopy'
 import {localizedPath} from '@/src/i18n/locales'
@@ -9,6 +13,7 @@ import {resolveLocale} from '@/src/pageParams'
 import {CareersPage, JobMeta} from '@/src/views/careers/Careers'
 import {Option} from 'effect'
 import {type Metadata} from 'next'
+import {headers} from 'next/headers'
 import {notFound} from 'next/navigation'
 import {cache} from 'react'
 
@@ -19,6 +24,7 @@ interface Props {
 export const dynamic = 'force-dynamic'
 
 const resolveJob = cache(async (slug: string) => {
+  if ((await headers()).has(careersUnavailableHeader)) return undefined
   const jobs = await careersJobs()
   return jobs
     ? Option.getOrElse(findJob(jobs, slug), () => notFound())

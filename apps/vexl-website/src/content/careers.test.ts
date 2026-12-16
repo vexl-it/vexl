@@ -1,7 +1,7 @@
 import {Effect, Option} from 'effect'
 import {toHtml} from 'hast-util-to-html'
 import {afterEach, describe, expect, it, vi} from 'vitest'
-import {findJob, jobSlug, listedJobs} from './careers'
+import {careersJobs, findJob, jobSlug, listedJobs} from './careers'
 import {sanitizeJobHtml} from './sanitizePostHtml'
 
 const job = {
@@ -20,7 +20,6 @@ describe('Ashby postings', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.restoreAllMocks()
-    vi.resetModules()
   })
 
   it('shows listed roles across all Vexl departments', async () => {
@@ -68,22 +67,21 @@ describe('Ashby postings', () => {
   })
 
   it('treats a board with no published roles as a successful response', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(Response.json({jobs: []})))
-    const {careersJobs} = await import('./careers')
-    expect(await careersJobs()).toEqual([])
+    expect(await Effect.runPromise(listedJobs({jobs: []}))).toEqual([])
   })
 
-  it('retries failed requests, then reuses a successful response', async () => {
+  it('retries failures and shares the cached feed across proxy and page modules', async () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const request = vi
       .fn()
       .mockResolvedValueOnce(new Response(null, {status: 503}))
       .mockResolvedValueOnce(Response.json({jobs: [job]}))
     vi.stubGlobal('fetch', request)
-    const {careersJobs} = await import('./careers')
     expect(await careersJobs()).toBeUndefined()
     expect(await careersJobs()).toEqual([job])
-    expect(await careersJobs()).toEqual([job])
+    vi.resetModules()
+    const page = await import('./careers')
+    expect(await page.careersJobs()).toEqual([job])
     expect(request).toHaveBeenCalledTimes(2)
     expect(request).toHaveBeenCalledWith(
       'https://api.ashbyhq.com/posting-api/job-board/vexl',

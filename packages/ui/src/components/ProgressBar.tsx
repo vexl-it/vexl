@@ -68,8 +68,9 @@ export function ProgressBar({
       role="progressbar"
       aria-label={accessibilityLabel}
       aria-valuemin={accessibilityValue?.min ?? 0}
-      aria-valuemax={accessibilityValue?.max ?? 1}
-      aria-valuenow={accessibilityValue?.now ?? boundedValue}
+      // React Native truncates these to integers, so a 0-1 range reads as 0%.
+      aria-valuemax={accessibilityValue?.max ?? 100}
+      aria-valuenow={accessibilityValue?.now ?? Math.round(boundedValue * 100)}
       aria-valuetext={accessibilityValue?.text}
       onLayout={(event) => {
         setTrackWidth(event.nativeEvent.layout.width)

@@ -61,6 +61,7 @@ function Control({
         <input
           {...props}
           type={types[field.type]}
+          step={field.type === 'Number' ? 'any' : undefined}
           autoComplete={field.path === '_systemfield_name' ? 'name' : undefined}
           pattern={field.type === 'String' ? '.*\\S.*' : undefined}
         />

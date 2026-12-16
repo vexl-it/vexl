@@ -14,5 +14,11 @@ function Demos(): React.JSX.Element {
 }
 
 export function ProgressBarScreen(): React.JSX.Element {
-  return <ComponentScreenLayout title="Progress Bar" demos={Demos} />
+  return (
+    <ComponentScreenLayout
+      title="Progress Bar"
+      demos={Demos}
+      columnWidth={343}
+    />
+  )
 }

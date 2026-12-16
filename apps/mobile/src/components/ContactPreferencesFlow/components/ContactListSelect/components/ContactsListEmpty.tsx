@@ -44,16 +44,10 @@ function ContactsListEmpty({
   variant = 'noMatchingContacts',
 }: Props): React.ReactElement {
   const {t} = useTranslation()
-  const {
-    importContactsFromPhoneActionAtom,
-    shouldOpenContactsSettingsAtom,
-    hasLimitedContactsAccessAtom,
-  } = useMolecule(contactSelectMolecule)
+  const {importContactsFromPhoneActionAtom, contactsAccessPromptAtom} =
+    useMolecule(contactSelectMolecule)
   const importContactsFromPhone = useSetAtom(importContactsFromPhoneActionAtom)
-  const shouldOpenContactsSettings = useAtomValue(
-    shouldOpenContactsSettingsAtom
-  )
-  const hasLimitedContactsAccess = useAtomValue(hasLimitedContactsAccessAtom)
+  const accessPrompt = useAtomValue(contactsAccessPromptAtom)
 
   if (
     variant === 'noMatchingContacts' ||
@@ -91,11 +85,7 @@ function ContactsListEmpty({
     )
   }
 
-  const emptyContactsState: EmptyContactsState = shouldOpenContactsSettings
-    ? 'allowAccess'
-    : hasLimitedContactsAccess
-      ? 'limitedAccess'
-      : 'importFromPhone'
+  const emptyContactsState = accessPrompt ?? 'importFromPhone'
   const copy = emptyContactsCopy[emptyContactsState]
 
   return (

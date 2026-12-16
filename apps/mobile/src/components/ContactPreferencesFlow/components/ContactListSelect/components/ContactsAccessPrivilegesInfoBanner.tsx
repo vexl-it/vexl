@@ -1,79 +1,54 @@
 import {Banner} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/dist/react'
 import {useAtomValue, useSetAtom} from 'jotai'
-import {Linking, Platform} from 'react-native'
-import {Stack, type StackProps} from 'tamagui'
+import {Linking} from 'react-native'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
 import {contactSelectMolecule} from '../atom'
 
-function ContactsAccessPrivilegesInfoBanner(
-  props: StackProps
-): React.ReactElement | null {
+export default function ContactsAccessPrivilegesInfoBanner(): React.ReactElement | null {
   const {t} = useTranslation()
-  const {
-    contactsAccessPrivilegesAtom,
-    displayInfoAboutContactsAccessPrivilegesAtom,
-    shouldOpenContactsSettingsAtom,
-  } = useMolecule(contactSelectMolecule)
-  const contactsAccessPrivileges = useAtomValue(contactsAccessPrivilegesAtom)
-  const shouldOpenContactsSettings = useAtomValue(
-    shouldOpenContactsSettingsAtom
+  const {contactsBannerAtom, limitedAccessDismissedAtom} = useMolecule(
+    contactSelectMolecule
   )
-  const displayInfoAboutContactsAccessPrivileges = useAtomValue(
-    displayInfoAboutContactsAccessPrivilegesAtom
-  )
-  const setDisplayInfoAboutContactsAccessPrivileges = useSetAtom(
-    displayInfoAboutContactsAccessPrivilegesAtom
-  )
+  const banner = useAtomValue(contactsBannerAtom)
+  const setLimitedAccessDismissed = useSetAtom(limitedAccessDismissedAtom)
 
-  if (shouldOpenContactsSettings) {
-    return (
-      <Stack {...props}>
-        <Banner
-          color="pink"
-          title={t('contactPreferences.emptyContacts.allowAccessTitle')}
-          description={t(
-            'contactPreferences.emptyContacts.allowAccessDescription'
-          )}
-          primaryButton={{
-            label: t('contactPreferences.emptyContacts.allowAccessInSettings'),
-            onPress: () => {
-              void Linking.openSettings()
-            },
-          }}
-        />
-      </Stack>
-    )
-  }
+  if (banner !== 'allowAccess' && banner !== 'limitedAccess') return null
 
-  if (
-    Platform.OS !== 'ios' ||
-    contactsAccessPrivileges !== 'limited' ||
-    !displayInfoAboutContactsAccessPrivileges
-  )
-    return null
-
+  const limited = banner === 'limitedAccess'
   return (
-    <Stack {...props}>
-      <Banner
-        color="pink"
-        title={t('contacts.limitedAccessToContacts')}
-        description={t('contacts.vexlHasLimitedAccessToYourContacts')}
-        primaryButton={{
-          label: t('common.openSettings'),
-          onPress: () => {
-            void Linking.openSettings()
-          },
-        }}
-        secondaryButton={{
-          label: t('common.close'),
-          onPress: () => {
-            setDisplayInfoAboutContactsAccessPrivileges(false)
-          },
-        }}
-      />
-    </Stack>
+    <Banner
+      color="pink"
+      title={t(
+        limited
+          ? 'contacts.limitedAccessToContacts'
+          : 'contactPreferences.emptyContacts.allowAccessTitle'
+      )}
+      description={t(
+        limited
+          ? 'contacts.vexlHasLimitedAccessToYourContacts'
+          : 'contactPreferences.emptyContacts.allowAccessDescription'
+      )}
+      primaryButton={{
+        label: t(
+          limited
+            ? 'common.openSettings'
+            : 'contactPreferences.emptyContacts.allowAccessInSettings'
+        ),
+        onPress: () => {
+          void Linking.openSettings()
+        },
+      }}
+      secondaryButton={
+        limited
+          ? {
+              label: t('common.close'),
+              onPress: () => {
+                setLimitedAccessDismissed(true)
+              },
+            }
+          : undefined
+      }
+    />
   )
 }
-
-export default ContactsAccessPrivilegesInfoBanner

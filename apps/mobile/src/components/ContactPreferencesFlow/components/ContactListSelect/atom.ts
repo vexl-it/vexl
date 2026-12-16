@@ -1,16 +1,13 @@
 import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {createScope, molecule} from 'bunshi/dist/react'
 import {Array, Effect, Option, Schema, pipe} from 'effect'
-import {
-  getPermissionsAsync,
-  type ContactsPermissionResponse,
-} from 'expo-contacts'
+import {getPermissionsAsync} from 'expo-contacts'
 import {getDocumentAsync} from 'expo-document-picker'
 import {File} from 'expo-file-system'
 import {atom, type Atom, type Getter, type SetStateAction} from 'jotai'
 import {atomFamily, splitAtom} from 'jotai/utils'
 import {matchSorter, rankings} from 'match-sorter'
-import {Linking} from 'react-native'
+import {Linking, Platform} from 'react-native'
 import {addContactToPhoneActionAtom} from '../../../../state/contacts/atom/addContactToPhoneWithUIFeedbackAtom'
 import {
   CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS,
@@ -227,56 +224,57 @@ export const contactSelectMolecule = molecule((_, getScope) => {
   const submittedContactsToDisplayCountAtom = atom(
     (get) => get(submittedContactsToDisplayAtom).length
   )
-  const nonSubmittedContactsToDisplayCountAtom = atom(
-    (get) => get(nonSubmittedContactsToDisplayAtom).length
-  )
   const allContactsToDisplayCountAtom = atom(
     (get) => get(allContactsToDisplayAtom).length
   )
   const contactsToDisplayCountAtom = atom(
     (get) => get(_contactsToDisplayAtom).length
   )
-  const contactsPermissionResponseAtom = atom<
-    ContactsPermissionResponse | undefined
+  const contactsAccessPromptAtom = atom<
+    'allowAccess' | 'limitedAccess' | undefined
   >()
-  const contactsAccessPrivilegesAtom = atom(
-    (get) => get(contactsPermissionResponseAtom)?.accessPrivileges
-  )
-  const shouldOpenContactsSettingsAtom = atom((get) => {
-    const contactsPermissionResponse = get(contactsPermissionResponseAtom)
-
-    return (
-      contactsPermissionResponse != null &&
-      !contactsPermissionResponse.granted &&
-      !contactsPermissionResponse.canAskAgain
+  const limitedAccessDismissedAtom = atom(false)
+  const hasUnusedContactsOnOpenAtom = atom<boolean | undefined>(undefined)
+  const contactsBannerAtom = atom((get) => {
+    const prompt = get(contactsAccessPromptAtom)
+    if (prompt === 'allowAccess') return prompt
+    if (
+      prompt === 'limitedAccess' &&
+      Platform.OS === 'ios' &&
+      !get(limitedAccessDismissedAtom)
     )
+      return prompt
+    return get(hasUnusedContactsOnOpenAtom) ? 'reach' : undefined
   })
-  const hasLimitedContactsAccessAtom = atom((get) => {
-    const contactsPermissionResponse = get(contactsPermissionResponseAtom)
 
-    return (
-      contactsPermissionResponse?.granted === true &&
-      contactsPermissionResponse.accessPrivileges === 'limited'
-    )
-  })
-  const displayInfoAboutContactsAccessPrivilegesAtom = atom<boolean>(false)
-
-  const checkContactsAccessPrivilegesActionAtom = atom(null, (get, set) => {
-    return Effect.promise(async () => {
+  const checkContactsAccessPrivilegesActionAtom = atom(null, (get, set) =>
+    Effect.promise(async () => {
       try {
-        const contactsPermissions = await getPermissionsAsync()
-        set(contactsPermissionResponseAtom, contactsPermissions)
+        const {granted, canAskAgain, accessPrivileges} =
+          await getPermissionsAsync()
         set(
-          displayInfoAboutContactsAccessPrivilegesAtom,
-          contactsPermissions.accessPrivileges === 'limited'
+          contactsAccessPromptAtom,
+          !granted && !canAskAgain
+            ? 'allowAccess'
+            : granted && accessPrivileges === 'limited'
+              ? 'limitedAccess'
+              : undefined
         )
+        set(limitedAccessDismissedAtom, false)
       } catch {
-        // ignore errors here, it's used to display only info modal to user
-        set(contactsPermissionResponseAtom, undefined)
-        set(displayInfoAboutContactsAccessPrivilegesAtom, false)
+        set(contactsAccessPromptAtom, undefined)
+      }
+
+      // Capture saved usage after the first load, even for file-only contacts.
+      // Permission changes can override the carousel without changing eligibility.
+      if (get(hasUnusedContactsOnOpenAtom) === undefined) {
+        set(
+          hasUnusedContactsOnOpenAtom,
+          Array.some(get(contactsWithoutOwnNumbersAtom), isNonSubmittedContact)
+        )
       }
     })
-  })
+  )
 
   const displayContactsCountAtom = atom((get) => !!get(searchTextAtom))
 
@@ -993,15 +991,12 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     contactsToDisplayCountAtom,
     newContactsToDisplayCountAtom,
     submittedContactsToDisplayCountAtom,
-    nonSubmittedContactsToDisplayCountAtom,
     allContactsToDisplayCountAtom,
     importVexlOnlyContactsActionAtom,
     displayContactsCountAtom,
     updateContactActionAtom,
-    contactsAccessPrivilegesAtom,
-    shouldOpenContactsSettingsAtom,
-    hasLimitedContactsAccessAtom,
-    checkContactsAccessPrivilegesActionAtom,
-    displayInfoAboutContactsAccessPrivilegesAtom,
+    contactsAccessPromptAtom,
+    contactsBannerAtom,
+    limitedAccessDismissedAtom,
   }
 })

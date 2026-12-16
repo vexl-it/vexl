@@ -1,32 +1,28 @@
-import {Effect, Schema} from 'effect'
+import {Effect} from 'effect'
+import {type RedisOptions} from 'ioredis'
 import {SettingUpRedisConnectionError} from './domain'
-
-const ParsedUrl = Schema.Struct({
-  scheme: Schema.optional(Schema.String),
-  username: Schema.optional(Schema.String),
-  password: Schema.optional(Schema.String),
-  hostname: Schema.optional(Schema.String),
-  port: Schema.optionalWith(Schema.NumberFromString, {default: () => 6379}),
-})
-export type ParsedUrl = typeof ParsedUrl.Type
 
 export const parseUrl = (
   urlString: string
-): Effect.Effect<ParsedUrl, SettingUpRedisConnectionError> =>
+): Effect.Effect<RedisOptions, SettingUpRedisConnectionError> =>
   Effect.try({
     try: () => {
-      const url = new URL(urlString)
-      return Schema.decodeSync(ParsedUrl)({
-        scheme: url.protocol.replace(':', ''),
-        username: url.username,
-        password: url.password,
-        hostname: url.hostname,
-        port: url.port,
-      })
+      const {protocol, hostname, port, username, password} = new URL(urlString)
+      if (!hostname || (protocol !== 'redis:' && protocol !== 'rediss:')) {
+        throw new Error('Expected a Redis URL')
+      }
+
+      return {
+        host: hostname.replace(/^\[|\]$/g, ''),
+        port: Number(port || 6379),
+        username: decodeURIComponent(username) || undefined,
+        password: decodeURIComponent(password) || undefined,
+        ...(protocol === 'rediss:' && {tls: {}}),
+      }
     },
-    catch: (e) =>
+    catch: () =>
       new SettingUpRedisConnectionError({
-        message: 'Error while parsing redis url',
-        cause: e,
+        message: 'Invalid Redis configuration',
+        cause: 'Check REDIS_URL',
       }),
   })

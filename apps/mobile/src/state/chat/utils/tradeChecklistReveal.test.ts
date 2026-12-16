@@ -1,5 +1,9 @@
+import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
-import {generateChatMessageId} from '@vexl-next/domain/src/general/messaging'
+import {
+  generateChatId,
+  generateChatMessageId,
+} from '@vexl-next/domain/src/general/messaging'
 import {type TradeChecklistUpdate} from '@vexl-next/domain/src/general/tradeChecklist'
 import {UserName} from '@vexl-next/domain/src/general/UserName.brand'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
@@ -7,8 +11,15 @@ import sendMessage from '@vexl-next/resources-utils/src/chat/sendMessage'
 import {Effect, Option, Schema, pipe} from 'effect'
 import {filterMap, head, map} from 'effect/Array'
 import {atom, createStore} from 'jotai'
-import {tradeChecklistDataAtom} from '../../tradeChecklist/atoms/fromChatAtoms'
+import {
+  addAmountActionAtom,
+  submitTradeChecklistUpdatesActionAtom,
+} from '../../../components/TradeChecklistFlow/atoms/updatesToBeSentAtom'
+import {setParentChatActionAtom} from '../../tradeChecklist/atoms/fromChatAtoms'
+import {updatesToBeSentAtom} from '../../tradeChecklist/atoms/updatesToBeSentAtom'
 import {createEmptyTradeChecklistInState} from '../../tradeChecklist/domain'
+import focusChatWithMessagesAtom from '../atoms/focusChatWithMessagesAtom'
+import messagingStateAtom from '../atoms/messagingStateAtom'
 import createSubmitChecklistUpdateActionAtom from '../atoms/sendTradeChecklistUpdateActionAtom'
 import {
   dummyChatWithMessages,
@@ -17,14 +28,42 @@ import {
 } from '../domain'
 import addMessagesToChats from './addMessagesToChats'
 
+jest.mock('@react-native-clipboard/clipboard', () => ({}))
+
 jest.mock('../../../api', () => {
   const {atom: createAtom} = jest.requireActual('jotai')
   return {apiAtom: createAtom({chat: {}, notification: {}})}
 })
 
-jest.mock('../../tradeChecklist/atoms/fromChatAtoms', () => {
+jest.mock('../atoms/messagingStateAtom', () => {
   const {atom: createAtom} = jest.requireActual('jotai')
-  return {tradeChecklistDataAtom: createAtom({identity: {}, contact: {}})}
+  return {__esModule: true, default: createAtom([])}
+})
+
+jest.mock('../atoms/createCommonConnectionsAtoms', () => ({
+  createCommonConnectionsAtoms: () => ({}),
+}))
+
+jest.mock('../atoms/createFriendCheckAvailableAtom', () => ({
+  createFriendCheckAvailableAtom: () => ({}),
+}))
+
+jest.mock('../../marketplace/atoms/offersState', () => ({}))
+
+jest.mock('../../tradeChecklist/utils/amount', () => ({}))
+
+jest.mock('../../../utils/localization/I18nProvider', () => {
+  const {atom: createAtom} = jest.requireActual('jotai')
+  return {translationAtom: createAtom({t: (key: string) => key})}
+})
+
+jest.mock('../../../components/GlobalDialog', () => ({}))
+
+jest.mock('../../../components/LoadingOverlayProvider', () => {
+  const {atom: createAtom} = jest.requireActual('jotai')
+  return {
+    withLoadingOverlayAtom: createAtom(null, () => (effect: unknown) => effect),
+  }
 })
 
 jest.mock('@vexl-next/resources-utils/src/chat/sendMessage', () => {
@@ -84,12 +123,15 @@ function revealUpdate(
 function freshChat(): ChatWithMessages {
   return {
     ...dummyChatWithMessages,
+    chat: {...dummyChatWithMessages.chat, id: generateChatId()},
     messages: [],
     tradeChecklist: createEmptyTradeChecklistInState(),
   }
 }
 
-function received(update: TradeChecklistUpdate): ChatMessageWithState {
+function received(
+  update: TradeChecklistUpdate
+): Extract<ChatMessageWithState, {state: 'received'}> {
   return {
     state: 'received',
     message: {
@@ -140,7 +182,6 @@ it('reveals both phones when the initial identity response also approves phone r
 
   expect(store.get(responder).chat.otherSide.realLifeInfo).toBeUndefined()
 
-  store.set(tradeChecklistDataAtom, store.get(responder).tradeChecklist)
   const responseMessages = await Effect.runPromise(
     store.set(createSubmitChecklistUpdateActionAtom(responder), approval)
   )
@@ -190,7 +231,6 @@ it.each(['omit', 'decline'])(
   async (choice) => {
     const store = createStore()
     const chat = atom(receive(freshChat(), request))
-    store.set(tradeChecklistDataAtom, store.get(chat).tradeChecklist)
     await Effect.runPromise(
       store.set(createSubmitChecklistUpdateActionAtom(chat), {
         identity: approval.identity,
@@ -302,8 +342,6 @@ it.each(['unrelated', 'identity only'])(
     expect(store.get(chat).chat.otherSide.realLifeInfo).toEqual(
       earlier.chat.otherSide.realLifeInfo
     )
-    store.set(tradeChecklistDataAtom, store.get(chat).tradeChecklist)
-
     await Effect.runPromise(
       store.set(
         createSubmitChecklistUpdateActionAtom(chat),
@@ -325,8 +363,6 @@ it.each(['unrelated', 'identity only'])(
 it('reveals a later request when the current send explicitly approves it', async () => {
   const store = createStore()
   const chat = atom(receive(chatWithEarlierApprovals(), request))
-  store.set(tradeChecklistDataAtom, store.get(chat).tradeChecklist)
-
   await Effect.runPromise(
     store.set(createSubmitChecklistUpdateActionAtom(chat), approval)
   )
@@ -337,10 +373,7 @@ it('reveals a later request when the current send explicitly approves it', async
   )
 })
 
-it('approves the captured request when another request arrives during the send', async () => {
-  const store = createStore()
-  const chat = atom(receive(freshChat(), request))
-  store.set(tradeChecklistDataAtom, store.get(chat).tradeChecklist)
+function delayNextSend(): {started: Promise<void>; release: () => void} {
   const originalSend = pipe(
     jest.mocked(sendMessage).getMockImplementation(),
     Option.fromNullable,
@@ -365,15 +398,22 @@ it('approves the captured request when another request arrives during the send',
       Effect.andThen(originalSend(args))
     )
   )
+  return {started: sendStarted, release: releaseSend}
+}
+
+it('approves the captured request when another request arrives during the send', async () => {
+  const store = createStore()
+  const chat = atom(receive(freshChat(), request))
+  const {started, release} = delayNextSend()
 
   const sending = Effect.runPromise(
     store.set(createSubmitChecklistUpdateActionAtom(chat), approval)
   )
-  await sendStarted
+  await started
   const replacement = revealUpdate('REQUEST_REVEAL', 'Carol', responderPhone)
   store.set(chat, receive(store.get(chat), replacement))
   expect(store.get(chat).chat.otherSide.realLifeInfo).toBeUndefined()
-  releaseSend()
+  release()
   await sending
 
   expect(store.get(chat).tradeChecklist.identity.received).toEqual(
@@ -382,5 +422,121 @@ it('approves the captured request when another request arrives during the send',
   expect(store.get(chat).chat.otherSide.realLifeInfo?.userName).toBe('Alice')
   expect(store.get(chat).chat.otherSide.realLifeInfo?.fullPhoneNumber).toBe(
     requesterPhone
+  )
+})
+
+it.each(['before', 'during'])(
+  'keeps the send in its originating chat when the active chat switches %s sending',
+  async (switchTiming) => {
+    const store = createStore()
+    const origin = receive(freshChat(), request)
+    const blockedMessage = received({})
+    const other: ChatWithMessages = {
+      ...freshChat(),
+      chat: {
+        ...origin.chat,
+        id: generateChatId(),
+        otherSide: {publicKey: generatePrivateKey().publicKeyPemBase64},
+      },
+      messages: [
+        {
+          ...blockedMessage,
+          state: 'received',
+          message: {...blockedMessage.message, messageType: 'BLOCK_CHAT'},
+        },
+      ],
+    }
+    const inbox = origin.chat.inbox
+    const inboxKey = inbox.privateKey.publicKeyPemBase64
+    const originIds = {chatId: origin.chat.id, inboxKey}
+    const otherIds = {chatId: other.chat.id, inboxKey}
+    const originAtom = focusChatWithMessagesAtom(originIds)
+    const otherAtom = focusChatWithMessagesAtom(otherIds)
+    store.set(messagingStateAtom, [{inbox, chats: [origin, other]}])
+    store.set(setParentChatActionAtom, originIds)
+    store.set(updatesToBeSentAtom, approval)
+    const submit = store.set(submitTradeChecklistUpdatesActionAtom)
+    const {started, release} = delayNextSend()
+    const otherUpdate: TradeChecklistUpdate = {network: {timestamp}}
+
+    function switchChat(): void {
+      store.set(setParentChatActionAtom, otherIds)
+      store.set(updatesToBeSentAtom, otherUpdate)
+    }
+
+    if (switchTiming === 'before') switchChat()
+    const sending = Effect.runPromise(submit)
+    if (switchTiming === 'during') {
+      await started
+      switchChat()
+    }
+    release()
+
+    await expect(sending).resolves.toBe(true)
+    expect(store.get(originAtom)?.messages).toHaveLength(
+      origin.messages.length + 2
+    )
+    expect(store.get(originAtom)?.tradeChecklist.identity.sent).toEqual(
+      approval.identity
+    )
+    expect(store.get(originAtom)?.chat.otherSide.realLifeInfo?.userName).toBe(
+      'Alice'
+    )
+    expect(store.get(otherAtom)).toEqual(other)
+    expect(store.get(updatesToBeSentAtom)).toBe(otherUpdate)
+    expect(
+      map(
+        jest.mocked(sendMessage).mock.calls,
+        ([{receiverPublicKey}]) => receiverPublicKey
+      )
+    ).toEqual([
+      origin.chat.otherSide.publicKey,
+      origin.chat.otherSide.publicKey,
+    ])
+  }
+)
+
+it('clears only the submitted entries that were left alone during the send', async () => {
+  const store = createStore()
+  const chat = receive(freshChat(), request)
+  const inbox = chat.chat.inbox
+  const ids = {
+    chatId: chat.chat.id,
+    inboxKey: inbox.privateKey.publicKeyPemBase64,
+  }
+  const chatAtom = focusChatWithMessagesAtom(ids)
+  store.set(messagingStateAtom, [{inbox, chats: [chat]}])
+  store.set(setParentChatActionAtom, ids)
+  store.set(updatesToBeSentAtom, approval)
+  const {started, release} = delayNextSend()
+
+  const sending = Effect.runPromise(
+    store.set(submitTradeChecklistUpdatesActionAtom)
+  )
+  await started
+  const newerUpdate: TradeChecklistUpdate = {
+    contact: request.contact,
+    network: {timestamp},
+  }
+  store.set(updatesToBeSentAtom, {...approval, ...newerUpdate})
+  release()
+
+  await expect(sending).resolves.toBe(true)
+  expect(store.get(chatAtom)?.tradeChecklist.contact.sent).toEqual(
+    approval.contact
+  )
+  expect(store.get(chatAtom)?.messages).toHaveLength(chat.messages.length + 2)
+  expect(store.get(updatesToBeSentAtom)).toEqual(newerUpdate)
+})
+
+it('queues the requested custom price as your price and preserves an absent price type', () => {
+  const store = createStore()
+
+  store.set(addAmountActionAtom, {btcAmount: 1, tradePriceType: 'custom'})
+  expect(store.get(updatesToBeSentAtom).amount?.tradePriceType).toBe('your')
+
+  store.set(addAmountActionAtom, {btcAmount: 1})
+  expect(store.get(updatesToBeSentAtom).amount).not.toHaveProperty(
+    'tradePriceType'
   )
 })

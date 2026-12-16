@@ -1,7 +1,6 @@
 import {InfoBox} from '@vexl-next/ui'
-import {Effect} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
-import React, {useCallback, useEffect, useMemo} from 'react'
+import React, {useCallback, useLayoutEffect, useMemo} from 'react'
 import {type TradeChecklistStackScreenProps} from '../../../../../../navigationTypes'
 import calculatePercentageDifference from '../../../../../../utils/calculatePercentageDifference'
 import {dismissKeyboardAndResolveOnLayoutUpdate} from '../../../../../../utils/dismissKeyboardPromise'
@@ -9,10 +8,12 @@ import {useTranslation} from '../../../../../../utils/localization/I18nProvider'
 import {formattingLocaleAtom} from '../../../../../../utils/localization/formattingLocaleAtom'
 import {
   btcPriceForOfferWithStateAtom,
+  tradeBtcPriceAtom,
   tradePriceTypeAtom,
 } from '../../../../../TradeCalculator/atoms'
 import TradeCalculator from '../../../../../TradeCalculator/components/TradeCalculator'
 import {otherPersonPriceDifferenceText} from '../../../../../TradeCalculator/helpers'
+import {activeCalculatorSessionAtom} from '../../../../../TradeCalculator/prices'
 import {useTradeChecklistExitNavigation} from '../../../../useTradeChecklistExitNavigation'
 import {TradeChecklistItemPageLayout} from '../../../TradeChecklistItemPageLayout'
 import {
@@ -36,6 +37,7 @@ function CalculateAmountScreen({
   const isOtherSideAmountDataNewerThanMine = useAtomValue(
     isOtherSideAmountDataNewerThanMineAtom
   )
+  const session = useAtomValue(activeCalculatorSessionAtom)
   const saveButtonDisabled = useAtomValue(saveButtonDisabledAtom)
   const tradePriceType = useAtomValue(tradePriceTypeAtom)
 
@@ -46,31 +48,37 @@ function CalculateAmountScreen({
   )
   const btcPriceForOfferWithState = useAtomValue(btcPriceForOfferWithStateAtom)
 
+  const tradeBtcPrice = useAtomValue(tradeBtcPriceAtom)
   const btcPricePercentageDifference = useMemo(() => {
-    if (tradePriceType === 'custom' && amountData?.btcPrice)
+    if (tradePriceType === 'custom' && tradeBtcPrice)
       return calculatePercentageDifference(
-        amountData.btcPrice,
+        tradeBtcPrice,
         btcPriceForOfferWithState?.btcPrice?.BTC
       )
 
     return 0
-  }, [amountData?.btcPrice, btcPriceForOfferWithState, tradePriceType])
+  }, [tradeBtcPrice, btcPriceForOfferWithState, tradePriceType])
 
   const onFooterButtonPress = useCallback(() => {
     void dismissKeyboardAndResolveOnLayoutUpdate().then(() => {
-      void saveLocalCalculatedAmountDataStateToMainState()().then((success) => {
-        if (success) {
-          tradeChecklistExitNavigation()
+      if (!navigation.isFocused()) return
+      void saveLocalCalculatedAmountDataStateToMainState(session)().then(
+        (success) => {
+          if (success && navigation.isFocused()) {
+            tradeChecklistExitNavigation()
+          }
         }
-      })
+      )
     })
   }, [
+    navigation,
+    session,
     saveLocalCalculatedAmountDataStateToMainState,
     tradeChecklistExitNavigation,
   ])
 
-  useEffect(() => {
-    Effect.runFork(syncDataWithChatState(amountData))
+  useLayoutEffect(() => {
+    void syncDataWithChatState(amountData)
   }, [amountData, syncDataWithChatState])
 
   return (
@@ -92,13 +100,15 @@ function CalculateAmountScreen({
           navigation.navigate('PremiumOrDiscount')
         }}
       >
-        <InfoBox variant="default">
-          {otherPersonPriceDifferenceText({
-            t,
-            locale,
-            percentageDifference: btcPricePercentageDifference,
-          })}
-        </InfoBox>
+        {btcPricePercentageDifference !== undefined && (
+          <InfoBox variant="default">
+            {otherPersonPriceDifferenceText({
+              t,
+              locale,
+              percentageDifference: btcPricePercentageDifference,
+            })}
+          </InfoBox>
+        )}
       </TradeCalculator>
     </TradeChecklistItemPageLayout>
   )

@@ -31,3 +31,20 @@
     padding: 0 1em 2em;
   }
 }
+
+.footer-details {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 2rem;
+}
+.p3.footer-careers {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  color: #fccd6c;
+  text-decoration: none;
+}
+.footer-careers:hover {
+  text-decoration: underline;
+}

@@ -43,6 +43,44 @@ server on port 3000. In the cluster, set
 internal port. The public port 3000 rate-limits by the `cf-connecting-ip` header,
 which in-cluster requests don't have.
 
+## Careers
+
+`/careers` and `/cs/careers` list public openings from [Vexl’s Ashby board](https://jobs.ashbyhq.com/vexl).
+The website includes all departments and needs no credentials to read listings.
+Each listed role has a detail page at `/careers/<title>-<first eight characters of id>`.
+The UI is localized. Titles, locations, and descriptions use the language
+published in Ashby.
+
+The server caches successful responses for ten minutes, including an empty
+board. Failed requests time out after five seconds and retry on the next visit.
+Publishing or closing a role in Ashby needs no website rebuild.
+
+### On-page applications
+
+Set `ASHBY_API_KEY` **only on the server** with `jobsRead` and
+`candidatesWrite`. For forms with file fields, also set `ASHBY_UPLOAD_ORIGIN`
+to the exact HTTPS origin (no path or trailing slash) of the URL returned
+by [file.createFileUploadHandle](https://developers.ashbyhq.com/reference/filecreatefileuploadhandle)
+for the ApplicationForm context. Verify that storage accepts browser uploads
+from vexl.it. Only job detail pages allow connections to that origin.
+
+The site reads questions from `jobPosting.info`. For missing credentials,
+unsupported questions, conditional forms, additional surveys, or missing
+upload configuration, the job links to Ashby’s hosted form instead.
+
+Server actions recheck the listing and form before forwarding answers to
+`applicationForm.submit`. The website never persists answers or logs Ashby
+payloads. For a PDF, DOC, or DOCX up to 10 MB, the server exchanges file
+metadata for a signed upload. The browser sends the file directly to storage
+and the application includes only the handle.
+
+Before enabling on-page applications in production, review the applicant
+privacy notice and request logging. Answers and file metadata pass through
+Cloudflare and the Vexl server. The applicant’s browser connects directly to
+Ashby’s storage for uploads. Check rate limits on form submissions and upload
+requests, since the custom form has no CAPTCHA. Test the full flow with a
+dedicated test posting and synthetic candidate data, including a résumé.
+
 ## Languages
 
 English is served at the root (`/faq`) and Czech under `/cs` (`/cs/faq`). The

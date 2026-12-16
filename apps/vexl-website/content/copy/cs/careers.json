@@ -30,8 +30,8 @@
   "form.privacy": "Vexl předá tvoje odpovědi službě Ashby kvůli náboru. Soubory putují přímo do úložiště Ashby. Na tomto webu kopii neukládáme.",
   "form.submit": "Odeslat přihlášku",
   "form.sending": "Odesíláme…",
-  "form.success": "Přihláška dorazila",
-  "form.thanks": "Díky za přihlášku. Náborový tým má tvoje údaje.",
+  "form.success": "Díky za přihlášku",
+  "form.thanks": "Teď můžeš stránku zavřít.",
   "form.failed": "Přijetí přihlášky se nepodařilo potvrdit. Zkontroluj odpovědi nebo pokračuj na webu Ashby.",
   "form.noJs": "Pro použití formuláře zapni JavaScript."
 }

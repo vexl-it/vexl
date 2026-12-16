@@ -8,7 +8,7 @@ import {type Question, type Sections} from '../../content/application'
 import {type CopyKey} from '../../copy/copyFiles'
 import {type PageCopy} from '../../copy/pageCopy'
 import {prepareUpload, submitApplication} from './actions'
-import {fileTypes, validDocument} from './files'
+import {acceptedFiles, documentType} from './files'
 
 type Copy = PageCopy<'careers'>
 
@@ -25,7 +25,7 @@ function Control({
     case 'LongText':
       return <textarea {...props} rows={4} maxLength={10000} />
     case 'File':
-      return <input {...props} type="file" accept={fileTypes.join(',')} />
+      return <input {...props} type="file" accept={acceptedFiles} />
     case 'Boolean':
     case 'ValueSelect':
     case 'MultiValueSelect': {
@@ -166,11 +166,14 @@ export function ApplicationForm({jobId, sections, copy, applyUrl}: Props) {
         if (typeof file === 'string') continue
         data.delete(path)
         if (!file.name) continue
-        if (!validDocument(file.type, file.size)) {
+        const type = documentType(file.name, file.type, file.size)
+        if (!type) {
           setStatus('invalidFile')
           return
         }
-        const handle = await uploadDocument(jobId, path, file)
+        const uploadFile =
+          file.type === type ? file : new File([file], file.name, {type})
+        const handle = await uploadDocument(jobId, path, uploadFile)
         if (!handle) {
           setStatus('failed')
           return

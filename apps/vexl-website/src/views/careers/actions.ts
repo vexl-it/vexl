@@ -8,7 +8,7 @@ import {
   uploadOrigin,
   type Question,
 } from '../../content/application'
-import {validDocument} from './files'
+import {documentType} from './files'
 
 const Upload = Schema.Struct({
   handle: Schema.NonEmptyString,
@@ -20,7 +20,7 @@ const UploadRequest = Schema.Struct({
   path: Schema.NonEmptyString,
   filename: Schema.String.pipe(
     Schema.maxLength(255),
-    Schema.pattern(/^[^/\\\p{Cc}]+\.(pdf|docx?)$/iu)
+    Schema.pattern(/^[^/\\\p{Cc}]+$/u)
   ),
   contentType: Schema.String,
   contentLength: Schema.Number,
@@ -30,7 +30,8 @@ export async function prepareUpload(jobPostingId: string, input: unknown) {
   const parsed = Schema.decodeUnknownOption(UploadRequest)(input)
   if (Option.isNone(parsed)) return undefined
   const {path, filename, contentType, contentLength} = parsed.value
-  if (!validDocument(contentType, contentLength)) return undefined
+  if (documentType(filename, contentType, contentLength) !== contentType)
+    return undefined
   const sections = await applicationSections(jobPostingId)
   if (
     !sections ||
@@ -76,11 +77,11 @@ function fieldValue({field}: Question, values: readonly string[]) {
     case 'MultiValueSelect':
     case 'ValueSelect':
       if (
-        !Array.every(
-          values,
-          (value) =>
-            field.selectableValues?.some((choice) => choice.value === value) ===
-            true
+        !Array.every(values, (value) =>
+          Array.some(
+            field.selectableValues ?? [],
+            (choice) => choice.value === value
+          )
         )
       )
         return undefined
@@ -125,5 +126,6 @@ export async function submitApplication(jobPostingId: string, data: FormData) {
   )
   if (!result) return false
   const {blocked, blockMessageForCandidateHtml} = result.formMessages
+  // Ashby asks us to keep application limits private unless it supplies a candidate message.
   return !(blocked && blockMessageForCandidateHtml)
 }

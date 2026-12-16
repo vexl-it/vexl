@@ -1,6 +1,7 @@
 import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {applicationSections} from '../../content/application'
 import {prepareUpload, submitApplication} from './actions'
+import {documentType} from './files'
 
 const id = 'bbff4422-f030-4bb1-bac7-e7c9212b581b'
 vi.mock('../../content/careers', () => ({
@@ -72,6 +73,15 @@ describe('on-page applications', () => {
     expect(await applicationSections(id)).toBeUndefined()
   })
 
+  it('infers missing résumé types without accepting conflicting or unknown formats', () => {
+    expect(documentType('cv.PDF', '', 100)).toBe('application/pdf')
+    expect(documentType('cv.doc', 'application/octet-stream', 100)).toBe(
+      'application/msword'
+    )
+    expect(documentType('cv.docx', 'application/pdf', 100)).toBeUndefined()
+    expect(documentType('cv.exe', '', 100)).toBeUndefined()
+  })
+
   it('restricts upload requests to a file question, supported document and configured origin', async () => {
     expect(
       await prepareUpload(id, {...upload, contentLength: 11000000})
@@ -90,6 +100,22 @@ describe('on-page applications', () => {
       .mockResolvedValueOnce(ok(info))
       .mockResolvedValueOnce(ok({...signed, url: 'https://wrong.example.org/'}))
     expect(await prepareUpload(id, upload)).toBeUndefined()
+  })
+
+  it('keeps blocks private unless Ashby supplies a candidate message', async () => {
+    const data = new FormData()
+    data.set('email', 'applicant@example.invalid')
+    data.set('cv', 'test-handle')
+    for (const message of [undefined, null, '', '<p>Limit reached</p>']) {
+      const formMessages = {
+        blocked: true,
+        blockMessageForCandidateHtml: message,
+      }
+      request
+        .mockResolvedValueOnce(ok(info))
+        .mockResolvedValueOnce(ok({formMessages}))
+      expect(await submitApplication(id, data)).toBe(!message)
+    }
   })
 
   it('checks required answers and forwards only defined fields and file handles', async () => {

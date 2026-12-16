@@ -30,8 +30,8 @@
   "form.privacy": "Vexl forwards your answers to Ashby for hiring. Files go directly to Ashby’s storage. We don’t save a copy on this website.",
   "form.submit": "Send application",
   "form.sending": "Sending…",
-  "form.success": "Application received",
-  "form.thanks": "Thanks for applying. The hiring team has your details.",
+  "form.success": "Thanks for applying",
+  "form.thanks": "You can close this page now.",
   "form.failed": "We couldn’t confirm your application. Check your answers or continue on Ashby.",
   "form.noJs": "Enable JavaScript to use this form."
 }

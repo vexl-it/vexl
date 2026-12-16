@@ -1,49 +1,42 @@
-import {Effect, flow, type Scope} from 'effect'
-import IORedis, {type RedisOptions} from 'ioredis'
+import {Effect, type Scope} from 'effect'
+import Redis, {type RedisOptions} from 'ioredis'
 import {SettingUpRedisConnectionError} from './domain'
 import {waitForRedisConnection} from './waitForRedisConnection'
 
-export const createRedisAndConnect = (
-  options: RedisOptions
-): Effect.Effect<IORedis, SettingUpRedisConnectionError, Scope.Scope> =>
+const connect = (
+  create: () => Redis
+): Effect.Effect<Redis, SettingUpRedisConnectionError, Scope.Scope> =>
   Effect.acquireRelease(
     Effect.try({
-      try: () =>
-        new IORedis({
-          ...options,
-          db: 0,
-          maxRetriesPerRequest: null,
-        }),
-      catch: (e) =>
+      try: create,
+      catch: () =>
         new SettingUpRedisConnectionError({
-          message: 'Error while setting up redis connection',
-          cause: e,
+          message: 'Redis client setup failed',
+          cause: 'Check REDIS_URL',
         }),
-    }).pipe(
-      Effect.flatMap(
-        flow(
-          waitForRedisConnection('10 seconds'),
-          Effect.catchAll(
-            (e) =>
-              new SettingUpRedisConnectionError({
-                message:
-                  'Error while connecting to redis - while waiting for connection to be ready',
-                cause: e,
-              })
-          )
-        )
-      ),
-      Effect.tap((connection) =>
-        Effect.logInfo('Redis connection established', {
-          status: connection.status,
-        })
-      )
-    ),
-    (redisConnection) =>
-      Effect.zip(
-        Effect.sync(async () => {
-          redisConnection.disconnect(false)
-        }).pipe(Effect.exit, Effect.ignore),
-        Effect.log('Redis connection closed')
-      )
+    }),
+    (redis) =>
+      Effect.sync(() => {
+        redis.disconnect()
+      })
+  ).pipe(
+    Effect.flatMap(waitForRedisConnection),
+    Effect.timeoutFail({
+      duration: '10 seconds',
+      onTimeout: () =>
+        new SettingUpRedisConnectionError({
+          message: 'Redis connection timed out',
+          cause: 'Client did not become ready in 10 seconds',
+        }),
+    })
   )
+
+export const createRedisAndConnect = (
+  options: RedisOptions
+): Effect.Effect<Redis, SettingUpRedisConnectionError, Scope.Scope> =>
+  connect(() => new Redis({...options, db: 0, maxRetriesPerRequest: null}))
+
+export const duplicateRedisAndConnect = (
+  client: Redis
+): Effect.Effect<Redis, SettingUpRedisConnectionError, Scope.Scope> =>
+  connect(() => client.duplicate())

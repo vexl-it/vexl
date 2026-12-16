@@ -1,14 +1,11 @@
 import {ArrowIcon} from '@/src/components/ArrowIcon'
-import {applicationSections} from '@/src/content/application'
 import {toReact} from '@/src/content/blogRichText'
 import {careersJobs, findJob} from '@/src/content/careers'
 import {sanitizeJobHtml} from '@/src/content/sanitizePostHtml'
-import {copyPages} from '@/src/copy/copyFiles'
 import {pageCopy} from '@/src/copy/pageCopy'
 import {localizedPath} from '@/src/i18n/locales'
 import {pageMetadata} from '@/src/metadata'
 import {resolveLocale} from '@/src/pageParams'
-import {ApplicationForm} from '@/src/views/careers/ApplicationForm'
 import {CareersPage, JobMeta} from '@/src/views/careers/Careers'
 import {Option} from 'effect'
 import {type Metadata} from 'next'
@@ -46,14 +43,7 @@ export default async function JobPage(props: Props) {
   const {slug} = await props.params
   const job = await resolveJob(slug)
   const t = pageCopy(locale, 'careers')
-  const sections = job ? await applicationSections(job.id) : undefined
-  const apply = sections ? (
-    <div className="job-apply">
-      <a href="#apply" className="button">
-        {t('roles.apply')} <ArrowIcon className="careers-down" />
-      </a>
-    </div>
-  ) : job?.applyUrl ? (
+  const apply = job ? (
     <div className="job-apply">
       <a
         href={job.applyUrl}
@@ -61,7 +51,7 @@ export default async function JobPage(props: Props) {
         target="_blank"
         rel="noreferrer"
       >
-        {t('roles.hosted')} <ArrowIcon className="is-black" />
+        {t('roles.apply')} <ArrowIcon className="is-black" />
       </a>
       <p>{t('roles.handoff')}</p>
     </div>
@@ -81,16 +71,7 @@ export default async function JobPage(props: Props) {
             <div className="job-description legal-document">
               {toReact(sanitizeJobHtml(job.descriptionHtml))}
             </div>
-            {sections ? (
-              <ApplicationForm
-                jobId={job.id}
-                sections={sections}
-                copy={copyPages.careers[locale]}
-                applyUrl={job.applyUrl}
-              />
-            ) : (
-              apply
-            )}
+            {apply}
           </>
         ) : (
           <p className="careers-message">{t('roles.error')}</p>

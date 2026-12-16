@@ -2,7 +2,6 @@ import {fathomSources} from '@vexl-next/website-utils/src/FathomAnalytics'
 import {withSecurityHeaders} from '@vexl-next/website-utils/src/securityHeaders'
 import {Option} from 'effect'
 import {NextResponse, type NextRequest} from 'next/server'
-import {uploadOrigin} from './src/content/application'
 import {blogPageCount, blogPosts, findBlogPost} from './src/content/blog'
 import {careersJobs, findJob} from './src/content/careers'
 import {type Locale} from './src/i18n/locales'
@@ -47,15 +46,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
     // Content-service is down: let the page fail and report it
     () => true
   )
-  const uploads =
-    CONTENT_PATH.exec(request.nextUrl.pathname)?.[2] === 'careers'
-      ? uploadOrigin()
-      : undefined
   return withSecurityHeaders(
     request,
     {
       ...fathomSources,
-      ...(uploads ? {connect: [...fathomSources.connect, uploads]} : {}),
       img: ['https://resources.vexl.it', ...fathomSources.img],
       frame: ['https://www.youtube-nocookie.com'],
     },

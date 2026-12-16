@@ -55,36 +55,9 @@ The server caches successful responses for ten minutes, including an empty
 board. Failed requests time out after five seconds and retry on the next visit.
 Publishing or closing a role in Ashby needs no website rebuild.
 
-### On-page applications
-
-Set `ASHBY_API_KEY` **only on the server** with `jobsRead` and
-`candidatesWrite`. For forms with file fields, also set `ASHBY_UPLOAD_ORIGIN`
-to the exact HTTPS origin (no path or trailing slash) of the URL returned
-by [file.createFileUploadHandle](https://developers.ashbyhq.com/reference/filecreatefileuploadhandle)
-for the ApplicationForm context. Verify that storage accepts browser uploads
-from vexl.it. Only job detail pages allow connections to that origin.
-
-The site reads questions from `jobPosting.info`. For missing credentials,
-unsupported questions, conditional forms, additional surveys, or missing
-upload configuration, the job links to Ashby’s hosted form instead.
-
-Server actions recheck the listing and form before forwarding answers to
-`applicationForm.submit`. The website never persists answers or logs Ashby
-payloads. For a PDF, DOC, or DOCX up to 10 MB, the server exchanges file
-metadata for a signed upload. The browser sends the file directly to storage
-and the application includes only the handle.
-
-Before enabling on-page applications in production, review the applicant
-privacy notice and request logging. Answers and file metadata pass through
-Cloudflare and the Vexl server. The applicant’s browser connects directly to
-Ashby’s storage for uploads.
-
-The form has no built-in rate limiter or CAPTCHA. Keep the production key
-unset until you verify that the deployed rate limits cover both server
-actions (`prepareUpload` and `submitApplication`) and job detail lookups.
-In staging, confirm that excess requests are rejected before reaching Ashby.
-Test the full flow with a dedicated test posting and synthetic candidate
-data, including a résumé.
+Both Apply buttons open the role’s application URL on Vexl’s Ashby board in
+a new tab. Ashby collects all answers and résumés directly. The website only
+reads public job postings and needs no Ashby API key.
 
 ## Languages
 

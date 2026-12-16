@@ -13,6 +13,7 @@ import {
 import connectionStateAtom from '../../../../state/connections/atom/connectionStateAtom'
 import {ConnectionsState} from '../../../../state/connections/domain'
 import {storedContactsAtom} from '../../../../state/contacts/atom/contactsStore'
+import {newPhoneContactsToReviewRawNumbersAtom} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
 import {type submitContactsActionAtom} from '../../../../state/contacts/atom/submitContactsActionAtom'
 import {StoredContact} from '../../../../state/contacts/domain'
 import {toastNotificationAtom} from '../../../ToastNotification/atom'
@@ -190,6 +191,7 @@ describe('contact preferences opening tab', () => {
     const {store} = setup()
     mockOwnNumbers = [petr]
     store.set(storedContactsAtom, [contact(anna, annaHash, false), unseen])
+    expect(store.get(newPhoneContactsToReviewRawNumbersAtom)).toEqual([])
     const {contactsFilterAtom, finishInitialContactsLoadActionAtom} =
       createContactsFilterAtoms()
     expect(store.get(contactsFilterAtom)).toBe('all')

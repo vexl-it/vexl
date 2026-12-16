@@ -1,12 +1,14 @@
 import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {Array, Effect, Option, pipe} from 'effect'
 import {atom, type SetStateAction, type WritableAtom} from 'jotai'
+import {isOwnPhoneNumber} from '../../../../state/contacts/atom/contactImportUtils'
 import {
   needsFullContactsReplaceAfterContactEditAtom,
   storedContactsAtom,
 } from '../../../../state/contacts/atom/contactsStore'
 import {type StoredContactWithComputedValues} from '../../../../state/contacts/domain'
 import {hashPhoneNumberE} from '../../../../state/contacts/utils'
+import {userPhoneNumbersAtom} from '../../../../state/session/userDataAtoms'
 import {getInternationalPhoneNumber} from '../../../../utils/getInternationalPhoneNumber'
 import {translationAtom} from '../../../../utils/localization/I18nProvider'
 import toE164PhoneNumberWithDefaultCountryCode from '../../../../utils/toE164PhoneNumberWithDefaultCountryCode'
@@ -49,7 +51,11 @@ export function createUpdateContactActionAtom({
       const contactName = params.contactName.trim()
       const originalNumber = params.contact.computedValues.normalizedNumber
 
-      if (Option.isNone(normalizedNumber) || contactName.length === 0) {
+      if (
+        Option.isNone(normalizedNumber) ||
+        contactName.length === 0 ||
+        isOwnPhoneNumber(normalizedNumber.value, get(userPhoneNumbersAtom))
+      ) {
         return Effect.succeed(false)
       }
 

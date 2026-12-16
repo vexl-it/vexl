@@ -1,6 +1,8 @@
-import {Array} from 'effect'
+import {Array, pipe} from 'effect'
 import {atom} from 'jotai'
 import {userPhoneNumbersAtom} from '../../session/userDataAtoms'
+import {type StoredContactWithComputedValues} from '../domain'
+import {isOwnPhoneNumber} from './contactImportUtils'
 import {normalizedContactsAtom} from './contactsStore'
 
 /**
@@ -11,6 +13,20 @@ export const contactsWithoutOwnNumbersAtom = atom((get) => {
   return Array.filter(
     get(normalizedContactsAtom),
     (contact) =>
-      !Array.contains(ownNumbers, contact.computedValues.normalizedNumber)
+      !isOwnPhoneNumber(contact.computedValues.normalizedNumber, ownNumbers)
   )
 })
+
+export function isNewContact(
+  contact: StoredContactWithComputedValues
+): boolean {
+  return !contact.flags.seen
+}
+
+export const newPhoneContactsToReviewRawNumbersAtom = atom((get) =>
+  pipe(
+    get(contactsWithoutOwnNumbersAtom),
+    Array.filter(isNewContact),
+    Array.map((contact) => contact.info.rawNumber)
+  )
+)

@@ -1,36 +1,32 @@
 import {BannerCarousel, Stack} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/dist/react'
-import {Array, Option, pipe} from 'effect'
+import {Array, Option} from 'effect'
 import {useAtom, useAtomValue} from 'jotai'
 import React, {useState} from 'react'
+import {sessionCountryPrefixAtom} from '../../../../../api'
 import {reachNumberAtom} from '../../../../../state/connections/atom/connectionStateAtom'
 import {offersToSeeInMarketplaceAtom} from '../../../../../state/marketplace/atoms/offersToSeeInMarketplace'
-import {userPhoneNumberAtom} from '../../../../../state/session/userDataAtoms'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
 import {contactSelectMolecule} from '../atom'
 import {
   getActiveReachBannerPage,
-  getPhonePrefixRegion,
+  getCountryForPrefix,
   getReachBannerPages,
 } from '../reachBannerPages'
 import ReachBannerPageContent from './ReachBannerPageContent'
 
 export default function ContactReachBanner(): React.JSX.Element {
   const {t} = useTranslation()
-  const {offerStatsAtom, chosenReachBannerPageAtom} = useMolecule(
+  const {regionalOfferCountAtom, chosenReachBannerPageAtom} = useMolecule(
     contactSelectMolecule
   )
-  const stats = useAtomValue(offerStatsAtom)
   const reach = useAtomValue(reachNumberAtom)
   const offersSeen = useAtomValue(offersToSeeInMarketplaceAtom).length
-  const phone = useAtomValue(userPhoneNumberAtom)
-  const region = getPhonePrefixRegion(phone)
-  const countryOffers = pipe(
-    stats ?? [],
-    Array.findFirst((stat) => stat.countryPrefix === region?.prefix),
-    Option.map((stat) => stat.count),
-    Option.getOrUndefined
-  )
+  const prefix = useAtomValue(sessionCountryPrefixAtom)
+  const countryOffers = useAtomValue(regionalOfferCountAtom)
+  const country = Option.isSome(prefix)
+    ? getCountryForPrefix(prefix.value)
+    : undefined
   const [openingReach] = useState(reach)
   const pages = getReachBannerPages({
     reach: openingReach,
@@ -64,7 +60,7 @@ export default function ContactReachBanner(): React.JSX.Element {
           content: (
             <ReachBannerPageContent
               page={page}
-              country={region?.country}
+              country={country}
               countryOffers={countryOffers}
               offersSeen={offersSeen}
               reach={reach}

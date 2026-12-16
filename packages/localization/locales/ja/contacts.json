@@ -82,7 +82,7 @@
   "contactPreferences.usage.reviewUnused": "未使用の連絡先を確認",
   "contactPreferences.reachBanner.offersLabel": "{{country}}から",
   "contactPreferences.reachBanner.offersLabelRegion": "あなたの地域から",
-  "contactPreferences.reachBanner.offersCount_other": "{{localizedString}}件のオファー",
+  "contactPreferences.reachBanner.offersCount_other": "約{{localizedString}}件のオファー",
   "contactPreferences.reachBanner.offersSeen_other": "今、あなたのつながりを通じて見られるオファーは全部で{{localizedString}}件です。連絡先を追加して、もっと多くのオファーを見つけましょう。",
   "contactPreferences.reachBanner.offersSeenZero": "連絡先を追加するほど、見えるオファーが増えます。",
   "contactPreferences.reachBanner.networkTitle": "連絡先の先にいる人ともつながろう",

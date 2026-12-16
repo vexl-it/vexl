@@ -31,7 +31,7 @@ export default function ReachBannerPageContent({
 }: {
   readonly page: ReachBannerPage
   readonly country: CountryCode | undefined
-  readonly countryOffers: number | undefined
+  readonly countryOffers: number
   readonly offersSeen: number
   readonly reach: number
 }): React.JSX.Element {
@@ -51,7 +51,6 @@ export default function ReachBannerPageContent({
   if (page === 'offers') {
     const name =
       country === undefined ? undefined : countryName(country, locale)
-    const count = countryOffers ?? 0
     return (
       <StatBanner
         color="green"
@@ -62,8 +61,8 @@ export default function ReachBannerPageContent({
             : t('contactPreferences.reachBanner.offersLabel', {country: name})
         }
         value={t('contactPreferences.reachBanner.offersCount', {
-          count,
-          localizedString: formatInteger(count, locale),
+          count: countryOffers,
+          localizedString: formatInteger(countryOffers, locale),
         })}
         description={
           offersSeen === 0

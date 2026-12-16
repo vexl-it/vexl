@@ -51,7 +51,7 @@ import {
   createContactsFilterAtoms,
   isNewContact,
 } from './createContactsFilterAtoms'
-import {createOfferStatsAtoms} from './createOfferStatsAtoms'
+import {createRegionalOfferCountAtoms} from './createRegionalOfferCountAtoms'
 import {createSubmitSelectedContactsAtom} from './createSubmitSelectedContactsAtom'
 import {createUpdateContactActionAtom} from './createUpdateContactActionAtom'
 import {type ReachBannerPage} from './reachBannerPages'
@@ -962,7 +962,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
   })
 
   return {
-    ...createOfferStatsAtoms(),
+    ...createRegionalOfferCountAtoms(),
     ...contactReachAtoms,
     chosenReachBannerPageAtom,
     areAllContactsToDisplaySelectedAtom,

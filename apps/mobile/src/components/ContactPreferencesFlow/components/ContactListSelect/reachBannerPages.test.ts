@@ -1,6 +1,6 @@
 import {
   getActiveReachBannerPage,
-  getPhonePrefixRegion,
+  getCountryForPrefix,
   getReachBannerPages,
 } from './reachBannerPages'
 
@@ -8,9 +8,12 @@ it.each([
   [100, 50, 24, ['network', 'offers', 'reach'], 'network'],
   [101, 50, 24, ['offers', 'network', 'reach'], 'offers'],
   [101, 50, 25, ['network', 'reach'], 'reach'],
-  [101, 49, 0, ['network', 'reach'], 'reach'],
-  [0, undefined, 0, ['network', 'reach'], 'network'],
-  [101, undefined, 0, ['network', 'reach'], 'reach'],
+  [101, 20, 0, ['offers', 'network', 'reach'], 'offers'],
+  [101, 20, 9, ['offers', 'network', 'reach'], 'offers'],
+  [101, 20, 10, ['network', 'reach'], 'reach'],
+  [101, 19, 0, ['network', 'reach'], 'reach'],
+  [0, 0, 0, ['network', 'reach'], 'network'],
+  [101, 0, 0, ['network', 'reach'], 'reach'],
   [101, 50, 100, ['network', 'reach'], 'reach'],
 ])(
   'chooses pages at reach/count thresholds (%s, %s, %s)',
@@ -33,22 +36,9 @@ it('keeps a page the user swiped to when the offers page joins', () => {
   ).toBe('network')
 })
 
-it('uses the phone calling prefix and identifies all shared prefixes rather than guessing a country', () => {
-  expect(getPhonePrefixRegion('+420601111111')).toEqual({
-    prefix: 420,
-    country: 'CZ',
-  })
-  expect(getPhonePrefixRegion('+14155552671')).toEqual({
-    prefix: 1,
-    country: undefined,
-  })
-  expect(getPhonePrefixRegion('+79123456789')).toEqual({
-    prefix: 7,
-    country: undefined,
-  })
-  expect(getPhonePrefixRegion('+59995181234')).toEqual({
-    prefix: 599,
-    country: undefined,
-  })
-  expect(getPhonePrefixRegion('')).toBeUndefined()
+it('only names a country for an unambiguous calling prefix', () => {
+  expect(getCountryForPrefix(420)).toBe('CZ')
+  expect(getCountryForPrefix(1)).toBeUndefined()
+  expect(getCountryForPrefix(7)).toBeUndefined()
+  expect(getCountryForPrefix(599)).toBeUndefined()
 })

@@ -23,13 +23,14 @@ import {NoteDbService} from './db/NoteDbService'
 import {OfferDbService} from './db/OfferDbService'
 import DbLayer from './db/layer'
 import {reportMetricsLayer} from './metrics'
+import {OfferStatsWorkerLayer} from './offerStatsWorker'
 import {createNewOffer} from './routes/createNewOffer'
 import {createPrivatePart} from './routes/createPrivatePart'
 import {deleteOffer} from './routes/deleteOffer'
 import {deletePrivatePart} from './routes/deletePrivatePart'
 import {getClubOffersForMeModifiedOrCreatedAfterPaginated} from './routes/getClubOffersForMeModifiedOrCreatedAfterPaginated'
-import {getOfferStats} from './routes/getOfferStats'
 import {getOffersForMeModifiedOrCreatedAfterPaginated} from './routes/getOffersForMeModifiedOrCreatedAfterPaginated'
+import {getRegionalOfferCount} from './routes/getRegionalOfferCount'
 import {getRemovedClubOffers} from './routes/getRemovedClubOffers'
 import {getRemovedOffers} from './routes/getRemovedOffers'
 import {createNewNote} from './routes/notes/createNewNote'
@@ -47,11 +48,10 @@ import {refreshOffer} from './routes/refreshOffer'
 import {reportClubOffer} from './routes/reportClubOffer'
 import {reportOffer} from './routes/reportOffer'
 import {updateOffer} from './routes/updateOffer'
-import {OfferStatsService} from './utils/offerStats'
 
 const RootGroupLive = HttpApiBuilder.group(OfferApiSpecification, 'root', (h) =>
   h
-    .handle('getOfferStats', getOfferStats)
+    .handle('getRegionalOfferCount', getRegionalOfferCount)
     .handle('createNewOffer', createNewOffer)
     .handle('createPrivatePart', createPrivatePart)
     .handle('deleteOffer', deleteOffer)
@@ -124,7 +124,7 @@ export const HttpServerLive = Layer.empty.pipe(
   Layer.provideMerge(CleanupWorkersLayer),
   Layer.provideMerge(ServerCrypto.layer(cryptoConfig)),
   Layer.provideMerge(healthServerLayer({port: healthServerPortConfig})),
-  Layer.provideMerge(OfferStatsService.Live),
+  Layer.provideMerge(OfferStatsWorkerLayer),
   Layer.provideMerge(OfferDbService.Live),
   Layer.provideMerge(NoteDbService.Live),
   Layer.provideMerge(DbLayer),

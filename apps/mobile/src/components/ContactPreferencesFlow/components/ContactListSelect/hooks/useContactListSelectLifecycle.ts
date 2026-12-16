@@ -12,16 +12,16 @@ export default function useContactListSelectLifecycle(): StoredContactWithComput
     importContactsFromPhoneActionAtom,
     syncDefaultSelectedContactsActionAtom,
     contactsWithoutOwnNumbersAtom,
-    loadOfferStatsActionAtom,
+    loadRegionalOfferCountActionAtom,
   } = useMolecule(contactSelectMolecule)
   const contacts = useAtomValue(contactsWithoutOwnNumbersAtom)
-  const loadOfferStats = useSetAtom(loadOfferStatsActionAtom)
+  const loadRegionalOfferCount = useSetAtom(loadRegionalOfferCountActionAtom)
   useEffect(() => {
-    const fiber = Effect.runFork(loadOfferStats())
+    const fiber = Effect.runFork(loadRegionalOfferCount())
     return () => {
       Effect.runFork(Fiber.interrupt(fiber))
     }
-  }, [loadOfferStats])
+  }, [loadRegionalOfferCount])
   const resolveAllContactsAsSeen = useSetAtom(
     resolveAllContactsAsSeenActionAtom
   )

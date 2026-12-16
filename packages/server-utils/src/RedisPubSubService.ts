@@ -10,7 +10,7 @@ import {
 } from 'effect/index'
 import {type ParseError} from 'effect/ParseResult'
 import {RedisConnectionService} from './RedisConnection'
-import {duplicateRedisAndConnect} from './RedisConnection/duplicateRedisAndConnect'
+import {duplicateRedisAndConnect} from './RedisConnection/createRedisAndConnect'
 import {RedisError} from './RedisService'
 
 export interface RedisPubSubServiceOperations {

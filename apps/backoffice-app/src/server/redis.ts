@@ -1,3 +1,4 @@
+import {waitForRedisConnection} from '@vexl-next/server-utils/src/RedisConnection/waitForRedisConnection'
 import {Config, Effect, Option, Schema} from 'effect'
 import Redis from 'ioredis'
 
@@ -11,14 +12,17 @@ export class RedisError extends Schema.TaggedError<RedisError>('RedisError')(
 // Redis is optional: without REDIS_URL every cache call is a no-op miss.
 const redisUrlConfig = Config.option(Config.string('REDIS_URL'))
 
+const cacheTimeoutMs = 1000
+
 const client: Option.Option<Redis> = Effect.runSync(redisUrlConfig).pipe(
   Option.map(
     (url) =>
-      // Commands wait for the connection but fail fast once Redis is down,
-      // so a redirect is never stalled by the cache.
       new Redis(url, {
+        // Replaying a timed-out fill can restore an invalidated redirect.
+        enableOfflineQueue: false,
+        autoResendUnfulfilledCommands: false,
         maxRetriesPerRequest: 1,
-        commandTimeout: 1000,
+        commandTimeout: cacheTimeoutMs,
       })
   )
 )
@@ -30,10 +34,19 @@ const withClient = <A>(
   Option.match(client, {
     onNone: () => Effect.succeed(onMissing),
     onSome: (redis) =>
-      Effect.tryPromise({
-        try: async () => await run(redis),
-        catch: (cause) => new RedisError({cause}),
-      }),
+      waitForRedisConnection(redis).pipe(
+        Effect.mapError((cause) => new RedisError({cause})),
+        Effect.flatMap((ready) =>
+          Effect.tryPromise({
+            try: () => run(ready),
+            catch: () => new RedisError({cause: 'Redis cache command failed'}),
+          })
+        ),
+        Effect.timeoutFail({
+          duration: cacheTimeoutMs,
+          onTimeout: () => new RedisError({cause: 'Redis cache timeout'}),
+        })
+      ),
   })
 
 export const redisGet = (

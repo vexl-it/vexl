@@ -288,7 +288,7 @@ describe('contact preferences banners and usage', () => {
   })
 
   it.each([importedFriend, newFriend])(
-    'updates usage with an empty Unused tab and keeps reach hidden on pending switch-off %#',
+    'updates usage but hides the empty Unused tab link and reach on pending switch-off %#',
     async (contact) => {
       const store = createStore()
       store.set(storedContactsAtom, [contact])
@@ -296,6 +296,7 @@ describe('contact preferences banners and usage', () => {
       expect(store.get(selection.contactUsageAtom)).toEqual({used: 1, total: 1})
       store.set(selection.selectedNumbersAtom, new Set())
       expect(store.get(selection.contactUsageAtom)).toEqual({used: 0, total: 1})
+      expect(store.get(selection.canReviewUnusedContactsAtom)).toBe(false)
       expect(store.get(selection.contactsBannerAtom)).toBeUndefined()
       store.set(selection.contactsFilterAtom, 'nonSubmitted')
       expect(store.get(selection.contactsToDisplayAtomsAtom)).toEqual([])
@@ -303,6 +304,7 @@ describe('contact preferences banners and usage', () => {
       const reopened = createStore()
       reopened.set(storedContactsAtom, [unusedFriend])
       await load(reopened)
+      expect(reopened.get(selection.canReviewUnusedContactsAtom)).toBe(true)
       expect(reopened.get(selection.contactsBannerAtom)).toBe('reach')
     }
   )

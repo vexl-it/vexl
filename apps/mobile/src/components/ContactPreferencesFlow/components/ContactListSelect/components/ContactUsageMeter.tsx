@@ -15,8 +15,11 @@ export default function ContactUsageMeter({
 }): React.JSX.Element {
   const {t} = useTranslation()
   const locale = useAtomValue(formattingLocaleAtom)
-  const {contactUsageAtom} = useMolecule(contactSelectMolecule)
+  const {contactUsageAtom, canReviewUnusedContactsAtom} = useMolecule(
+    contactSelectMolecule
+  )
   const {used, total} = useAtomValue(contactUsageAtom)
+  const canReviewUnusedContacts = useAtomValue(canReviewUnusedContactsAtom)
   return (
     <Stack bg="$backgroundPrimary" py="$4">
       <UsageMeter
@@ -32,10 +35,14 @@ export default function ContactUsageMeter({
           }
         )}
         action={<BulkSelectionButton />}
-        link={{
-          label: t('contactPreferences.usage.reviewUnused'),
-          onPress: onReviewUnused,
-        }}
+        link={
+          canReviewUnusedContacts
+            ? {
+                label: t('contactPreferences.usage.reviewUnused'),
+                onPress: onReviewUnused,
+              }
+            : undefined
+        }
       />
     </Stack>
   )

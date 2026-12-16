@@ -1,17 +1,11 @@
 import {Array} from 'effect'
 import {atom, type WritableAtom} from 'jotai'
 import {atomWithDefault} from 'jotai/utils'
-import {contactsWithoutOwnNumbersAtom} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
 import {
-  type ContactsFilter,
-  type StoredContactWithComputedValues,
-} from '../../../../state/contacts/domain'
-
-export function isNewContact(
-  contact: StoredContactWithComputedValues
-): boolean {
-  return !contact.flags.seen
-}
+  contactsWithoutOwnNumbersAtom,
+  isNewContact,
+} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
+import {type ContactsFilter} from '../../../../state/contacts/domain'
 
 export function createContactsFilterAtoms(): {
   readonly contactsFilterAtom: WritableAtom<

@@ -7,7 +7,7 @@ import {
 } from 'expo-contacts'
 import {getDocumentAsync} from 'expo-document-picker'
 import {File} from 'expo-file-system'
-import {atom, type Atom, type SetStateAction} from 'jotai'
+import {atom, type Atom, type Getter, type SetStateAction} from 'jotai'
 import {atomFamily, splitAtom} from 'jotai/utils'
 import {matchSorter, rankings} from 'match-sorter'
 import {Linking} from 'react-native'
@@ -15,17 +15,20 @@ import {addContactToPhoneActionAtom} from '../../../../state/contacts/atom/addCo
 import {
   CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS,
   CONTACT_NORMALIZATION_CHUNK_SIZE,
+  isOwnPhoneNumber,
 } from '../../../../state/contacts/atom/contactImportUtils'
 import {
   importedContactsCountAtom,
   storedContactsAtom,
 } from '../../../../state/contacts/atom/contactsStore'
-import {contactsWithoutOwnNumbersAtom} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
+import {
+  contactsWithoutOwnNumbersAtom,
+  isNewContact,
+} from '../../../../state/contacts/atom/contactsWithoutOwnNumbersAtom'
 import loadAndNormalizeContactsFromDeviceActionAtom from '../../../../state/contacts/atom/loadAndNormalizeContactsFromDeviceActionAtom'
 import {
   StoredContactWithComputedValues,
   type ContactsFilter,
-  type StoredContact,
 } from '../../../../state/contacts/domain'
 import {
   areContactsPermissionsAlreadyGranted,
@@ -47,10 +50,7 @@ import {askAreYouSureActionAtom, globalDialogAtom} from '../../../GlobalDialog'
 import {toastNotificationAtom} from '../../../ToastNotification/atom'
 import {updatePendingOffOrder} from './contactReach'
 import {createContactReachAtoms} from './contactReachAtoms'
-import {
-  createContactsFilterAtoms,
-  isNewContact,
-} from './createContactsFilterAtoms'
+import {createContactsFilterAtoms} from './createContactsFilterAtoms'
 import {createRegionalOfferCountAtoms} from './createRegionalOfferCountAtoms'
 import {createSubmitSelectedContactsAtom} from './createSubmitSelectedContactsAtom'
 import {createUpdateContactActionAtom} from './createUpdateContactActionAtom'
@@ -74,12 +74,10 @@ const MAX_CONTACTS_PER_VCF_IMPORT = 5000
 
 // Raw numbers included so contacts whose normalization is still pending
 // are matched too (their computedValues are None)
-function collectStoredContactNumbers(
-  contacts: readonly StoredContact[]
-): Set<string> {
-  const numbers = new Set<string>()
+function collectUnavailableContactNumbers(get: Getter): Set<string> {
+  const numbers = new Set<string>(get(userPhoneNumbersAtom))
   pipe(
-    contacts,
+    get(storedContactsAtom),
     Array.forEach((contact) => {
       numbers.add(contact.info.rawNumber)
       if (Option.isSome(contact.computedValues))
@@ -312,7 +310,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
           Array.fromIterable(
             getValueFromSetStateActionOfAtom(value)(() => previous)
           ),
-          (number) => !Array.contains(ownNumbers, number)
+          (number) => !isOwnPhoneNumber(number, ownNumbers)
         )
       )
       set(
@@ -558,7 +556,11 @@ export const contactSelectMolecule = molecule((_, getScope) => {
       )
       const contactName = params.contactName.trim()
 
-      if (Option.isNone(normalizedNumber) || contactName.length === 0) {
+      if (
+        Option.isNone(normalizedNumber) ||
+        contactName.length === 0 ||
+        isOwnPhoneNumber(normalizedNumber.value, get(userPhoneNumbersAtom))
+      ) {
         return Effect.succeed(false)
       }
 
@@ -780,9 +782,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
             )
           )
         )
-        const existingContactNumbers = collectStoredContactNumbers(
-          get(storedContactsAtom)
-        )
+        const existingContactNumbers = collectUnavailableContactNumbers(get)
         const seenNumbers = new Set<E164PhoneNumber>()
         let skippedCount = 0
         let processedEntriesCount = 0
@@ -832,16 +832,14 @@ export const contactSelectMolecule = molecule((_, getScope) => {
           if (reachedContactLimit) break
         }
 
-        if (!Array.isNonEmptyArray(contactsToImport)) {
-          yield* _(
-            set(globalDialogAtom, {
-              title: t('contactPreferences.importVcf.nothingNewTitle'),
-              subtitle: t('contactPreferences.importVcf.nothingNewDescription'),
-              positiveButtonText: t('common.close'),
-            })
-          )
-          return false
-        }
+        const nothingToImport = (): Effect.Effect<boolean> =>
+          set(globalDialogAtom, {
+            title: t('contactPreferences.importVcf.nothingNewTitle'),
+            subtitle: t('contactPreferences.importVcf.nothingNewDescription'),
+            positiveButtonText: t('common.close'),
+          }).pipe(Effect.as(false))
+        if (!Array.isNonEmptyArray(contactsToImport))
+          return yield* _(nothingToImport())
 
         const importConfirmed = yield* _(
           set(globalDialogAtom, {
@@ -902,9 +900,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
 
         // The confirmation dialog can stay open indefinitely - drop entries
         // that another flow (e.g. background contact sync) stored meanwhile
-        const currentContactNumbers = collectStoredContactNumbers(
-          get(storedContactsAtom)
-        )
+        const currentContactNumbers = collectUnavailableContactNumbers(get)
         const contactsToStore = pipe(
           newStoredContacts,
           Array.filter(
@@ -912,6 +908,9 @@ export const contactSelectMolecule = molecule((_, getScope) => {
               !currentContactNumbers.has(one.computedValues.normalizedNumber)
           )
         )
+
+        if (!Array.isNonEmptyArray(contactsToStore))
+          return yield* _(nothingToImport())
 
         set(storedContactsAtom, (prev) => [
           ...prev,

@@ -58,10 +58,6 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(),
 }))
 
-jest.mock('@sentry/react-native', () => ({
-  captureException: jest.fn(),
-}))
-
 jest.mock('expo-notifications', () => ({
   __esModule: true,
   AndroidImportance: {DEFAULT: 5, HIGH: 6},

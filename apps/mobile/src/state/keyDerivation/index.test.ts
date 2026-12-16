@@ -33,7 +33,6 @@ jest.mock('expo-secure-store', () => ({
   setItemAsync: jest.fn(),
   deleteItemAsync: jest.fn(),
 }))
-jest.mock('@sentry/react-native', () => ({captureException: jest.fn()}))
 
 const mockExistingInboxPublicKeys: PublicKeyPemBase64[] = []
 const mockCheckInboxesExist = jest.fn(

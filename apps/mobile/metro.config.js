@@ -1,5 +1,5 @@
 // Learn more https://docs.expo.dev/guides/monorepos
-const {getSentryExpoConfig} = require('@sentry/react-native/metro')
+const {getDefaultConfig} = require('expo/metro-config')
 const path = require('path')
 
 // Find the project and workspace directories
@@ -7,7 +7,7 @@ const projectRoot = __dirname
 // This can be replaced with a workspace-root resolver if Metro needs it.
 // const workspaceRoot = path.resolve(projectRoot, '../..')
 
-const config = getSentryExpoConfig(projectRoot)
+const config = getDefaultConfig(projectRoot)
 
 config.resolver.unstable_enablePackageExports = false
 

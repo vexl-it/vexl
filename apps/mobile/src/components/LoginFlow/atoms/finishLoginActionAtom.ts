@@ -310,7 +310,7 @@ export const finishLoginActionAtom = atom(
               })
           ),
           Match.when(
-            // Offline - don't report to Sentry. Other RequestError reasons and
+            // Only handle offline requests here. Other RequestError reasons and
             // ResponseError fall through to the generic handler below.
             {_tag: 'RequestError', reason: 'Transport'},
             (e): Effect.Effect<void> => {

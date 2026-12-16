@@ -13,7 +13,6 @@ The app lives in `apps/mobile` directory. All following instructions should be r
 To run the app, you need to setup env file. Create `.env` file with following content (maps need no API key — tiles come from OpenFreeMap):
 
 ```
-SENTRY_DISABLE_AUTO_UPLOAD=true
 ENV_PRESET=prod
 ```
 

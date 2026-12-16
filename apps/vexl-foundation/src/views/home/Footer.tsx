@@ -106,7 +106,12 @@ export function Footer({t}: {readonly t: PageCopy<'home'>}): React.JSX.Element {
               className="glasses-image"
             />
           </div>
-          <p className="p3">{t('footer.copyright')}</p>
+          <div className="footer-details">
+            <a className="p3 footer-careers" href="https://vexl.it/careers">
+              {t('footer.careers')} <ArrowIcon className="is-yellow" />
+            </a>
+            <p className="p3">{t('footer.copyright')}</p>
+          </div>
         </div>
       </div>
       <p className="p3 footer-privacy">{t('footer.privacy')}</p>

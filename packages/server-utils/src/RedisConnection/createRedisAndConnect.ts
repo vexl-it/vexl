@@ -1,21 +1,17 @@
 import {Effect, flow, type Scope} from 'effect'
-import IORedis from 'ioredis'
+import IORedis, {type RedisOptions} from 'ioredis'
 import {SettingUpRedisConnectionError} from './domain'
-import {type ParsedUrl} from './parseUrl'
 import {waitForRedisConnection} from './waitForRedisConnection'
 
 export const createRedisAndConnect = (
-  parsedUrl: ParsedUrl
+  options: RedisOptions
 ): Effect.Effect<IORedis, SettingUpRedisConnectionError, Scope.Scope> =>
   Effect.acquireRelease(
     Effect.try({
       try: () =>
         new IORedis({
-          host: parsedUrl.hostname,
-          port: parsedUrl.port,
-          password: parsedUrl.password,
-          username: parsedUrl.username,
-          db: 0, // TODO maybe make this configurable
+          ...options,
+          db: 0,
           maxRetriesPerRequest: null,
         }),
       catch: (e) =>

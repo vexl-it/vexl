@@ -1,6 +1,6 @@
 import {Effect} from 'effect'
 import type Redis from 'ioredis'
-import {SettingUpRedisConnectionError} from './domain'
+import {redisErrorCode, SettingUpRedisConnectionError} from './domain'
 
 export const waitForRedisConnection = (
   client: Redis
@@ -20,7 +20,7 @@ export const waitForRedisConnection = (
         Effect.fail(
           new SettingUpRedisConnectionError({
             message: 'Redis connection failed',
-            cause: error.name,
+            cause: redisErrorCode(error),
           })
         )
       )

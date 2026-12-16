@@ -1,5 +1,6 @@
 import {Array, Data, Effect, Stream} from 'effect'
 import type IORedis from 'ioredis'
+import {redisErrorCode} from './domain'
 
 const events = [
   'connect',
@@ -14,7 +15,7 @@ type RedisConnectionEvent = (typeof events)[number]
 
 export interface ConnectionState {
   event: RedisConnectionEvent
-  error?: Error | undefined
+  error?: string | undefined
 }
 
 export class ReddisOfflineForTooLongError extends Data.TaggedError(
@@ -25,12 +26,14 @@ export const redisConnectionChanges = (
   redis: IORedis
 ): Stream.Stream<ConnectionState> =>
   Stream.async<ConnectionState>((emit) => {
-    const handlers = new Map<RedisConnectionEvent, (...args: any[]) => void>()
+    const handlers = new Map<RedisConnectionEvent, (arg?: unknown) => void>()
 
     Array.forEach(events, (event) => {
       const handler = (arg?: unknown): void => {
         const error =
-          event === 'error' && arg instanceof Error ? arg : undefined
+          event === 'error' && arg instanceof Error
+            ? redisErrorCode(arg)
+            : undefined
         void emit.single({event, error})
       }
       handlers.set(event, handler)

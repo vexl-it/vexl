@@ -7,7 +7,6 @@ export function createTestOfferApi(
   const unusedApiCall = (): Effect.Effect<never> =>
     Effect.die('Unexpected API call')
   return {
-    getOfferStats: unusedApiCall,
     createPrivatePart: unusedApiCall,
     deletePrivatePart: unusedApiCall,
     getOffersForMeModifiedOrCreatedAfterPaginated: unusedApiCall,
@@ -16,6 +15,7 @@ export function createTestOfferApi(
     refreshOffer: unusedApiCall,
     deleteOffer: unusedApiCall,
     updateOffer: unusedApiCall,
+    getRegionalOfferCount: unusedApiCall,
     getRemovedOffers: unusedApiCall,
     getRemovedClubOffers: unusedApiCall,
     reportOffer: unusedApiCall,

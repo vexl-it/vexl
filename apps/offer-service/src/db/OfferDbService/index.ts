@@ -3,7 +3,6 @@ import {Context, Effect, Layer, type Option} from 'effect'
 
 import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder'
 import {type OfferId} from '@vexl-next/domain/src/general/offers'
-import {type OfferStatsResponse} from '@vexl-next/rest-api/src/services/offer/offerStats'
 import {
   type OfferParts,
   type OfferPartsWithOfferForUserUpdateCounter,
@@ -36,7 +35,10 @@ import {
   createInsertPublicPart,
   type InsertPublicPartRequest,
 } from './queries/createInsertPublicPart'
-import {createQueryActiveOffersPerCountry} from './queries/createQueryActiveOffersPerCountry'
+import {
+  createQueryActiveOffersPerCountry,
+  type RegionalOfferCount,
+} from './queries/createQueryActiveOffersPerCountry'
 import {createQueryAllPrivateRecordsByPublicRecordId} from './queries/createQueryAllPrivateRecordsByPublicRecordId'
 import {createQueryNumberOfReportsForUser} from './queries/createQueryNumberOfReportsForUser'
 import {
@@ -85,7 +87,7 @@ export interface OfferDbOperations {
   ) => Effect.Effect<readonly OfferId[], UnexpectedServerError>
 
   queryActiveOffersPerCountry: () => Effect.Effect<
-    OfferStatsResponse,
+    readonly RegionalOfferCount[],
     UnexpectedServerError
   >
 

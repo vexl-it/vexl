@@ -82,7 +82,7 @@
   "contactPreferences.usage.reviewUnused": "查看未使用的联系人",
   "contactPreferences.reachBanner.offersLabel": "来自{{country}}",
   "contactPreferences.reachBanner.offersLabelRegion": "来自你所在的地区",
-  "contactPreferences.reachBanner.offersCount_other": "{{localizedString}} 个报价",
+  "contactPreferences.reachBanner.offersCount_other": "约 {{localizedString}} 个报价",
   "contactPreferences.reachBanner.offersSeen_other": "你现在可以在自己的人脉网络中看到共 {{localizedString}} 个报价。添加更多联系人，发现更多报价。",
   "contactPreferences.reachBanner.offersSeenZero": "添加的联系人越多，你能看到的报价就越多。",
   "contactPreferences.reachBanner.networkTitle": "触达联系人以外的更多人",

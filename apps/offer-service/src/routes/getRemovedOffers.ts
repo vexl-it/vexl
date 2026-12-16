@@ -10,16 +10,14 @@ export const getRemovedOffers = HttpApiBuilder.handler(
   'root',
   'getRemovedOffers',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const offerDbService = yield* _(OfferDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const offerDbService = yield* OfferDbService
 
-      const existingIds = yield* _(
-        offerDbService.queryOffersIds({
-          userPublicKey: security.publicKey,
-          userPublicKeyV2: security.publicKeyV2,
-        })
-      )
+      const existingIds = yield* offerDbService.queryOffersIds({
+        userPublicKey: security.publicKey,
+        userPublicKeyV2: security.publicKeyV2,
+      })
 
       const nonExistingIds = Array.filter(
         req.payload.offerIds,

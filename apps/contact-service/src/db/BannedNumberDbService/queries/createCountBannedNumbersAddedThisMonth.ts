@@ -3,8 +3,8 @@ import {PgClient} from '@effect/sql-pg'
 import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {Effect, flow, Schema} from 'effect'
 
-export const createCountBannedNumbersAddedThisMonth = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createCountBannedNumbersAddedThisMonth = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: Schema.Void,

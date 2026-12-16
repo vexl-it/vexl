@@ -9,22 +9,20 @@ export const DeleteClubParams = Schema.Struct({
 })
 export type DeleteClubParams = typeof DeleteClubParams.Type
 
-export const createDeleteClub = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteClub = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const resolver = yield* _(
-    SqlResolver.void('deleteClub', {
-      Request: DeleteClubParams,
-      execute: (params) => sql`
-        DELETE FROM club
-        WHERE
-          ${sql.in(
-          'id',
-          params.map((one) => one.id)
-        )}
-      `,
-    })
-  )
+  const resolver = yield* SqlResolver.void('deleteClub', {
+    Request: DeleteClubParams,
+    execute: (params) => sql`
+      DELETE FROM club
+      WHERE
+        ${sql.in(
+        'id',
+        params.map((one) => one.id)
+      )}
+    `,
+  })
 
   return flow(
     resolver.execute,

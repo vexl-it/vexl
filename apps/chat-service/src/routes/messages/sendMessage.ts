@@ -23,37 +23,29 @@ export const sendMessage = HttpApiBuilder.handler(
   'Messages',
   'sendMessage',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(
-        validateChallengeInBody({
-          publicKey: req.payload.senderPublicKey,
-          publicKeyV2: Option.none(),
-          signedChallenge: req.payload.signedChallenge,
-        })
-      )
+    Effect.gen(function* () {
+      yield* validateChallengeInBody({
+        publicKey: req.payload.senderPublicKey,
+        publicKeyV2: Option.none(),
+        signedChallenge: req.payload.signedChallenge,
+      })
 
       if (forbiddenMessageTypes.includes(req.payload.messageType)) {
-        return yield* _(Effect.fail(new ForbiddenMessageTyperror()))
+        return yield* Effect.fail(new ForbiddenMessageTyperror())
       }
 
-      const {receiverInbox} = yield* _(
-        findAndEnsureReceiverAndSenderInbox({
-          sender: req.payload.senderPublicKey,
-          receiver: req.payload.receiverPublicKey,
-        })
-      )
+      const {receiverInbox} = yield* findAndEnsureReceiverAndSenderInbox({
+        sender: req.payload.senderPublicKey,
+        receiver: req.payload.receiverPublicKey,
+      })
 
-      const messagesDb = yield* _(MessagesDbService)
-      const messageRecord = yield* _(
-        messagesDb.insertMessageForInbox({
-          message: req.payload.message,
-          senderPublicKey: yield* _(
-            encryptPublicKey(req.payload.senderPublicKey)
-          ),
-          inboxId: receiverInbox.id,
-          type: req.payload.messageType,
-        })
-      )
+      const messagesDb = yield* MessagesDbService
+      const messageRecord = yield* messagesDb.insertMessageForInbox({
+        message: req.payload.message,
+        senderPublicKey: yield* encryptPublicKey(req.payload.senderPublicKey),
+        inboxId: receiverInbox.id,
+        type: req.payload.messageType,
+      })
 
       return {
         ...messageRecordToServerMessage({

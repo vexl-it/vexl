@@ -13,7 +13,7 @@ import {
 } from '@vexl-next/rest-api/src/services/user/contracts'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {type ParseError} from 'effect/ParseResult'
-import {type ConfigError, Effect, Schema} from 'effect/index'
+import {Effect, pipe, Schema, type ConfigError} from 'effect/index'
 import {SmsVerificationSid} from '../../utils/SmsVerificationSid.brand'
 
 const VERIFICATION_EXPIRES_AFTER_MILIS = 1000 * 60 * 5 // 5 mins
@@ -36,8 +36,8 @@ export const createVerificationId = ({
   ConfigError.ConfigError | ParseError | CryptoError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const crypto = yield* _(ServerCrypto)
+  Effect.gen(function* () {
+    const crypto = yield* ServerCrypto
 
     const dataToEncrypt = {
       phoneNumber,
@@ -45,7 +45,7 @@ export const createVerificationId = ({
       expiresAt: unixMillisecondsFromNow(VERIFICATION_EXPIRES_AFTER_MILIS),
     }
 
-    return yield* _(
+    return yield* pipe(
       crypto.encryptAES(VerificationIdPayload)(dataToEncrypt),
       Effect.flatMap(Schema.decode(EraseUserVerificationId))
     )
@@ -58,9 +58,9 @@ export const validateAndDecodeVerificationId = (
   InvalidVerificationIdError | ConfigError.ConfigError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const crypto = yield* _(ServerCrypto)
-    const decrypted = yield* _(
+  Effect.gen(function* () {
+    const crypto = yield* ServerCrypto
+    const decrypted = yield* pipe(
       Schema.decode(AesGtmCypher)(verificationId),
       Effect.flatMap(crypto.decryptAES(VerificationIdPayload)),
       Effect.catchTags({
@@ -78,12 +78,10 @@ export const validateAndDecodeVerificationId = (
     )
 
     if (unixMillisecondsFromNow(0) > decrypted.expiresAt) {
-      return yield* _(
-        new InvalidVerificationIdError({
-          status: 400,
-          reason: 'Expired',
-        })
-      )
+      return yield* new InvalidVerificationIdError({
+        status: 400,
+        reason: 'Expired',
+      })
     }
     return decrypted
   })

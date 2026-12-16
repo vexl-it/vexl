@@ -8,7 +8,7 @@ import {generateV2KeyPair} from '@vexl-next/generic-utils/src/effect-helpers/cry
 import {InvalidChallengeError} from '@vexl-next/rest-api/src/challenges/contracts'
 import {CommonHeaders} from '@vexl-next/rest-api/src/commonHeaders'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {ClubMembersDbService} from '../../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../../db/ClubsDbService'
 import {
@@ -34,115 +34,105 @@ const commonHeaders = Schema.decodeSync(CommonHeaders)({
 describe('Get club contacts', () => {
   beforeEach(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
 
-        user1 = yield* _(createMockedUser('+420733333331'))
-        user2 = yield* _(createMockedUser('+420733333332'))
+        user1 = yield* createMockedUser('+420733333331')
+        user2 = yield* createMockedUser('+420733333332')
 
-        yield* _(sql`DELETE FROM club_invitation_link`)
-        yield* _(sql`DELETE FROM club_member`)
-        yield* _(sql`DELETE FROM club`)
+        yield* sql`DELETE FROM club_invitation_link`
+        yield* sql`DELETE FROM club_member`
+        yield* sql`DELETE FROM club`
       })
     )
   })
 
   it('Should return club members for users that are in the same club', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
         const forClubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                clubImageUrl: SOME_URL,
-                name: 'someName',
-                description: Option.some('someDescription'),
-                membersCountLimit: 100,
-                uuid: forClubUuid,
-                validUntil: CLUB_VALID_UNTIL,
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              clubImageUrl: SOME_URL,
+              name: 'someName',
+              description: Option.some('someDescription'),
+              membersCountLimit: 100,
+              uuid: forClubUuid,
+              validUntil: CLUB_VALID_UNTIL,
+              reportLimit: 10,
             },
-          })
+          },
+        })
+
+        const challengeForUser1 = yield* generateAndSignChallenge(
+          user1.mainKeyPair
         )
 
-        const challengeForUser1 = yield* _(
-          generateAndSignChallenge(user1.mainKeyPair)
+        const challengeForUser2 = yield* generateAndSignChallenge(
+          user2.mainKeyPair
         )
 
-        const challengeForUser2 = yield* _(
-          generateAndSignChallenge(user2.mainKeyPair)
-        )
-
-        const inviteLink1 = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink1 =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: forClubUuid,
             },
           })
-        )
 
         // user1 joins the club
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: commonHeaders,
-            payload: {
-              code: inviteLink1.link.code,
-              contactsImported: false,
-              signedChallenge: challengeForUser1.signedChallenge,
-              publicKey: challengeForUser1.publicKey,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
+        yield* app.ClubsMember.joinClub({
+          headers: commonHeaders,
+          payload: {
+            code: inviteLink1.link.code,
+            contactsImported: false,
+            signedChallenge: challengeForUser1.signedChallenge,
+            publicKey: challengeForUser1.publicKey,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
 
-        const inviteLink2 = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink2 =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: forClubUuid,
             },
           })
-        )
 
         // user2 joins the club
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: commonHeaders,
-            payload: {
-              code: inviteLink2.link.code,
-              contactsImported: false,
-              signedChallenge: challengeForUser2.signedChallenge,
-              publicKey: challengeForUser2.publicKey,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
+        yield* app.ClubsMember.joinClub({
+          headers: commonHeaders,
+          payload: {
+            code: inviteLink2.link.code,
+            contactsImported: false,
+            signedChallenge: challengeForUser2.signedChallenge,
+            publicKey: challengeForUser2.publicKey,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
+
+        const secondChallengeForUser1 = yield* generateAndSignChallenge(
+          user1.mainKeyPair
         )
 
-        const secondChallengeForUser1 = yield* _(
-          generateAndSignChallenge(user1.mainKeyPair)
-        )
-
-        const clubMembers = yield* _(
-          app.ClubsMember.getClubContacts({
-            headers: commonHeaders,
-            payload: {
-              clubUuid: forClubUuid,
-              publicKey: secondChallengeForUser1.publicKey,
-              publicKeyV2: secondChallengeForUser1.publicKeyV2,
-              signedChallenge: secondChallengeForUser1.signedChallenge,
-            },
-          })
-        )
+        const clubMembers = yield* app.ClubsMember.getClubContacts({
+          headers: commonHeaders,
+          payload: {
+            clubUuid: forClubUuid,
+            publicKey: secondChallengeForUser1.publicKey,
+            publicKeyV2: secondChallengeForUser1.publicKeyV2,
+            signedChallenge: secondChallengeForUser1.signedChallenge,
+          },
+        })
 
         expect(clubMembers.items).toHaveLength(2)
         expect(clubMembers.clubUuid).toEqual(forClubUuid)
@@ -159,60 +149,55 @@ describe('Get club contacts', () => {
 
   it('Should return error for invalid challenge', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
         const forClubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                clubImageUrl: SOME_URL,
-                name: 'someName',
-                description: Option.some('someDescription'),
-                membersCountLimit: 100,
-                uuid: forClubUuid,
-                validUntil: CLUB_VALID_UNTIL,
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              clubImageUrl: SOME_URL,
+              name: 'someName',
+              description: Option.some('someDescription'),
+              membersCountLimit: 100,
+              uuid: forClubUuid,
+              validUntil: CLUB_VALID_UNTIL,
+              reportLimit: 10,
             },
-          })
+          },
+        })
+
+        const challengeForUser = yield* generateAndSignChallenge(
+          user1.mainKeyPair
         )
 
-        const challengeForUser = yield* _(
-          generateAndSignChallenge(user1.mainKeyPair)
-        )
-
-        const inviteLink = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: forClubUuid,
             },
           })
+
+        yield* app.ClubsMember.joinClub({
+          headers: commonHeaders,
+          payload: {
+            code: inviteLink.link.code,
+            contactsImported: false,
+            signedChallenge: challengeForUser.signedChallenge,
+            publicKey: challengeForUser.publicKey,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
+
+        const secondChallengeForUser = yield* generateAndSignChallenge(
+          user2.mainKeyPair
         )
 
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: commonHeaders,
-            payload: {
-              code: inviteLink.link.code,
-              contactsImported: false,
-              signedChallenge: challengeForUser.signedChallenge,
-              publicKey: challengeForUser.publicKey,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
-        )
-
-        const secondChallengeForUser = yield* _(
-          generateAndSignChallenge(user2.mainKeyPair)
-        )
-
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.getClubContacts({
             headers: commonHeaders,
             payload: {
@@ -232,107 +217,97 @@ describe('Get club contacts', () => {
 
   it('Should return error 400 if user want to see members of a club he is not part of', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
         const forClubUuid1 = generateClubUuid()
         const forClubUuid2 = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                clubImageUrl: SOME_URL,
-                name: 'someName',
-                description: Option.some('someDescription'),
-                membersCountLimit: 100,
-                uuid: forClubUuid1,
-                validUntil: CLUB_VALID_UNTIL,
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              clubImageUrl: SOME_URL,
+              name: 'someName',
+              description: Option.some('someDescription'),
+              membersCountLimit: 100,
+              uuid: forClubUuid1,
+              validUntil: CLUB_VALID_UNTIL,
+              reportLimit: 10,
             },
-          })
+          },
+        })
+
+        const challengeForUser1 = yield* generateAndSignChallenge(
+          user1.mainKeyPair
         )
 
-        const challengeForUser1 = yield* _(
-          generateAndSignChallenge(user1.mainKeyPair)
-        )
-
-        const inviteLink1 = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink1 =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: forClubUuid1,
             },
           })
-        )
 
         // user1 joins the first club
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: commonHeaders,
-            payload: {
-              code: inviteLink1.link.code,
-              contactsImported: false,
-              signedChallenge: challengeForUser1.signedChallenge,
-              publicKey: challengeForUser1.publicKey,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
+        yield* app.ClubsMember.joinClub({
+          headers: commonHeaders,
+          payload: {
+            code: inviteLink1.link.code,
+            contactsImported: false,
+            signedChallenge: challengeForUser1.signedChallenge,
+            publicKey: challengeForUser1.publicKey,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
+
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              clubImageUrl: SOME_URL,
+              name: 'someName',
+              description: Option.some('someDescription'),
+              membersCountLimit: 100,
+              uuid: forClubUuid2,
+              validUntil: CLUB_VALID_UNTIL,
+              reportLimit: 10,
             },
-          })
+          },
+        })
+
+        const challengeForUser2 = yield* generateAndSignChallenge(
+          user2.mainKeyPair
         )
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                clubImageUrl: SOME_URL,
-                name: 'someName',
-                description: Option.some('someDescription'),
-                membersCountLimit: 100,
-                uuid: forClubUuid2,
-                validUntil: CLUB_VALID_UNTIL,
-                reportLimit: 10,
-              },
-            },
-          })
-        )
-
-        const challengeForUser2 = yield* _(
-          generateAndSignChallenge(user2.mainKeyPair)
-        )
-
-        const inviteLink2 = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink2 =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: forClubUuid2,
             },
           })
-        )
 
         // user2 joins the second club
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: commonHeaders,
-            payload: {
-              code: inviteLink2.link.code,
-              contactsImported: false,
-              signedChallenge: challengeForUser2.signedChallenge,
-              publicKey: challengeForUser2.publicKey,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
+        yield* app.ClubsMember.joinClub({
+          headers: commonHeaders,
+          payload: {
+            code: inviteLink2.link.code,
+            contactsImported: false,
+            signedChallenge: challengeForUser2.signedChallenge,
+            publicKey: challengeForUser2.publicKey,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
+
+        const secondChallengeForUser2 = yield* generateAndSignChallenge(
+          user2.mainKeyPair
         )
 
-        const secondChallengeForUser2 = yield* _(
-          generateAndSignChallenge(user2.mainKeyPair)
-        )
-
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.getClubContacts({
             headers: commonHeaders,
             payload: {
@@ -351,62 +326,57 @@ describe('Get club contacts', () => {
 
   it('Should return error 404 for requesting users of non existing club', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
         const forClubUuid = generateClubUuid()
         const notExistingClubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                clubImageUrl: SOME_URL,
-                name: 'someName',
-                description: Option.some('someDescription'),
-                membersCountLimit: 100,
-                uuid: forClubUuid,
-                validUntil: CLUB_VALID_UNTIL,
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              clubImageUrl: SOME_URL,
+              name: 'someName',
+              description: Option.some('someDescription'),
+              membersCountLimit: 100,
+              uuid: forClubUuid,
+              validUntil: CLUB_VALID_UNTIL,
+              reportLimit: 10,
             },
-          })
+          },
+        })
+
+        const challengeForUser1 = yield* generateAndSignChallenge(
+          user1.mainKeyPair
         )
 
-        const challengeForUser1 = yield* _(
-          generateAndSignChallenge(user1.mainKeyPair)
-        )
-
-        const inviteLink = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: forClubUuid,
             },
           })
-        )
 
         // user1 joins the club
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: commonHeaders,
-            payload: {
-              code: inviteLink.link.code,
-              contactsImported: false,
-              signedChallenge: challengeForUser1.signedChallenge,
-              publicKey: challengeForUser1.publicKey,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
+        yield* app.ClubsMember.joinClub({
+          headers: commonHeaders,
+          payload: {
+            code: inviteLink.link.code,
+            contactsImported: false,
+            signedChallenge: challengeForUser1.signedChallenge,
+            publicKey: challengeForUser1.publicKey,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
+
+        const challengeForUser2 = yield* generateAndSignChallenge(
+          user1.mainKeyPair
         )
 
-        const challengeForUser2 = yield* _(
-          generateAndSignChallenge(user1.mainKeyPair)
-        )
-
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.getClubContacts({
             headers: commonHeaders,
             payload: {
@@ -426,61 +396,56 @@ describe('Get club contacts', () => {
 
   it('Should return error 404 for non existing club member requesting other club members', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const internalApp = yield* NodeTestingInternalApp
         const forClubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                clubImageUrl: SOME_URL,
-                name: 'someName',
-                description: Option.some('someDescription'),
-                membersCountLimit: 100,
-                uuid: forClubUuid,
-                validUntil: CLUB_VALID_UNTIL,
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              clubImageUrl: SOME_URL,
+              name: 'someName',
+              description: Option.some('someDescription'),
+              membersCountLimit: 100,
+              uuid: forClubUuid,
+              validUntil: CLUB_VALID_UNTIL,
+              reportLimit: 10,
             },
-          })
-        )
+          },
+        })
 
-        const inviteLink = yield* _(
-          internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
+        const inviteLink =
+          yield* internalApp.ClubsAdmin.generateClubInviteLinkForAdmin({
             payload: {
               clubUuid: forClubUuid,
             },
           })
-        )
 
-        const challengeForUser1 = yield* _(
-          generateAndSignChallenge(user1.mainKeyPair)
+        const challengeForUser1 = yield* generateAndSignChallenge(
+          user1.mainKeyPair
         )
 
         // user1 joins the club
-        yield* _(
-          app.ClubsMember.joinClub({
-            headers: commonHeaders,
-            payload: {
-              code: inviteLink.link.code,
-              contactsImported: false,
-              signedChallenge: challengeForUser1.signedChallenge,
-              publicKey: challengeForUser1.publicKey,
-              vexlNotificationToken: Option.some(
-                'vexl_nt_test' as VexlNotificationToken
-              ),
-              publicKeyV2: Option.none(),
-            },
-          })
+        yield* app.ClubsMember.joinClub({
+          headers: commonHeaders,
+          payload: {
+            code: inviteLink.link.code,
+            contactsImported: false,
+            signedChallenge: challengeForUser1.signedChallenge,
+            publicKey: challengeForUser1.publicKey,
+            vexlNotificationToken: Option.some(
+              'vexl_nt_test' as VexlNotificationToken
+            ),
+            publicKeyV2: Option.none(),
+          },
+        })
+
+        const challengeForUser2 = yield* generateAndSignChallenge(
+          user2.mainKeyPair
         )
 
-        const challengeForUser2 = yield* _(
-          generateAndSignChallenge(user2.mainKeyPair)
-        )
-
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           app.ClubsMember.getClubContacts({
             headers: commonHeaders,
             payload: {
@@ -503,35 +468,33 @@ describe('Get club contacts', () => {
       'true',
       async () => {
         await runPromiseInMockedEnvironment(
-          Effect.gen(function* (_) {
-            const app = yield* _(NodeTestingApp)
-            const internalApp = yield* _(NodeTestingInternalApp)
+          Effect.gen(function* () {
+            const app = yield* NodeTestingApp
+            const internalApp = yield* NodeTestingInternalApp
             const forClubUuid = generateClubUuid()
 
-            yield* _(
-              internalApp.ClubsAdmin.createClub({
-                payload: {
-                  club: {
-                    clubImageUrl: SOME_URL,
-                    name: 'someName',
-                    description: Option.some('someDescription'),
-                    membersCountLimit: 100,
-                    uuid: forClubUuid,
-                    validUntil: CLUB_VALID_UNTIL,
-                    reportLimit: 10,
-                  },
+            yield* internalApp.ClubsAdmin.createClub({
+              payload: {
+                club: {
+                  clubImageUrl: SOME_URL,
+                  name: 'someName',
+                  description: Option.some('someDescription'),
+                  membersCountLimit: 100,
+                  uuid: forClubUuid,
+                  validUntil: CLUB_VALID_UNTIL,
+                  reportLimit: 10,
                 },
-              })
-            )
+              },
+            })
 
-            const {id: clubId} = yield* _(
+            const {id: clubId} = yield* pipe(
               ClubsDbService,
               Effect.flatMap((clubsDb) =>
                 clubsDb.findClubByUuid({uuid: forClubUuid})
               ),
               Effect.flatten
             )
-            const clubMembersDb = yield* _(ClubMembersDbService)
+            const clubMembersDb = yield* ClubMembersDbService
             const insertMember = (
               user: MockedUser,
               publicKeyV2: PublicKeyV2 | null
@@ -545,24 +508,22 @@ describe('Get club contacts', () => {
                 publicKeyV2,
               })
 
-            const {publicKey: user2PublicKeyV2} = yield* _(generateV2KeyPair())
-            yield* _(insertMember(user1, null))
-            yield* _(insertMember(user2, user2PublicKeyV2))
+            const {publicKey: user2PublicKeyV2} = yield* generateV2KeyPair()
+            yield* insertMember(user1, null)
+            yield* insertMember(user2, user2PublicKeyV2)
 
-            const challengeForUser1 = yield* _(
-              generateAndSignChallenge(user1.mainKeyPair)
+            const challengeForUser1 = yield* generateAndSignChallenge(
+              user1.mainKeyPair
             )
-            const clubMembers = yield* _(
-              app.ClubsMember.getClubContacts({
-                headers: commonHeaders,
-                payload: {
-                  clubUuid: forClubUuid,
-                  publicKey: challengeForUser1.publicKey,
-                  publicKeyV2: challengeForUser1.publicKeyV2,
-                  signedChallenge: challengeForUser1.signedChallenge,
-                },
-              })
-            )
+            const clubMembers = yield* app.ClubsMember.getClubContacts({
+              headers: commonHeaders,
+              payload: {
+                clubUuid: forClubUuid,
+                publicKey: challengeForUser1.publicKey,
+                publicKeyV2: challengeForUser1.publicKeyV2,
+                signedChallenge: challengeForUser1.signedChallenge,
+              },
+            })
 
             expect(clubMembers.items).toEqual([
               user2.mainKeyPair.publicKeyPemBase64,

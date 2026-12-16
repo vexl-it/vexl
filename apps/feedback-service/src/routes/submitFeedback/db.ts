@@ -21,8 +21,8 @@ const UpsertFeedbackResult = Schema.Struct({
   previousStars: Schema.NullOr(Schema.Int),
 })
 
-const makeUpsertFeedbackService = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
+const makeUpsertFeedbackService = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
   return SqlSchema.single({
     Request: FeedbackInsert,

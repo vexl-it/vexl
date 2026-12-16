@@ -30,8 +30,8 @@ export class S3Service extends Context.Tag('S3Service')<
 >() {
   static readonly Live = Layer.effect(
     S3Service,
-    Effect.gen(function* (_) {
-      const {region, bucketName, endpoint, forcePathStyle} = yield* _(s3Config)
+    Effect.gen(function* () {
+      const {region, bucketName, endpoint, forcePathStyle} = yield* s3Config
       // Credentials come from the standard AWS_* env vars.
       const s3Client = new S3Client({
         region,

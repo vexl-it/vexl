@@ -54,9 +54,9 @@ const rowToShortLink = (row: ShortLinkRow): ShortLink =>
 const selectShortLinks = (
   slug: string | null
 ): Effect.Effect<readonly ShortLink[], SqlError, PgClient.PgClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    const rows = yield* _(sql<ShortLinkRow>`
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
+    const rows = yield* sql<ShortLinkRow>`
       SELECT
         l.slug,
         l.target_url,
@@ -91,7 +91,7 @@ const selectShortLinks = (
         l.slug
       ORDER BY
         l.created_at DESC
-    `)
+    `
 
     return pipe(rows, Array.map(rowToShortLink))
   })
@@ -113,26 +113,24 @@ const insertShortLink = (
   SqlError | ShortLinkSlugTakenError,
   PgClient.PgClient
 > =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    yield* _(
-      sql`
-        INSERT INTO
-          backoffice_short_links (slug, target_url)
-        VALUES
-          (
-            ${slug},
-            ${targetUrl}
-          )
-      `.pipe(
-        Effect.catchIf(
-          isUniqueViolationError,
-          () => new ShortLinkSlugTakenError({slug})
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
+    yield* sql`
+      INSERT INTO
+        backoffice_short_links (slug, target_url)
+      VALUES
+        (
+          ${slug},
+          ${targetUrl}
         )
+    `.pipe(
+      Effect.catchIf(
+        isUniqueViolationError,
+        () => new ShortLinkSlugTakenError({slug})
       )
     )
 
-    return yield* _(
+    return yield* pipe(
       findShortLink(slug),
       Effect.flatMap(Effect.fromNullable),
       Effect.orDie
@@ -161,34 +159,34 @@ export const updateShortLinkTarget = (
   slug: string,
   targetUrl: string
 ): Effect.Effect<ShortLink | null, SqlError, PgClient.PgClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    yield* _(sql`
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
+    yield* sql`
       UPDATE backoffice_short_links
       SET
         target_url = ${targetUrl},
         updated_at = now()
       WHERE
         slug = ${slug}
-    `)
-    yield* _(invalidateShortLinkTarget(slug))
+    `
+    yield* invalidateShortLinkTarget(slug)
 
-    return yield* _(findShortLink(slug))
+    return yield* findShortLink(slug)
   })
 
 export const deleteShortLink = (
   slug: string
 ): Effect.Effect<boolean, SqlError, PgClient.PgClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    const rows = yield* _(sql<{readonly slug: string}>`
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
+    const rows = yield* sql<{readonly slug: string}>`
       DELETE FROM backoffice_short_links
       WHERE
         slug = ${slug}
       RETURNING
         slug
-    `)
-    yield* _(invalidateShortLinkTarget(slug))
+    `
+    yield* invalidateShortLinkTarget(slug)
 
     return Array.isNonEmptyReadonlyArray(rows)
   })
@@ -196,9 +194,9 @@ export const deleteShortLink = (
 const findShortLinkTargetInDb = (
   slug: string
 ): Effect.Effect<string | null, SqlError, PgClient.PgClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    const rows = yield* _(sql<{readonly targetUrl: string}>`
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
+    const rows = yield* sql<{readonly targetUrl: string}>`
       SELECT
         target_url
       FROM
@@ -207,7 +205,7 @@ const findShortLinkTargetInDb = (
         slug = ${slug}
       LIMIT
         1
-    `)
+    `
 
     return pipe(
       rows,
@@ -221,12 +219,12 @@ const findShortLinkTargetInDb = (
 export const findShortLinkTarget = (
   slug: string
 ): Effect.Effect<string | null, SqlError, PgClient.PgClient> =>
-  Effect.gen(function* (_) {
-    const cached = yield* _(getCachedShortLinkTarget(slug))
+  Effect.gen(function* () {
+    const cached = yield* getCachedShortLinkTarget(slug)
     if (Option.isSome(cached)) return cached.value
 
-    const targetUrl = yield* _(findShortLinkTargetInDb(slug))
-    if (targetUrl !== null) yield* _(cacheShortLinkTarget(slug, targetUrl))
+    const targetUrl = yield* findShortLinkTargetInDb(slug)
+    if (targetUrl !== null) yield* cacheShortLinkTarget(slug, targetUrl)
 
     return targetUrl
   })
@@ -235,9 +233,9 @@ export const findShortLinkTarget = (
 export const recordShortLinkClick = (
   slug: string
 ): Effect.Effect<void, SqlError, PgClient.PgClient> =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
-    yield* _(sql`
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
+    yield* sql`
       INSERT INTO
         backoffice_short_link_clicks (slug, DAY, count)
       VALUES
@@ -249,5 +247,5 @@ export const recordShortLinkClick = (
       ON CONFLICT (slug, DAY) DO UPDATE
       SET
         count = backoffice_short_link_clicks.count + 1
-    `)
+    `
   })

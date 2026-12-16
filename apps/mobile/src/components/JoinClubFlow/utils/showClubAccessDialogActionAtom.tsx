@@ -16,11 +16,11 @@ import {SharableQrCode} from '../../SharableQrCode'
 export const showClubAccessDialogActionAtom = atom(null, (get, set) => {
   const {t} = get(translationAtom)
 
-  return Effect.gen(function* (_) {
-    const clubKeys = yield* _(set(createClubKeysActionAtom))
+  return Effect.gen(function* () {
+    const clubKeys = yield* set(createClubKeysActionAtom)
     const langCode = t('localeName')
 
-    const vexlNotificationToken = yield* _(set(generateVexlTokenActionAtom))
+    const vexlNotificationToken = yield* set(generateVexlTokenActionAtom)
 
     const link = createClubAdmitionRequestLink({
       langCode,
@@ -29,33 +29,29 @@ export const showClubAccessDialogActionAtom = atom(null, (get, set) => {
       publicKeyV2: clubKeys.keyPair.publicKey,
     })
 
-    const confirmed = yield* _(
-      set(globalDialogAtom, {
-        title: t('clubs.requestClubAccess'),
-        subtitle: t('clubs.requestClubAccessInfo'),
-        positiveButtonText: t('common.share'),
-        negativeButtonText: t('common.close'),
-        children: (
-          <Stack alignItems="center" paddingVertical="$4">
-            <SharableQrCode
-              size={300}
-              value={link}
-              logo={require('../../images/app_logo.png')}
-            />
-          </Stack>
-        ),
-      })
-    )
+    const confirmed = yield* set(globalDialogAtom, {
+      title: t('clubs.requestClubAccess'),
+      subtitle: t('clubs.requestClubAccessInfo'),
+      positiveButtonText: t('common.share'),
+      negativeButtonText: t('common.close'),
+      children: (
+        <Stack alignItems="center" paddingVertical="$4">
+          <SharableQrCode
+            size={300}
+            value={link}
+            logo={require('../../images/app_logo.png')}
+          />
+        </Stack>
+      ),
+    })
 
     if (!confirmed) return
 
     set(addKeyToWaitingForAdmissionActionAtom, clubKeys)
 
-    yield* _(
-      Effect.promise(async () => {
-        await Share.share({message: link})
-      })
-    )
+    yield* Effect.promise(async () => {
+      await Share.share({message: link})
+    })
   }).pipe(
     Effect.catchAll((e) => {
       reportError('error', new Error('Error while requesting club access'), {e})

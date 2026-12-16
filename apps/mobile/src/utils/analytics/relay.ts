@@ -4,7 +4,7 @@ import {
   encodeRelayedAnalyticsState,
   OHTTP_REQUEST_CONTENT_TYPE,
 } from '@vexl-next/rest-api/src/services/metrics/contracts'
-import {Cause, Duration, Effect, Option, Random, Schema} from 'effect'
+import {Cause, Duration, Effect, Option, pipe, Random, Schema} from 'effect'
 import {atom} from 'jotai'
 import {platform, sessionCountryPrefixAtom} from '../../api'
 import {version} from '../environment'
@@ -42,16 +42,16 @@ export const uploadAnalyticsStateAtom = atom(
     return Option.map(
       get(analyticsRelayAtom),
       (relay) => (state) =>
-        Effect.gen(function* (_) {
-          const request = yield* _(
+        Effect.gen(function* () {
+          const request = yield* pipe(
             encapsulateRequest({
               keyConfig: relay.gatewayKeyConfig,
               plaintext: encodeRelayedAnalyticsState({client, state}),
             }),
             Effect.mapError((cause) => new AnalyticsUploadError({cause}))
           )
-          const relayUrl = yield* _(Random.choice(relay.relayUrls))
-          const response = yield* _(
+          const relayUrl = yield* Random.choice(relay.relayUrls)
+          const response = yield* pipe(
             Effect.tryPromise({
               try: async (signal) =>
                 await fetch(relayUrl, {
@@ -69,7 +69,7 @@ export const uploadAnalyticsStateAtom = atom(
             })
           )
           if (!response.ok)
-            return yield* _(new AnalyticsUploadError({status: response.status}))
+            return yield* new AnalyticsUploadError({status: response.status})
         })
     )
   }

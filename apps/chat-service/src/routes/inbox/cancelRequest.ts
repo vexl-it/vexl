@@ -19,33 +19,29 @@ export const cancelRequest = HttpApiBuilder.handler(
   'Inboxes',
   'cancelRequestApproval',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const commonMetricAttributes = commonMetricAttributesFromHeaders(
         req.headers
       )
-      const security = yield* _(CurrentSecurity)
+      const security = yield* CurrentSecurity
 
-      const {receiverInbox} = yield* _(
-        findAndEnsureReceiverAndSenderInbox({
-          receiver: req.payload.publicKey,
-          sender: security.publicKey,
-        })
-      )
+      const {receiverInbox} = yield* findAndEnsureReceiverAndSenderInbox({
+        receiver: req.payload.publicKey,
+        sender: security.publicKey,
+      })
 
-      const senderPublicKey = yield* _(encryptPublicKey(security.publicKey))
+      const senderPublicKey = yield* encryptPublicKey(security.publicKey)
 
-      const messagesDb = yield* _(MessagesDbService)
-      const sentMessage = yield* _(
-        messagesDb.insertMessageForInbox({
-          message: req.payload.message,
-          inboxId: receiverInbox.id,
-          senderPublicKey,
-          type: 'CANCEL_REQUEST_MESSAGING',
-        })
-      )
+      const messagesDb = yield* MessagesDbService
+      const sentMessage = yield* messagesDb.insertMessageForInbox({
+        message: req.payload.message,
+        inboxId: receiverInbox.id,
+        senderPublicKey,
+        type: 'CANCEL_REQUEST_MESSAGING',
+      })
 
-      yield* _(reportMessageSent(1, commonMetricAttributes))
-      yield* _(reportRequestCanceled(1, commonMetricAttributes))
+      yield* reportMessageSent(1, commonMetricAttributes)
+      yield* reportRequestCanceled(1, commonMetricAttributes)
 
       return {
         ...messageRecordToServerMessage({
@@ -56,8 +52,8 @@ export const cancelRequest = HttpApiBuilder.handler(
       } satisfies CancelApprovalResponse
     }).pipe(
       withInboxActionRedisLock(
-        Effect.gen(function* (_) {
-          const security = yield* _(CurrentSecurity)
+        Effect.gen(function* () {
+          const security = yield* CurrentSecurity
           return security.publicKey
         }),
         req.payload.publicKey
@@ -72,33 +68,29 @@ export const cancelRequestV2 = HttpApiBuilder.handler(
   'Inboxes',
   'cancelRequestApprovalV2',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const commonMetricAttributes = commonMetricAttributesFromHeaders(
         req.headers
       )
-      yield* _(validateChallengeInBody(req.payload))
+      yield* validateChallengeInBody(req.payload)
 
-      const {receiverInbox} = yield* _(
-        findAndEnsureReceiverAndSenderInbox({
-          receiver: req.payload.receiverPublicKey,
-          sender: req.payload.publicKey,
-        })
-      )
+      const {receiverInbox} = yield* findAndEnsureReceiverAndSenderInbox({
+        receiver: req.payload.receiverPublicKey,
+        sender: req.payload.publicKey,
+      })
 
-      const senderPublicKey = yield* _(encryptPublicKey(req.payload.publicKey))
+      const senderPublicKey = yield* encryptPublicKey(req.payload.publicKey)
 
-      const messagesDb = yield* _(MessagesDbService)
-      const sentMessage = yield* _(
-        messagesDb.insertMessageForInbox({
-          message: req.payload.message,
-          inboxId: receiverInbox.id,
-          senderPublicKey,
-          type: 'CANCEL_REQUEST_MESSAGING',
-        })
-      )
+      const messagesDb = yield* MessagesDbService
+      const sentMessage = yield* messagesDb.insertMessageForInbox({
+        message: req.payload.message,
+        inboxId: receiverInbox.id,
+        senderPublicKey,
+        type: 'CANCEL_REQUEST_MESSAGING',
+      })
 
-      yield* _(reportMessageSent(1, commonMetricAttributes))
-      yield* _(reportRequestCanceled(1, commonMetricAttributes))
+      yield* reportMessageSent(1, commonMetricAttributes)
+      yield* reportRequestCanceled(1, commonMetricAttributes)
 
       return {
         ...messageRecordToServerMessage({

@@ -185,8 +185,8 @@ export function createOfferFormPublishAtoms({
       const {t} = get(translationAtom)
       const importedContactsCount = get(importedContactsCountAtom)
 
-      return Effect.gen(function* (_) {
-        const valid = yield* _(set(validateOfferFormAndShowDialogActionAtom))
+      return Effect.gen(function* () {
+        const valid = yield* set(validateOfferFormAndShowDialogActionAtom)
         if (!valid) return false
 
         const form = get(workingFormAtom)
@@ -194,7 +194,7 @@ export function createOfferFormPublishAtoms({
 
         const belowProgressLeft = getAudienceProgressTexts(get, form)
 
-        yield* _(set(checkNotificationPermissionsAndAskIfPossibleActionAtom))
+        yield* set(checkNotificationPermissionsAndAskIfPossibleActionAtom)
 
         set(progressModal.show, {
           title: t('offerForm.offerEncryption.encryptingYourOffer'),
@@ -206,14 +206,12 @@ export function createOfferFormPublishAtoms({
         })
 
         const offerId = newOfferId()
-        const {inbox} = yield* _(
-          set(upsertInboxOnBeAndLocallyActionAtom, {
-            for: 'myOffer',
-            offerId,
-          })
-        )
+        const {inbox} = yield* set(upsertInboxOnBeAndLocallyActionAtom, {
+          for: 'myOffer',
+          offerId,
+        })
 
-        yield* _(numberOfFriendsLoadedEffect)
+        yield* numberOfFriendsLoadedEffect
 
         const payloadPublic = formatOfferPublicPart(
           offerFormStateToNewOfferPublicPart({
@@ -222,47 +220,43 @@ export function createOfferFormPublishAtoms({
           })
         )
 
-        yield* _(
-          set(createOfferFromCompleteDataActionAtom, {
-            offerId,
-            payloadPublic: {
-              ...payloadPublic,
-              authorClientVersion: version,
-              goldenAvatarType,
-            },
+        yield* set(createOfferFromCompleteDataActionAtom, {
+          offerId,
+          payloadPublic: {
+            ...payloadPublic,
+            authorClientVersion: version,
+            goldenAvatarType,
+          },
 
-            intendedConnectionLevel: form.intendedConnectionLevel,
-            intendedClubs: [...form.selectedClubsUuids],
-            onProgress: (progress) => {
-              set(progressModal.showStep, {
-                progress,
-                textData: {
-                  title: t('offerForm.offerEncryption.encryptingYourOffer'),
-                  belowProgressLeft: belowProgressLeft.loadingText,
-                  bottomText: t(
-                    'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
-                  ),
-                },
-              })
-            },
-            offerKey: inbox.privateKey,
-          })
-        )
+          intendedConnectionLevel: form.intendedConnectionLevel,
+          intendedClubs: [...form.selectedClubsUuids],
+          onProgress: (progress) => {
+            set(progressModal.showStep, {
+              progress,
+              textData: {
+                title: t('offerForm.offerEncryption.encryptingYourOffer'),
+                belowProgressLeft: belowProgressLeft.loadingText,
+                bottomText: t(
+                  'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
+                ),
+              },
+            })
+          },
+          offerKey: inbox.privateKey,
+        })
 
-        yield* _(
-          set(progressModal.hideDeffered, {
-            data: {
-              title: t('offerForm.offerEncryption.doneOfferPoster'),
-              bottomText: t(
-                'offerForm.offerEncryption.yourFriendsAndFriendsOfFriends'
-              ),
-              belowProgressLeft: belowProgressLeft.doneText,
-              belowProgressRight: t('progressBar.DONE'),
-              indicateProgress: {type: 'progress', percentage: 100},
-            },
-            delayMs: 3000,
-          })
-        )
+        yield* set(progressModal.hideDeffered, {
+          data: {
+            title: t('offerForm.offerEncryption.doneOfferPoster'),
+            bottomText: t(
+              'offerForm.offerEncryption.yourFriendsAndFriendsOfFriends'
+            ),
+            belowProgressLeft: belowProgressLeft.doneText,
+            belowProgressRight: t('progressBar.DONE'),
+            indicateProgress: {type: 'progress', percentage: 100},
+          },
+          delayMs: 3000,
+        })
 
         set(lastUsedOfferSpokenLanguagesAtom, [...form.spokenLanguages])
 
@@ -365,17 +359,15 @@ export function createOfferFormPublishAtoms({
   const editOfferActionAtom = atom(null, (get, set) => {
     const {t} = get(translationAtom)
 
-    const mainEffect = Effect.gen(function* (_) {
+    const mainEffect = Effect.gen(function* () {
       const offer = get(singleOfferAtom(get(editedOfferIdAtom)))
       const committed = get(committedFormAtom)
 
       // this should never happen as we are setting the form from existing offer
       if (!offer?.ownershipInfo) {
-        return yield* _(
-          Effect.fail({
-            _tag: 'NotFoundError' as const,
-          } satisfies SomeError)
-        )
+        return yield* Effect.fail({
+          _tag: 'NotFoundError' as const,
+        } satisfies SomeError)
       }
 
       const targetRecipientsHasChanged =
@@ -395,46 +387,42 @@ export function createOfferFormPublishAtoms({
         indicateProgress: {type: 'intermediate'},
       })
 
-      yield* _(numberOfFriendsLoadedEffect)
+      yield* numberOfFriendsLoadedEffect
       const payloadPublic = formatOfferPublicPart(
         mergeOfferFormStateIntoPublicPart(committed, offer.offerInfo.publicPart)
       )
 
-      yield* _(
-        set(updateOfferActionAtom, {
-          payloadPublic,
-          adminId: offer.ownershipInfo.adminId,
-          symmetricKey: offer.offerInfo.privatePart.symmetricKey,
-          intendedConnectionLevel: committed.intendedConnectionLevel,
-          intendedClubs: [...committed.selectedClubsUuids],
-          updatePrivateParts: targetRecipientsHasChanged,
-          onProgress: (progress) => {
-            set(progressModal.showStep, {
-              progress,
-              textData: {
-                title: t('offerForm.offerEncryption.encryptingYourOffer'),
-                belowProgressLeft: belowProgressLeft.loadingText,
-                bottomText: t(
-                  'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
-                ),
-              },
-            })
-          },
-        })
-      )
+      yield* set(updateOfferActionAtom, {
+        payloadPublic,
+        adminId: offer.ownershipInfo.adminId,
+        symmetricKey: offer.offerInfo.privatePart.symmetricKey,
+        intendedConnectionLevel: committed.intendedConnectionLevel,
+        intendedClubs: [...committed.selectedClubsUuids],
+        updatePrivateParts: targetRecipientsHasChanged,
+        onProgress: (progress) => {
+          set(progressModal.showStep, {
+            progress,
+            textData: {
+              title: t('offerForm.offerEncryption.encryptingYourOffer'),
+              belowProgressLeft: belowProgressLeft.loadingText,
+              bottomText: t(
+                'offerForm.offerEncryption.dontCloseTheAppCanTakeAWhile'
+              ),
+            },
+          })
+        },
+      })
 
-      yield* _(
-        set(progressModal.hideDeffered, {
-          data: {
-            title: t('editOffer.offerEditSuccess'),
-            belowProgressLeft: get(offerActiveAtom)
-              ? belowProgressLeft.doneText
-              : undefined,
-            indicateProgress: {type: 'done'},
-          },
-          delayMs: 2000,
-        })
-      )
+      yield* set(progressModal.hideDeffered, {
+        data: {
+          title: t('editOffer.offerEditSuccess'),
+          belowProgressLeft: get(offerActiveAtom)
+            ? belowProgressLeft.doneText
+            : undefined,
+          indicateProgress: {type: 'done'},
+        },
+        delayMs: 2000,
+      })
     }).pipe(
       Effect.match({
         onSuccess: () => true,
@@ -452,17 +440,17 @@ export function createOfferFormPublishAtoms({
       })
     )
 
-    return Effect.gen(function* (_) {
-      const valid = yield* _(set(validateOfferFormAndShowDialogActionAtom))
+    return Effect.gen(function* () {
+      const valid = yield* set(validateOfferFormAndShowDialogActionAtom)
       if (!valid) return false
-      return yield* _(mainEffect)
+      return yield* mainEffect
     })
   })
 
   const toggleOfferActiveAtom = atom(null, (get, set) => {
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const offer = get(singleOfferAtom(get(editedOfferIdAtom)))
       if (!offer?.ownershipInfo) return false
 
@@ -487,34 +475,30 @@ export function createOfferFormPublishAtoms({
         indicateProgress: {type: 'intermediate'},
       })
 
-      yield* _(
-        set(updateOfferActionAtom, {
-          payloadPublic: {
-            ...offer.offerInfo.publicPart,
-            active: targetValue,
-          },
-          adminId: offer.ownershipInfo.adminId,
-          symmetricKey: offer.offerInfo.privatePart.symmetricKey,
-          intendedConnectionLevel,
-          intendedClubs,
-          updatePrivateParts: false,
-        })
-      )
+      yield* set(updateOfferActionAtom, {
+        payloadPublic: {
+          ...offer.offerInfo.publicPart,
+          active: targetValue,
+        },
+        adminId: offer.ownershipInfo.adminId,
+        symmetricKey: offer.offerInfo.privatePart.symmetricKey,
+        intendedConnectionLevel,
+        intendedClubs,
+        updatePrivateParts: false,
+      })
 
-      yield* _(
-        set(progressModal.hideDeffered, {
-          data: {
-            title: targetValue
-              ? t('editOffer.resumingOfferSuccess')
-              : t('editOffer.pausingOfferSuccess'),
-            belowProgressLeft: targetValue
-              ? belowProgressLeft.doneText
-              : undefined,
-            indicateProgress: {type: 'done'},
-          },
-          delayMs: 1500,
-        })
-      )
+      yield* set(progressModal.hideDeffered, {
+        data: {
+          title: targetValue
+            ? t('editOffer.resumingOfferSuccess')
+            : t('editOffer.pausingOfferSuccess'),
+          belowProgressLeft: targetValue
+            ? belowProgressLeft.doneText
+            : undefined,
+          indicateProgress: {type: 'done'},
+        },
+        delayMs: 1500,
+      })
 
       return true
     }).pipe(
@@ -539,19 +523,17 @@ export function createOfferFormPublishAtoms({
   const pauseOrResumeOfferActionAtom = atom(null, (get, set) => {
     const {t} = get(translationAtom)
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       if (get(offerActiveAtom)) {
-        const confirmed = yield* _(
-          set(globalDialogAtom, {
-            title: t('editOffer.pauseOfferTitle'),
-            subtitle: t('editOffer.pauseOfferDescription'),
-            positiveButtonText: t('editOffer.yesPause'),
-            negativeButtonText: t('common.cancel'),
-          })
-        )
+        const confirmed = yield* set(globalDialogAtom, {
+          title: t('editOffer.pauseOfferTitle'),
+          subtitle: t('editOffer.pauseOfferDescription'),
+          positiveButtonText: t('editOffer.yesPause'),
+          negativeButtonText: t('common.cancel'),
+        })
         if (!confirmed) return false
       }
-      return yield* _(set(toggleOfferActiveAtom))
+      return yield* set(toggleOfferActiveAtom)
     })
   })
 
@@ -568,17 +550,15 @@ export function createOfferFormPublishAtoms({
     (get, set): Effect.Effect<boolean> => {
       const {t} = get(translationAtom)
 
-      return Effect.gen(function* (_) {
-        const choice = yield* _(
-          set(globalChoiceDialogAtom, {
-            title: t('editOffer.unpublishedChangesTitle'),
-            subtitle: t('editOffer.unpublishedChangesDescription'),
-            positiveButtonText: t('editOffer.publish'),
-            negativeButtonText: t('editOffer.discard'),
-            negativeButtonVariant: 'destructive',
-            dismissLabel: t('common.close'),
-          })
-        )
+      return Effect.gen(function* () {
+        const choice = yield* set(globalChoiceDialogAtom, {
+          title: t('editOffer.unpublishedChangesTitle'),
+          subtitle: t('editOffer.unpublishedChangesDescription'),
+          positiveButtonText: t('editOffer.publish'),
+          negativeButtonText: t('editOffer.discard'),
+          negativeButtonVariant: 'destructive',
+          dismissLabel: t('common.close'),
+        })
 
         if (choice === 'dismissed') return false
         if (choice === 'negative') {
@@ -586,7 +566,7 @@ export function createOfferFormPublishAtoms({
           return true
         }
 
-        return yield* _(set(editOfferActionAtom))
+        return yield* set(editOfferActionAtom)
       })
     }
   )

@@ -113,32 +113,30 @@ const createJobStream = Effect.map(RedisConnectionService, (connection) =>
     SendMessageTasksManagerError,
     RedisConnectionService
   >((emit) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const prefix =
         yield* RedisNamespacePrefixConfigFailWithSendMessageTasksManagerError
 
       const processJob = async (job: Job<unknown, void>): Promise<void> => {
         await emit.single(job.data)
       }
-      yield* _(
-        Effect.acquireRelease(
-          Effect.try({
-            try: () =>
-              new Worker(PENDING_TASKS_QUEUE_NAME, processJob, {
-                connection,
-                prefix,
-              }),
-            catch: (e) =>
-              new SendMessageTasksManagerError({
-                cause: e,
-                message: 'Failed to create pending tasks worker',
-              }),
-          }),
-          (worker) =>
-            Effect.promise(async () => {
-              await worker.close()
-            })
-        )
+      yield* Effect.acquireRelease(
+        Effect.try({
+          try: () =>
+            new Worker(PENDING_TASKS_QUEUE_NAME, processJob, {
+              connection,
+              prefix,
+            }),
+          catch: (e) =>
+            new SendMessageTasksManagerError({
+              cause: e,
+              message: 'Failed to create pending tasks worker',
+            }),
+        }),
+        (worker) =>
+          Effect.promise(async () => {
+            await worker.close()
+          })
       )
     })
   ).pipe(

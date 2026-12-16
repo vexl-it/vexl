@@ -32,11 +32,10 @@ export class RedisPubSubService extends Context.Tag('RedisPubSubService')<
 >() {
   static Live = Layer.scoped(
     RedisPubSubService,
-    Effect.gen(function* (_) {
-      const redisConnection = yield* _(RedisConnectionService)
-      const subscriberConnection = yield* _(
-        duplicateRedisAndConnect(redisConnection)
-      )
+    Effect.gen(function* () {
+      const redisConnection = yield* RedisConnectionService
+      const subscriberConnection =
+        yield* duplicateRedisAndConnect(redisConnection)
 
       const publish = (
         channel: string,
@@ -49,7 +48,7 @@ export class RedisPubSubService extends Context.Tag('RedisPubSubService')<
 
       const subscribe = (channel: string): Stream.Stream<string, RedisError> =>
         Stream.asyncScoped<string, RedisError>((emit) =>
-          Effect.gen(function* (_) {
+          Effect.gen(function* () {
             const onMessage = (ch: string, message: string): void => {
               if (channel === ch) {
                 void emit.single(message)
@@ -57,26 +56,21 @@ export class RedisPubSubService extends Context.Tag('RedisPubSubService')<
             }
 
             subscriberConnection.on('message', onMessage)
-            yield* _(
-              Effect.addFinalizer(() =>
-                Effect.sync(() => {
-                  subscriberConnection.off('message', onMessage)
-                })
-              )
+            yield* Effect.addFinalizer(() =>
+              Effect.sync(() => {
+                subscriberConnection.off('message', onMessage)
+              })
             )
 
-            yield* _(
-              Effect.acquireRelease(
-                Effect.tryPromise({
-                  try: async () =>
-                    await subscriberConnection.subscribe(channel),
-                  catch: (cause) => new RedisError({cause}),
-                }),
-                () =>
-                  Effect.sync(() => {
-                    void subscriberConnection.unsubscribe(channel)
-                  })
-              )
+            yield* Effect.acquireRelease(
+              Effect.tryPromise({
+                try: async () => await subscriberConnection.subscribe(channel),
+                catch: (cause) => new RedisError({cause}),
+              }),
+              () =>
+                Effect.sync(() => {
+                  void subscriberConnection.unsubscribe(channel)
+                })
             )
           })
         )

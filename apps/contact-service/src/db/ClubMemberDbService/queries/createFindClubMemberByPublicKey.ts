@@ -11,8 +11,8 @@ export const FindClubMemberByPublicKeyParams = Schema.Struct({
 export type FindClubMemberByPublicKeyParams =
   typeof FindClubMemberByPublicKeyParams.Type
 
-export const createFindClubMemeberByPublicKey = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createFindClubMemeberByPublicKey = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: FindClubMemberByPublicKeyParams,

@@ -9,8 +9,8 @@ export const UpdateReportClubRequest = Schema.Struct({
 })
 export type UpdateReportClubRequest = typeof UpdateReportClubRequest.Type
 
-export const createUpdateReportClub = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateReportClub = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdateReportClubRequest,

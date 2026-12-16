@@ -5,7 +5,7 @@ import {
 } from '@vexl-next/domain/src/general/notes'
 import {aesEncrpytE} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {type ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
-import {Effect, Schema, type ConfigError} from 'effect'
+import {Effect, pipe, Schema, type ConfigError} from 'effect'
 import {easKey} from '../configs'
 import {NoteAdminIdHashed, NoteRepostIdHashed} from '../db/NoteDbService/domain'
 
@@ -19,11 +19,11 @@ const deterministicEncrypt = (
   UnexpectedServerError | ConfigError.ConfigError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const key = yield* _(easKey)
+  Effect.gen(function* () {
+    const key = yield* easKey
     const encrypt = aesEncrpytE(key, true)
 
-    return yield* _(
+    return yield* pipe(
       encrypt(value),
       Effect.catchAll((e) =>
         Effect.zipRight(

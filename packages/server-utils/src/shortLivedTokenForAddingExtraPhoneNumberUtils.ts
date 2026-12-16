@@ -14,7 +14,7 @@ import {
   CryptoBoxSignature,
   type CryptoError,
 } from '@vexl-next/generic-utils/src/effect-helpers/crypto'
-import {Effect, Schema, String} from 'effect/index'
+import {Effect, pipe, Schema, String} from 'effect/index'
 import {type ParseError} from 'effect/ParseResult'
 import {ServerCrypto} from './ServerCrypto'
 
@@ -32,21 +32,19 @@ export const createShortLivedTokenForAddingExtraPhoneNumber = ({
   ParseError | CryptoError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const crypto = yield* _(ServerCrypto)
-    const encodedPayload = yield* _(
-      Schema.encode(ShortLivedTokenForAddingExtraPhoneNumberEncodedPayload)({
-        purpose: 'addExtraPhoneNumber',
-        phoneNumberHash,
-        publicKeyV2,
-        expiresAt: unixMillisecondsFromNow(TOKEN_EXPIRES_AFTER_MILLIS),
-      })
-    )
-    const signature = yield* _(crypto.cryptoBoxSign(encodedPayload))
-    return yield* _(
-      Schema.decode(ShortLivedTokenForAddingExtraPhoneNumber)(
-        `${encodedPayload}${TOKEN_SEPARATOR}${signature}`
-      )
+  Effect.gen(function* () {
+    const crypto = yield* ServerCrypto
+    const encodedPayload = yield* Schema.encode(
+      ShortLivedTokenForAddingExtraPhoneNumberEncodedPayload
+    )({
+      purpose: 'addExtraPhoneNumber',
+      phoneNumberHash,
+      publicKeyV2,
+      expiresAt: unixMillisecondsFromNow(TOKEN_EXPIRES_AFTER_MILLIS),
+    })
+    const signature = yield* crypto.cryptoBoxSign(encodedPayload)
+    return yield* Schema.decode(ShortLivedTokenForAddingExtraPhoneNumber)(
+      `${encodedPayload}${TOKEN_SEPARATOR}${signature}`
     )
   })
 
@@ -87,11 +85,11 @@ export const verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber = ({
   BadShortLivedTokenForAddingExtraPhoneNumberError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const crypto = yield* _(ServerCrypto)
-    const {encodedPayload, signature} = yield* _(parseTokenParts(token))
+  Effect.gen(function* () {
+    const crypto = yield* ServerCrypto
+    const {encodedPayload, signature} = yield* parseTokenParts(token)
 
-    const isValid = yield* _(
+    const isValid = yield* pipe(
       crypto.cryptoBoxVerifySignature(encodedPayload, signature),
       Effect.catchAll(() =>
         Effect.fail(
@@ -103,13 +101,11 @@ export const verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber = ({
     )
 
     if (!isValid)
-      return yield* _(
-        new BadShortLivedTokenForAddingExtraPhoneNumberError({
-          reason: 'CryptoError',
-        })
-      )
+      return yield* new BadShortLivedTokenForAddingExtraPhoneNumberError({
+        reason: 'CryptoError',
+      })
 
-    const payload = yield* _(
+    const payload = yield* pipe(
       Schema.decode(ShortLivedTokenForAddingExtraPhoneNumberEncodedPayload)(
         encodedPayload
       ),
@@ -123,18 +119,14 @@ export const verifyAndDecodeShortLivedTokenForAddingExtraPhoneNumber = ({
     )
 
     if (payload.expiresAt < unixMillisecondsNow())
-      return yield* _(
-        new BadShortLivedTokenForAddingExtraPhoneNumberError({
-          reason: 'Expired',
-        })
-      )
+      return yield* new BadShortLivedTokenForAddingExtraPhoneNumberError({
+        reason: 'Expired',
+      })
 
     if (payload.publicKeyV2 !== expectedPublicKeyV2)
-      return yield* _(
-        new BadShortLivedTokenForAddingExtraPhoneNumberError({
-          reason: 'PublicKeyMismatch',
-        })
-      )
+      return yield* new BadShortLivedTokenForAddingExtraPhoneNumberError({
+        reason: 'PublicKeyMismatch',
+      })
 
     return payload
   })

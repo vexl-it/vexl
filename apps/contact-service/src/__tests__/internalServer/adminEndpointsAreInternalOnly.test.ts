@@ -22,10 +22,10 @@ const INTERNAL_REQUESTS = pipe(
 describe('Internal endpoints', () => {
   it('are not served by the public server', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const publicClient = yield* _(HttpClient.HttpClient)
+      Effect.gen(function* () {
+        const publicClient = yield* HttpClient.HttpClient
         for (const request of INTERNAL_REQUESTS) {
-          const response = yield* _(publicClient.execute(request))
+          const response = yield* publicClient.execute(request)
           expect(response.status).toBe(404)
         }
       })
@@ -34,24 +34,26 @@ describe('Internal endpoints', () => {
 
   it('are served by the internal server behind the admin token', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalClient = yield* _(InternalServerTestClient)
+      Effect.gen(function* () {
+        const internalClient = yield* InternalServerTestClient
         for (const request of INTERNAL_REQUESTS) {
-          const response = yield* _(internalClient.execute(request))
+          const response = yield* internalClient.execute(request)
           expect(response.status).toBe(401)
         }
 
-        const legacyUrlTokenResponse = yield* _(
-          internalClient.get('/api/v1/clubs/admin', {
+        const legacyUrlTokenResponse = yield* internalClient.get(
+          '/api/v1/clubs/admin',
+          {
             urlParams: {adminToken: TEST_ADMIN_TOKEN},
-          })
+          }
         )
         expect(legacyUrlTokenResponse.status).toBe(401)
 
-        const validTokenResponse = yield* _(
-          internalClient.get('/api/v1/clubs/admin', {
+        const validTokenResponse = yield* internalClient.get(
+          '/api/v1/clubs/admin',
+          {
             headers: {'x-admin-token': TEST_ADMIN_TOKEN},
-          })
+          }
         )
         expect(validTokenResponse.status).toBe(200)
       })

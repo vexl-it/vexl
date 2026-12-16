@@ -26,8 +26,8 @@ export const CreateUserParams = Schema.Struct({
 })
 export type CreateUserParams = Schema.Schema.Type<typeof CreateUserParams>
 
-export const createInsertUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: CreateUserParams,

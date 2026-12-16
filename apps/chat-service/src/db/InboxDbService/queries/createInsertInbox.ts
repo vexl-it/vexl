@@ -13,24 +13,22 @@ export const InsertInboxParams = Schema.Struct({
 })
 export type InsertInboxParams = Schema.Schema.Type<typeof InsertInboxParams>
 
-export const createInsertInbox = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertInbox = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const resolver = yield* _(
-    SqlResolver.void('insertInbox', {
-      Request: InsertInboxParams,
-      execute: (params) => sql`
-        INSERT INTO
-          inbox ${sql.insert(
-          params.map((one) => ({
-            ...one,
-            platform: one.platform ?? null,
-            clientVersion: one.clientVersion ?? null,
-          }))
-        )}
-      `,
-    })
-  )
+  const resolver = yield* SqlResolver.void('insertInbox', {
+    Request: InsertInboxParams,
+    execute: (params) => sql`
+      INSERT INTO
+        inbox ${sql.insert(
+        params.map((one) => ({
+          ...one,
+          platform: one.platform ?? null,
+          clientVersion: one.clientVersion ?? null,
+        }))
+      )}
+    `,
+  })
 
   return flow(
     resolver.execute,

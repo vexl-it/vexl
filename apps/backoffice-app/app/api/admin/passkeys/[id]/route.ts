@@ -30,20 +30,20 @@ const passkeyId = (context: RouteContext) =>
 
 export const PATCH = (request: NextRequest, context: RouteContext) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(requireSessionSection(request, 'admins'))
-      const id = yield* _(passkeyId(context))
-      const {sections} = yield* _(decodeBody(request, UpdatePasskeyRequest))
-      const passkey = yield* _(updatePasskeySections(id, sections))
+    Effect.gen(function* () {
+      yield* requireSessionSection(request, 'admins')
+      const id = yield* passkeyId(context)
+      const {sections} = yield* decodeBody(request, UpdatePasskeyRequest)
+      const passkey = yield* updatePasskeySections(id, sections)
       return jsonOk({passkey})
     })
   )
 
 export const DELETE = (request: NextRequest, context: RouteContext) =>
   handleAccessRequest(
-    Effect.gen(function* (_) {
-      yield* _(requireSessionSection(request, 'admins'))
-      yield* _(deletePasskey(yield* _(passkeyId(context))))
+    Effect.gen(function* () {
+      yield* requireSessionSection(request, 'admins')
+      yield* deletePasskey(yield* passkeyId(context))
       return noContent()
     })
   )

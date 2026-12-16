@@ -12,10 +12,9 @@ export const toCompatiblePublicKeyArray =
       publicKeyV2?: PublicKeyV2 | null | undefined | Option.Option<PublicKeyV2>
     }>
   ) =>
-    Effect.gen(function* (_) {
-      const minimalVersionSupportingV2Keys = yield* _(
-        appVersionSupportingV2KeysConfig
-      )
+    Effect.gen(function* () {
+      const minimalVersionSupportingV2Keys =
+        yield* appVersionSupportingV2KeysConfig
 
       const forVersion = Option.getOrElse(forVersionO, () => 0)
 

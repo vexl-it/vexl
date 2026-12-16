@@ -47,8 +47,8 @@ export class VerificationStateDbService extends Context.Tag(
 )<VerificationStateDbService, VerificationStateDbOperations>() {
   static readonly Live = Layer.effect(
     VerificationStateDbService,
-    Effect.gen(function* (_) {
-      const redis = yield* _(RedisService)
+    Effect.gen(function* () {
+      const redis = yield* RedisService
       const storeVerificationState = redis.set(PhoneVerificationState)
       const getPhoneVerificationState = redis.get(PhoneVerificationState)
 

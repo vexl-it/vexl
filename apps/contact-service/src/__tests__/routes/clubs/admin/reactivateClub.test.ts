@@ -4,7 +4,7 @@ import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {ClubCannotBeReactivatedError} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Effect, Either, Option, Schema} from 'effect'
+import {Effect, Either, Option, pipe, Schema} from 'effect'
 import {NodeTestingInternalApp} from '../../../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../../../utils/runPromiseInMockedEnvironment'
 
@@ -13,48 +13,46 @@ const SOME_URL = Schema.decodeSync(UriString)('https://some.url')
 describe('Reactivate club', () => {
   beforeEach(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM club_invitation_link`)
-        yield* _(sql`DELETE FROM club_member`)
-        yield* _(sql`DELETE FROM club_member_count_change`)
-        yield* _(sql`DELETE FROM club`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM club_invitation_link`
+        yield* sql`DELETE FROM club_member`
+        yield* sql`DELETE FROM club_member_count_change`
+        yield* sql`DELETE FROM club`
       })
     )
   })
 
   it('Reactivates an eligible inactive club', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
         const clubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                uuid: clubUuid,
-                name: 'Inactive club',
-                description: Option.none(),
-                membersCountLimit: 100,
-                clubImageUrl: SOME_URL,
-                validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              uuid: clubUuid,
+              name: 'Inactive club',
+              description: Option.none(),
+              membersCountLimit: 100,
+              clubImageUrl: SOME_URL,
+              validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              reportLimit: 10,
             },
-          })
-        )
+          },
+        })
 
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE club
           SET
             made_inactive_at = now(),
             made_inactive_reason = 'FLAGGED'
           WHERE
             UUID = ${clubUuid}
-        `)
-        yield* _(sql`
+        `
+        yield* sql`
           INSERT INTO
             club_member (
               club_id,
@@ -75,8 +73,8 @@ describe('Reactivate club', () => {
             club
           WHERE
             UUID = ${clubUuid}
-        `)
-        yield* _(sql`
+        `
+        yield* sql`
           INSERT INTO
             club_member_count_change (club_id, DAY, joined_count, left_count)
           SELECT
@@ -88,13 +86,11 @@ describe('Reactivate club', () => {
             club
           WHERE
             UUID = ${clubUuid}
-        `)
+        `
 
-        const response = yield* _(
-          internalApp.ClubsAdmin.reactivateClub({
-            payload: {clubUuid},
-          })
-        )
+        const response = yield* internalApp.ClubsAdmin.reactivateClub({
+          payload: {clubUuid},
+        })
 
         expect(response.clubInfo.madeInactiveAt).toEqual(Option.none())
         expect(response.clubInfo.madeInactiveReason).toEqual(Option.none())
@@ -109,27 +105,25 @@ describe('Reactivate club', () => {
 
   it('Rejects a club past its validity date', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
         const clubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                uuid: clubUuid,
-                name: 'Expired club',
-                description: Option.none(),
-                membersCountLimit: 100,
-                clubImageUrl: SOME_URL,
-                validUntil: new Date(Date.now() - 24 * 60 * 60 * 1000),
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              uuid: clubUuid,
+              name: 'Expired club',
+              description: Option.none(),
+              membersCountLimit: 100,
+              clubImageUrl: SOME_URL,
+              validUntil: new Date(Date.now() - 24 * 60 * 60 * 1000),
+              reportLimit: 10,
             },
-          })
-        )
+          },
+        })
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           internalApp.ClubsAdmin.reactivateClub({
             payload: {clubUuid},
           }),
@@ -149,28 +143,26 @@ describe('Reactivate club', () => {
 
   it('Rejects a club whose report count reached its limit', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
         const clubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                uuid: clubUuid,
-                name: 'Flagged club',
-                description: Option.none(),
-                membersCountLimit: 100,
-                clubImageUrl: SOME_URL,
-                validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
-                reportLimit: 1,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              uuid: clubUuid,
+              name: 'Flagged club',
+              description: Option.none(),
+              membersCountLimit: 100,
+              clubImageUrl: SOME_URL,
+              validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              reportLimit: 1,
             },
-          })
-        )
+          },
+        })
 
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE club
           SET
             report = report_limit,
@@ -178,9 +170,9 @@ describe('Reactivate club', () => {
             made_inactive_reason = 'FLAGGED'
           WHERE
             UUID = ${clubUuid}
-        `)
+        `
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           internalApp.ClubsAdmin.reactivateClub({
             payload: {clubUuid},
           }),
@@ -200,10 +192,10 @@ describe('Reactivate club', () => {
 
   it('Returns not found for an unknown club', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           internalApp.ClubsAdmin.reactivateClub({
             payload: {clubUuid: generateClubUuid()},
           }),

@@ -1,0 +1,66 @@
+{
+  "encrypted": {
+    "version": 1,
+    "publicKey": "V2_PUB_7UkoxijRwsbq6QM4kFmVYSlZJzpcY_k2NsFGFKyHN9E",
+    "ciphertext": "o8dqTHZv_T4Ol0Tx5pHOTUhhVJgHBXLTYLjzYHm7FiwY1S3Clj6HjY7_FNDAWaneHSwL_NcKKRODU1L5XP7N-Wm6mKDDBJeZ2DMHCR74IxSCgN6AVSCYB__WU4mHNuXTLLDLpaO3AP1Np499xfe3lurFtRFuteu_qCeCZus2tJMWy3ZVi6chr4c3MXMdLwy50Ii5X0Y9_dSrqEruu6nVkJORXaLCawhO3slll4EmWDc2eS9mvx10jUiaAJnImCXw0k10F12MPVi1xb8vVLVnFbBwXNc5pkFYhQWyhN8sS4v9y3S2SVap5JgbT9ANWqlVKSqhJhz5750TPNi2nlCfAyZMuIUamASU-kMGrN6PYgiO_utCX4xmRpIWUOuy29veytaXWYfmZ3ctxiPj8TSlzsXsl0TBpsIQ9puL82GN7u76vyCMcunfU8-iujVM8nzPYZZwcUaJs9QBYFh7iO4Hri3UNPEivM3UQcmRTcsUloMEHxKbQMm_EbRXu0kns3VQme9UnF0LLTn-UzvrW3NTzdfE70c7l-1HpKtaaRGNtFoe6VlVq1hjUpOI27wnVuyoPl4cEPRK3K6YpqtfbFuTVE-xW2D-_Jel-SgqYq1A6XVFOqYZrVKJe00CSDfLn0Tey7tM3lVeW-5lovi-xBvH9WciR684DZFTS-rHJapqXUo_3OkW3aBM-AdCdDphp60PBRZQ2BaBV2XP41nwDNNtoFklJIIzxw5OeQ4vQWi_pwRHBkACGw3GT-hWSL9-pfMqSYsFvKogdcqoIOVp2Cdj5_4FptfWsH6fix4nSi1ZALnDIQyFXqhi0sqHcf1jk4jGK8dR2fZ0B7SU51zdJyFPS_FkEfRT-L0evnhFaeixS6QmiHqncuuzqV807aY4yBcc_JAXIenXEePsogry9poORYfer0ovxYMRu9Khrqg6XrMBGWUFMwhgz9YNoy40bmfXStnvWaOtMX5n11X1QgGbz6asSW68p4pPvU5Rwbl3o907_P8wvYlnr8hYdrGfbXTftdB5vVJ7CRwdbUPOh9qZ9Ep2O1DBw73897LT31u6kc70Y7t2sROxO7GhTocwX9o_87sxNuZQ-fmo7ZtBgnlE205fG6GwvhV-L_f2HvA4kv4w-0FRa_qcmz8zxPeyjard8Ec7Fo2ZgJ6zHrvwkoYN31Puijmrmz0GcmYudNqG8N5kVnxyQAlutIz6j0z7MrYAzpEvmDm_lN5TrIjiH7VJrRgNuj6jxLWdlSwUmalPfkVwyCWyz4mj0yYm1VuleWitx_6lfhWHQGR72YE3zSXttVbzjQfKMTbB66_H-2vQaWkp7daoh0pEQG6rKQ1Tfqa25AgYpPloU84R9EiJ7IrQhc9CaDNx-1HOZSkDEnq36CB1cO97u5F1NsLfqe2liuGFGiBJSZHoE7wQQbn6HBmxuUrw549eyjZsqvf3MdsoTyobvEqej26j5yQUypFwn1nOFybz_vdY0pToyVMIkx7-mIwx4ePC12fqxCl1DB0QlyQHrjPQagHR8WtGRb3LZWXR_CDiwu89Kudx9-G3XFtnyDu1t7KgFNAXBW4BsI4SAjFjg7s3WUPYLraUc4TJ2WAUqluZ5G-MrsLW77aIF7gnJFShfmFt6RGaaQhxBflDXDHH2o2dnC0VcQcDLJqirxA0yRRCx2wzaDWWxKkWab2pZcjG8zu6ibNf5iTb27aMErYNYgywk61cj0_KcQ2qIBXZRCxFlAtxwUtyaYaQJFY7KukiNFipS6OzifpQpVVTCJ7g57EVdDvnBA8otEcIQbfA6Bexz6-alv-KGQXvWRSg0DLfhgWRk90CBrhR5RIcPUiixfPC-U_bjxj32tIiMAit1P43eaSMXQT7uqMeiS4Zk9EnTPWVbUUp3KrIJQhEVMnI9sTwsFeD1hIvbnwJk3h3eYU_jc8s3NLQoN6WkDZ3IgvLMQ7zB_khfVLzoY6KHJBkaf6YaSnXR66iRNzERF5XNoi3eqP7aOnV5XVqCelXxDKBD0PsyfCd0AlFKsHUSJ1WsPddn22l5HHrSHuzwtYvqTtotU8ONnZ7Qb7LOF0ePL_jurpWOWVA",
+    "phoneNumberLastDigits": "42"
+  },
+  "plaintext": {
+    "session": {
+      "phoneNumber": "+12025550142",
+      "sessionCredentials": {
+        "publicKey": "public",
+        "hash": "main-hash",
+        "signature": "signature",
+        "vexlAuthHeader": "VexlAuth eyJwayI6IlYyX1BVQl9maXh0dXJlIiwiaGFzaCI6Im1haW4taGFzaCJ9.CBSig-signature"
+      },
+      "privateKey": {
+        "publicKeyPemBase64": "public",
+        "privateKeyPemBase64": "private"
+      },
+      "keyPairV2": {
+        "publicKey": "V2_PUB_fixture",
+        "privateKey": "V2_PRIV_fixture"
+      },
+      "isLiquidityProvider": false
+    },
+    "masterSeed": "4444444444444444444444444444444444444444444444444444444444444444",
+    "legacyInboxKeys": [
+      {
+        "publicKeyPemBase64": "public",
+        "privateKeyPemBase64": "private"
+      }
+    ],
+    "legacyClubKeys": {
+      "00000000-0000-4000-8000-000000000001": {
+        "keyPair": {
+          "publicKey": "V2_PUB_fixture",
+          "privateKey": "V2_PRIV_fixture"
+        },
+        "oldKeyPair": {
+          "publicKeyPemBase64": "public",
+          "privateKeyPemBase64": "private"
+        }
+      }
+    },
+    "legacyClubKeysWaitingForAdmission": [
+      {
+        "keyPair": {
+          "publicKey": "V2_PUB_fixture",
+          "privateKey": "V2_PRIV_fixture"
+        },
+        "oldKeyPair": {
+          "publicKeyPemBase64": "public",
+          "privateKeyPemBase64": "private"
+        }
+      }
+    ],
+    "notificationSecret": {
+      "secret": "vexl_nt_secret_fixture"
+    },
+    "derivationCounters": {
+      "nextInboxIndex": 8,
+      "nextClubIndex": 5
+    }
+  }
+}

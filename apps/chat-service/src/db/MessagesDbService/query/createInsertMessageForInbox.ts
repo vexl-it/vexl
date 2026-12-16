@@ -27,11 +27,11 @@ const generateExpiresAt = (lowerLimit: number, upperLimit: number): Date => {
   return new Date(Date.now() + toExpireAfterDays * 24 * 60 * 60 * 1000)
 }
 
-export const createInsertMessageForInbox = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
+export const createInsertMessageForInbox = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
-  const lowerExpirationLimit = yield* _(messageExpirationLowerLimitDaysConfig)
-  const upperExpirationLimit = yield* _(messageExpirationUpperLimitDaysConfig)
+  const lowerExpirationLimit = yield* messageExpirationLowerLimitDaysConfig
+  const upperExpirationLimit = yield* messageExpirationUpperLimitDaysConfig
 
   const query = SqlSchema.findOne({
     Request: InsertMessageForInboxParams,

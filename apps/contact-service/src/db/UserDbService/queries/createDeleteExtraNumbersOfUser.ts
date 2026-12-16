@@ -4,8 +4,8 @@ import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {Effect, flow} from 'effect'
 import {UserRecordId} from '../domain'
 
-export const createDeleteExtraNumbersOfUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteExtraNumbersOfUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UserRecordId,

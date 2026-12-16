@@ -15,26 +15,22 @@ export const verifyExtraPhoneNumberHandler = HttpApiBuilder.handler(
   'ExtraPhoneNumber',
   'verifyExtraPhoneNumber',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
       if (Option.isNone(security.publicKeyV2))
-        return yield* _(
-          new UnauthorizedError({
-            status: 401,
-            cause: new Error('Adding extra phone numbers requires publicKeyV2'),
-          })
-        )
+        return yield* new UnauthorizedError({
+          status: 401,
+          cause: new Error('Adding extra phone numbers requires publicKeyV2'),
+        })
       const publicKeyV2 = security.publicKeyV2.value
 
-      return yield* _(
-        consumePhoneVerification(req.payload, (verification) =>
-          createShortLivedTokenForAddingExtraPhoneNumber({
-            phoneNumberHash: verification.phoneNumber,
-            publicKeyV2,
-          }).pipe(
-            Effect.map((token) => ({hash: verification.phoneNumber, token})),
-            UnexpectedServerError.wrapErrors('Error while creating token')
-          )
+      return yield* consumePhoneVerification(req.payload, (verification) =>
+        createShortLivedTokenForAddingExtraPhoneNumber({
+          phoneNumberHash: verification.phoneNumber,
+          publicKeyV2,
+        }).pipe(
+          Effect.map((token) => ({hash: verification.phoneNumber, token})),
+          UnexpectedServerError.wrapErrors('Error while creating token')
         )
       )
     }).pipe(

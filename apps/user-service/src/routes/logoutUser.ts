@@ -10,11 +10,11 @@ export const logoutUserHandler = HttpApiBuilder.handler(
   'root',
   'logoutUser',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const usersDb = yield* _(LoggedInUsersDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const usersDb = yield* LoggedInUsersDbService
 
-      yield* _(usersDb.deleteUser(security.publicKey))
+      yield* usersDb.deleteUser(security.publicKey)
 
       return 'ok'
     }).pipe(makeEndpointEffect)

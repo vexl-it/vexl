@@ -10,7 +10,7 @@ import {RateLimitingService} from '../RateLimiting'
 
 export const mockedRateLimitingLayer = Layer.effect(
   RateLimitingService,
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const whitelistedIps = MutableHashSet.empty<string>()
     const rateLimitState = MutableHashMap.empty<string, number>()
 

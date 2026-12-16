@@ -12,31 +12,25 @@ export const submitUpgradeAuthHandler = HttpApiBuilder.handler(
   'submitUpgradeAuth',
   (req) =>
     makeEndpointEffect(
-      Effect.gen(function* (_) {
-        const security = yield* _(CurrentSecurity)
-        const usersDb = yield* _(LoggedInUsersDbService)
+      Effect.gen(function* () {
+        const security = yield* CurrentSecurity
+        const usersDb = yield* LoggedInUsersDbService
 
-        yield* _(
-          verifyChallengeResponse(
-            req.payload.publicKeyV2,
-            req.payload.challenge,
-            req.payload.signature
-          )
+        yield* verifyChallengeResponse(
+          req.payload.publicKeyV2,
+          req.payload.challenge,
+          req.payload.signature
         )
 
-        yield* _(
-          usersDb.updatePublicKeyV2({
-            publicKey: security.publicKey,
-            publicKeyV2: req.payload.publicKeyV2,
-          })
-        )
+        yield* usersDb.updatePublicKeyV2({
+          publicKey: security.publicKey,
+          publicKeyV2: req.payload.publicKeyV2,
+        })
 
-        const vexlAuthHeader = yield* _(
-          createVexlAuthHeader({
-            hash: security.hash,
-            publicKeyV2: req.payload.publicKeyV2,
-          })
-        )
+        const vexlAuthHeader = yield* createVexlAuthHeader({
+          hash: security.hash,
+          publicKeyV2: req.payload.publicKeyV2,
+        })
 
         return {
           vexlAuthHeader,

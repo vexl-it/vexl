@@ -8,11 +8,12 @@ const DeleteAllPrivatePartsForAdminIdRequest = OfferAdminIdHashed
 export type DeleteAllPrivatePartsForAdminIdRequest =
   typeof DeleteAllPrivatePartsForAdminIdRequest.Type
 
-export const createDeleteAllPrivatePartsForAdminId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteAllPrivatePartsForAdminId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const createDeleteAllPrivatePartsForAdminId = yield* _(
-    SqlResolver.void('createDeleteAllPrivatePartsForAdminId', {
+  const createDeleteAllPrivatePartsForAdminId = yield* SqlResolver.void(
+    'createDeleteAllPrivatePartsForAdminId',
+    {
       Request: DeleteAllPrivatePartsForAdminIdRequest,
       execute: (req) => sql`
         DELETE FROM offer_private USING offer_public
@@ -22,7 +23,7 @@ export const createDeleteAllPrivatePartsForAdminId = Effect.gen(function* (_) {
           sql.in('offer_public.admin_id', req),
         ])}
       `,
-    })
+    }
   )
 
   return flow(

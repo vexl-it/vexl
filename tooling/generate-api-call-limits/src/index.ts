@@ -35,7 +35,7 @@ const Row = Schema.Struct({
 })
 type Row = typeof Row.Type
 
-const extractMaxSpecifiedDailyCountsFromApis = Effect.gen(function* (_) {
+const extractMaxSpecifiedDailyCountsFromApis = Effect.gen(function* () {
   const resultsRows: Row[] = []
   const specifiedEndpoints: string[] = []
   const notSpecifiedEndpoints: string[] = []
@@ -69,15 +69,11 @@ const extractMaxSpecifiedDailyCountsFromApis = Effect.gen(function* (_) {
     })
   }
 
-  yield* _(
-    Effect.logDebug(
-      `Got MaxExpectedDailyCounts for ${specifiedEndpoints.length} endpoints`
-    )
+  yield* Effect.logDebug(
+    `Got MaxExpectedDailyCounts for ${specifiedEndpoints.length} endpoints`
   )
-  yield* _(
-    Effect.logDebug(
-      `Missing MaxSpecifiedDailyCounts for ${notSpecifiedEndpoints.length} endpoints`
-    )
+  yield* Effect.logDebug(
+    `Missing MaxSpecifiedDailyCounts for ${notSpecifiedEndpoints.length} endpoints`
   )
 
   return {resultsRows, specifiedEndpoints, notSpecifiedEndpoints}
@@ -105,26 +101,20 @@ export const getResultsCsv = extractMaxSpecifiedDailyCountsFromApis.pipe(
 export const checkForMissingAnnotations =
   extractMaxSpecifiedDailyCountsFromApis.pipe(
     Effect.flatMap(({notSpecifiedEndpoints, specifiedEndpoints}) =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         if (notSpecifiedEndpoints.length === 0) {
-          yield* _(
-            Effect.log(
-              `Specified all ${specifiedEndpoints.length} endpoints. All good!`
-            )
+          yield* Effect.log(
+            `Specified all ${specifiedEndpoints.length} endpoints. All good!`
           )
           return
         }
 
-        yield* _(
-          Effect.logError(
-            'The following endpoints are missing MaxExpectedDailyCall annotations:',
-            notSpecifiedEndpoints
-          )
+        yield* Effect.logError(
+          'The following endpoints are missing MaxExpectedDailyCall annotations:',
+          notSpecifiedEndpoints
         )
-        yield* _(
-          Effect.die(
-            'Some endpoints are missing MaxExpectedDailyCall annotations'
-          )
+        yield* Effect.die(
+          'Some endpoints are missing MaxExpectedDailyCall annotations'
         )
       })
     )

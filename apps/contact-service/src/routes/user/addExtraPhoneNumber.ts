@@ -7,7 +7,7 @@ import {
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Array, Effect} from 'effect'
+import {Array, Effect, pipe} from 'effect'
 import {ContactDbService} from '../../db/ContactDbService'
 import {UserDbService} from '../../db/UserDbService'
 import {serverHashPhoneNumber} from '../../utils/serverHashContact'
@@ -28,17 +28,15 @@ export const addExtraPhoneNumber = HttpApiBuilder.handler(
         verifyExtraPhoneNumberToken(s, req.payload.token)
       ),
       Effect.flatMap((security) =>
-        Effect.gen(function* (_) {
-          const userDb = yield* _(UserDbService)
-          const contactDb = yield* _(ContactDbService)
+        Effect.gen(function* () {
+          const userDb = yield* UserDbService
+          const contactDb = yield* ContactDbService
 
-          const account = yield* _(findUserOrFail(security))
-          const extraNumberHash = yield* _(
-            serverHashPhoneNumber(security.extraNumberClientHash)
+          const account = yield* findUserOrFail(security)
+          const extraNumberHash = yield* serverHashPhoneNumber(
+            security.extraNumberClientHash
           )
-          const extraNumbers = yield* _(
-            userDb.findExtraNumbersOfUser(account.id)
-          )
+          const extraNumbers = yield* userDb.findExtraNumbersOfUser(account.id)
 
           if (
             extraNumberHash === account.hash ||
@@ -47,24 +45,20 @@ export const addExtraPhoneNumber = HttpApiBuilder.handler(
             return {extraNumberHash, contactsToNotify: []}
 
           if (extraNumbers.length >= MAX_PHONE_NUMBERS_PER_ACCOUNT - 1)
-            return yield* _(Effect.fail(new PhoneNumberLimitReachedError()))
+            return yield* Effect.fail(new PhoneNumberLimitReachedError())
 
-          yield* _(releasePhoneNumber(extraNumberHash))
-          yield* _(contactDb.deleteContactsByHashFrom(extraNumberHash))
-          yield* _(
-            contactDb.deleteContact({
-              hashFrom: account.hash,
-              hashTo: extraNumberHash,
-            })
-          )
-          yield* _(
-            userDb.insertExtraNumber({
-              hash: extraNumberHash,
-              userId: account.id,
-            })
-          )
+          yield* releasePhoneNumber(extraNumberHash)
+          yield* contactDb.deleteContactsByHashFrom(extraNumberHash)
+          yield* contactDb.deleteContact({
+            hashFrom: account.hash,
+            hashTo: extraNumberHash,
+          })
+          yield* userDb.insertExtraNumber({
+            hash: extraNumberHash,
+            userId: account.id,
+          })
 
-          const contactsToNotify = yield* _(
+          const contactsToNotify = yield* pipe(
             contactDb.findContactsByHashFrom(account.hash),
             Effect.map(Array.map((contact) => contact.hashTo))
           )

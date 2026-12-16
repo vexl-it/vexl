@@ -5,11 +5,12 @@ import {Effect, flow} from 'effect'
 import {PrivatePartRecord, PublicPartId} from '../domain'
 
 export const createQueryAllPrivateRecordsByPublicRecordId = Effect.gen(
-  function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  function* () {
+    const sql = yield* PgClient.PgClient
 
-    const QueryOffer = yield* _(
-      SqlResolver.grouped('QueryAllPrivateRecordsByPublicRecordId', {
+    const QueryOffer = yield* SqlResolver.grouped(
+      'QueryAllPrivateRecordsByPublicRecordId',
+      {
         Request: PublicPartId,
         RequestGroupKey: (req) => String(req),
         ResultGroupKey: (res) => String(res.offerId),
@@ -24,7 +25,7 @@ export const createQueryAllPrivateRecordsByPublicRecordId = Effect.gen(
               ${sql.in('offer_id', offerIds)}
           `
         },
-      })
+      }
     )
     return flow(
       QueryOffer.execute,

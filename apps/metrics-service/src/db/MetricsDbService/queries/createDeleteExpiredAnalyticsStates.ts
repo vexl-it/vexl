@@ -12,8 +12,8 @@ export const DeleteExpiredAnalyticsStatesParams = Schema.Struct({
 export type DeleteExpiredAnalyticsStatesParams =
   typeof DeleteExpiredAnalyticsStatesParams.Type
 
-export const createDeleteExpiredAnalyticsStates = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteExpiredAnalyticsStates = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: DeleteExpiredAnalyticsStatesParams,

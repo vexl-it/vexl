@@ -28,42 +28,32 @@ let networkThree: [DummyUser, ...DummyUser[]]
 
 beforeAll(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      networkOne = yield* _(
-        Effect.all([
-          generateKeysAndHasheForNumber('+420733333001'),
-          generateKeysAndHasheForNumber('+420733333002'),
-          generateKeysAndHasheForNumber('+420733333003'),
-        ])
+    Effect.gen(function* () {
+      networkOne = yield* Effect.all([
+        generateKeysAndHasheForNumber('+420733333001'),
+        generateKeysAndHasheForNumber('+420733333002'),
+        generateKeysAndHasheForNumber('+420733333003'),
+      ])
+
+      yield* Effect.forEach(networkOne, (oneUser) =>
+        createAndImportUsersFromNetwork(oneUser, networkOne)
       )
 
-      yield* _(
-        Effect.forEach(networkOne, (oneUser) =>
-          createAndImportUsersFromNetwork(oneUser, networkOne)
-        )
+      networkThree = yield* Effect.all([
+        generateKeysAndHasheForNumber('+420733333301'),
+      ])
+
+      yield* Effect.forEach(networkThree, (threeUser) =>
+        createUserOnNetwork(threeUser)
       )
 
-      networkThree = yield* _(
-        Effect.all([generateKeysAndHasheForNumber('+420733333301')])
-      )
+      networkTwo = yield* Effect.all([
+        generateKeysAndHasheForNumber('+420733333101'),
+        generateKeysAndHasheForNumber('+420733333102'),
+      ])
 
-      yield* _(
-        Effect.forEach(networkThree, (threeUser) =>
-          createUserOnNetwork(threeUser)
-        )
-      )
-
-      networkTwo = yield* _(
-        Effect.all([
-          generateKeysAndHasheForNumber('+420733333101'),
-          generateKeysAndHasheForNumber('+420733333102'),
-        ])
-      )
-
-      yield* _(
-        Effect.forEach(networkTwo, (twoUser) =>
-          createAndImportUsersFromNetwork(twoUser, networkOne)
-        )
+      yield* Effect.forEach(networkTwo, (twoUser) =>
+        createAndImportUsersFromNetwork(twoUser, networkOne)
       )
     })
   )
@@ -72,16 +62,16 @@ beforeAll(async () => {
 describe('Fetch my contacts paginated', () => {
   it('Properly fetches first level contacts (paginated)', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
 
         const userContacts = Array.filter(
           networkOne,
           (u) => u.keys.publicKeyPemBase64 !== me.keys.publicKeyPemBase64
         )
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
 
-        yield* _(setAuthHeaders(me.authHeaders))
+        yield* setAuthHeaders(me.authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -95,23 +85,21 @@ describe('Fetch my contacts paginated', () => {
         )
 
         const PAGE_SIZE = 4
-        const {items} = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers: commonAndSecurityHeaders,
-            urlParams: {level: 'FIRST' as const, limit: PAGE_SIZE},
-          })
-        )
+        const {items} = yield* app.Contact.fetchMyContactsPaginated({
+          headers: commonAndSecurityHeaders,
+          urlParams: {level: 'FIRST' as const, limit: PAGE_SIZE},
+        })
 
-        const sql = yield* _(SqlClient)
+        const sql = yield* SqlClient
 
-        const userInDb = yield* _(sql`
+        const userInDb = yield* sql`
           SELECT
             *
           FROM
             users
           WHERE
             public_key = ${me.keys.publicKeyPemBase64}
-        `)
+        `
         expect(userInDb).toHaveLength(1)
         expect(userInDb[0]).toHaveProperty('appSource', 'Some test')
 
@@ -129,16 +117,16 @@ describe('Fetch my contacts paginated', () => {
 
   it('Properly fetches second level contacts (paginated)', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
         const userContacts = Array.filter(
           networkOne,
           (u) => u.keys.publicKeyPemBase64 !== me.keys.publicKeyPemBase64
         )
 
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
 
-        yield* _(setAuthHeaders(me.authHeaders))
+        yield* setAuthHeaders(me.authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -152,15 +140,13 @@ describe('Fetch my contacts paginated', () => {
         )
 
         const PAGE_SIZE = 20
-        const response = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers: commonAndSecurityHeaders,
-            urlParams: {
-              level: 'SECOND' as const,
-              limit: PAGE_SIZE,
-            },
-          })
-        )
+        const response = yield* app.Contact.fetchMyContactsPaginated({
+          headers: commonAndSecurityHeaders,
+          urlParams: {
+            level: 'SECOND' as const,
+            limit: PAGE_SIZE,
+          },
+        })
 
         expect(
           pipe(response.items, Array.sort(Order.string), Array.join(','))
@@ -174,24 +160,20 @@ describe('Fetch my contacts paginated', () => {
         )
 
         // let's add new second level contacts for already created user in between fetching pages
-        yield* _(
-          Effect.forEach(networkThree, (threeUser) =>
-            importUsersFromNetwork(threeUser, networkOne)
-          )
+        yield* Effect.forEach(networkThree, (threeUser) =>
+          importUsersFromNetwork(threeUser, networkOne)
         )
 
-        yield* _(setAuthHeaders(me.authHeaders))
+        yield* setAuthHeaders(me.authHeaders)
 
-        const secondPageResponse = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers: commonAndSecurityHeaders,
-            urlParams: {
-              level: 'SECOND' as const,
-              limit: PAGE_SIZE,
-              nextPageToken: response.nextPageToken ?? undefined,
-            },
-          })
-        )
+        const secondPageResponse = yield* app.Contact.fetchMyContactsPaginated({
+          headers: commonAndSecurityHeaders,
+          urlParams: {
+            level: 'SECOND' as const,
+            limit: PAGE_SIZE,
+            nextPageToken: response.nextPageToken ?? undefined,
+          },
+        })
 
         expect(
           pipe(
@@ -214,38 +196,34 @@ describe('Fetch my contacts paginated', () => {
   it('Filters second level contacts connected only through unregistered public imported numbers', async () => {
     await withPublicImportCountThreshold(2, async () => {
       await runPromiseInMockedEnvironment(
-        Effect.gen(function* (_) {
-          const alice = yield* _(generateKeysAndHasheForNumber('+420733666001'))
-          const bob = yield* _(generateKeysAndHasheForNumber('+420733666002'))
-          const extraImporter = yield* _(
-            generateKeysAndHasheForNumber('+420733666003')
-          )
-          const publicNumber = yield* _(
-            generateKeysAndHasheForNumber('+420733666004')
-          )
+        Effect.gen(function* () {
+          const alice = yield* generateKeysAndHasheForNumber('+420733666001')
+          const bob = yield* generateKeysAndHasheForNumber('+420733666002')
+          const extraImporter =
+            yield* generateKeysAndHasheForNumber('+420733666003')
+          const publicNumber =
+            yield* generateKeysAndHasheForNumber('+420733666004')
 
-          yield* _(createUserOnNetwork(alice))
-          yield* _(createUserOnNetwork(bob))
-          yield* _(createUserOnNetwork(extraImporter))
+          yield* createUserOnNetwork(alice)
+          yield* createUserOnNetwork(bob)
+          yield* createUserOnNetwork(extraImporter)
 
-          yield* _(importUsersFromNetwork(alice, [publicNumber]))
-          yield* _(importUsersFromNetwork(bob, [publicNumber]))
-          yield* _(importUsersFromNetwork(extraImporter, [publicNumber]))
+          yield* importUsersFromNetwork(alice, [publicNumber])
+          yield* importUsersFromNetwork(bob, [publicNumber])
+          yield* importUsersFromNetwork(extraImporter, [publicNumber])
 
-          const app = yield* _(NodeTestingApp)
-          yield* _(setAuthHeaders(alice.authHeaders))
+          const app = yield* NodeTestingApp
+          yield* setAuthHeaders(alice.authHeaders)
           const headers = makeTestCommonAndSecurityHeaders(alice.authHeaders)
           const secondLevel = 'SECOND'
 
-          const response = yield* _(
-            app.Contact.fetchMyContactsPaginated({
-              headers,
-              urlParams: {
-                level: secondLevel,
-                limit: 20,
-              },
-            })
-          )
+          const response = yield* app.Contact.fetchMyContactsPaginated({
+            headers,
+            urlParams: {
+              level: secondLevel,
+              limit: 20,
+            },
+          })
 
           expect(response.items).not.toContain(bob.keys.publicKeyPemBase64)
           expect(response.items).not.toContain(
@@ -258,35 +236,31 @@ describe('Fetch my contacts paginated', () => {
 
   it('Does not connect second level contacts through banned numbers unless the number is a registered user', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const alice = yield* _(generateKeysAndHasheForNumber('+420733888001'))
-        const bob = yield* _(generateKeysAndHasheForNumber('+420733888002'))
-        const carol = yield* _(generateKeysAndHasheForNumber('+420733888003'))
-        const bankNumber = yield* _(
-          generateKeysAndHasheForNumber('+420733888004')
-        )
-        const bannedRegisteredUser = yield* _(
-          generateKeysAndHasheForNumber('+420733888005')
-        )
+      Effect.gen(function* () {
+        const alice = yield* generateKeysAndHasheForNumber('+420733888001')
+        const bob = yield* generateKeysAndHasheForNumber('+420733888002')
+        const carol = yield* generateKeysAndHasheForNumber('+420733888003')
+        const bankNumber = yield* generateKeysAndHasheForNumber('+420733888004')
+        const bannedRegisteredUser =
+          yield* generateKeysAndHasheForNumber('+420733888005')
 
-        yield* _(createUserOnNetwork(alice))
-        yield* _(createUserOnNetwork(bob))
-        yield* _(createUserOnNetwork(carol))
-        yield* _(createUserOnNetwork(bannedRegisteredUser))
+        yield* createUserOnNetwork(alice)
+        yield* createUserOnNetwork(bob)
+        yield* createUserOnNetwork(carol)
+        yield* createUserOnNetwork(bannedRegisteredUser)
 
         // bob is connected to alice only through the bank number, carol only
         // through a registered user whose number is banned.
-        yield* _(
-          importUsersFromNetwork(alice, [bankNumber, bannedRegisteredUser])
-        )
-        yield* _(importUsersFromNetwork(bob, [bankNumber]))
-        yield* _(importUsersFromNetwork(carol, [bannedRegisteredUser]))
+        yield* importUsersFromNetwork(alice, [bankNumber, bannedRegisteredUser])
+        yield* importUsersFromNetwork(bob, [bankNumber])
+        yield* importUsersFromNetwork(carol, [bannedRegisteredUser])
 
-        yield* _(
-          banNumbers([bankNumber.phoneNumber, bannedRegisteredUser.phoneNumber])
-        )
+        yield* banNumbers([
+          bankNumber.phoneNumber,
+          bannedRegisteredUser.phoneNumber,
+        ])
 
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
         const fetchContacts = (
           level: 'FIRST' | 'SECOND'
         ): Effect.Effect<
@@ -302,19 +276,19 @@ describe('Fetch my contacts paginated', () => {
             })
           )
 
-        const whileBanned = yield* _(fetchContacts('SECOND'))
+        const whileBanned = yield* fetchContacts('SECOND')
         expect(whileBanned.items).not.toContain(bob.keys.publicKeyPemBase64)
         expect(whileBanned.items).toContain(carol.keys.publicKeyPemBase64)
 
-        const firstLevel = yield* _(fetchContacts('FIRST'))
+        const firstLevel = yield* fetchContacts('FIRST')
         expect(firstLevel.items).toContain(
           bannedRegisteredUser.keys.publicKeyPemBase64
         )
 
-        yield* _(unbanNumber(bankNumber.phoneNumber))
-        yield* _(unbanNumber(bannedRegisteredUser.phoneNumber))
+        yield* unbanNumber(bankNumber.phoneNumber)
+        yield* unbanNumber(bannedRegisteredUser.phoneNumber)
 
-        const afterUnban = yield* _(fetchContacts('SECOND'))
+        const afterUnban = yield* fetchContacts('SECOND')
         expect(afterUnban.items).toContain(bob.keys.publicKeyPemBase64)
       })
     )
@@ -322,14 +296,14 @@ describe('Fetch my contacts paginated', () => {
 
   it('Returns correct pagination metadata for FIRST level', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
         const userContacts = Array.filter(
           networkOne,
           (u) => u.keys.publicKeyPemBase64 !== me.keys.publicKeyPemBase64
         )
-        yield* _(setAuthHeaders(me.authHeaders))
+        yield* setAuthHeaders(me.authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -343,12 +317,10 @@ describe('Fetch my contacts paginated', () => {
         )
 
         const limit = 20
-        const result = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers: commonAndSecurityHeaders,
-            urlParams: {level: 'FIRST' as const, limit},
-          })
-        )
+        const result = yield* app.Contact.fetchMyContactsPaginated({
+          headers: commonAndSecurityHeaders,
+          urlParams: {level: 'FIRST' as const, limit},
+        })
 
         expect(result.limit).toBe(limit)
         expect(result.items.length).toBeLessThanOrEqual(userContacts.length)
@@ -360,14 +332,14 @@ describe('Fetch my contacts paginated', () => {
 
   it('Handles pagination with nextPageToken correctly for FIRST level', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
+        const app = yield* NodeTestingApp
         const userContacts = Array.filter(
           networkOne,
           (u) => u.keys.publicKeyPemBase64 !== me.keys.publicKeyPemBase64
         )
-        yield* _(setAuthHeaders(me.authHeaders))
+        yield* setAuthHeaders(me.authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -381,24 +353,20 @@ describe('Fetch my contacts paginated', () => {
         )
 
         const limit = userContacts.length > 2 ? 2 : userContacts.length
-        const firstPage = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers,
-            urlParams: {level: 'FIRST' as const, limit},
-          })
-        )
+        const firstPage = yield* app.Contact.fetchMyContactsPaginated({
+          headers,
+          urlParams: {level: 'FIRST' as const, limit},
+        })
 
         if (firstPage.hasNext && firstPage.nextPageToken) {
-          const secondPage = yield* _(
-            app.Contact.fetchMyContactsPaginated({
-              headers,
-              urlParams: {
-                level: 'FIRST' as const,
-                limit,
-                nextPageToken: firstPage.nextPageToken,
-              },
-            })
-          )
+          const secondPage = yield* app.Contact.fetchMyContactsPaginated({
+            headers,
+            urlParams: {
+              level: 'FIRST' as const,
+              limit,
+              nextPageToken: firstPage.nextPageToken,
+            },
+          })
 
           expect(secondPage.nextPageToken).not.toBe(firstPage.nextPageToken)
         }
@@ -408,10 +376,10 @@ describe('Fetch my contacts paginated', () => {
 
   it('Handles invalid nextPageToken', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -424,7 +392,7 @@ describe('Fetch my contacts paginated', () => {
           testCommonHeaders
         )
 
-        const response = yield* _(
+        const response = yield* pipe(
           app.Contact.fetchMyContactsPaginated({
             headers: commonAndSecurityHeaders,
             urlParams: {
@@ -443,10 +411,10 @@ describe('Fetch my contacts paginated', () => {
 
   it('Handles limit 0 correctly for all levels', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -459,24 +427,20 @@ describe('Fetch my contacts paginated', () => {
           testCommonHeaders
         )
 
-        const firstResult = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers,
-            urlParams: {level: 'FIRST' as const, limit: 0},
-          })
-        )
+        const firstResult = yield* app.Contact.fetchMyContactsPaginated({
+          headers,
+          urlParams: {level: 'FIRST' as const, limit: 0},
+        })
 
         expect(firstResult.items).toEqual([])
         expect(firstResult.limit).toBe(0)
         expect(firstResult.hasNext).toBe(false)
         expect(firstResult.nextPageToken).toBeNull()
 
-        const secondResult = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers,
-            urlParams: {level: 'SECOND' as const, limit: 0},
-          })
-        )
+        const secondResult = yield* app.Contact.fetchMyContactsPaginated({
+          headers,
+          urlParams: {level: 'SECOND' as const, limit: 0},
+        })
 
         expect(secondResult.items).toEqual([])
         expect(secondResult.limit).toBe(0)
@@ -488,10 +452,10 @@ describe('Fetch my contacts paginated', () => {
 
   it('Returns consistent results across multiple calls with same parameters', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
 
         const urlParams = {level: 'FIRST' as const, limit: 10}
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
@@ -505,12 +469,10 @@ describe('Fetch my contacts paginated', () => {
           testCommonHeaders
         )
 
-        const [firstCall, secondCall] = yield* _(
-          Effect.all([
-            app.Contact.fetchMyContactsPaginated({headers, urlParams}),
-            app.Contact.fetchMyContactsPaginated({headers, urlParams}),
-          ])
-        )
+        const [firstCall, secondCall] = yield* Effect.all([
+          app.Contact.fetchMyContactsPaginated({headers, urlParams}),
+          app.Contact.fetchMyContactsPaginated({headers, urlParams}),
+        ])
 
         expect(firstCall.items).toEqual(secondCall.items)
         expect(firstCall.hasNext).toBe(secondCall.hasNext)
@@ -522,10 +484,10 @@ describe('Fetch my contacts paginated', () => {
 
   it('Does not return own public key in results', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
+        const app = yield* NodeTestingApp
+        yield* setAuthHeaders(me.authHeaders)
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -543,12 +505,10 @@ describe('Fetch my contacts paginated', () => {
         for (const level of levels) {
           const urlParams = {level, limit: 50}
 
-          const result = yield* _(
-            app.Contact.fetchMyContactsPaginated({
-              headers,
-              urlParams,
-            })
-          )
+          const result = yield* app.Contact.fetchMyContactsPaginated({
+            headers,
+            urlParams,
+          })
 
           expect(result.items).not.toContain(me.keys.publicKeyPemBase64)
         }
@@ -558,19 +518,19 @@ describe('Fetch my contacts paginated', () => {
 
   it('Does not return inactive contacts when active window filter is enabled', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const me = networkOne[0]
         const inactiveContact = networkOne[1]
-        const app = yield* _(NodeTestingApp)
-        const sql = yield* _(SqlClient)
+        const app = yield* NodeTestingApp
+        const sql = yield* SqlClient
 
-        yield* _(sql`
+        yield* sql`
           UPDATE users
           SET
             refreshed_at = CURRENT_DATE - 180
           WHERE
             public_key = ${inactiveContact.keys.publicKeyPemBase64}
-        `)
+        `
 
         const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
           'user-agent': 'Vexl/1 (1.0.0) ANDROID',
@@ -582,7 +542,7 @@ describe('Fetch my contacts paginated', () => {
           testCommonHeaders
         )
 
-        const result = yield* _(
+        const result = yield* pipe(
           app.Contact.fetchMyContactsPaginated({
             headers,
             urlParams: {level: 'FIRST' as const, limit: 50},
@@ -611,32 +571,30 @@ describe('Fetch my contacts paginated', () => {
       'true',
       async () => {
         await runPromiseInMockedEnvironment(
-          Effect.gen(function* (_) {
+          Effect.gen(function* () {
             const me = networkOne[0]
             const [, firstLevelWithV2, firstLevelWithoutV2] = networkOne
             const [secondLevelWithV2, secondLevelWithoutV2] = networkTwo
-            const app = yield* _(NodeTestingApp)
-            const sql = yield* _(SqlClient)
+            const app = yield* NodeTestingApp
+            const sql = yield* SqlClient
 
             const usersWithV2 = [firstLevelWithV2, secondLevelWithV2]
-            yield* _(
-              Effect.forEach(usersWithV2, (user) =>
-                Effect.gen(function* (_) {
-                  const {publicKey} = yield* _(
-                    Effect.promise(async () => await generateKeyPair())
-                  )
-                  yield* _(sql`
-                    UPDATE users
-                    SET
-                      public_key_v2 = ${publicKey}
-                    WHERE
-                      public_key = ${user.keys.publicKeyPemBase64}
-                  `)
-                })
-              )
+            yield* Effect.forEach(usersWithV2, (user) =>
+              Effect.gen(function* () {
+                const {publicKey} = yield* Effect.promise(
+                  async () => await generateKeyPair()
+                )
+                yield* sql`
+                  UPDATE users
+                  SET
+                    public_key_v2 = ${publicKey}
+                  WHERE
+                    public_key = ${user.keys.publicKeyPemBase64}
+                `
+              })
             )
 
-            yield* _(setAuthHeaders(me.authHeaders))
+            yield* setAuthHeaders(me.authHeaders)
             const headers = makeTestCommonAndSecurityHeaders(me.authHeaders)
             const fetchLevel = (
               level: 'FIRST' | 'SECOND'
@@ -646,7 +604,7 @@ describe('Fetch my contacts paginated', () => {
                 urlParams: {level, limit: 50},
               }).pipe(Effect.map((response) => response.items))
 
-            const [firstLevel, secondLevel] = yield* _(
+            const [firstLevel, secondLevel] = yield* pipe(
               Effect.all([fetchLevel('FIRST'), fetchLevel('SECOND')]),
               Effect.ensuring(
                 Effect.forEach(usersWithV2, (user) =>

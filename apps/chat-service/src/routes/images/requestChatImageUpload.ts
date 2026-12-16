@@ -9,7 +9,7 @@ import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specif
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {S3Service} from '@vexl-next/server-utils/src/S3Service'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {randomUUID} from 'node:crypto'
 import {ensureInboxExists} from '../../utils/ensureInboxExists'
 import {CHAT_IMAGE_URL_EXPIRES_IN_SECONDS} from './constants'
@@ -19,16 +19,14 @@ export const requestChatImageUpload = HttpApiBuilder.handler(
   'Images',
   'requestChatImageUpload',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(
-        validateChallengeInBody({
-          publicKey: req.payload.senderPublicKey,
-          publicKeyV2: Option.none(),
-          signedChallenge: req.payload.signedChallenge,
-        })
-      )
+    Effect.gen(function* () {
+      yield* validateChallengeInBody({
+        publicKey: req.payload.senderPublicKey,
+        publicKeyV2: Option.none(),
+        signedChallenge: req.payload.signedChallenge,
+      })
 
-      yield* _(
+      yield* pipe(
         ensureInboxExists(req.payload.senderPublicKey),
         Effect.catchTag(
           'InboxDoesNotExist',
@@ -37,8 +35,8 @@ export const requestChatImageUpload = HttpApiBuilder.handler(
       )
 
       const imageId = Schema.decodeSync(ChatImageId)(randomUUID())
-      const s3 = yield* _(S3Service)
-      const {presignedUrl} = yield* _(
+      const s3 = yield* S3Service
+      const {presignedUrl} = yield* pipe(
         s3.generatePresignedUploadUrl({
           key: imageId,
           contentType: CHAT_IMAGE_CONTENT_TYPE,

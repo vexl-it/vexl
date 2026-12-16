@@ -17,17 +17,15 @@ export const deleteUser = HttpApiBuilder.handler(
     CurrentSecurity.pipe(
       Effect.bind('serverHash', (s) => serverHashPhoneNumber(s.hash)),
       Effect.flatMap((security) =>
-        Effect.gen(function* (_) {
-          const userDb = yield* _(UserDbService)
-          const contactDb = yield* _(ContactDbService)
+        Effect.gen(function* () {
+          const userDb = yield* UserDbService
+          const contactDb = yield* ContactDbService
 
-          yield* _(contactDb.deleteContactsByHashFrom(security.serverHash))
-          yield* _(
-            userDb.deleteUserByPublicKeyAndHash({
-              hash: security.serverHash,
-              publicKey: security.publicKey,
-            })
-          )
+          yield* contactDb.deleteContactsByHashFrom(security.serverHash)
+          yield* userDb.deleteUserByPublicKeyAndHash({
+            hash: security.serverHash,
+            publicKey: security.publicKey,
+          })
           return {}
         }).pipe(withDbTransaction, withUserActionRedisLock(security.hash))
       ),

@@ -347,36 +347,34 @@ const queryOffersStats = SqlClient.SqlClient.pipe(
   )
 )
 
-const queryExpiredOffersStats = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
-  const expirationPeriodDays = yield* _(expirationPeriodDaysConfig)
+const queryExpiredOffersStats = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const expirationPeriodDays = yield* expirationPeriodDaysConfig
 
-  const result = yield* _(
-    SqlSchema.findAll({
-      Request: Schema.Null,
-      Result: OffersStatsQueryResult,
-      execute: () => sql`
-        SELECT
-          country_prefix,
-          COUNT(
-            CASE
-              WHEN offer_public.offer_type = 'BUY' THEN 1
-            END
-          )::int AS buy,
-          COUNT(
-            CASE
-              WHEN offer_public.offer_type = 'SELL' THEN 1
-            END
-          )::int AS sell
-        FROM
-          offer_public
-        WHERE
-          refreshed_at < now() - interval '1 day' * ${expirationPeriodDays}
-        GROUP BY
-          country_prefix;
-      `,
-    })(null)
-  )
+  const result = yield* SqlSchema.findAll({
+    Request: Schema.Null,
+    Result: OffersStatsQueryResult,
+    execute: () => sql`
+      SELECT
+        country_prefix,
+        COUNT(
+          CASE
+            WHEN offer_public.offer_type = 'BUY' THEN 1
+          END
+        )::int AS buy,
+        COUNT(
+          CASE
+            WHEN offer_public.offer_type = 'SELL' THEN 1
+          END
+        )::int AS sell
+      FROM
+        offer_public
+      WHERE
+        refreshed_at < now() - interval '1 day' * ${expirationPeriodDays}
+      GROUP BY
+        country_prefix;
+    `,
+  })(null)
   return result
 })
 
@@ -384,28 +382,26 @@ const QueryTotalOffersFlagged = Schema.Struct({
   flagged: Schema.NumberFromString,
 })
 
-const queryTotalOffersFlagged = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
-  const offerReportFilter = yield* _(offerReportFilterConfig)
-  const expirationPeriodDays = yield* _(expirationPeriodDaysConfig)
+const queryTotalOffersFlagged = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+  const offerReportFilter = yield* offerReportFilterConfig
+  const expirationPeriodDays = yield* expirationPeriodDaysConfig
 
-  const result = yield* _(
-    SqlSchema.findOne({
-      Request: Schema.Null,
-      Result: QueryTotalOffersFlagged,
-      execute: () => sql`
-        SELECT
-          COUNT(*) AS flagged
-        FROM
-          offer_public
-        WHERE
-          report >= ${offerReportFilter}
-          AND refreshed_at >= (
-            now() - interval '1 DAY' * ${expirationPeriodDays}
-          )::date
-      `,
-    })(null)
-  )
+  const result = yield* SqlSchema.findOne({
+    Request: Schema.Null,
+    Result: QueryTotalOffersFlagged,
+    execute: () => sql`
+      SELECT
+        COUNT(*) AS flagged
+      FROM
+        offer_public
+      WHERE
+        report >= ${offerReportFilter}
+        AND refreshed_at >= (
+          now() - interval '1 DAY' * ${expirationPeriodDays}
+        )::date
+    `,
+  })(null)
   return pipe(
     result,
     Option.map((one) => one.flagged),
@@ -418,93 +414,89 @@ const OfferVisibilityPerCountryQueryResult = Schema.Struct({
   value: Schema.Number,
 })
 
-const queryMeanOfferVisibilityPerCountry = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
+const queryMeanOfferVisibilityPerCountry = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
-  const expirationPeriodDays = yield* _(expirationPeriodDaysConfig)
-  const offerReportFilter = yield* _(offerReportFilterConfig)
+  const expirationPeriodDays = yield* expirationPeriodDaysConfig
+  const offerReportFilter = yield* offerReportFilterConfig
 
-  const result = yield* _(
-    SqlSchema.findAll({
-      Request: Schema.Null,
-      Result: OfferVisibilityPerCountryQueryResult,
-      execute: () => sql`
-        SELECT
-          country_prefix,
-          round(AVG(offer_count))::Integer AS value
-        FROM
-          (
-            SELECT
-              op.country_prefix,
-              COUNT(op.offer_id) AS offer_count
-            FROM
-              offer_private
-              LEFT JOIN offer_public op ON offer_private.offer_id = op.id
-            WHERE
-              op.country_prefix IS NOT NULL
-              AND op.refreshed_at >= (
-                now() - interval '1 DAY' * ${expirationPeriodDays}
-              )::date
-              AND op.report < ${offerReportFilter}
-            GROUP BY
-              op.offer_id,
-              op.country_prefix
-          ) subquery
-        GROUP BY
-          country_prefix
-      `,
-    })(null)
-  )
+  const result = yield* SqlSchema.findAll({
+    Request: Schema.Null,
+    Result: OfferVisibilityPerCountryQueryResult,
+    execute: () => sql`
+      SELECT
+        country_prefix,
+        round(AVG(offer_count))::Integer AS value
+      FROM
+        (
+          SELECT
+            op.country_prefix,
+            COUNT(op.offer_id) AS offer_count
+          FROM
+            offer_private
+            LEFT JOIN offer_public op ON offer_private.offer_id = op.id
+          WHERE
+            op.country_prefix IS NOT NULL
+            AND op.refreshed_at >= (
+              now() - interval '1 DAY' * ${expirationPeriodDays}
+            )::date
+            AND op.report < ${offerReportFilter}
+          GROUP BY
+            op.offer_id,
+            op.country_prefix
+        ) subquery
+      GROUP BY
+        country_prefix
+    `,
+  })(null)
   return result
 })
 
-const queryMedianOfferVisibilityPerCountry = Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
+const queryMedianOfferVisibilityPerCountry = Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
-  const expirationPeriodDays = yield* _(expirationPeriodDaysConfig)
-  const offerReportFilter = yield* _(offerReportFilterConfig)
+  const expirationPeriodDays = yield* expirationPeriodDaysConfig
+  const offerReportFilter = yield* offerReportFilterConfig
 
-  const result = yield* _(
-    SqlSchema.findAll({
-      Request: Schema.Null,
-      Result: OfferVisibilityPerCountryQueryResult,
-      execute: () => sql`
-        SELECT
-          country_prefix,
-          round(
-            PERCENTILE_CONT(0.5) WITHIN GROUP (
-              ORDER BY
-                offer_count
-            )
-          )::Integer AS value
-        FROM
-          (
-            SELECT
-              op.country_prefix,
-              COUNT(op.offer_id) AS offer_count
-            FROM
-              public.offer_private
-              LEFT JOIN offer_public op ON offer_private.offer_id = op.id
-            WHERE
-              op.country_prefix IS NOT NULL
-              AND op.refreshed_at >= (
-                now() - interval '1 DAY' * ${expirationPeriodDays}
-              )::date
-              AND op.report < ${offerReportFilter}
-            GROUP BY
-              op.offer_id,
-              op.country_prefix
-          ) subquery
-        GROUP BY
-          country_prefix
-      `,
-    })(null)
-  )
+  const result = yield* SqlSchema.findAll({
+    Request: Schema.Null,
+    Result: OfferVisibilityPerCountryQueryResult,
+    execute: () => sql`
+      SELECT
+        country_prefix,
+        round(
+          PERCENTILE_CONT(0.5) WITHIN GROUP (
+            ORDER BY
+              offer_count
+          )
+        )::Integer AS value
+      FROM
+        (
+          SELECT
+            op.country_prefix,
+            COUNT(op.offer_id) AS offer_count
+          FROM
+            public.offer_private
+            LEFT JOIN offer_public op ON offer_private.offer_id = op.id
+          WHERE
+            op.country_prefix IS NOT NULL
+            AND op.refreshed_at >= (
+              now() - interval '1 DAY' * ${expirationPeriodDays}
+            )::date
+            AND op.report < ${offerReportFilter}
+          GROUP BY
+            op.offer_id,
+            op.country_prefix
+        ) subquery
+      GROUP BY
+        country_prefix
+    `,
+  })(null)
   return result
 })
 
-const reportGaugesTask = Effect.gen(function* (_) {
-  if (yield* _(shouldDisableMetrics)) {
+const reportGaugesTask = Effect.gen(function* () {
+  if (yield* shouldDisableMetrics) {
     return
   }
 
@@ -631,7 +623,7 @@ const reportGaugesTask = Effect.gen(function* (_) {
     Effect.withSpan('queryAndReportTotalOffersFlagged')
   )
 
-  yield* _(
+  yield* pipe(
     Effect.zip(
       Effect.logInfo('Reporting metrics'),
       Effect.all([

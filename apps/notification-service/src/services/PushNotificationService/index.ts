@@ -48,15 +48,15 @@ export class PushNotificationService extends Context.Tag(
 )<PushNotificationService, PushNotificationServiceOperations>() {
   static Live = Layer.effect(
     PushNotificationService,
-    Effect.gen(function* (_) {
-      const expoClient = yield* _(ExpoClientService)
-      const notificationMetrics = yield* _(NotificationMetricsService)
-      const tokenDb = yield* _(NotificationTokensDb)
+    Effect.gen(function* () {
+      const expoClient = yield* ExpoClientService
+      const notificationMetrics = yield* NotificationMetricsService
+      const tokenDb = yield* NotificationTokensDb
 
       return {
         sendNotificationViaExpoNotification: (tasks) =>
-          Effect.gen(function* (_) {
-            const dataToSend = yield* _(
+          Effect.gen(function* () {
+            const dataToSend = yield* pipe(
               Array.map(tasks, (task) =>
                 Match.value(task).pipe(
                   Match.tag(
@@ -128,22 +128,20 @@ export class PushNotificationService extends Context.Tag(
             }
 
             // TODO check if notifications were delivered successfully and deactivate tokens
-            yield* _(expoClient.sendNotification(notificationsToSend))
+            yield* expoClient.sendNotification(notificationsToSend)
 
-            yield* _(
-              Effect.forEach(dataToSend, (d) =>
-                notificationMetrics.reportNotificationSent({
-                  id: d.trackingId,
-                  clientPlatform: d.metadata.clientPlatform,
-                  clientVersion: d.metadata.clientVersion,
-                  systemNotificationSent: systemNotificationSent(
-                    d.notificationToSend
-                  ),
-                  sentAt: unixMillisecondsNow(),
-                  channel: 'push',
-                  sendTaskType: d.sendTaskType,
-                })
-              )
+            yield* Effect.forEach(dataToSend, (d) =>
+              notificationMetrics.reportNotificationSent({
+                id: d.trackingId,
+                clientPlatform: d.metadata.clientPlatform,
+                clientVersion: d.metadata.clientVersion,
+                systemNotificationSent: systemNotificationSent(
+                  d.notificationToSend
+                ),
+                sentAt: unixMillisecondsNow(),
+                channel: 'push',
+                sendTaskType: d.sendTaskType,
+              })
             )
           }).pipe(
             Effect.provideService(NotificationTokensDb, tokenDb),

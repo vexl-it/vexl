@@ -10,14 +10,14 @@ import {runPromiseInMockedEnvironment} from './utils/runPromiseInMockedEnvironme
 describe('Active and inactive user gauges', () => {
   it('Reports counts of active and inactive users and of users with analytics on', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM user_contact`)
-        yield* _(sql`DELETE FROM users`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM user_contact`
+        yield* sql`DELETE FROM users`
         // Active window is 30 days (default), inactivity threshold is 2 days
         // (.env.test). pk1, pk2 and pk5 are active; pk2, pk3 and pk4 are
         // inactive. pk1 and pk3 have analytics on, nobody in 48 has.
-        yield* _(sql`
+        yield* sql`
           INSERT INTO
             users (
               public_key,
@@ -32,13 +32,13 @@ describe('Active and inactive user gauges', () => {
             ('pk3', 'h3', CURRENT_DATE - 40, 421, TRUE),
             ('pk4', 'h4', NULL, NULL, FALSE),
             ('pk5', 'h5', CURRENT_DATE, 48, FALSE)
-        `)
+        `
 
         mockedReportMetric.mockClear()
-        yield* _(queryAndReportNumberOfActiveUsers)
-        yield* _(queryAndReportNumberOfInactiveUsers)
+        yield* queryAndReportNumberOfActiveUsers
+        yield* queryAndReportNumberOfInactiveUsers
         // reports are forked into the background
-        yield* _(Effect.sleep(200))
+        yield* Effect.sleep(200)
 
         const expectReported = (
           name: string,

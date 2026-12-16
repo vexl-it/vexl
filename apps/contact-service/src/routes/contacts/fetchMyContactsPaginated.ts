@@ -28,21 +28,19 @@ export const fetchMyContactsPaginated = HttpApiBuilder.handler(
   'Contact',
   'fetchMyContactsPaginated',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(
+    Effect.gen(function* () {
+      const security = yield* pipe(
         CurrentSecurity,
         Effect.bind('serverHash', (s) => serverHashPhoneNumber(s.hash))
       )
-      const contactDb = yield* _(ContactDbService)
-      const contactActiveWindowDays = yield* _(contactActiveWindowDaysConfig)
-      const hideUsersWithoutPublicKeyV2 = yield* _(
-        contactHideUsersWithoutPublicKeyV2Config
-      )
-      const publicImportCountThreshold = yield* _(
-        contactPublicImportCountThresholdConfig
-      )
+      const contactDb = yield* ContactDbService
+      const contactActiveWindowDays = yield* contactActiveWindowDaysConfig
+      const hideUsersWithoutPublicKeyV2 =
+        yield* contactHideUsersWithoutPublicKeyV2Config
+      const publicImportCountThreshold =
+        yield* contactPublicImportCountThresholdConfig
 
-      yield* _(
+      yield* pipe(
         UserDbService,
         Effect.flatMap((userDb) =>
           userDb.updateAppSourceForUser({
@@ -53,7 +51,7 @@ export const fetchMyContactsPaginated = HttpApiBuilder.handler(
         )
       )
 
-      const toReturn = yield* _(
+      const toReturn = yield* pipe(
         createPaginatedResponse({
           nextPageTokenSchema: FetchMyContactsNextPageToken,
           nextPageToken: req.urlParams.nextPageToken,

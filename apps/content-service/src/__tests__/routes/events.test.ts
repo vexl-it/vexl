@@ -1,7 +1,7 @@
 import {type EventInput} from '@vexl-next/domain/src/general/cms'
 import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Array, Effect, Option} from 'effect'
+import {Array, Effect, Option, pipe} from 'effect'
 import {
   NodeTestingApp,
   NodeTestingInternalApp,
@@ -25,12 +25,12 @@ const input: EventInput = {
   ],
 }
 
-const publicEventNames = Effect.gen(function* (_) {
-  const app = yield* _(NodeTestingApp)
-  const websiteApp = yield* _(NodeTestingInternalAppWithoutToken)
-  const {events} = yield* _(app.Cms.getPublishedEvents({}))
-  const mobile = yield* _(app.Cms.getEvents({}))
-  const website = yield* _(websiteApp.Website.getPublishedEvents({}))
+const publicEventNames = Effect.gen(function* () {
+  const app = yield* NodeTestingApp
+  const websiteApp = yield* NodeTestingInternalAppWithoutToken
+  const {events} = yield* app.Cms.getPublishedEvents({})
+  const mobile = yield* app.Cms.getEvents({})
+  const website = yield* websiteApp.Website.getPublishedEvents({})
   expect(mobile.events).toEqual(
     Array.map(events, ({status, ...event}) => event)
   )
@@ -41,9 +41,9 @@ const publicEventNames = Effect.gen(function* (_) {
 describe('events', () => {
   it('serves the mobile events in the existing contract', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const {events} = yield* _(app.Cms.getEvents({}))
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const {events} = yield* app.Cms.getEvents({})
         const event = Array.findFirst(
           events,
           (one) => one.name === 'Watch Out Bitcoin!'
@@ -78,21 +78,19 @@ describe('events', () => {
 
   it('creates drafts and serves them only once published', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
-        const created = yield* _(internalApp.Cms.createEvent({payload: input}))
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
+        const created = yield* internalApp.Cms.createEvent({payload: input})
         expect(created).toEqual({...input, id: created.id, status: 'draft'})
-        expect(yield* _(publicEventNames)).not.toContain('Vexl meetup')
+        expect(yield* publicEventNames).not.toContain('Vexl meetup')
 
-        yield* _(internalApp.Cms.publishEvent({path: {id: created.id}}))
-        expect(yield* _(publicEventNames)).toContain('Vexl meetup')
+        yield* internalApp.Cms.publishEvent({path: {id: created.id}})
+        expect(yield* publicEventNames).toContain('Vexl meetup')
 
-        const updated = yield* _(
-          internalApp.Cms.updateEvent({
-            path: {id: created.id},
-            payload: {...input, name: 'Renamed meetup', speakers: []},
-          })
-        )
+        const updated = yield* internalApp.Cms.updateEvent({
+          path: {id: created.id},
+          payload: {...input, name: 'Renamed meetup', speakers: []},
+        })
         expect(updated).toEqual({
           ...input,
           id: created.id,
@@ -101,12 +99,12 @@ describe('events', () => {
           speakers: [],
         })
 
-        yield* _(internalApp.Cms.unpublishEvent({path: {id: created.id}}))
-        expect(yield* _(publicEventNames)).not.toContain('Renamed meetup')
+        yield* internalApp.Cms.unpublishEvent({path: {id: created.id}})
+        expect(yield* publicEventNames).not.toContain('Renamed meetup')
 
-        yield* _(internalApp.Cms.deleteEvent({path: {id: created.id}}))
+        yield* internalApp.Cms.deleteEvent({path: {id: created.id}})
         expectErrorResponse(NotFoundError)(
-          yield* _(
+          yield* pipe(
             internalApp.Cms.updateEvent({
               path: {id: created.id},
               payload: input,
@@ -120,14 +118,12 @@ describe('events', () => {
 
   it('lists drafts and published events for editors', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
-        const draft = yield* _(
-          internalApp.Cms.createEvent({
-            payload: {...input, name: 'Listed draft'},
-          })
-        )
-        const {events} = yield* _(internalApp.Cms.listEvents({}))
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
+        const draft = yield* internalApp.Cms.createEvent({
+          payload: {...input, name: 'Listed draft'},
+        })
+        const {events} = yield* internalApp.Cms.listEvents({})
 
         expect(Array.findFirst(events, (one) => one.id === draft.id)).toEqual(
           Option.some(draft)

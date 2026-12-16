@@ -18,14 +18,14 @@ export const findClubMemberByPublicKeyV1OrV2 = (
   UnexpectedServerError | NotFoundError,
   ClubMembersDbService
 > =>
-  Effect.gen(function* (_) {
-    const clubMembersDb = yield* _(ClubMembersDbService)
+  Effect.gen(function* () {
+    const clubMembersDb = yield* ClubMembersDbService
     if (isPublicKeyV2(publicKey)) {
-      return yield* _(
-        clubMembersDb.findClubMemberByPublicKeyV2({publicKeyV2: publicKey})
-      )
+      return yield* clubMembersDb.findClubMemberByPublicKeyV2({
+        publicKeyV2: publicKey,
+      })
     } else {
-      return yield* _(clubMembersDb.findClubMemberByPublicKey({publicKey}))
+      return yield* clubMembersDb.findClubMemberByPublicKey({publicKey})
     }
   }).pipe(
     Effect.flatten,

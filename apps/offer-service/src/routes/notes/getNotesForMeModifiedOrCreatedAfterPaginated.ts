@@ -16,37 +16,32 @@ export const getNotesForMeModifiedOrCreatedAfterPaginated =
     'Notes',
     'getNotesForMeModifiedOrCreatedAfterPaginated',
     (req) =>
-      Effect.gen(function* (_) {
-        const security = yield* _(CurrentSecurity)
-        const noteDb = yield* _(NoteDbService)
+      Effect.gen(function* () {
+        const security = yield* CurrentSecurity
+        const noteDb = yield* NoteDbService
 
         // + 1 so we know if there is a next page
         const increasedLimit = req.urlParams.limit + 1
-        const {lastNoteChangeCounter, lastPrivatePartId} = yield* _(
-          decodePaginatedNoteNextPageToken({
+        const {lastNoteChangeCounter, lastPrivatePartId} =
+          yield* decodePaginatedNoteNextPageToken({
             nextPageToken: req.urlParams.nextPageToken,
           })
-        )
 
-        const notes = yield* _(
-          noteDb.queryNotesForUserPaginated({
-            userPublicKey: security.publicKey,
-            userPublicKeyV2: security.publicKeyV2,
-            lastNoteChangeCounter,
-            lastPrivatePartId,
-            limit: increasedLimit,
-          })
-        )
+        const notes = yield* noteDb.queryNotesForUserPaginated({
+          userPublicKey: security.publicKey,
+          userPublicKeyV2: security.publicKeyV2,
+          lastNoteChangeCounter,
+          lastPrivatePartId,
+          limit: increasedLimit,
+        })
 
         const isThereNextPage = notes.length === increasedLimit
         const notesToReturn = Array.take(req.urlParams.limit)(notes)
         const lastElementOfThisPage = Array.last(notesToReturn)
         const nextPageToken = Option.isSome(lastElementOfThisPage)
-          ? yield* _(
-              encodePaginatedNoteNextPageToken({
-                note: lastElementOfThisPage.value,
-              })
-            )
+          ? yield* encodePaginatedNoteNextPageToken({
+              note: lastElementOfThisPage.value,
+            })
           : null
 
         return {

@@ -30,10 +30,10 @@ class DashboardUpdates extends Context.Tag('DashboardUpdates')<
 
 const DashboardUpdatesLive = Layer.scoped(
   DashboardUpdates,
-  Effect.gen(function* (_) {
-    const updateEventPubSub = yield* _(PubSub.bounded<UpdateEvent>(1))
-    const pendingNewUserUpdateRef = yield* _(Ref.make(false))
-    const pendingNewConnectionsUpdateRef = yield* _(Ref.make(false))
+  Effect.gen(function* () {
+    const updateEventPubSub = yield* PubSub.bounded<UpdateEvent>(1)
+    const pendingNewUserUpdateRef = yield* Ref.make(false)
+    const pendingNewConnectionsUpdateRef = yield* Ref.make(false)
 
     const publishUpdate = (
       updateEvent: UpdateEvent
@@ -50,106 +50,92 @@ const DashboardUpdatesLive = Layer.scoped(
     const publishPendingUpdate = (
       updateEvent: UpdateEvent
     ): Effect.Effect<void, never> =>
-      Effect.gen(function* (_) {
+      Effect.gen(function* () {
         const pendingUpdateRef =
           updateEvent === 'newUser'
             ? pendingNewUserUpdateRef
             : pendingNewConnectionsUpdateRef
-        const hadPendingUpdate = yield* _(
-          Ref.getAndSet(pendingUpdateRef, false)
-        )
+        const hadPendingUpdate = yield* Ref.getAndSet(pendingUpdateRef, false)
 
         if (!hadPendingUpdate) return
 
-        yield* _(
-          Effect.log(`Flushing buffered dashboard update: ${updateEvent}`)
-        )
-        yield* _(publishUpdate(updateEvent))
+        yield* Effect.log(`Flushing buffered dashboard update: ${updateEvent}`)
+        yield* publishUpdate(updateEvent)
       })
 
-    const bootstrapState = yield* _(DashboardBootstrapState)
+    const bootstrapState = yield* DashboardBootstrapState
 
     const handleUpdate = (
       updateEvent: UpdateEvent
     ): Effect.Effect<void, UnexpectedServerError> =>
-      Effect.gen(function* (_) {
-        const dashboardReady = yield* _(isDashboardReady)
+      Effect.gen(function* () {
+        const dashboardReady = yield* isDashboardReady
 
         if (!dashboardReady) {
-          yield* _(markPendingUpdate(updateEvent))
+          yield* markPendingUpdate(updateEvent)
           return
         }
 
-        const published = yield* _(publishUpdate(updateEvent))
+        const published = yield* publishUpdate(updateEvent)
         if (!published) {
-          return yield* _(
-            Effect.fail(
-              new UnexpectedServerError({
-                status: 500,
-                message: `Failed to publish dashboard update: ${updateEvent}`,
-              })
-            )
+          return yield* Effect.fail(
+            new UnexpectedServerError({
+              status: 500,
+              message: `Failed to publish dashboard update: ${updateEvent}`,
+            })
           )
         }
       }).pipe(Effect.provideService(DashboardBootstrapState, bootstrapState))
 
     const updateStream = Stream.fromPubSub(updateEventPubSub)
 
-    yield* _(
-      DashboardBootstrapState.pipe(
-        Effect.map((state) => state.changes),
-        Stream.unwrap,
-        Stream.filter((status) => status.status === 'ready'),
-        Stream.take(1),
-        Stream.runForEach(() =>
-          Effect.gen(function* (_) {
-            yield* _(publishPendingUpdate('newUser'))
-            yield* _(publishPendingUpdate('newConnections'))
-          })
-        ),
-        Effect.catchAllCause((cause) =>
-          Effect.logError(
-            'Error while flushing buffered dashboard updates',
-            cause
-          )
-        ),
-        Effect.forkScoped
-      )
+    yield* DashboardBootstrapState.pipe(
+      Effect.map((state) => state.changes),
+      Stream.unwrap,
+      Stream.filter((status) => status.status === 'ready'),
+      Stream.take(1),
+      Stream.runForEach(() =>
+        Effect.gen(function* () {
+          yield* publishPendingUpdate('newUser')
+          yield* publishPendingUpdate('newConnections')
+        })
+      ),
+      Effect.catchAllCause((cause) =>
+        Effect.logError(
+          'Error while flushing buffered dashboard updates',
+          cause
+        )
+      ),
+      Effect.forkScoped
     )
 
-    yield* _(
-      updateStream.pipe(
-        Stream.filter((a) => a === 'newUser'),
-        Stream.debounce('1 second'),
-        Stream.tap(() => Effect.log('Syncing new users')),
-        Stream.runForEach(() => syncPubKeyToCountryEffect),
-        Effect.catchAll((e) => Effect.logError('Error while syncing users', e)),
-        Effect.catchAllDefect((e) =>
-          Effect.logError('Defect while syncing users', e)
-        ),
-        Effect.forkScoped
-      )
+    yield* updateStream.pipe(
+      Stream.filter((a) => a === 'newUser'),
+      Stream.debounce('1 second'),
+      Stream.tap(() => Effect.log('Syncing new users')),
+      Stream.runForEach(() => syncPubKeyToCountryEffect),
+      Effect.catchAll((e) => Effect.logError('Error while syncing users', e)),
+      Effect.catchAllDefect((e) =>
+        Effect.logError('Defect while syncing users', e)
+      ),
+      Effect.forkScoped
     )
 
-    yield* _(
-      updateStream.pipe(
-        Stream.filter((a) => a === 'newConnections'),
-        Stream.debounce('1 second'),
-        Stream.tap(() => Effect.log('Syncing connections')),
-        Stream.runForEach(() =>
-          Effect.gen(function* (_) {
-            yield* _(syncCountriesToConnectionsEffect)
-            yield* _(syncCountOfUsersEffect)
-          })
-        ),
-        Effect.catchAll((e) =>
-          Effect.log('Error while syncing connections', e)
-        ),
-        Effect.catchAllDefect((e) =>
-          Effect.log('Defect while syncing connections', e)
-        ),
-        Effect.forkScoped
-      )
+    yield* updateStream.pipe(
+      Stream.filter((a) => a === 'newConnections'),
+      Stream.debounce('1 second'),
+      Stream.tap(() => Effect.log('Syncing connections')),
+      Stream.runForEach(() =>
+        Effect.gen(function* () {
+          yield* syncCountriesToConnectionsEffect
+          yield* syncCountOfUsersEffect
+        })
+      ),
+      Effect.catchAll((e) => Effect.log('Error while syncing connections', e)),
+      Effect.catchAllDefect((e) =>
+        Effect.log('Defect while syncing connections', e)
+      ),
+      Effect.forkScoped
     )
 
     return handleUpdate

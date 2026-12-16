@@ -16,11 +16,12 @@ export const InsertOfferPrivatePartRequest = Schema.Struct({
 export type InsertOfferPrivatePartRequest =
   typeof InsertOfferPrivatePartRequest.Type
 
-export const createInsertOfferPrivatePart = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertOfferPrivatePart = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const InsertOfferPrivateParts = yield* _(
-    SqlResolver.void('InsertOfferPrivatePart', {
+  const InsertOfferPrivateParts = yield* SqlResolver.void(
+    'InsertOfferPrivatePart',
+    {
       Request: InsertOfferPrivatePartRequest,
       execute: (requests) => {
         return sql`
@@ -30,7 +31,7 @@ export const createInsertOfferPrivatePart = Effect.gen(function* (_) {
             offer_private.*
         `
       },
-    })
+    }
   )
 
   return flow(

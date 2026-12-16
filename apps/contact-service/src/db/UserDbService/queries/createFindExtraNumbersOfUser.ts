@@ -5,8 +5,8 @@ import {ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumb
 import {Array, Effect, flow, Schema} from 'effect'
 import {UserRecordId} from '../domain'
 
-export const createFindExtraNumbersOfUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createFindExtraNumbersOfUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: UserRecordId,

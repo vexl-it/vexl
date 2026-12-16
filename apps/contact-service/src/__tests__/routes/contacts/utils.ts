@@ -42,21 +42,17 @@ export const makeTestCommonAndSecurityHeaders = (
 }
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 export const generateKeysAndHasheForNumber = (numberRaw: string) =>
-  Effect.gen(function* (_) {
-    const number = yield* _(Schema.decode(E164PhoneNumber)(numberRaw))
-    const hashedNumber = yield* _(hashPhoneNumber(number))
+  Effect.gen(function* () {
+    const number = yield* Schema.decode(E164PhoneNumber)(numberRaw)
+    const hashedNumber = yield* hashPhoneNumber(number)
     const keys = generatePrivateKey()
-    const authHeaders = yield* _(
-      createDummyAuthHeadersForUser({
-        phoneNumber: number,
-        publicKey: keys.publicKeyPemBase64,
-      })
-    )
+    const authHeaders = yield* createDummyAuthHeadersForUser({
+      phoneNumber: number,
+      publicKey: keys.publicKeyPemBase64,
+    })
 
-    const serverHashedNumber = yield* _(serverHashPhoneNumber(hashedNumber))
-    const serverHashedNumberForClient = yield* _(
-      hashForClient(serverHashedNumber)
-    )
+    const serverHashedNumber = yield* serverHashPhoneNumber(hashedNumber)
+    const serverHashedNumberForClient = yield* hashForClient(serverHashedNumber)
 
     return {
       phoneNumber: number,
@@ -113,18 +109,16 @@ export const createVexlAuthHeader = ({
   hash: DummyUser['authHeaders']['hash']
   publicKeyV2: PublicKeyV2
 }): Effect.Effect<typeof VexlAuthHeader.Type, unknown, ServerCrypto> =>
-  Effect.gen(function* (_) {
-    const crypto = yield* _(ServerCrypto)
-    const encodedData = yield* _(
-      Schema.encode(UserDataShape)({
-        hash,
-        pk: publicKeyV2,
-      })
-    )
+  Effect.gen(function* () {
+    const crypto = yield* ServerCrypto
+    const encodedData = yield* Schema.encode(UserDataShape)({
+      hash,
+      pk: publicKeyV2,
+    })
 
-    const signature = yield* _(crypto.cryptoBoxSign(encodedData))
-    return yield* _(
-      Schema.decode(VexlAuthHeader)(`VexlAuth ${encodedData}.${signature}`)
+    const signature = yield* crypto.cryptoBoxSign(encodedData)
+    return yield* Schema.decode(VexlAuthHeader)(
+      `VexlAuth ${encodedData}.${signature}`
     )
   })
 
@@ -133,61 +127,55 @@ export const createAndImportUsersFromNetwork = (
   users: DummyUser[]
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    yield* _(addTestHeaders(user.authHeaders))
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    yield* addTestHeaders(user.authHeaders)
 
     const commonAndSecurityHeaders = makeTestCommonAndSecurityHeaders(
       user.authHeaders
     )
 
-    yield* _(
-      app.User.createUser({
-        payload: {
-          vexlNotificationToken: user.vexlNotificationToken,
-          publicKeyV2: Option.none(),
-        },
-        headers: commonAndSecurityHeaders,
-      })
-    )
+    yield* app.User.createUser({
+      payload: {
+        vexlNotificationToken: user.vexlNotificationToken,
+        publicKeyV2: Option.none(),
+      },
+      headers: commonAndSecurityHeaders,
+    })
 
-    yield* _(addTestHeaders(user.authHeaders))
-    yield* _(
-      app.Contact.importContacts({
-        payload: {
-          contacts: pipe(
-            users,
-            Array.map((u) => u.hashedNumber),
-            Array.filter((h) => h !== user.hashedNumber)
-          ),
-          replace: true,
-        },
-        headers: commonAndSecurityHeaders,
-      })
-    )
+    yield* addTestHeaders(user.authHeaders)
+    yield* app.Contact.importContacts({
+      payload: {
+        contacts: pipe(
+          users,
+          Array.map((u) => u.hashedNumber),
+          Array.filter((h) => h !== user.hashedNumber)
+        ),
+        replace: true,
+      },
+      headers: commonAndSecurityHeaders,
+    })
   })
 
 export const createUserOnNetwork = (
   user: DummyUser
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    yield* _(addTestHeaders(user.authHeaders))
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    yield* addTestHeaders(user.authHeaders)
 
     const commonAndSecurityHeaders = makeTestCommonAndSecurityHeaders(
       user.authHeaders
     )
 
-    yield* _(
-      app.User.createUser({
-        payload: {
-          vexlNotificationToken: user.vexlNotificationToken,
-          publicKeyV2: Option.none(),
-        },
-        headers: commonAndSecurityHeaders,
-      })
-    )
+    yield* app.User.createUser({
+      payload: {
+        vexlNotificationToken: user.vexlNotificationToken,
+        publicKeyV2: Option.none(),
+      },
+      headers: commonAndSecurityHeaders,
+    })
   })
 
 export const importUsersFromNetwork = (
@@ -195,24 +183,22 @@ export const importUsersFromNetwork = (
   users: DummyUser[]
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
 
-    yield* _(addTestHeaders(user.authHeaders))
+    yield* addTestHeaders(user.authHeaders)
     const commonAndSecurityHeaders = makeTestCommonAndSecurityHeaders(
       user.authHeaders
     )
-    yield* _(
-      app.Contact.importContacts({
-        payload: {
-          contacts: pipe(
-            users,
-            Array.map((u) => u.hashedNumber),
-            Array.filter((h) => h !== user.hashedNumber)
-          ),
-          replace: true,
-        },
-        headers: commonAndSecurityHeaders,
-      })
-    )
+    yield* app.Contact.importContacts({
+      payload: {
+        contacts: pipe(
+          users,
+          Array.map((u) => u.hashedNumber),
+          Array.filter((h) => h !== user.hashedNumber)
+        ),
+        replace: true,
+      },
+      headers: commonAndSecurityHeaders,
+    })
   })

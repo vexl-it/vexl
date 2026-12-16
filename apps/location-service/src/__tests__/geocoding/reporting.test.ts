@@ -11,15 +11,13 @@ import {GeocodingService} from '../../geocoding'
 const querySuggest = (
   geocodingDbLayer: Layer.Layer<GeocodingDbService>
 ): Effect.Effect<GetLocationSuggestionsResponse, UnexpectedServerError> =>
-  Effect.gen(function* (_) {
-    const geocoding = yield* _(GeocodingService)
-    return yield* _(
-      geocoding.querySuggest(
-        new GetLocationSuggestionsRequest({
-          phrase: 'private search phrase',
-          lang: 'en',
-        })
-      )
+  Effect.gen(function* () {
+    const geocoding = yield* GeocodingService
+    return yield* geocoding.querySuggest(
+      new GetLocationSuggestionsRequest({
+        phrase: 'private search phrase',
+        lang: 'en',
+      })
     )
   }).pipe(
     Effect.provide(GeocodingService.Live),

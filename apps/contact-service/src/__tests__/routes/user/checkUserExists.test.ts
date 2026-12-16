@@ -19,31 +19,27 @@ const phoneNumber = Schema.decodeSync(E164PhoneNumber)('+420733333333')
 
 beforeAll(async () => {
   await runPromiseInMockedEnvironment(
-    Effect.gen(function* (_) {
-      const app = yield* _(NodeTestingApp)
+    Effect.gen(function* () {
+      const app = yield* NodeTestingApp
 
-      const authHeaders = yield* _(
-        createDummyAuthHeadersForUser({
-          phoneNumber,
-          publicKey: keys.publicKeyPemBase64,
-        })
-      )
-      yield* _(setAuthHeaders(authHeaders))
+      const authHeaders = yield* createDummyAuthHeadersForUser({
+        phoneNumber,
+        publicKey: keys.publicKeyPemBase64,
+      })
+      yield* setAuthHeaders(authHeaders)
 
       const commonAndSecurityHeaders =
         makeTestCommonAndSecurityHeaders(authHeaders)
 
-      yield* _(
-        app.User.createUser({
-          payload: {
-            vexlNotificationToken: Option.some(
-              Schema.decodeSync(VexlNotificationToken)('vexl_nt_test')
-            ),
-            publicKeyV2: Option.none(),
-          },
-          headers: commonAndSecurityHeaders,
-        })
-      )
+      yield* app.User.createUser({
+        payload: {
+          vexlNotificationToken: Option.some(
+            Schema.decodeSync(VexlNotificationToken)('vexl_nt_test')
+          ),
+          publicKeyV2: Option.none(),
+        },
+        headers: commonAndSecurityHeaders,
+      })
     })
   )
 })
@@ -51,28 +47,24 @@ beforeAll(async () => {
 describe('Check user exists', () => {
   it('Should return false when user does not exists', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
 
         const keys = generatePrivateKey()
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333334'),
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber: Schema.decodeSync(E164PhoneNumber)('+420733333334'),
+          publicKey: keys.publicKeyPemBase64,
+        })
 
-        yield* _(setAuthHeaders(authHeaders))
+        yield* setAuthHeaders(authHeaders)
 
         const commonAndSecurityHeaders =
           makeTestCommonAndSecurityHeaders(authHeaders)
 
-        const result = yield* _(
-          app.User.checkUserExists({
-            urlParams: {notifyExistingUserAboutLogin: false},
-            headers: commonAndSecurityHeaders,
-          })
-        )
+        const result = yield* app.User.checkUserExists({
+          urlParams: {notifyExistingUserAboutLogin: false},
+          headers: commonAndSecurityHeaders,
+        })
 
         expect(result.exists).toBe(false)
       })
@@ -80,25 +72,21 @@ describe('Check user exists', () => {
   })
   it('Should return true when user does exist', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        yield* _(setAuthHeaders(authHeaders))
+      Effect.gen(function* () {
+        const app = yield* NodeTestingApp
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+        yield* setAuthHeaders(authHeaders)
 
         const commonAndSecurityHeaders =
           makeTestCommonAndSecurityHeaders(authHeaders)
 
-        const result = yield* _(
-          app.User.checkUserExists({
-            urlParams: {notifyExistingUserAboutLogin: false},
-            headers: commonAndSecurityHeaders,
-          })
-        )
+        const result = yield* app.User.checkUserExists({
+          urlParams: {notifyExistingUserAboutLogin: false},
+          headers: commonAndSecurityHeaders,
+        })
         expect(result.exists).toBe(true)
       })
     )
@@ -112,42 +100,38 @@ describe('Check user exist notification', () => {
 
   it('Should enqueue VexlNotificationToken notification when user has vexlNotificationToken', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        yield* _(clearEnqueuedNotifications)
+      Effect.gen(function* () {
+        yield* clearEnqueuedNotifications
 
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE users
           SET
             vexl_notification_token = ${'vexl_nt_login_test' as VexlNotificationToken}
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
 
-        const app = yield* _(NodeTestingApp)
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        yield* _(setAuthHeaders(authHeaders))
+        const app = yield* NodeTestingApp
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+        yield* setAuthHeaders(authHeaders)
 
         const commonAndSecurityHeaders =
           makeTestCommonAndSecurityHeaders(authHeaders)
 
-        const result = yield* _(
-          app.User.checkUserExists({
-            urlParams: {notifyExistingUserAboutLogin: true},
-            headers: commonAndSecurityHeaders,
-          })
-        )
+        const result = yield* app.User.checkUserExists({
+          urlParams: {notifyExistingUserAboutLogin: true},
+          headers: commonAndSecurityHeaders,
+        })
 
         expect(result.exists).toBe(true)
 
-        yield* _(Effect.sleep('100 millis'))
+        yield* Effect.sleep('100 millis')
 
-        const enqueuedNotifications = yield* _(getEnqueuedNotifications)
+        const enqueuedNotifications = yield* getEnqueuedNotifications
         const loginNotifications = enqueuedNotifications.filter(
           (n) => n.task._tag === 'UserLoginOnDifferentDeviceNotificationMqEntry'
         )
@@ -161,55 +145,51 @@ describe('Check user exist notification', () => {
         ).toBe('vexl_nt_login_test')
 
         // Clean up: remove vexl_notification_token
-        yield* _(sql`
+        yield* sql`
           UPDATE users
           SET
             vexl_notification_token = NULL
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
       })
     )
   })
 
   it('Does not enqueue notification when user has no vexlNotificationToken', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        yield* _(clearEnqueuedNotifications)
+      Effect.gen(function* () {
+        yield* clearEnqueuedNotifications
 
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           UPDATE users
           SET
             vexl_notification_token = NULL
           WHERE
             public_key = ${keys.publicKeyPemBase64}
-        `)
+        `
 
-        const app = yield* _(NodeTestingApp)
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({
-            phoneNumber,
-            publicKey: keys.publicKeyPemBase64,
-          })
-        )
-        yield* _(setAuthHeaders(authHeaders))
+        const app = yield* NodeTestingApp
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey: keys.publicKeyPemBase64,
+        })
+        yield* setAuthHeaders(authHeaders)
 
         const commonAndSecurityHeaders =
           makeTestCommonAndSecurityHeaders(authHeaders)
 
-        const result = yield* _(
-          app.User.checkUserExists({
-            urlParams: {notifyExistingUserAboutLogin: true},
-            headers: commonAndSecurityHeaders,
-          })
-        )
+        const result = yield* app.User.checkUserExists({
+          urlParams: {notifyExistingUserAboutLogin: true},
+          headers: commonAndSecurityHeaders,
+        })
 
         expect(result.exists).toBe(true)
 
-        yield* _(Effect.sleep('100 millis'))
+        yield* Effect.sleep('100 millis')
 
-        const enqueuedNotifications = yield* _(getEnqueuedNotifications)
+        const enqueuedNotifications = yield* getEnqueuedNotifications
         const loginNotifications = enqueuedNotifications.filter(
           (n) => n.task._tag === 'UserLoginOnDifferentDeviceNotificationMqEntry'
         )

@@ -11,8 +11,8 @@ export const InsertLastReportedByServiceParams = Schema.Struct({
 export type InsertLastReportedByServiceParams =
   typeof InsertLastReportedByServiceParams.Type
 
-export const createInsertLastReportedByService = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertLastReportedByService = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: InsertLastReportedByServiceParams,

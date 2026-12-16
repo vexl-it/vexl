@@ -15,44 +15,37 @@ export const reportNote = HttpApiBuilder.handler(
   'Notes',
   'reportNote',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const noteDb = yield* _(NoteDbService)
-      const reportLimitCount = yield* _(reportLimitCountConfig)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const noteDb = yield* NoteDbService
+      const reportLimitCount = yield* reportLimitCountConfig
 
-      const noteForMe = yield* _(
-        noteDb.queryNoteByPublicKeyAndNoteId({
-          userPublicKey: security.publicKey,
-          userPublicKeyV2: security.publicKeyV2,
-          id: req.payload.noteId,
-        })
-      )
+      const noteForMe = yield* noteDb.queryNoteByPublicKeyAndNoteId({
+        userPublicKey: security.publicKey,
+        userPublicKeyV2: security.publicKeyV2,
+        id: req.payload.noteId,
+      })
 
       if (Option.isNone(noteForMe)) {
-        return yield* _(Effect.fail(new NotFoundError()))
+        return yield* Effect.fail(new NotFoundError())
       }
 
-      const numberOfReportsForUser = yield* _(
-        noteDb.queryNumberOfNoteReportsForUser(security.publicKey)
-      )
+      const numberOfReportsForUser =
+        yield* noteDb.queryNumberOfNoteReportsForUser(security.publicKey)
 
       if (numberOfReportsForUser >= reportLimitCount) {
-        return yield* _(Effect.fail(new ReportNoteLimitReachedError()))
+        return yield* Effect.fail(new ReportNoteLimitReachedError())
       }
 
-      yield* _(
-        noteDb.updateReportNote({
-          userPublicKey: security.publicKey,
-          noteId: req.payload.noteId,
-        })
-      )
+      yield* noteDb.updateReportNote({
+        userPublicKey: security.publicKey,
+        noteId: req.payload.noteId,
+      })
 
-      yield* _(
-        noteDb.insertNoteReportedRecord({
-          userPublicKey: security.publicKey,
-          reportedAt: new Date(),
-        })
-      )
+      yield* noteDb.insertNoteReportedRecord({
+        userPublicKey: security.publicKey,
+        reportedAt: new Date(),
+      })
 
       return {}
     }).pipe(

@@ -310,40 +310,34 @@ export const uploadChatImageIfAnyActionAtom = atom(
 
     const chatKeys = getChatKeys(chat)
     const isCancelled = cancelledSince(chatKeys)
-    return Effect.gen(function* (_) {
-      const resized = yield* _(
-        resizeImage({
-          path: image,
-          maxSide: CHAT_IMAGE_MAX_SIDE,
-          quality: CHAT_IMAGE_QUALITY,
-        })
-      )
+    return Effect.gen(function* () {
+      const resized = yield* resizeImage({
+        path: image,
+        maxSide: CHAT_IMAGE_MAX_SIDE,
+        quality: CHAT_IMAGE_QUALITY,
+      })
       const resizedFile = new File(resized.uri)
       const key = generateAesKey()
-      const encrypted = yield* _(
-        Effect.tryPromise({
-          try: async () =>
-            aesGCMEncryptBytes({data: await resizedFile.bytes(), key}),
-          catch: (cause) => new ReadingFileError({cause}),
-        })
-      )
+      const encrypted = yield* Effect.tryPromise({
+        try: async () =>
+          aesGCMEncryptBytes({data: await resizedFile.bytes(), key}),
+        catch: (cause) => new ReadingFileError({cause}),
+      })
 
-      const {imageId, uploadUrl} = yield* _(
-        get(apiAtom).chat.requestChatImageUpload({
-          keyPair: chat.inbox.privateKey,
-          senderPublicKey: chat.inbox.privateKey.publicKeyPemBase64,
-          size: encrypted.byteLength,
-        })
-      )
-      yield* _(
-        fetchFromS3(uploadUrl, {
-          method: 'PUT',
-          body: new Uint8Array(encrypted),
-          headers: {'Content-Type': CHAT_IMAGE_CONTENT_TYPE},
-        })
-      )
+      const {imageId, uploadUrl} = yield* get(
+        apiAtom
+      ).chat.requestChatImageUpload({
+        keyPair: chat.inbox.privateKey,
+        senderPublicKey: chat.inbox.privateKey.publicKeyPemBase64,
+        size: encrypted.byteLength,
+      })
+      yield* fetchFromS3(uploadUrl, {
+        method: 'PUT',
+        body: new Uint8Array(encrypted),
+        headers: {'Content-Type': CHAT_IMAGE_CONTENT_TYPE},
+      })
 
-      const imageAttachment = yield* _(
+      const imageAttachment = yield* pipe(
         Schema.decodeUnknown(ChatImageAttachment)({
           id: imageId,
           key: key.toString('base64'),
@@ -353,16 +347,14 @@ export const uploadChatImageIfAnyActionAtom = atom(
         Effect.mapError((cause) => new ChatImageProcessingError({cause}))
       )
 
-      yield* _(
-        writeChatImageFile({
-          id: imageId,
-          chatKeys,
-          isCancelled,
-          write: (file) => {
-            resizedFile.moveSync(file)
-          },
-        })
-      )
+      yield* writeChatImageFile({
+        id: imageId,
+        chatKeys,
+        isCancelled,
+        write: (file) => {
+          resizedFile.moveSync(file)
+        },
+      })
 
       return {
         ...message,

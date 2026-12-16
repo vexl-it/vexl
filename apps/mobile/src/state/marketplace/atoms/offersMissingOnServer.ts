@@ -8,8 +8,7 @@ import {
 } from '@vexl-next/domain/src/general/offers'
 import {type OfferEncryptionProgress} from '@vexl-next/resources-utils/src/offers/OfferEncryptionProgress'
 import createNewOfferForMyContacts from '@vexl-next/resources-utils/src/offers/createNewOfferForMyContacts'
-import {Array, Effect, Option, Record, Schema} from 'effect'
-import {pipe} from 'fp-ts/lib/function'
+import {Array, Effect, Option, pipe, Record, Schema} from 'effect'
 import {atom} from 'jotai'
 import {apiAtom} from '../../../api'
 import {atomWithParsedMmkvStorage} from '../../../utils/atomUtils/atomWithParsedMmkvStorage'
@@ -78,7 +77,7 @@ const reencryptOneOfferActionAtom = atom(
       onProgress: (p: OfferEncryptionProgress) => void
     }
   ) => {
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const api = get(apiAtom)
       const session = get(sessionDataOrDummyAtom)
       const offerAtom = singleOfferAtom(offer.offerInfo.offerId)
@@ -97,11 +96,11 @@ const reencryptOneOfferActionAtom = atom(
         Record.fromEntries
       )
 
-      const serverToClientHashesToHashedPhoneNumbersMap = yield* _(
-        set(ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom)
+      const serverToClientHashesToHashedPhoneNumbersMap = yield* set(
+        ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom
       )
 
-      return yield* _(
+      return yield* pipe(
         createNewOfferForMyContacts({
           offerApi: api.offer,
           contactApi: api.contact,
@@ -181,7 +180,7 @@ export const reencryptSingleOfferMissingOnServerWhenEditingActionAtom = atom(
       onProgress?: (a: OfferEncryptionProgress) => void
     }
   ) => {
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const offer = get(singleOfferByAdminIdAtom(adminId))
 
       if (!offer?.ownershipInfo || !offer?.offerInfo) {
@@ -192,7 +191,7 @@ export const reencryptSingleOfferMissingOnServerWhenEditingActionAtom = atom(
             adminId,
           }
         )
-        return yield* _(Effect.fail(new Error('Offer not found')))
+        return yield* Effect.fail(new Error('Offer not found'))
       }
 
       const myOfferInState: MyOfferInState = {
@@ -204,17 +203,15 @@ export const reencryptSingleOfferMissingOnServerWhenEditingActionAtom = atom(
         },
       }
 
-      return yield* _(
-        set(reencryptOneOfferActionAtom, {
-          adminId: myOfferInState.ownershipInfo.adminId,
-          offer: myOfferInState,
-          intendedConnectionLevel,
-          intendedClubs,
-          onProgress: (progress) => {
-            if (onProgress) onProgress(progress)
-          },
-        })
-      )
+      return yield* set(reencryptOneOfferActionAtom, {
+        adminId: myOfferInState.ownershipInfo.adminId,
+        offer: myOfferInState,
+        intendedConnectionLevel,
+        intendedClubs,
+        onProgress: (progress) => {
+          if (onProgress) onProgress(progress)
+        },
+      })
     })
   }
 )

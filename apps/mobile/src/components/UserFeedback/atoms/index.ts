@@ -125,10 +125,10 @@ export const feedbackMolecule = molecule((getMolecule, getScope) => {
   const submitOfferCreationFeedbackHandleUIActionAtom = atom(
     null,
     (get, set) => {
-      return Effect.gen(function* (_) {
+      return Effect.gen(function* () {
         set(feedbackFlowFinishedAtom, true)
 
-        yield* _(set(submitFeedbackActionAtom, true))
+        yield* set(submitFeedbackActionAtom, true)
       })
     }
   )
@@ -137,8 +137,8 @@ export const feedbackMolecule = molecule((getMolecule, getScope) => {
     const {stars, objections} = get(feedbackAtom)
     const currentPage = get(currentFeedbackPageAtom)
 
-    return Effect.gen(function* (_) {
-      yield* _(set(submitFeedbackActionAtom, false))
+    return Effect.gen(function* () {
+      yield* set(submitFeedbackActionAtom, false)
 
       if (currentPage === 'TEXT_COMMENT') {
         set(feedbackFlowFinishedAtom, true)

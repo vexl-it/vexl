@@ -55,29 +55,27 @@ export const initPhoneVerificationAtom = atom(
         Effect.fail(subtitle)
       )
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const api = get(apiAtom)
 
-      const loginChallenge = yield* _(api.user.generateLoginChallenge())
-      const signedChallenge = yield* _(
-        signLoginChallenge(loginChallenge.challenge)
+      const loginChallenge = yield* api.user.generateLoginChallenge()
+      const signedChallenge = yield* signLoginChallenge(
+        loginChallenge.challenge
       )
 
       set(updateNumberOfLoginAttemptsActionAtom, phoneNumber)
 
       if (!get(allowLoginAgainAtom))
-        return yield* _(Effect.fail(new TooManyLoginAttemptsError()))
+        return yield* Effect.fail(new TooManyLoginAttemptsError())
 
-      const toReturn = yield* _(
-        api.user.initPhoneVerification({
-          challenge: {
-            challenge: loginChallenge.challenge,
-            clientSignature: signedChallenge,
-            serverSignature: loginChallenge.serverSignature,
-          },
-          phoneNumber,
-        })
-      )
+      const toReturn = yield* api.user.initPhoneVerification({
+        challenge: {
+          challenge: loginChallenge.challenge,
+          clientSignature: signedChallenge,
+          serverSignature: loginChallenge.serverSignature,
+        },
+        phoneNumber,
+      })
 
       return toReturn
     }).pipe(

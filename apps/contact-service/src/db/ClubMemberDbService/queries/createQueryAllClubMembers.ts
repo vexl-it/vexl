@@ -10,8 +10,8 @@ export const QueryAllClubMemebersParams = Schema.Struct({
 })
 export type QueryAllClubMemebersParams = typeof QueryAllClubMemebersParams.Type
 
-export const createQueryAllClubMembers = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryAllClubMembers = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: QueryAllClubMemebersParams,

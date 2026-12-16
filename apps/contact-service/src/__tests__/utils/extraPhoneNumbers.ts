@@ -71,17 +71,15 @@ export const addExtraNumberWithToken = (
   publicKeyV2: Option.Option<PublicKeyV2>
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    yield* _(setAuthHeaders(owner.authHeaders))
-    return yield* _(
-      app.User.addExtraPhoneNumber({
-        payload: {token},
-        headers: Option.isSome(publicKeyV2)
-          ? yield* _(makeV2Headers(owner, publicKeyV2.value))
-          : makeTestCommonAndSecurityHeaders(owner.authHeaders),
-      })
-    )
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    yield* setAuthHeaders(owner.authHeaders)
+    return yield* app.User.addExtraPhoneNumber({
+      payload: {token},
+      headers: Option.isSome(publicKeyV2)
+        ? yield* makeV2Headers(owner, publicKeyV2.value)
+        : makeTestCommonAndSecurityHeaders(owner.authHeaders),
+    })
   })
 
 export const addExtraNumber = (
@@ -89,11 +87,13 @@ export const addExtraNumber = (
   number: DummyUser
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const publicKeyV2 = yield* _(generatePublicKeyV2)
-    const token = yield* _(extraNumberToken(number, publicKeyV2))
-    return yield* _(
-      addExtraNumberWithToken(owner, token, Option.some(publicKeyV2))
+  Effect.gen(function* () {
+    const publicKeyV2 = yield* generatePublicKeyV2
+    const token = yield* extraNumberToken(number, publicKeyV2)
+    return yield* addExtraNumberWithToken(
+      owner,
+      token,
+      Option.some(publicKeyV2)
     )
   })
 
@@ -102,17 +102,15 @@ export const checkExtraNumberExists = (
   number: DummyUser
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    const publicKeyV2 = yield* _(generatePublicKeyV2)
-    const token = yield* _(extraNumberToken(number, publicKeyV2))
-    yield* _(setAuthHeaders(caller.authHeaders))
-    return yield* _(
-      app.User.checkExtraPhoneNumberExists({
-        payload: {token, notifyExistingUserAboutLogin: true},
-        headers: yield* _(makeV2Headers(caller, publicKeyV2)),
-      })
-    )
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    const publicKeyV2 = yield* generatePublicKeyV2
+    const token = yield* extraNumberToken(number, publicKeyV2)
+    yield* setAuthHeaders(caller.authHeaders)
+    return yield* app.User.checkExtraPhoneNumberExists({
+      payload: {token, notifyExistingUserAboutLogin: true},
+      headers: yield* makeV2Headers(caller, publicKeyV2),
+    })
   })
 
 export const removeExtraNumber = (
@@ -120,41 +118,35 @@ export const removeExtraNumber = (
   number: DummyUser
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    yield* _(setAuthHeaders(owner.authHeaders))
-    return yield* _(
-      app.User.removeExtraPhoneNumber({
-        payload: {hash: number.hashedNumber},
-        headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
-      })
-    )
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    yield* setAuthHeaders(owner.authHeaders)
+    return yield* app.User.removeExtraPhoneNumber({
+      payload: {hash: number.hashedNumber},
+      headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
+    })
   })
 
 export const restoreAccount = (
   owner: DummyUser
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
     const loginSessionId = generateLoginSessionId()
     const signedAt = unixMillisecondsNow()
-    const signature = yield* _(
-      ecdsaSignE(owner.keys.privateKeyPemBase64)(
-        loginSessionProofMessage({loginSessionId, signedAt})
-      )
+    const signature = yield* ecdsaSignE(owner.keys.privateKeyPemBase64)(
+      loginSessionProofMessage({loginSessionId, signedAt})
     )
-    yield* _(setAuthHeaders(owner.authHeaders))
-    return yield* _(
-      app.User.restoreUser({
-        payload: {
-          loginSessionId,
-          loginSessionProof: {signedAt, signature},
-          vexlNotificationToken: owner.vexlNotificationToken,
-        },
-        headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
-      })
-    )
+    yield* setAuthHeaders(owner.authHeaders)
+    return yield* app.User.restoreUser({
+      payload: {
+        loginSessionId,
+        loginSessionProof: {signedAt, signature},
+        vexlNotificationToken: owner.vexlNotificationToken,
+      },
+      headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
+    })
   })
 
 export const checkExtraNumbers = (
@@ -162,15 +154,13 @@ export const checkExtraNumbers = (
   numbers: readonly DummyUser[]
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    yield* _(setAuthHeaders(owner.authHeaders))
-    const {attachedHashes} = yield* _(
-      app.User.checkExtraPhoneNumbers({
-        payload: {hashes: Array.map(numbers, (one) => one.hashedNumber)},
-        headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
-      })
-    )
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    yield* setAuthHeaders(owner.authHeaders)
+    const {attachedHashes} = yield* app.User.checkExtraPhoneNumbers({
+      payload: {hashes: Array.map(numbers, (one) => one.hashedNumber)},
+      headers: makeTestCommonAndSecurityHeaders(owner.authHeaders),
+    })
     return attachedHashes
   })
 
@@ -178,9 +168,9 @@ export const findExtraNumbersInDb = (
   owner: DummyUser
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const sql = yield* _(SqlClient.SqlClient)
-    const rows = yield* _(sql`
+  Effect.gen(function* () {
+    const sql = yield* SqlClient.SqlClient
+    const rows = yield* sql`
       SELECT
         user_extra_number.hash
       FROM
@@ -188,7 +178,7 @@ export const findExtraNumbersInDb = (
         INNER JOIN users ON users.id = user_extra_number.user_id
       WHERE
         users.public_key = ${owner.keys.publicKeyPemBase64}
-    `)
+    `
     return pipe(
       rows,
       Array.map((row) => String(row.hash)),
@@ -202,9 +192,9 @@ export const fetchAllContacts = (
   limit = 100
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    yield* _(setAuthHeaders(user.authHeaders))
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    yield* setAuthHeaders(user.authHeaders)
     const headers = makeTestCommonAndSecurityHeaders(user.authHeaders)
 
     const fetchFrom = (
@@ -224,7 +214,7 @@ export const fetchAllContacts = (
         }
       )
 
-    return yield* _(fetchFrom(undefined, []))
+    return yield* fetchFrom(undefined, [])
   })
 
 export const fetchCommonConnections = (
@@ -232,18 +222,16 @@ export const fetchCommonConnections = (
   others: readonly DummyUser[]
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    const app = yield* _(NodeTestingApp)
-    yield* _(setAuthHeaders(user.authHeaders))
-    const {items} = yield* _(
-      app.Contact.fetchCommonConnectionsPaginated({
-        payload: {
-          publicKeys: Array.map(others, (one) => one.keys.publicKeyPemBase64),
-          limit: 100,
-        },
-        headers: makeTestCommonAndSecurityHeaders(user.authHeaders),
-      })
-    )
+  Effect.gen(function* () {
+    const app = yield* NodeTestingApp
+    yield* setAuthHeaders(user.authHeaders)
+    const {items} = yield* app.Contact.fetchCommonConnectionsPaginated({
+      payload: {
+        publicKeys: Array.map(others, (one) => one.keys.publicKeyPemBase64),
+        limit: 100,
+      },
+      headers: makeTestCommonAndSecurityHeaders(user.authHeaders),
+    })
     return items
   })
 
@@ -288,13 +276,13 @@ export const collectNewUserNotificationTokens = <A, E, R>(
   action: Effect.Effect<A, E, R>
   // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 ) =>
-  Effect.gen(function* (_) {
-    yield* _(Effect.sleep(200))
-    yield* _(clearEnqueuedNotifications)
-    yield* _(action)
-    yield* _(Effect.sleep(300))
+  Effect.gen(function* () {
+    yield* Effect.sleep(200)
+    yield* clearEnqueuedNotifications
+    yield* action
+    yield* Effect.sleep(300)
     return pipe(
-      yield* _(getEnqueuedNotifications),
+      yield* getEnqueuedNotifications,
       Array.filterMap((one) =>
         one.task._tag === 'NewUserNotificationMqEntry'
           ? Option.some<string>(one.task.token)

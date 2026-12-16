@@ -11,7 +11,7 @@ import {
 import {generateUuid} from '@vexl-next/domain/src/utility/Uuid.brand'
 import {ContentInternalApiSpecification} from '@vexl-next/rest-api/src/services/content/internalSpecification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {BlogPostsDbService} from '../../db/BlogPostsDbService'
 import {orNotFound} from './orNotFound'
 
@@ -20,8 +20,8 @@ export const listBlogPostsHandler = HttpApiBuilder.handler(
   'Cms',
   'listBlogPosts',
   () =>
-    Effect.gen(function* (_) {
-      const blogPosts = yield* _(
+    Effect.gen(function* () {
+      const blogPosts = yield* pipe(
         BlogPostsDbService,
         Effect.flatMap((db) => db.listAllBlogPosts)
       )
@@ -34,7 +34,7 @@ export const createBlogPostHandler = HttpApiBuilder.handler(
   'Cms',
   'createBlogPost',
   (req) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const post: BlogPost = {
         ...req.payload,
         cs: Option.some(req.payload.cs),
@@ -42,7 +42,7 @@ export const createBlogPostHandler = HttpApiBuilder.handler(
         status: 'draft',
         createdAt: new Date(),
       }
-      yield* _(
+      yield* pipe(
         BlogPostsDbService,
         Effect.flatMap((db) => db.insertBlogPost(post))
       )
@@ -55,8 +55,8 @@ export const updateBlogPostHandler = HttpApiBuilder.handler(
   'Cms',
   'updateBlogPost',
   (req) =>
-    Effect.gen(function* (_) {
-      return yield* _(
+    Effect.gen(function* () {
+      return yield* pipe(
         BlogPostsDbService,
         Effect.flatMap((db) =>
           db.updateBlogPost({id: req.path.id, input: req.payload})
@@ -74,8 +74,8 @@ const setBlogPostStatus = (
   UnexpectedServerError | NotFoundError,
   BlogPostsDbService
 > =>
-  Effect.gen(function* (_) {
-    return yield* _(
+  Effect.gen(function* () {
+    return yield* pipe(
       BlogPostsDbService,
       Effect.flatMap((db) => db.setBlogPostStatus({id, status})),
       orNotFound
@@ -101,8 +101,8 @@ export const deleteBlogPostHandler = HttpApiBuilder.handler(
   'Cms',
   'deleteBlogPost',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(
+    Effect.gen(function* () {
+      yield* pipe(
         BlogPostsDbService,
         Effect.flatMap((db) => db.deleteBlogPost(req.path.id)),
         orNotFound

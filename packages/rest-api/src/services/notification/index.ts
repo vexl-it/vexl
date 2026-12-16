@@ -48,23 +48,21 @@ export function api({
   osVersion?: string
   prefix?: CountryPrefix
 }) {
-  return Effect.gen(function* (_) {
-    const client = yield* _(
-      createClientInstance({
-        api: NotificationApiSpecification,
-        platform,
-        clientVersion,
-        isDeveloper,
-        clientSemver,
-        language,
-        appSource,
-        url,
-        loggingFunction,
-        deviceModel,
-        osVersion,
-        prefix,
-      })
-    )
+  return Effect.gen(function* () {
+    const client = yield* createClientInstance({
+      api: NotificationApiSpecification,
+      platform,
+      clientVersion,
+      isDeveloper,
+      clientSemver,
+      language,
+      appSource,
+      url,
+      loggingFunction,
+      deviceModel,
+      osVersion,
+      prefix,
+    })
     const headers = makeCommonHeaders({
       appSource,
       versionCode: clientVersion,

@@ -63,7 +63,7 @@ export const createOfferActionAtom = atom<
     | ClubKeyNotFoundInInnerStateError
   >
 >(null, (get, set, params) => {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const api = get(apiAtom)
     const clubsInfo = get(clubsToKeyHolderAtom)
     const session = get(sessionDataOrDummyAtom)
@@ -80,8 +80,9 @@ export const createOfferActionAtom = atom<
       Record.fromEntries
     )
 
-    const vexlNotificationToken = yield* _(
-      set(generateAndRegisterVexlTokenActionAtom, {keyHolder: params.offerKey})
+    const vexlNotificationToken = yield* set(
+      generateAndRegisterVexlTokenActionAtom,
+      {keyHolder: params.offerKey}
     )
 
     const publicPayloadWithNotificationToken = {
@@ -90,25 +91,23 @@ export const createOfferActionAtom = atom<
       ...(session.isLiquidityProvider ? {byLiquidityProvider: true} : {}),
     }
 
-    const serverToClientHashesToHashedPhoneNumbersMap = yield* _(
-      set(ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom)
+    const serverToClientHashesToHashedPhoneNumbersMap = yield* set(
+      ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom
     )
 
-    const createOfferResult = yield* _(
-      createNewOfferForMyContacts({
-        offerApi: api.offer,
-        offerId: params.offerId,
-        publicPart: publicPayloadWithNotificationToken,
-        countryPrefix: getCountryPrefix(session.phoneNumber),
-        serverToClientHashesToHashedPhoneNumbersMap,
-        contactApi: api.contact,
-        intendedConnectionLevel,
-        ownerKeyPair: session.privateKey,
-        ownerKeyPairV2: session.keyPairV2,
-        intendedClubs: intendedClubsRecord,
-        onProgress,
-      })
-    )
+    const createOfferResult = yield* createNewOfferForMyContacts({
+      offerApi: api.offer,
+      offerId: params.offerId,
+      publicPart: publicPayloadWithNotificationToken,
+      countryPrefix: getCountryPrefix(session.phoneNumber),
+      serverToClientHashesToHashedPhoneNumbersMap,
+      contactApi: api.contact,
+      intendedConnectionLevel,
+      ownerKeyPair: session.privateKey,
+      ownerKeyPairV2: session.keyPairV2,
+      intendedClubs: intendedClubsRecord,
+      onProgress,
+    })
 
     if (createOfferResult.encryptionErrors.length > 0) {
       reportError('error', new Error('Error while encrypting offer'), {

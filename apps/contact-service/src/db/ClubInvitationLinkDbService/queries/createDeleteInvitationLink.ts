@@ -10,8 +10,8 @@ export const DeleteClubInvivationLinkParams = Schema.Struct({
 export type DeleteClubInvivationLinkParams =
   typeof DeleteClubInvivationLinkParams.Type
 
-export const createDeleteInvitationLink = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeleteInvitationLink = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: DeleteClubInvivationLinkParams,

@@ -10,10 +10,10 @@ export const listClubs = HttpApiBuilder.handler(
   'ClubsAdmin',
   'listClubs',
   () =>
-    Effect.gen(function* (_) {
-      const clubsDb = yield* _(ClubsDbService)
+    Effect.gen(function* () {
+      const clubsDb = yield* ClubsDbService
 
-      const clubs = yield* _(clubsDb.listClubs())
+      const clubs = yield* clubsDb.listClubs()
 
       return {
         clubs: pipe(clubs, Array.map(clubDbRecordToClubAdminInfo)),

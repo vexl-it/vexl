@@ -7,7 +7,7 @@ import {
   hashSha256,
 } from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {type ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
-import {Effect, Schema, type ConfigError} from 'effect'
+import {Effect, pipe, Schema, type ConfigError} from 'effect'
 import {easKey} from '../configs'
 
 export const PublicKeyHashed = Schema.String.pipe(
@@ -44,11 +44,11 @@ export const encryptPublicKey = (
   UnexpectedServerError | ConfigError.ConfigError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const key = yield* _(easKey)
+  Effect.gen(function* () {
+    const key = yield* easKey
     const encrypt = aesEncrpytE(key, true)
 
-    return yield* _(
+    return yield* pipe(
       encrypt(publicKey),
       UnexpectedServerError.wrapErrors('Error while encrypting public key'),
       Effect.map(brandPublicKeyEncrypted)
@@ -62,11 +62,11 @@ export const decryptPublicKey = (
   UnexpectedServerError | ConfigError.ConfigError,
   ServerCrypto
 > =>
-  Effect.gen(function* (_) {
-    const key = yield* _(easKey)
+  Effect.gen(function* () {
+    const key = yield* easKey
     const decrypt = aesDecrpytE(key)
 
-    return yield* _(
+    return yield* pipe(
       publicKey,
       Schema.decode(AesGtmCypher),
       Effect.flatMap(decrypt),

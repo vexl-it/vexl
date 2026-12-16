@@ -3,7 +3,7 @@ import {generateClubUuid} from '@vexl-next/domain/src/general/clubs'
 import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {expectErrorResponse} from '@vexl-next/server-utils/src/tests/expectErrorResponse'
-import {Effect, Option, Schema} from 'effect'
+import {Effect, Option, pipe, Schema} from 'effect'
 import {NodeTestingInternalApp} from '../../../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../../../utils/runPromiseInMockedEnvironment'
 
@@ -12,40 +12,38 @@ const SOME_URL = Schema.decodeSync(UriString)('https://some.url')
 describe('Get club stats', () => {
   beforeEach(async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`DELETE FROM club_invitation_link`)
-        yield* _(sql`DELETE FROM club_member`)
-        yield* _(sql`DELETE FROM club_member_count_change`)
-        yield* _(sql`DELETE FROM club`)
+      Effect.gen(function* () {
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`DELETE FROM club_invitation_link`
+        yield* sql`DELETE FROM club_member`
+        yield* sql`DELETE FROM club_member_count_change`
+        yield* sql`DELETE FROM club`
       })
     )
   })
 
   it('returns current member count and the last 366 days of ordered changes', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
         const clubUuid = generateClubUuid()
 
-        yield* _(
-          internalApp.ClubsAdmin.createClub({
-            payload: {
-              club: {
-                uuid: clubUuid,
-                name: 'Stats club',
-                description: Option.none(),
-                membersCountLimit: 100,
-                clubImageUrl: SOME_URL,
-                validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
-                reportLimit: 10,
-              },
+        yield* internalApp.ClubsAdmin.createClub({
+          payload: {
+            club: {
+              uuid: clubUuid,
+              name: 'Stats club',
+              description: Option.none(),
+              membersCountLimit: 100,
+              clubImageUrl: SOME_URL,
+              validUntil: new Date(Date.now() + 24 * 60 * 60 * 1000),
+              reportLimit: 10,
             },
-          })
-        )
+          },
+        })
 
-        const sql = yield* _(SqlClient.SqlClient)
-        yield* _(sql`
+        const sql = yield* SqlClient.SqlClient
+        yield* sql`
           INSERT INTO
             club_member (
               club_id,
@@ -71,8 +69,8 @@ describe('Get club stats', () => {
             ) AS member (public_key)
           WHERE
             club.uuid = ${clubUuid}
-        `)
-        yield* _(sql`
+        `
+        yield* sql`
           INSERT INTO
             club_member_count_change (club_id, DAY, joined_count, left_count)
           SELECT
@@ -91,13 +89,11 @@ describe('Get club stats', () => {
             ) AS change (DAY, joined_count, left_count)
           WHERE
             club.uuid = ${clubUuid}
-        `)
+        `
 
-        const response = yield* _(
-          internalApp.ClubsAdmin.getClubStats({
-            urlParams: {clubUuid},
-          })
-        )
+        const response = yield* internalApp.ClubsAdmin.getClubStats({
+          urlParams: {clubUuid},
+        })
 
         expect(response).toEqual({
           membersCount: 2,
@@ -113,10 +109,10 @@ describe('Get club stats', () => {
 
   it('returns not found for an unknown club', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const internalApp = yield* _(NodeTestingInternalApp)
+      Effect.gen(function* () {
+        const internalApp = yield* NodeTestingInternalApp
 
-        const errorResponse = yield* _(
+        const errorResponse = yield* pipe(
           internalApp.ClubsAdmin.getClubStats({
             urlParams: {clubUuid: generateClubUuid()},
           }),

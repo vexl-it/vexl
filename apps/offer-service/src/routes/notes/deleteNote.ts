@@ -12,19 +12,18 @@ export const deleteNote = HttpApiBuilder.handler(
   'Notes',
   'deleteNote',
   (req) =>
-    Effect.gen(function* (_) {
-      const noteDb = yield* _(NoteDbService)
-      const hashedAdminIds = yield* _(
-        Effect.forEach(req.urlParams.adminIds, hashNoteAdminId)
+    Effect.gen(function* () {
+      const noteDb = yield* NoteDbService
+      const hashedAdminIds = yield* Effect.forEach(
+        req.urlParams.adminIds,
+        hashNoteAdminId
       )
 
       // note_private.note_id is a FK with ON DELETE CASCADE, so removing the
       // public rows also removes all direct and reposted private parts.
-      yield* _(
-        Effect.forEach(hashedAdminIds, noteDb.deleteNotePublicPart, {
-          batching: true,
-        })
-      )
+      yield* Effect.forEach(hashedAdminIds, noteDb.deleteNotePublicPart, {
+        batching: true,
+      })
 
       return {}
     }).pipe(

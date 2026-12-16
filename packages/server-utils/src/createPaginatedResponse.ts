@@ -39,7 +39,7 @@ function createPaginatedResponse<R, E, S extends Schema.Schema.Any>({
   E | InvalidNextPageTokenError,
   Schema.Schema.Context<S>
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     if (limit <= 0) {
       return {
         nextPageToken: null,
@@ -51,12 +51,10 @@ function createPaginatedResponse<R, E, S extends Schema.Schema.Any>({
 
     const increasedLimit = limit + 1
     const decodedNextPageToken = nextPageToken
-      ? yield* _(
-          base64UrlStringToDecoded({
-            base64UrlString: nextPageToken,
-            decodeSchema: nextPageTokenSchema,
-          })
-        ).pipe(
+      ? yield* base64UrlStringToDecoded({
+          base64UrlString: nextPageToken,
+          decodeSchema: nextPageTokenSchema,
+        }).pipe(
           Effect.catchTag('ParseError', (e) =>
             Effect.fail(
               new InvalidNextPageTokenError({
@@ -67,22 +65,18 @@ function createPaginatedResponse<R, E, S extends Schema.Schema.Any>({
         )
       : defaultNextPageToken
 
-    const data = yield* _(
-      dbEffectToRun({
-        limit: increasedLimit,
-        decodedNextPageToken,
-      })
-    )
+    const data = yield* dbEffectToRun({
+      limit: increasedLimit,
+      decodedNextPageToken,
+    })
     const isThereNextPage = data.length === increasedLimit
     const dataToReturn = Array.take(limit)(data)
     const lastElementOfThisPage = Array.last(dataToReturn)
     const newNextPageToken = Option.isSome(lastElementOfThisPage)
-      ? yield* _(
-          objectToBase64UrlEncoded({
-            object: createNextPageToken(lastElementOfThisPage.value),
-            schema: nextPageTokenSchema,
-          })
-        ).pipe(
+      ? yield* objectToBase64UrlEncoded({
+          object: createNextPageToken(lastElementOfThisPage.value),
+          schema: nextPageTokenSchema,
+        }).pipe(
           Effect.catchTag('ParseError', (e) =>
             Effect.fail(
               new InvalidNextPageTokenError({

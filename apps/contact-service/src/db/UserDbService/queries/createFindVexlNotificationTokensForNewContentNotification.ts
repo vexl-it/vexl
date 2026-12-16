@@ -11,8 +11,8 @@ export type NewContentNotificationResults =
   typeof NewContentNotificationResults.Type
 
 export const createFindVexlNotificationTokensForNewContentNotification =
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
 
     const query = SqlSchema.findAll({
       Request: Schema.DateFromSelf,

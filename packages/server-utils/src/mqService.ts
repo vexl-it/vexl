@@ -145,31 +145,29 @@ export const makeMqService = <A, I, R, TAG extends string>(
     MqServiceError,
     RedisConnectionService
   >((emit) =>
-    Effect.gen(function* (_) {
-      const connection = yield* _(RedisConnectionService)
+    Effect.gen(function* () {
+      const connection = yield* RedisConnectionService
       const prefix = yield* RedisNamespacePrefixConfigFailWithMqError
       const processJob = async (job: Job<unknown, void>): Promise<void> => {
         await emit.single(job.data)
       }
-      yield* _(
-        Effect.acquireRelease(
-          Effect.try({
-            try: () =>
-              new Worker(queueName, processJob, {
-                connection,
-                prefix,
-              }),
-            catch: (e) =>
-              new MqServiceError({
-                cause: e,
-                message: 'Failed to create pending tasks worker',
-              }),
-          }),
-          (worker) =>
-            Effect.promise(async () => {
-              await worker.close()
-            })
-        )
+      yield* Effect.acquireRelease(
+        Effect.try({
+          try: () =>
+            new Worker(queueName, processJob, {
+              connection,
+              prefix,
+            }),
+          catch: (e) =>
+            new MqServiceError({
+              cause: e,
+              message: 'Failed to create pending tasks worker',
+            }),
+        }),
+        (worker) =>
+          Effect.promise(async () => {
+            await worker.close()
+          })
       )
     })
   ).pipe(

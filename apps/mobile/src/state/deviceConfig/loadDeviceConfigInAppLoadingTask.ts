@@ -9,7 +9,7 @@ export const loadDeviceConfigInAppLoadingTask = registerInAppLoadingTask({
     runOn: 'resume',
   },
   task: (store) =>
-    Effect.gen(function* (_) {
-      yield* _(store.set(loadDeviceConfigActionAtom))
+    Effect.gen(function* () {
+      yield* store.set(loadDeviceConfigActionAtom)
     }),
 })

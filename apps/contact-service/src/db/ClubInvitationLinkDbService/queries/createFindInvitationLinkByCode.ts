@@ -11,8 +11,8 @@ export const FindInvitationLinkbyCodeParams = Schema.Struct({
 export type FindInvitationLinkbyCodeParams =
   typeof FindInvitationLinkbyCodeParams.Type
 
-export const createFindInvitationLinkByCode = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createFindInvitationLinkByCode = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: FindInvitationLinkbyCodeParams,

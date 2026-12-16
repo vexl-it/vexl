@@ -86,7 +86,7 @@ const isOn = (session: MetricValue): boolean => session.key === 'true'
 const ACTIVE_WINDOW_DAYS = 30
 
 export const loadCoverage = (scope: QueryScope): QueryResult<CoverageData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     const buckets = bucketsOf(filters, 'backend')
     const days = daysOf(buckets)
@@ -97,32 +97,30 @@ export const loadCoverage = (scope: QueryScope): QueryResult<CoverageData> =>
       scope,
     }
 
-    const data = yield* _(
-      Effect.all(
-        {
-          users: gaugeMetric({
-            names: [ACTIVE_USERS, ACTIVE_USERS_ON, USERS_ON],
-            pick: 'last',
-            days,
-            period: filters.period,
-            country: 'countryPrefix',
-            scope,
-          }),
-          sessions: sumMetric({
-            ...sessionsQuery,
-            days,
-            period: filters.period,
-          }),
-          activeWindowSessions: sumMetric({
-            ...sessionsQuery,
-            days: {
-              from: addDays(today(), 1 - ACTIVE_WINDOW_DAYS),
-              to: addDays(today(), 1),
-            },
-          }),
-        },
-        {concurrency: 'unbounded'}
-      )
+    const data = yield* Effect.all(
+      {
+        users: gaugeMetric({
+          names: [ACTIVE_USERS, ACTIVE_USERS_ON, USERS_ON],
+          pick: 'last',
+          days,
+          period: filters.period,
+          country: 'countryPrefix',
+          scope,
+        }),
+        sessions: sumMetric({
+          ...sessionsQuery,
+          days,
+          period: filters.period,
+        }),
+        activeWindowSessions: sumMetric({
+          ...sessionsQuery,
+          days: {
+            from: addDays(today(), 1 - ACTIVE_WINDOW_DAYS),
+            to: addDays(today(), 1),
+          },
+        }),
+      },
+      {concurrency: 'unbounded'}
     )
 
     const latest = Option.match(lastReported(buckets, data.users), {

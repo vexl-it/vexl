@@ -148,7 +148,7 @@ export default function updateNotePrivateParts({
   | NotePrivatePayloadsConstructionError
   | Effect.Effect.Error<ReturnType<OfferApi['deleteNotePrivatePart']>>
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     // The owner keys are excluded defensively — the author's private part
     // carries the adminId and the server refuses to delete it.
     const removedConnections = subtractArrays(
@@ -187,27 +187,25 @@ export default function updateNotePrivateParts({
       ...newSecondLevelConnections,
       ...subtractArrays(connectionsToRefresh, ownerPublicKeys),
     ])
-    const privatePayloads = yield* _(
-      constructNotePrivatePayloads({
-        connectionsInfo: {
-          firstDegreeConnections: Array.filter(
-            targetConnections.firstLevel,
-            (key) => keysToUpdate.has(key)
-          ),
-          secondDegreeConnections: Array.filter(
-            targetConnections.secondLevel,
-            (key) => keysToUpdate.has(key)
-          ),
-          commonFriends,
-          verifiedFriends,
-          clubsConnections: {},
-        },
-        symmetricKey,
-      })
-    )
+    const privatePayloads = yield* constructNotePrivatePayloads({
+      connectionsInfo: {
+        firstDegreeConnections: Array.filter(
+          targetConnections.firstLevel,
+          (key) => keysToUpdate.has(key)
+        ),
+        secondDegreeConnections: Array.filter(
+          targetConnections.secondLevel,
+          (key) => keysToUpdate.has(key)
+        ),
+        commonFriends,
+        verifiedFriends,
+        clubsConnections: {},
+      },
+      symmetricKey,
+    })
 
     const yieldToUi = createEncryptionYield()
-    const encryptionResult = yield* _(
+    const encryptionResult = yield* pipe(
       privatePayloads,
       Array.map((payload, i) =>
         pipe(
@@ -258,7 +256,7 @@ export default function updateNotePrivateParts({
       error: Effect.Effect.Error<ReturnType<OfferApi['createNotePrivatePart']>>
     }> = []
     if (encryptionResult.privateParts.length > 0) {
-      uploadErrors = yield* _(
+      uploadErrors = yield* pipe(
         uploadNotePrivatePartsBatch({
           offerApi: api,
           adminId,

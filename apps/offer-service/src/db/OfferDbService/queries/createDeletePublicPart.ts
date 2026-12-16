@@ -6,19 +6,17 @@ import {OfferAdminIdHashed} from '../domain'
 
 const DeletePublicPartRequest = OfferAdminIdHashed
 export type DeletePublicPartRequest = typeof DeletePublicPartRequest.Type
-export const createDeletePublicPart = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createDeletePublicPart = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const DeletePublicPart = yield* _(
-    SqlResolver.void('DeletePublicPart', {
-      Request: DeletePublicPartRequest,
-      execute: (req) => sql`
-        DELETE FROM offer_public
-        WHERE
-          ${sql.in('admin_id', req)}
-      `,
-    })
-  )
+  const DeletePublicPart = yield* SqlResolver.void('DeletePublicPart', {
+    Request: DeletePublicPartRequest,
+    execute: (req) => sql`
+      DELETE FROM offer_public
+      WHERE
+        ${sql.in('admin_id', req)}
+    `,
+  })
   return flow(
     DeletePublicPart.execute,
     UnexpectedServerError.wrapErrors('Error deleting public part')

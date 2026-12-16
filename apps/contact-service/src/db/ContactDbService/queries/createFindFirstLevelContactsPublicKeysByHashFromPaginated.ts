@@ -32,8 +32,8 @@ export type FindFirstLevelContactsPublicKeysByHashFromPaginatedResult =
   typeof FindFirstLevelContactsPublicKeysByHashFromPaginatedResult.Type
 
 export const createFindFirstLevelContactsPublicKeysByHashFromPaginated =
-  Effect.gen(function* (_) {
-    const sql = yield* _(PgClient.PgClient)
+  Effect.gen(function* () {
+    const sql = yield* PgClient.PgClient
 
     const contactFilter = (
       params: typeof FindFirstLevelContactsPublicKeysByHashFromPaginatedParams.Encoded

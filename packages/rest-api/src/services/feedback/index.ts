@@ -39,23 +39,21 @@ export function api({
   osVersion?: string
   prefix?: CountryPrefix
 }) {
-  return Effect.gen(function* (_) {
-    const client = yield* _(
-      createClientInstance({
-        api: FeedbackApiSpecification,
-        platform,
-        clientVersion,
-        clientSemver,
-        language,
-        isDeveloper,
-        appSource,
-        url,
-        loggingFunction,
-        deviceModel,
-        osVersion,
-        prefix,
-      })
-    )
+  return Effect.gen(function* () {
+    const client = yield* createClientInstance({
+      api: FeedbackApiSpecification,
+      platform,
+      clientVersion,
+      clientSemver,
+      language,
+      isDeveloper,
+      appSource,
+      url,
+      loggingFunction,
+      deviceModel,
+      osVersion,
+      prefix,
+    })
 
     const commonHeaders = makeCommonHeaders({
       appSource,

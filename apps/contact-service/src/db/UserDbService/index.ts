@@ -173,53 +173,42 @@ export class UserDbService extends Context.Tag('UserDbService')<
 >() {
   static readonly Live = Layer.effect(
     UserDbService,
-    Effect.gen(function* (_) {
-      const clearVexlNotificationTokenHeldByOtherUsers = yield* _(
-        createClearVexlNotificationTokenHeldByOtherUsers
-      )
-      const insertUser = yield* _(createInsertUser)
-      const findUserByHash = yield* _(createFindUserByHash)
-      const findUserByPublicKeyAndHash = yield* _(
-        createFindUserbyPublicKeyAndHash
-      )
-      const findUserByExtraNumber = yield* _(createFindUserByExtraNumber)
-      const findExtraNumbersOfUser = yield* _(createFindExtraNumbersOfUser)
-      const insertExtraNumber = yield* _(createInsertExtraNumber)
-      const deleteExtraNumber = yield* _(createDeleteExtraNumber)
-      const deleteExtraNumberOfUser = yield* _(createDeleteExtraNumberOfUser)
-      const deleteExtraNumbersOfUser = yield* _(createDeleteExtraNumbersOfUser)
-      const deleteUserByPublicKeyAndHash = yield* _(
-        createDeleteUserByPublicKeyAndHash
-      )
-      const updateRefreshUser = yield* _(createUpdateRefreshUser)
-      const updateLoginSessionId = yield* _(createUpdateLoginSessionId)
+    Effect.gen(function* () {
+      const clearVexlNotificationTokenHeldByOtherUsers =
+        yield* createClearVexlNotificationTokenHeldByOtherUsers
+      const insertUser = yield* createInsertUser
+      const findUserByHash = yield* createFindUserByHash
+      const findUserByPublicKeyAndHash = yield* createFindUserbyPublicKeyAndHash
+      const findUserByExtraNumber = yield* createFindUserByExtraNumber
+      const findExtraNumbersOfUser = yield* createFindExtraNumbersOfUser
+      const insertExtraNumber = yield* createInsertExtraNumber
+      const deleteExtraNumber = yield* createDeleteExtraNumber
+      const deleteExtraNumberOfUser = yield* createDeleteExtraNumberOfUser
+      const deleteExtraNumbersOfUser = yield* createDeleteExtraNumbersOfUser
+      const deleteUserByPublicKeyAndHash =
+        yield* createDeleteUserByPublicKeyAndHash
+      const updateRefreshUser = yield* createUpdateRefreshUser
+      const updateLoginSessionId = yield* createUpdateLoginSessionId
 
-      const findVexlNotificationTokensOfUsersWhoDirectlyImportedHash = yield* _(
-        createFindVexlNotificationTokensOfUsersWhoDirectlyImportedHash
-      )
+      const findVexlNotificationTokensOfUsersWhoDirectlyImportedHash =
+        yield* createFindVexlNotificationTokensOfUsersWhoDirectlyImportedHash
       const findVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact =
-        yield* _(
-          createFindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact
-        )
+        yield* createFindVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact
 
-      const findUsersToNotifyAboutInactivity = yield* _(
-        createFindUsersToNotifyAboutInactivity
-      )
+      const findUsersToNotifyAboutInactivity =
+        yield* createFindUsersToNotifyAboutInactivity
 
-      const updateInactivityNotificationSent = yield* _(
-        createUpdateInactivityNotificationSent
-      )
+      const updateInactivityNotificationSent =
+        yield* createUpdateInactivityNotificationSent
 
-      const findVexlNotificationTokensForNewContentNotification = yield* _(
-        createFindVexlNotificationTokensForNewContentNotification
-      )
+      const findVexlNotificationTokensForNewContentNotification =
+        yield* createFindVexlNotificationTokensForNewContentNotification
 
-      const updateUserInitialImportDone = yield* _(
-        createUpdateUserInitialImportDone
-      )
+      const updateUserInitialImportDone =
+        yield* createUpdateUserInitialImportDone
 
-      const updateAppSourceForUser = yield* _(createUpdateAppSourceForUser)
-      const updatePublicKeyV2 = yield* _(createUpdatePublicKeyV2)
+      const updateAppSourceForUser = yield* createUpdateAppSourceForUser
+      const updatePublicKeyV2 = yield* createUpdatePublicKeyV2
 
       return {
         clearVexlNotificationTokenHeldByOtherUsers,

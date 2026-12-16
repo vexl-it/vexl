@@ -44,8 +44,8 @@ export class LegalDocumentsDbService extends Context.Tag(
 )<LegalDocumentsDbService, LegalDocumentsDbOperations>() {
   static readonly Live = Layer.effect(
     LegalDocumentsDbService,
-    Effect.gen(function* (_) {
-      const sql = yield* _(SqlClient.SqlClient)
+    Effect.gen(function* () {
+      const sql = yield* SqlClient.SqlClient
 
       const insertLegalDocumentsVersion = SqlSchema.single({
         Request: LegalDocumentsVersionInput,
@@ -126,14 +126,12 @@ export class LegalDocumentsDbService extends Context.Tag(
       })
 
       const [cachedRecentLegalDocumentsUpdates, invalidateRecentUpdates] =
-        yield* _(
-          listRecentLegalDocumentsUpdates().pipe(
-            UnexpectedServerError.wrapErrors(
-              'Error in listRecentLegalDocumentsUpdates query'
-            ),
-            Effect.withSpan('listRecentLegalDocumentsUpdates query'),
-            Effect.cachedInvalidateWithTTL(UPDATES_CACHE_TTL)
-          )
+        yield* listRecentLegalDocumentsUpdates().pipe(
+          UnexpectedServerError.wrapErrors(
+            'Error in listRecentLegalDocumentsUpdates query'
+          ),
+          Effect.withSpan('listRecentLegalDocumentsUpdates query'),
+          Effect.cachedInvalidateWithTTL(UPDATES_CACHE_TTL)
         )
 
       return {

@@ -4,11 +4,11 @@ import webflowSnapshot from './webflowSnapshot.json'
 
 // Plain SQL over the encoded snapshot so later changes to the app's mappers
 // or schemas can't break this migration. Idempotent: existing ids are kept.
-export default Effect.gen(function* (_) {
-  const sql = yield* _(SqlClient.SqlClient)
+export default Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
   const snapshot = JSON.stringify(webflowSnapshot)
 
-  yield* _(sql`
+  yield* sql`
     INSERT INTO
       blog_posts (
         id,
@@ -44,9 +44,9 @@ export default Effect.gen(function* (_) {
         ${snapshot}::jsonb -> 'blogPosts'
       ) AS p
     ON CONFLICT (id) DO NOTHING
-  `)
+  `
 
-  yield* _(sql`
+  yield* sql`
     INSERT INTO
       events (
         id,
@@ -74,5 +74,5 @@ export default Effect.gen(function* (_) {
         ${snapshot}::jsonb -> 'events'
       ) AS e
     ON CONFLICT (id) DO NOTHING
-  `)
+  `
 })

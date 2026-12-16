@@ -161,10 +161,10 @@ export class RedisService extends Context.Tag('RedisService')<
 >() {
   static readonly Live = Layer.effect(
     RedisService,
-    Effect.gen(function* (_) {
-      const redisClient = yield* _(RedisConnectionService)
+    Effect.gen(function* () {
+      const redisClient = yield* RedisConnectionService
 
-      const redlock = yield* _(Effect.sync(() => new Redlock([redisClient])))
+      const redlock = yield* Effect.sync(() => new Redlock([redisClient]))
 
       const acquireLockEffect = (
         resources: string[] | string,
@@ -637,10 +637,8 @@ export const withRedisLockFromEffect: <A, E, R, R2>(
   program: Effect.Effect<A, E, R>
 ) => Effect.Effect<A, E | RedisLockError, R | RedisService | R2> =
   (resources, duration) => (program) =>
-    Effect.gen(function* (_) {
-      const redisService = yield* _(RedisService)
-      const resolvedResources = yield* _(resources)
-      return yield* _(
-        redisService.withLock(program)(resolvedResources, duration)
-      )
+    Effect.gen(function* () {
+      const redisService = yield* RedisService
+      const resolvedResources = yield* resources
+      return yield* redisService.withLock(program)(resolvedResources, duration)
     })

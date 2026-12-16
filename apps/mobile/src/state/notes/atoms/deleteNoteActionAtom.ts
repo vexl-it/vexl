@@ -14,8 +14,8 @@ export const deleteNoteActionAtom = atom<
 >(null, (get, set, {adminIds}) => {
   const api = get(apiAtom)
 
-  return Effect.gen(function* (_) {
-    yield* _(api.offer.deleteNote({adminIds}))
+  return Effect.gen(function* () {
+    yield* api.offer.deleteNote({adminIds})
 
     // The note keypair inbox is cleaned up lazily by
     // checkAndDeleteEmptyInboxesWithoutOfferInAppLoadingTask once the note is

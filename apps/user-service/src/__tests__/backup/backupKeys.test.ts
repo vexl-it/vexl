@@ -37,19 +37,17 @@ const otherPhoneNumber = Schema.decodeSync(E164PhoneNumber)('+420733333334')
 const initVerification = (
   forPhoneNumber: E164PhoneNumber
 ): Effect.Effect<InitPhoneVerificationResponse, unknown, MockedContexts> =>
-  Effect.gen(function* (_) {
-    const client = yield* _(NodeTestingApp)
-    return yield* _(
-      client.Login.initVerification({
-        headers: Schema.decodeSync(CommonHeaders)({
-          'user-agent': 'Vexl/2 (1.0.0) IOS',
-        }),
-        payload: {
-          challenge: yield* _(generateAndSignChallenge),
-          phoneNumber: forPhoneNumber,
-        },
-      })
-    )
+  Effect.gen(function* () {
+    const client = yield* NodeTestingApp
+    return yield* client.Login.initVerification({
+      headers: Schema.decodeSync(CommonHeaders)({
+        'user-agent': 'Vexl/2 (1.0.0) IOS',
+      }),
+      payload: {
+        challenge: yield* generateAndSignChallenge,
+        phoneNumber: forPhoneNumber,
+      },
+    })
   })
 
 const login = (
@@ -59,31 +57,27 @@ const login = (
   unknown,
   MockedContexts
 > =>
-  Effect.gen(function* (_) {
-    const client = yield* _(NodeTestingApp)
-    const {verificationId} = yield* _(initVerification(forPhoneNumber))
+  Effect.gen(function* () {
+    const client = yield* NodeTestingApp
+    const {verificationId} = yield* initVerification(forPhoneNumber)
     const keypair = generatePrivateKey()
 
-    const {challenge} = yield* _(
-      client.Login.verifyCode({
-        payload: {
-          userPublicKey: keypair.publicKeyPemBase64,
-          id: verificationId,
-          code: '123456',
-        },
-      })
-    )
-    const {hash, signature} = yield* _(
-      client.Login.verifyChallenge({
-        payload: {
-          userPublicKey: keypair.publicKeyPemBase64,
-          signature: pipe(
-            ecdsaSign({challenge, privateKey: keypair.privateKeyPemBase64}),
-            Schema.decodeSync(EcdsaSignature)
-          ),
-        },
-      })
-    )
+    const {challenge} = yield* client.Login.verifyCode({
+      payload: {
+        userPublicKey: keypair.publicKeyPemBase64,
+        id: verificationId,
+        code: '123456',
+      },
+    })
+    const {hash, signature} = yield* client.Login.verifyChallenge({
+      payload: {
+        userPublicKey: keypair.publicKeyPemBase64,
+        signature: pipe(
+          ecdsaSign({challenge, privateKey: keypair.privateKeyPemBase64}),
+          Schema.decodeSync(EcdsaSignature)
+        ),
+      },
+    })
 
     return makeTestCommonAndSecurityHeaders({
       'public-key': keypair.publicKeyPemBase64,
@@ -95,27 +89,23 @@ const login = (
 const getBackupKeyPair = (
   forPhoneNumber: E164PhoneNumber
 ): Effect.Effect<GetBackupKeyPairResponse, unknown, MockedContexts> =>
-  Effect.gen(function* (_) {
-    const client = yield* _(NodeTestingApp)
-    const {verificationId} = yield* _(initVerification(forPhoneNumber))
-    return yield* _(
-      client.Backup.getBackupKeyPair({
-        payload: {id: verificationId, code: '123456'},
-      })
-    )
+  Effect.gen(function* () {
+    const client = yield* NodeTestingApp
+    const {verificationId} = yield* initVerification(forPhoneNumber)
+    return yield* client.Backup.getBackupKeyPair({
+      payload: {id: verificationId, code: '123456'},
+    })
   })
 
 describe('backup keys', () => {
   it('returns the public key of the key pair released after phone verification', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const headers = yield* _(login(phoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const headers = yield* login(phoneNumber)
 
-        const {publicKey} = yield* _(
-          client.Backup.getBackupPublicKey({headers})
-        )
-        const {keyPair} = yield* _(getBackupKeyPair(phoneNumber))
+        const {publicKey} = yield* client.Backup.getBackupPublicKey({headers})
+        const {keyPair} = yield* getBackupKeyPair(phoneNumber)
 
         expect(keyPair.publicKey).toEqual(publicKey)
         expect(keyPair.privateKey).toBeDefined()
@@ -125,11 +115,10 @@ describe('backup keys', () => {
 
   it('derives different keys for different phone numbers', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const {keyPair} = yield* _(getBackupKeyPair(phoneNumber))
-        const {keyPair: otherKeyPair} = yield* _(
-          getBackupKeyPair(otherPhoneNumber)
-        )
+      Effect.gen(function* () {
+        const {keyPair} = yield* getBackupKeyPair(phoneNumber)
+        const {keyPair: otherKeyPair} =
+          yield* getBackupKeyPair(otherPhoneNumber)
 
         expect(otherKeyPair.publicKey).not.toEqual(keyPair.publicKey)
       })
@@ -138,21 +127,21 @@ describe('backup keys', () => {
 
   it('rejects public key requests without a valid session', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
         const publicKey = generatePrivateKey().publicKeyPemBase64
-        const authHeaders = yield* _(
-          createDummyAuthHeadersForUser({phoneNumber, publicKey})
-        )
-        const {signature: otherNumberSignature} = yield* _(
-          createDummyAuthHeadersForUser({
+        const authHeaders = yield* createDummyAuthHeadersForUser({
+          phoneNumber,
+          publicKey,
+        })
+        const {signature: otherNumberSignature} =
+          yield* createDummyAuthHeadersForUser({
             phoneNumber: otherPhoneNumber,
             publicKey,
           })
-        )
 
         expectErrorResponse(UnauthorizedError)(
-          yield* _(
+          yield* pipe(
             client.Backup.getBackupPublicKey({
               headers: makeTestCommonAndSecurityHeaders({
                 ...authHeaders,
@@ -168,9 +157,9 @@ describe('backup keys', () => {
 
   it('rejects a wrong code', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const {verificationId} = yield* _(initVerification(phoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const {verificationId} = yield* initVerification(phoneNumber)
 
         checkVerificationMock.mockReturnValueOnce(
           Effect.fail(
@@ -183,7 +172,7 @@ describe('backup keys', () => {
         )
 
         expectErrorResponse(UnableToVerifySmsCodeError)(
-          yield* _(
+          yield* pipe(
             client.Backup.getBackupKeyPair({
               payload: {id: verificationId, code: '654321'},
             }),
@@ -191,11 +180,9 @@ describe('backup keys', () => {
           )
         )
 
-        const {keyPair} = yield* _(
-          client.Backup.getBackupKeyPair({
-            payload: {id: verificationId, code: '123456'},
-          })
-        )
+        const {keyPair} = yield* client.Backup.getBackupKeyPair({
+          payload: {id: verificationId, code: '123456'},
+        })
         expect(keyPair.privateKey).toBeDefined()
       })
     )
@@ -203,9 +190,9 @@ describe('backup keys', () => {
 
   it('lets only one of concurrent requests with the same code through', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const {verificationId} = yield* _(initVerification(phoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const {verificationId} = yield* initVerification(phoneNumber)
         const payload = {id: verificationId, code: '123456'}
 
         // Delay the code check so both requests read the state before either claims it.
@@ -215,21 +202,19 @@ describe('backup keys', () => {
           .mockImplementationOnce(slowValidCheck)
           .mockImplementationOnce(slowValidCheck)
 
-        const [backupResult, loginResult] = yield* _(
-          Effect.all(
-            [
-              Effect.either(client.Backup.getBackupKeyPair({payload})),
-              Effect.either(
-                client.Login.verifyCode({
-                  payload: {
-                    ...payload,
-                    userPublicKey: generatePrivateKey().publicKeyPemBase64,
-                  },
-                })
-              ),
-            ],
-            {concurrency: 'unbounded'}
-          )
+        const [backupResult, loginResult] = yield* Effect.all(
+          [
+            Effect.either(client.Backup.getBackupKeyPair({payload})),
+            Effect.either(
+              client.Login.verifyCode({
+                payload: {
+                  ...payload,
+                  userPublicKey: generatePrivateKey().publicKeyPemBase64,
+                },
+              })
+            ),
+          ],
+          {concurrency: 'unbounded'}
         )
 
         expect(checkVerificationMock).toHaveBeenCalledTimes(2)
@@ -243,18 +228,18 @@ describe('backup keys', () => {
 
   it('consumes the verification', async () => {
     await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const client = yield* _(NodeTestingApp)
-        const {verificationId} = yield* _(initVerification(phoneNumber))
+      Effect.gen(function* () {
+        const client = yield* NodeTestingApp
+        const {verificationId} = yield* initVerification(phoneNumber)
         const payload = {id: verificationId, code: '123456'}
 
-        yield* _(client.Backup.getBackupKeyPair({payload}))
+        yield* client.Backup.getBackupKeyPair({payload})
 
         expectErrorResponse(VerificationNotFoundError)(
-          yield* _(client.Backup.getBackupKeyPair({payload}), Effect.either)
+          yield* pipe(client.Backup.getBackupKeyPair({payload}), Effect.either)
         )
         expectErrorResponse(VerificationNotFoundError)(
-          yield* _(
+          yield* pipe(
             client.Login.verifyCode({
               payload: {
                 ...payload,

@@ -12,7 +12,7 @@ import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {ClubMemberCountChangeDbService} from '../../../db/ClubMemberCountChangeDbService'
 import {ClubMembersDbService} from '../../../db/ClubMemberDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
@@ -25,15 +25,15 @@ export const addUserToTheClub = HttpApiBuilder.handler(
   'ClubsModerator',
   'addUserToTheClub',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const clubsDb = yield* _(ClubsDbService)
-      const membersDb = yield* _(ClubMembersDbService)
-      const memberCountChangesDb = yield* _(ClubMemberCountChangeDbService)
-      const userNotificationService = yield* _(UserNotificationService)
+      const clubsDb = yield* ClubsDbService
+      const membersDb = yield* ClubMembersDbService
+      const memberCountChangesDb = yield* ClubMemberCountChangeDbService
+      const userNotificationService = yield* UserNotificationService
 
-      const moderatorMember = yield* _(
+      const moderatorMember = yield* pipe(
         membersDb.findClubMemberByPublicKey({publicKey: req.payload.publicKey}),
         Effect.flatten,
         Effect.catchTag(
@@ -46,7 +46,7 @@ export const addUserToTheClub = HttpApiBuilder.handler(
         )
       )
 
-      const club = yield* _(
+      const club = yield* pipe(
         clubsDb.findClub({id: moderatorMember.clubId}),
         Effect.flatten,
         Effect.catchTag(
@@ -63,43 +63,35 @@ export const addUserToTheClub = HttpApiBuilder.handler(
         )
       )
 
-      yield* _(
+      yield* pipe(
         membersDb.findClubMemberByPublicKey({
           publicKey: req.payload.adminitionRequest.publicKey,
         }),
         Effect.filterOrFail(Option.isNone, () => new MemberAlreadyInClubError())
       )
 
-      const newCount = yield* _(clubHasCapacityForAnotherUser(club))
+      const newCount = yield* clubHasCapacityForAnotherUser(club)
 
-      yield* _(
-        membersDb.insertClubMember({
-          clubId: club.id,
-          publicKey: req.payload.adminitionRequest.publicKey,
-          isModerator: false,
-          lastRefreshedAt: new Date(),
-          vexlNotificationToken: Option.getOrNull(
-            req.payload.adminitionRequest.vexlNotificationToken
-          ),
-          publicKeyV2: req.payload.adminitionRequest.publicKeyV2,
-        })
+      yield* membersDb.insertClubMember({
+        clubId: club.id,
+        publicKey: req.payload.adminitionRequest.publicKey,
+        isModerator: false,
+        lastRefreshedAt: new Date(),
+        vexlNotificationToken: Option.getOrNull(
+          req.payload.adminitionRequest.vexlNotificationToken
+        ),
+        publicKeyV2: req.payload.adminitionRequest.publicKeyV2,
+      })
+
+      yield* memberCountChangesDb.incrementJoined({clubId: club.id, count: 1})
+
+      yield* userNotificationService.notifyUserAboutClubAddmission(
+        req.payload.adminitionRequest.publicKey
       )
 
-      yield* _(
-        memberCountChangesDb.incrementJoined({clubId: club.id, count: 1})
-      )
-
-      yield* _(
-        userNotificationService.notifyUserAboutClubAddmission(
-          req.payload.adminitionRequest.publicKey
-        )
-      )
-
-      yield* _(
-        userNotificationService.notifyOthersAboutNewClubUser(
-          club.uuid,
-          req.payload.adminitionRequest.publicKey
-        )
+      yield* userNotificationService.notifyOthersAboutNewClubUser(
+        club.uuid,
+        req.payload.adminitionRequest.publicKey
       )
 
       return {

@@ -1,7 +1,7 @@
 import {createNotificationTrackingId} from '@vexl-next/domain/src/general/NotificationTrackingId.brand'
 import {VersionCode} from '@vexl-next/domain/src/utility/VersionCode.brand'
 import {ProcessUserNotificationsConsumerLayer} from '@vexl-next/server-utils/src/UserNotificationMq'
-import {Effect, Match} from 'effect/index'
+import {Effect, Match, pipe} from 'effect/index'
 import {NotificationSocketMessaging} from '..'
 import {type SupportedPushNotificationTask} from '../../../domain'
 import {findSecretForNotificationToken} from '../../NotificationTokensDb'
@@ -24,11 +24,11 @@ const MINIMAL_CLIENT_VERSION_FOR_VEXL_PRODUCT_NOTIFICATION =
 
 export const ProcessUserNotificationsWorker =
   ProcessUserNotificationsConsumerLayer((entry) =>
-    Effect.gen(function* (_) {
-      const socketMessaging = yield* _(NotificationSocketMessaging)
-      const {issuePushNotification} = yield* _(ThrottledPushNotificationService)
-      const offlineNotificationBuffer = yield* _(OfflineNotificationBuffer)
-      const secret = yield* _(findSecretForNotificationToken(entry.token))
+    Effect.gen(function* () {
+      const socketMessaging = yield* NotificationSocketMessaging
+      const {issuePushNotification} = yield* ThrottledPushNotificationService
+      const offlineNotificationBuffer = yield* OfflineNotificationBuffer
+      const secret = yield* findSecretForNotificationToken(entry.token)
 
       const trackingId = createNotificationTrackingId()
 
@@ -119,9 +119,9 @@ export const ProcessUserNotificationsWorker =
       // Buffered before the socket attempt - a socket "delivery" only means
       // the message was enqueued for a possibly-dead connection. The entry is
       // removed when the client reports the notification as processed.
-      yield* _(offlineNotificationBuffer.bufferTaskIfEnabled(task))
+      yield* offlineNotificationBuffer.bufferTaskIfEnabled(task)
 
-      yield* _(
+      yield* pipe(
         socketMessaging.sendNotice(task),
         Effect.catchAll((e) =>
           Effect.zipRight(

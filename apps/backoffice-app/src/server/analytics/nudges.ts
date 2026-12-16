@@ -71,7 +71,7 @@ const PROMPTS: ReadonlyArray<readonly [string, PromptId]> = [
 ]
 
 export const loadNudges = (scope: QueryScope): QueryResult<NudgesData> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     const {filters} = scope
     const openSnapshot = snapshotOf(
       filters.range,
@@ -88,41 +88,39 @@ export const loadNudges = (scope: QueryScope): QueryResult<NudgesData> =>
       activityWeeklyAggregation
     )
 
-    const data = yield* _(
-      Effect.all(
-        {
-          sent: sumMetric({
-            name: 'NOTIFICATION_SENT',
-            where: {channel: 'push'},
-            by: 'sendTaskType',
-            days: {
-              from: rangeStartDay(filters.range),
-              to: addDays(today(), 1),
-            },
-            dimensions: {platform: 'clientPlatform'},
-            scope,
-          }),
-          opens: countStates(notificationOpenJourney.name, {
-            state: notificationOpenJourney.payloadSchema,
-            days: openSnapshot.days,
-            scope,
-          }),
-          prompts: countStates(promptJourney.name, {
-            state: promptJourney.payloadSchema,
-            days: promptSnapshot.days,
-            scope,
-          }),
-          weekly: countStates(activityWeeklyAggregation.name, {
-            state: activityWeeklyAggregation.payloadSchema.pick(
-              'notificationsAllowed'
-            ),
-            days: daysOf(weekBuckets),
-            period: 'week',
-            scope,
-          }),
-        },
-        {concurrency: 'unbounded'}
-      )
+    const data = yield* Effect.all(
+      {
+        sent: sumMetric({
+          name: 'NOTIFICATION_SENT',
+          where: {channel: 'push'},
+          by: 'sendTaskType',
+          days: {
+            from: rangeStartDay(filters.range),
+            to: addDays(today(), 1),
+          },
+          dimensions: {platform: 'clientPlatform'},
+          scope,
+        }),
+        opens: countStates(notificationOpenJourney.name, {
+          state: notificationOpenJourney.payloadSchema,
+          days: openSnapshot.days,
+          scope,
+        }),
+        prompts: countStates(promptJourney.name, {
+          state: promptJourney.payloadSchema,
+          days: promptSnapshot.days,
+          scope,
+        }),
+        weekly: countStates(activityWeeklyAggregation.name, {
+          state: activityWeeklyAggregation.payloadSchema.pick(
+            'notificationsAllowed'
+          ),
+          days: daysOf(weekBuckets),
+          period: 'week',
+          scope,
+        }),
+      },
+      {concurrency: 'unbounded'}
     )
 
     const opensWhere = (

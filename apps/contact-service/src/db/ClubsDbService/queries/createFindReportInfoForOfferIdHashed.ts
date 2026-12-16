@@ -5,8 +5,8 @@ import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {Effect, flow} from 'effect'
 import {ClubOfferReporedInfoRecord} from '../domain'
 
-export const createFindReportInfoForOfferIdHashed = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createFindReportInfoForOfferIdHashed = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: OfferIdHashed,

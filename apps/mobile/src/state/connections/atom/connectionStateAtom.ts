@@ -75,20 +75,18 @@ export const fetchConnectionsActionAtom = atom(
     set,
     {acceptEmptyGraph = false}: {readonly acceptEmptyGraph?: boolean} = {}
   ) => {
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const api = get(apiAtom)
 
       console.log('🦋 Refreshing connections state')
       const updateStarted = unixMillisecondsNow()
 
-      const {firstLevel, secondLevel} = yield* _(
-        Effect.all(
-          {
-            firstLevel: fetchContacts('FIRST', api.contact),
-            secondLevel: fetchContacts('SECOND', api.contact),
-          },
-          {concurrency: 'unbounded'}
-        )
+      const {firstLevel, secondLevel} = yield* Effect.all(
+        {
+          firstLevel: fetchContacts('FIRST', api.contact),
+          secondLevel: fetchContacts('SECOND', api.contact),
+        },
+        {concurrency: 'unbounded'}
       )
 
       const publicKeys = firstAndSecondLevelConnections(firstLevel, secondLevel)
@@ -98,23 +96,21 @@ export const fetchConnectionsActionAtom = atom(
         get(persistedReachRequiresConnectionsAtom)
       ) {
         set(unexpectedReachDropDetectedAtom, true)
-        return yield* _(Effect.fail(new UnexpectedReachDropError()))
+        return yield* Effect.fail(new UnexpectedReachDropError())
       }
 
-      const serverToClientHashesToHashedPhoneNumbersMap = yield* _(
-        set(ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom)
+      const serverToClientHashesToHashedPhoneNumbersMap = yield* set(
+        ensureAndGetAllImportedContactsHaveServerToClientHashActionAtom
       )
 
-      const commonConnectionsData = yield* _(
-        fetchAllPaginatedData({
-          fetchEffectToRun: (nextPageToken) =>
-            api.contact.fetchCommonConnectionsPaginated({
-              publicKeys,
-              limit: FETCH_CONNECTIONS_PAGE_SIZE,
-              nextPageToken,
-            }),
-        })
-      )
+      const commonConnectionsData = yield* fetchAllPaginatedData({
+        fetchEffectToRun: (nextPageToken) =>
+          api.contact.fetchCommonConnectionsPaginated({
+            publicKeys,
+            limit: FETCH_CONNECTIONS_PAGE_SIZE,
+            nextPageToken,
+          }),
+      })
 
       const commonFriends = pipe(
         commonConnectionsData,

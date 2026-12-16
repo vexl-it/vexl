@@ -16,29 +16,24 @@ export const initEraseUserEndpoint = HttpApiBuilder.handler(
   'EraseUser',
   'initEraseUser',
   (req) =>
-    Effect.gen(function* (_) {
-      const dummyCodeForAll = yield* _(loginCodeDummyForAll)
-      const turnstileService = yield* _(TurnstileService)
+    Effect.gen(function* () {
+      const dummyCodeForAll = yield* loginCodeDummyForAll
+      const turnstileService = yield* TurnstileService
 
-      yield* _(
-        turnstileService.verifyToken({
-          expectedAction: DELETE_ACCOUNT_INIT_TURNSTILE_ACTION,
-          token: req.payload.turnstileToken,
-        })
-      )
+      yield* turnstileService.verifyToken({
+        expectedAction: DELETE_ACCOUNT_INIT_TURNSTILE_ACTION,
+        token: req.payload.turnstileToken,
+      })
 
       let sid
       if (Option.isSome(dummyCodeForAll)) sid = dummySid
-      else
-        sid = yield* _(createVerification(req.payload.phoneNumber, req.headers))
+      else sid = yield* createVerification(req.payload.phoneNumber, req.headers)
 
-      const verificationId = yield* _(
-        createVerificationId({
-          phoneNumber: req.payload.phoneNumber,
-          verificationId: sid,
-          expiresAt: unixMillisecondsFromNow(VERIFICATION_EXPIRES_AFTER_MILIS),
-        })
-      )
+      const verificationId = yield* createVerificationId({
+        phoneNumber: req.payload.phoneNumber,
+        verificationId: sid,
+        expiresAt: unixMillisecondsFromNow(VERIFICATION_EXPIRES_AFTER_MILIS),
+      })
       return {verificationId}
     }).pipe(
       Effect.withSpan('initEraseUserEndpoint'),

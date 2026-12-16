@@ -13,8 +13,8 @@ export const UpdatePublicKeyV2Params = Schema.Struct({
 })
 export type UpdatePublicKeyV2Params = typeof UpdatePublicKeyV2Params.Type
 
-export const createUpdatePublicKeyV2 = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdatePublicKeyV2 = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdatePublicKeyV2Params,

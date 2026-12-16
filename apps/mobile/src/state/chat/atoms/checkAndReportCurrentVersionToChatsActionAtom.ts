@@ -42,7 +42,7 @@ function createUpdateNoticeChatMessage({
 export const sendUpdateNoticeMessageActionAtom = atom(
   null,
   (get, set, chatAtom: FocusAtomType<ChatWithMessages | undefined>) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const chat = get(chatAtom)
       if (!chat) return
 
@@ -53,17 +53,15 @@ export const sendUpdateNoticeMessageActionAtom = atom(
       })
 
       const api = get(apiAtom)
-      const serverMessage = yield* _(
-        sendMessage({
-          api: api.chat,
-          senderKeypair: chat.chat.inbox.privateKey,
-          receiverPublicKey: chat.chat.otherSide.publicKey,
-          message: messageToSend,
-          notificationApi: api.notification,
-          theirNotificationToken: chat.chat.otherSideVexlToken,
-          recoveryProof: myChatRecoveryProofToShare(get, chat),
-        })
-      )
+      const serverMessage = yield* sendMessage({
+        api: api.chat,
+        senderKeypair: chat.chat.inbox.privateKey,
+        receiverPublicKey: chat.chat.otherSide.publicKey,
+        message: messageToSend,
+        notificationApi: api.notification,
+        theirNotificationToken: chat.chat.otherSideVexlToken,
+        recoveryProof: myChatRecoveryProofToShare(get, chat),
+      })
       set(
         chatAtom,
         addMessageToChat({

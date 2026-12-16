@@ -59,34 +59,30 @@ const cancelRequestActionAtomHandleUI = atom(
       new Error('Declined')
     )
 
-    return Effect.gen(function* (_) {
-      const confirmed = yield* _(
-        set(globalDialogAtom, {
-          title: t('messages.cancelRequestDialog.title'),
-          subtitle: t('messages.cancelRequestDialog.description'),
-          negativeButtonText: t('common.back'),
-          positiveButtonText: t('messages.cancelRequestDialog.yes'),
-          positiveButtonVariant: 'destructive',
-        })
-      )
+    return Effect.gen(function* () {
+      const confirmed = yield* set(globalDialogAtom, {
+        title: t('messages.cancelRequestDialog.title'),
+        subtitle: t('messages.cancelRequestDialog.description'),
+        negativeButtonText: t('common.back'),
+        positiveButtonText: t('messages.cancelRequestDialog.yes'),
+        positiveButtonVariant: 'destructive',
+      })
 
       if (!confirmed) {
-        return yield* _(Effect.fail(userDeclinedError))
+        return yield* Effect.fail(userDeclinedError)
       }
 
       set(loadingOverlayDisplayedAtom, true)
 
-      const sentMessage = yield* _(
-        sendCancelMessagingRequest({
-          api: api.chat,
-          text,
-          fromKeypair: chat.inbox.privateKey,
-          toPublicKey: chat.otherSide.publicKey,
-          myVersion: version,
-          theirNotificationToken: offer?.vexlNotificationToken,
-          notificationApi: api.notification,
-        })
-      )
+      const sentMessage = yield* sendCancelMessagingRequest({
+        api: api.chat,
+        text,
+        fromKeypair: chat.inbox.privateKey,
+        toPublicKey: chat.otherSide.publicKey,
+        myVersion: version,
+        theirNotificationToken: offer?.vexlNotificationToken,
+        notificationApi: api.notification,
+      })
 
       const successMessage: ChatMessageWithState = {
         message: sentMessage.message,

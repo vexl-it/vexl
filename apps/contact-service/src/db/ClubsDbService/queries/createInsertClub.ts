@@ -10,8 +10,8 @@ export const InsertClubParams = Schema.Struct({
 })
 export type InsertClubParams = typeof InsertClubParams.Type
 
-export const createInsertClub = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertClub = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.single({
     Request: InsertClubParams,

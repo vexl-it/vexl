@@ -93,45 +93,39 @@ export default function sendMessage({
   | JsonStringifyError
   | ParseResult.ParseError
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     // INACTIVITY_REMINDER is local-only and must never be sent. The guard also
     // narrows `message.messageType` to the sendable types below.
     if (message.messageType === 'INACTIVITY_REMINDER') {
-      return yield* _(
-        Effect.die(
-          new Error(
-            'INACTIVITY_REMINDER is a local-only message and must never be sent'
-          )
+      return yield* Effect.die(
+        new Error(
+          'INACTIVITY_REMINDER is a local-only message and must never be sent'
         )
       )
     }
 
-    const encryptedMessage = yield* _(
-      taskEitherToEffect(
-        messageToNetwork(receiverPublicKey)({...message, recoveryProof})
-      )
+    const encryptedMessage = yield* taskEitherToEffect(
+      messageToNetwork(receiverPublicKey)({...message, recoveryProof})
     )
-    const encryptedPreview = yield* _(
-      taskEitherToEffect(messagePreviewToNetwork(receiverPublicKey)(message))
+    const encryptedPreview = yield* taskEitherToEffect(
+      messagePreviewToNetwork(receiverPublicKey)(message)
     )
 
-    const serverMessage = yield* _(
-      callWithNotificationService(api.sendMessage, {
-        message: encryptedMessage,
-        messagePreview: encryptedPreview,
-        messageType: toServerVisibleMessageType(message.messageType),
-        receiverPublicKey,
-        senderPublicKey: senderKeypair.publicKeyPemBase64,
-        keyPair: senderKeypair,
-      })({
-        notificationToken: theirNotificationToken,
-        notificationApi,
-        sendSystemNotification: sendSystemNotification({
-          messageType: message.messageType,
-          reaction: message.reaction,
-        }),
-      })
-    )
+    const serverMessage = yield* callWithNotificationService(api.sendMessage, {
+      message: encryptedMessage,
+      messagePreview: encryptedPreview,
+      messageType: toServerVisibleMessageType(message.messageType),
+      receiverPublicKey,
+      senderPublicKey: senderKeypair.publicKeyPemBase64,
+      keyPair: senderKeypair,
+    })({
+      notificationToken: theirNotificationToken,
+      notificationApi,
+      sendSystemNotification: sendSystemNotification({
+        messageType: message.messageType,
+        reaction: message.reaction,
+      }),
+    })
 
     return {
       message: encryptedMessage,

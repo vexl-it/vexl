@@ -170,25 +170,21 @@ export const updateMyOfferPrivatePayloadActionAtom = atom(
       intendedClubs: ClubUuid[]
     }
   ) =>
-    Effect.gen(function* (_) {
-      const offerToUpdate = yield* _(
-        Array.findFirst(
-          get(myOffersAtom),
-          (offer) => offer.ownershipInfo.adminId === adminId
-        )
+    Effect.gen(function* () {
+      const offerToUpdate = yield* Array.findFirst(
+        get(myOffersAtom),
+        (offer) => offer.ownershipInfo.adminId === adminId
       )
 
-      const {payloadPrivate} = yield* _(
-        updateOwnerPrivatePayload({
-          adminId: offerToUpdate.ownershipInfo.adminId,
-          symmetricKey: offerToUpdate.offerInfo.privatePart.symmetricKey,
-          ownerCredentials: get(sessionDataOrDummyAtom).privateKey,
-          ownerKeyPairV2: get(sessionDataOrDummyAtom).keyPairV2,
-          intendedConnectionLevel,
-          intendedClubs,
-          api: get(apiAtom).offer,
-        })
-      )
+      const {payloadPrivate} = yield* updateOwnerPrivatePayload({
+        adminId: offerToUpdate.ownershipInfo.adminId,
+        symmetricKey: offerToUpdate.offerInfo.privatePart.symmetricKey,
+        ownerCredentials: get(sessionDataOrDummyAtom).privateKey,
+        ownerKeyPairV2: get(sessionDataOrDummyAtom).keyPairV2,
+        intendedConnectionLevel,
+        intendedClubs,
+        api: get(apiAtom).offer,
+      })
 
       const updatedOffer = {
         ...offerToUpdate,

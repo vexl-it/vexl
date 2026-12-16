@@ -22,8 +22,8 @@ export const UserToNotifyAboutInactivity = Schema.Struct({
 export type UserToNotifyAboutInactivity =
   typeof UserToNotifyAboutInactivity.Type
 
-export const createFindUsersToNotifyAboutInactivity = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createFindUsersToNotifyAboutInactivity = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findAll({
     Request: FindUsersToNotifyAboutInactivityParams,

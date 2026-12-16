@@ -4,7 +4,7 @@ import {ContentInternalApiSpecification} from '@vexl-next/rest-api/src/services/
 import {EnqueueVexlProductNotification} from '@vexl-next/server-utils/src/ContentServiceVexlProductNotificationMq'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {VexlProductNotificationsDbService} from '../../db/VexlProductNotificationsDbService'
 
 export const createVexlProductNotificationHandler = HttpApiBuilder.handler(
@@ -12,48 +12,42 @@ export const createVexlProductNotificationHandler = HttpApiBuilder.handler(
   'VexlProductNotifications',
   'createVexlProductNotification',
   (req) =>
-    Effect.gen(function* (_) {
-      const db = yield* _(VexlProductNotificationsDbService)
-      const enqueueVexlProductNotification = yield* _(
-        EnqueueVexlProductNotification
-      )
+    Effect.gen(function* () {
+      const db = yield* VexlProductNotificationsDbService
+      const enqueueVexlProductNotification =
+        yield* EnqueueVexlProductNotification
       const normalizedVexlProductNotification = {
         ...req.payload.vexlProductNotification,
         issuePushNotification: req.payload.issuePushNotification,
       }
-      const vexlProductNotification = yield* _(
-        Effect.gen(function* (_) {
-          const inserted = yield* _(
-            db.insertVexlProductNotification({
-              vexlProductNotification: normalizedVexlProductNotification,
-            })
-          )
+      const vexlProductNotification = yield* Effect.gen(function* () {
+        const inserted = yield* db.insertVexlProductNotification({
+          vexlProductNotification: normalizedVexlProductNotification,
+        })
 
-          if (req.payload.issuePushNotification) {
-            yield* _(
-              enqueueVexlProductNotification(inserted),
-              Effect.catchAll((e) =>
-                Effect.zipRight(
-                  Effect.logError(
-                    'Failed to enqueue Vexl product notification',
-                    e
-                  ),
-                  Effect.fail(
-                    new UnexpectedServerError({
-                      status: 500,
-                      cause: e,
-                      message:
-                        'Failed to enqueue Vexl product notification push',
-                    })
-                  )
+        if (req.payload.issuePushNotification) {
+          yield* pipe(
+            enqueueVexlProductNotification(inserted),
+            Effect.catchAll((e) =>
+              Effect.zipRight(
+                Effect.logError(
+                  'Failed to enqueue Vexl product notification',
+                  e
+                ),
+                Effect.fail(
+                  new UnexpectedServerError({
+                    status: 500,
+                    cause: e,
+                    message: 'Failed to enqueue Vexl product notification push',
+                  })
                 )
               )
             )
-          }
+          )
+        }
 
-          return inserted
-        }).pipe(withDbTransaction)
-      )
+        return inserted
+      }).pipe(withDbTransaction)
 
       return {vexlProductNotification}
     }).pipe(

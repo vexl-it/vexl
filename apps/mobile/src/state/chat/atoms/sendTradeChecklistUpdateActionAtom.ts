@@ -16,8 +16,15 @@ import sendMessage, {
 } from '@vexl-next/resources-utils/src/chat/sendMessage'
 import {type ErrorEncryptingMessage} from '@vexl-next/resources-utils/src/chat/utils/chatCrypto'
 import {type JsonStringifyError} from '@vexl-next/resources-utils/src/utils/parsing'
-import {Array, Effect, Schema, Struct, type ParseResult} from 'effect/index'
-import {flow, pipe} from 'fp-ts/function'
+import {
+  Array,
+  Effect,
+  pipe,
+  Schema,
+  Struct,
+  type ParseResult,
+} from 'effect/index'
+import {flow} from 'fp-ts/function'
 import {atom} from 'jotai'
 import {apiAtom} from '../../../api'
 import {type ActionAtomType} from '../../../utils/atomUtils/ActionAtomType'
@@ -59,14 +66,13 @@ export default function createSubmitChecklistUpdateActionAtom(
     const chatWithMessages = get(chatWithMessagesAtom)
     const tradeChecklistData = get(tradeChecklistDataAtom)
 
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const updateKeys = Struct.keys(update)
 
-      const identityRevealChatMessageOrUndefined = yield* _(
-        replaceIdentityImageFileUriWithBase64(
+      const identityRevealChatMessageOrUndefined =
+        yield* replaceIdentityImageFileUriWithBase64(
           withoutDataWhenDeclined(update.identity)
         )
-      )
 
       const toSend: ChatMessage[] = updateKeys.map((key) => ({
         text: 'Checklist updated',
@@ -86,7 +92,7 @@ export default function createSubmitChecklistUpdateActionAtom(
         minimalRequiredVersion: MINIMAL_REQUIRED_VERSION,
       }))
 
-      const sentMessages = yield* _(
+      const sentMessages = yield* pipe(
         Array.map(toSend, (message) =>
           pipe(
             Effect.Do,

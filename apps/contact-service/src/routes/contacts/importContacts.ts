@@ -24,16 +24,14 @@ export const importContacts = HttpApiBuilder.handler(
     CurrentSecurity.pipe(
       Effect.bind('userServerHash', (s) => serverHashPhoneNumber(s.hash)),
       Effect.flatMap((security) =>
-        Effect.gen(function* (_) {
-          const contactDb = yield* _(ContactDbService)
-          const userDb = yield* _(UserDbService)
-          const importContactsQuotaService = yield* _(
-            ImportContactsQuotaService
-          )
+        Effect.gen(function* () {
+          const contactDb = yield* ContactDbService
+          const userDb = yield* UserDbService
+          const importContactsQuotaService = yield* ImportContactsQuotaService
 
           const userServerHash = security.userServerHash
 
-          const contactsBefore = yield* _(
+          const contactsBefore = yield* pipe(
             contactDb.findContactsByHashFrom(userServerHash),
             Effect.map(
               Array.map((contact) => ({
@@ -43,7 +41,7 @@ export const importContacts = HttpApiBuilder.handler(
             )
           )
 
-          const ownExtraNumbers = yield* _(
+          const ownExtraNumbers = yield* pipe(
             userDb.findUserByHash(userServerHash),
             Effect.flatMap(
               Option.match({
@@ -53,7 +51,7 @@ export const importContacts = HttpApiBuilder.handler(
             )
           )
 
-          const contactsReceived = yield* _(
+          const contactsReceived = yield* pipe(
             req.payload.contacts,
             // Do not allow importing myself
             Array.filter((a) => a !== security.hash),
@@ -91,30 +89,26 @@ export const importContacts = HttpApiBuilder.handler(
             : newContacts
 
           if (req.payload.replace)
-            yield* _(contactDb.deleteContactsByHashFrom(userServerHash))
+            yield* contactDb.deleteContactsByHashFrom(userServerHash)
 
-          yield* _(
-            Effect.forEach(contactsToInsert, contactDb.insertContact, {
-              batching: true,
-            })
-          )
+          yield* Effect.forEach(contactsToInsert, contactDb.insertContact, {
+            batching: true,
+          })
 
-          yield* _(
-            Effect.log('New contacts. Notifying', {count: newContacts.length})
-          )
+          yield* Effect.log('New contacts. Notifying', {
+            count: newContacts.length,
+          })
 
-          yield* _(
-            importContactsQuotaService.checkAndIncrementImportContactsQuota(
-              userServerHash
-            )(newContacts.length)
-          )
+          yield* importContactsQuotaService.checkAndIncrementImportContactsQuota(
+            userServerHash
+          )(newContacts.length)
 
-          yield* _(
+          yield* pipe(
             DashboardReportsService,
             Effect.flatMap((service) => service.reportContactsImported())
           )
 
-          const phoneNumberHashesToServerToClientHash = yield* _(
+          const phoneNumberHashesToServerToClientHash = yield* pipe(
             req.payload.contacts,
             Array.map((hashedNumber) =>
               pipe(

@@ -13,11 +13,12 @@ const QueryNoteIdByRepostIdResult = Schema.Struct({
   repostId: NoteRepostIdHashed,
 })
 
-export const createQueryNoteIdByRepostId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createQueryNoteIdByRepostId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
-  const QueryNoteIdByRepostId = yield* _(
-    SqlResolver.grouped('QueryNoteIdByRepostId', {
+  const QueryNoteIdByRepostId = yield* SqlResolver.grouped(
+    'QueryNoteIdByRepostId',
+    {
       Request: QueryNoteIdByRepostIdRequest,
       RequestGroupKey: (req) => req,
       ResultGroupKey: (res) => res.repostId,
@@ -31,7 +32,7 @@ export const createQueryNoteIdByRepostId = Effect.gen(function* (_) {
         WHERE
           ${sql.in('repost_id', repostIds)}
       `,
-    })
+    }
   )
   return flow(
     QueryNoteIdByRepostId.execute,

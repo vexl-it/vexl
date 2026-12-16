@@ -6,7 +6,7 @@ import {
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {validateChallengeInBody} from '@vexl-next/server-utils/src/services/challenge/utils/validateChallengeInBody'
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {ClubInvitationLinkDbService} from '../../../db/ClubInvitationLinkDbService'
 import {ClubsDbService} from '../../../db/ClubsDbService'
 
@@ -15,13 +15,13 @@ export const getClubInfoByAccessCode = HttpApiBuilder.handler(
   'ClubsMember',
   'getClubInfoByAccessCode',
   (req) =>
-    Effect.gen(function* (_) {
-      yield* _(validateChallengeInBody(req.payload))
+    Effect.gen(function* () {
+      yield* validateChallengeInBody(req.payload)
 
-      const clubsDb = yield* _(ClubsDbService)
-      const clubInvitationLinkDb = yield* _(ClubInvitationLinkDbService)
+      const clubsDb = yield* ClubsDbService
+      const clubInvitationLinkDb = yield* ClubInvitationLinkDbService
 
-      const inviteLink = yield* _(
+      const inviteLink = yield* pipe(
         clubInvitationLinkDb.findInvitationLinkByCode({
           code: req.payload.code,
         }),
@@ -35,7 +35,7 @@ export const getClubInfoByAccessCode = HttpApiBuilder.handler(
         )
       )
 
-      const club = yield* _(
+      const club = yield* pipe(
         clubsDb.findClub({
           id: inviteLink.clubId,
         }),

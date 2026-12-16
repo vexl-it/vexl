@@ -86,16 +86,14 @@ export const startBenchmark = (name: string): ((d?: string) => void) => {
 export const effectWithEnsuredBenchmark =
   <A, E, R>(name: string, description?: string) =>
   (e: Effect.Effect<A, E, R>) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const endBenchmark = startBenchmark(name)
 
-      const result = yield* _(
-        Effect.ensuring(
-          e,
-          Effect.sync(() => {
-            endBenchmark(description)
-          })
-        )
+      const result = yield* Effect.ensuring(
+        e,
+        Effect.sync(() => {
+          endBenchmark(description)
+        })
       )
       return result
     })

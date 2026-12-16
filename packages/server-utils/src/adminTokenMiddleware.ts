@@ -4,15 +4,15 @@ import {
   AdminTokenMiddleware,
   InvalidAdminTokenError,
 } from '@vexl-next/rest-api/src/adminTokenMiddleware'
-import {Effect, Layer, Redacted} from 'effect'
+import {Effect, Layer, pipe, Redacted} from 'effect'
 import {adminTokenHashConfig} from './commonConfigs'
 import {makeMiddlewareEffect} from './makeMiddlewareEffect'
 
 export const AdminTokenMiddlewareLive = Layer.succeed(AdminTokenMiddleware, {
   adminToken: (token) =>
-    Effect.gen(function* (_) {
-      const expectedHash = yield* _(adminTokenHashConfig)
-      const tokenHash = yield* _(
+    Effect.gen(function* () {
+      const expectedHash = yield* adminTokenHashConfig
+      const tokenHash = yield* pipe(
         hashSha256(Redacted.value(token)),
         // CryptoError carries the hashed input (the token) in its message
         Effect.catchTag('CryptoError', () =>
@@ -21,7 +21,7 @@ export const AdminTokenMiddlewareLive = Layer.succeed(AdminTokenMiddleware, {
       )
 
       if (tokenHash !== expectedHash) {
-        return yield* _(new InvalidAdminTokenError())
+        return yield* new InvalidAdminTokenError()
       }
     }).pipe(makeMiddlewareEffect(InvalidAdminTokenError)),
 })

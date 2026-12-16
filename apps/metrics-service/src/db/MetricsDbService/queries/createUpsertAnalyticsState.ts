@@ -29,8 +29,8 @@ const StoredKindAndName = Schema.Struct({
   name: Schema.String,
 })
 
-export const createUpsertAnalyticsState = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpsertAnalyticsState = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const upsert = flow(
     SqlSchema.findAll({

@@ -136,27 +136,25 @@ export default function sendMessagesBatch({
   | ErrorNoChallengeForPublicKey
   | ApiErrorSendingMessagesBatch
 > {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const keyPairs = inboxes.map((one) => one.inboxKeypair)
 
-    const signedChallenge = yield* _(
-      taskEitherToEffect(generateSignedChallengeBatch(api)(keyPairs))
+    const signedChallenge = yield* taskEitherToEffect(
+      generateSignedChallengeBatch(api)(keyPairs)
     )
 
-    const toSend = yield* _(
-      pipe(
-        inboxes,
-        Array.map((one) => ({
-          messages: one.messages,
-          senderPublicKey: one.inboxKeypair.publicKeyPemBase64,
-        })),
-        Array.map((one) =>
-          taskEitherToEffect(createInboxInBatch(signedChallenge)(one))
-        ),
-        Effect.all
-      )
+    const toSend = yield* pipe(
+      inboxes,
+      Array.map((one) => ({
+        messages: one.messages,
+        senderPublicKey: one.inboxKeypair.publicKeyPemBase64,
+      })),
+      Array.map((one) =>
+        taskEitherToEffect(createInboxInBatch(signedChallenge)(one))
+      ),
+      Effect.all
     )
 
-    return yield* _(api.sendMessages({data: toSend}))
+    return yield* api.sendMessages({data: toSend})
   })
 }

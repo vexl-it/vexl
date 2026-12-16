@@ -67,20 +67,17 @@ export class MetricsDbService extends Context.Tag('MetricsDbService')<
 >() {
   static readonly Live = Layer.effect(
     MetricsDbService,
-    Effect.gen(function* (_) {
-      const insertMetricRecord = yield* _(createInsertMetricRecord)
-      const insertDeadMetricRecord = yield* _(createInsertDeadMetricRecord)
-      const insertLastReportedByService = yield* _(
-        createInsertLastReportedByService
-      )
-      const queryAllLastReportedByService = yield* _(
-        createQueryAllLastReportedByService
-      )
-      const upsertAnalyticsState = yield* _(createUpsertAnalyticsState)
-      const expireAnalyticsStateIds = yield* _(createExpireAnalyticsStateIds)
-      const deleteExpiredAnalyticsStates = yield* _(
-        createDeleteExpiredAnalyticsStates
-      )
+    Effect.gen(function* () {
+      const insertMetricRecord = yield* createInsertMetricRecord
+      const insertDeadMetricRecord = yield* createInsertDeadMetricRecord
+      const insertLastReportedByService =
+        yield* createInsertLastReportedByService
+      const queryAllLastReportedByService =
+        yield* createQueryAllLastReportedByService
+      const upsertAnalyticsState = yield* createUpsertAnalyticsState
+      const expireAnalyticsStateIds = yield* createExpireAnalyticsStateIds
+      const deleteExpiredAnalyticsStates =
+        yield* createDeleteExpiredAnalyticsStates
       return {
         insertMetricRecord,
         insertDeadMetricRecord,

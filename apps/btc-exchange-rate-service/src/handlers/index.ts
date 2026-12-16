@@ -9,11 +9,9 @@ export const getExchangeRateHandler = HttpApiBuilder.handler(
   'root',
   'getExchangeRate',
   ({request, urlParams}) =>
-    Effect.gen(function* (_) {
-      const yadio = yield* _(YadioService)
-      return yield* _(
-        yadio.getExchangeRatePrice({currency: urlParams.currency})
-      )
+    Effect.gen(function* () {
+      const yadio = yield* YadioService
+      return yield* yadio.getExchangeRatePrice({currency: urlParams.currency})
     }).pipe(
       Effect.withSpan('getExchangeRateHandler', {
         attributes: {currency: urlParams.currency},

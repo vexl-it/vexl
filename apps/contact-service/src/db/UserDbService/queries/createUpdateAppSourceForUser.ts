@@ -13,8 +13,8 @@ export const UpdateAppSourceForUserParams = Schema.Struct({
 export type UpdateAppSourceForUserParams =
   typeof UpdateAppSourceForUserParams.Type
 
-export const createUpdateAppSourceForUser = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateAppSourceForUser = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdateAppSourceForUserParams,

@@ -11,8 +11,8 @@ export const ExtraNumberParams = Schema.Struct({
 })
 export type ExtraNumberParams = typeof ExtraNumberParams.Type
 
-export const createInsertExtraNumber = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createInsertExtraNumber = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: ExtraNumberParams,

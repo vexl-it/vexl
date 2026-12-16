@@ -80,22 +80,20 @@ const handleClientConnection = (
   | DashboardBootstrapState
   | HasingSalt
 > =>
-  Effect.gen(function* (_) {
-    yield* _(Effect.log('New connection'))
+  Effect.gen(function* () {
+    yield* Effect.log('New connection')
 
     const handleMessage = handleMessagesFromClient(
       encodeAndSendMessage(connection)
     )
 
-    yield* _(
-      encodeAndSendMessage(connection)(
-        yield* _(getDashboardBootstrapMessage)
-      ).pipe(
-        Effect.catchAll((error) =>
-          Effect.logWarning(
-            'Unable to send initial dashboard bootstrap message',
-            error
-          )
+    yield* encodeAndSendMessage(connection)(
+      yield* getDashboardBootstrapMessage
+    ).pipe(
+      Effect.catchAll((error) =>
+        Effect.logWarning(
+          'Unable to send initial dashboard bootstrap message',
+          error
         )
       )
     )
@@ -107,7 +105,7 @@ const handleClientConnection = (
       Stream.runDrain
     )
 
-    yield* _(
+    yield* pipe(
       Effect.raceAll([
         Effect.either(processMessages),
         Effect.either(listenAndSendUpdatesToConnections(connection)),

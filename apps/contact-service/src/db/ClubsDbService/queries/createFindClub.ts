@@ -9,8 +9,8 @@ export const FindClubParams = Schema.Struct({
 })
 export type FindClubParams = typeof FindClubParams.Type
 
-export const createFindClub = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createFindClub = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.findOne({
     Request: FindClubParams,

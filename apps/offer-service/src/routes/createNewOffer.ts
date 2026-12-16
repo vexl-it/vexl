@@ -6,7 +6,7 @@ import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/spec
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {commonMetricAttributesFromHeaders} from '@vexl-next/server-utils/src/metrics/commonMetricAttributesFromHeaders'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Effect, Option} from 'effect'
+import {Effect, Option, pipe} from 'effect'
 import {OfferDbService} from '../db/OfferDbService'
 import {reportOfferCreated} from '../metrics'
 import {hashAdminId} from '../utils/hashAdminId'
@@ -19,45 +19,39 @@ export const createNewOffer = HttpApiBuilder.handler(
   'root',
   'createNewOffer',
   (req) =>
-    Effect.gen(function* (_) {
-      const security = yield* _(CurrentSecurity)
-      const offerDb = yield* _(OfferDbService)
+    Effect.gen(function* () {
+      const security = yield* CurrentSecurity
+      const offerDb = yield* OfferDbService
 
-      const hashedAdminId = yield* _(hashAdminId(req.payload.adminId))
+      const hashedAdminId = yield* hashAdminId(req.payload.adminId)
 
-      const insertedOffer = yield* _(
-        offerDb.insertPublicPart({
-          adminId: hashedAdminId,
-          countryPrefix: req.payload.countryPrefix,
-          offerId: req.payload.offerId ?? newOfferId(),
-          offerType: req.payload.offerType,
-          payloadPublic: req.payload.payloadPublic,
-        })
+      const insertedOffer = yield* offerDb.insertPublicPart({
+        adminId: hashedAdminId,
+        countryPrefix: req.payload.countryPrefix,
+        offerId: req.payload.offerId ?? newOfferId(),
+        offerType: req.payload.offerType,
+        payloadPublic: req.payload.payloadPublic,
+      })
+
+      yield* validatePrivatePartsWhenSavingAll({
+        ownersPublicKey: Option.getOrElse(
+          security.publicKeyV2,
+          () => security.publicKey
+        ),
+        privateParts: req.payload.offerPrivateList,
+      })
+
+      yield* Effect.forEach(
+        req.payload.offerPrivateList,
+        (privatePart) =>
+          offerDb.insertOfferPrivatePart({
+            ...privatePart,
+            offerId: insertedOffer.id,
+          }),
+        {batching: true}
       )
 
-      yield* _(
-        validatePrivatePartsWhenSavingAll({
-          ownersPublicKey: Option.getOrElse(
-            security.publicKeyV2,
-            () => security.publicKey
-          ),
-          privateParts: req.payload.offerPrivateList,
-        })
-      )
-
-      yield* _(
-        Effect.forEach(
-          req.payload.offerPrivateList,
-          (privatePart) =>
-            offerDb.insertOfferPrivatePart({
-              ...privatePart,
-              offerId: insertedOffer.id,
-            }),
-          {batching: true}
-        )
-      )
-
-      return yield* _(
+      return yield* pipe(
         offerDb.queryOfferByPublicKeyAndOfferId({
           id: insertedOffer.offerId,
           userPublicKey: security.publicKey,

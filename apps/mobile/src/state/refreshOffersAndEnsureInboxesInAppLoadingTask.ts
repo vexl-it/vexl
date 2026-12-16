@@ -22,7 +22,7 @@ import {offersMissingOnServerAtom} from './marketplace/atoms/offersMissingOnServ
 import {updateOfferActionAtom} from './marketplace/atoms/updateOfferActionAtom'
 
 const refreshOffersActionAtom = atom(null, (get, set) => {
-  return Effect.gen(function* (_) {
+  return Effect.gen(function* () {
     const api = get(apiAtom)
     const myOffers = get(myOffersAtom)
 
@@ -38,10 +38,10 @@ const refreshOffersActionAtom = atom(null, (get, set) => {
     )
 
     if (Array.isEmptyArray(adminIds)) {
-      return yield* _(Effect.fail({_tag: 'noOffersToRefresh' as const}))
+      return yield* Effect.fail({_tag: 'noOffersToRefresh' as const})
     }
 
-    const offerIdsOnServer = yield* _(api.offer.refreshOffer({adminIds}))
+    const offerIdsOnServer = yield* api.offer.refreshOffer({adminIds})
 
     const offerIdsOnDevice = myOffers.map((one) => one.offerInfo.offerId)
     const offerIdsNotOnServer = offerIdsOnDevice.filter(
@@ -132,11 +132,11 @@ const recreateInboxAndUpdateOfferAtom = atom(
 const checkOfferInboxesExistAndRecreateIfNotActionAtom = atom(
   null,
   (get, set) => {
-    return Effect.gen(function* (_) {
+    return Effect.gen(function* () {
       const inboxes = get(inboxesAtom)
       const publicKeys = inboxes.map((one) => one.privateKey.publicKeyPemBase64)
 
-      yield* _(
+      yield* pipe(
         get(myOffersAtom),
         Array.filter((offer) => {
           const offerPublicKey = offer.offerInfo.publicPart.offerPublicKey
@@ -161,20 +161,18 @@ export const refreshOffersAndEnsureInboxesTaskId = registerInAppLoadingTask({
     minTimeBetweenRunsMs: FIVE_MINUTES_MS,
   },
   task: (store) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const refreshOffers = store.set(refreshOffersActionAtom)
       const checkOfferInboxesExistAndRecreateIfNot = store.set(
         checkOfferInboxesExistAndRecreateIfNotActionAtom
       )
 
-      yield* _(
-        pipe(
-          refreshOffers,
-          Effect.andThen(checkOfferInboxesExistAndRecreateIfNot),
-          Effect.mapError((e) => {
-            return new InAppLoadingTaskError({cause: e})
-          })
-        )
+      yield* pipe(
+        refreshOffers,
+        Effect.andThen(checkOfferInboxesExistAndRecreateIfNot),
+        Effect.mapError((e) => {
+          return new InAppLoadingTaskError({cause: e})
+        })
       )
     }),
 })

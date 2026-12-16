@@ -13,8 +13,8 @@ export const UpdateLoginSessionIdParams = Schema.Struct({
 })
 export type UpdateLoginSessionIdParams = typeof UpdateLoginSessionIdParams.Type
 
-export const createUpdateLoginSessionId = Effect.gen(function* (_) {
-  const sql = yield* _(PgClient.PgClient)
+export const createUpdateLoginSessionId = Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
 
   const query = SqlSchema.void({
     Request: UpdateLoginSessionIdParams,

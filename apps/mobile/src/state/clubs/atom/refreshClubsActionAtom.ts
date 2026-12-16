@@ -62,38 +62,36 @@ const fetchClubWithMembersHandleStateIfNotFoundActionAtom = atom(
       vexlNotificationToken: Option.Option<VexlNotificationToken>
     }
   ) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const api = get(apiAtom)
       const clubAlreadyInStateStats = get(
         clubsWithMembersStorageAtom
       ).data.find((c) => c.club.uuid === clubUuid)?.stats
 
-      return yield* _(
-        fetchClubWithMembersReportApiErrors({
-          contactApi: api.contact,
-          oldKeyPair,
-          keyPair,
-          vexlNotificationToken,
-          clubUuid,
-        }).pipe(
-          Effect.tapError((e) => Effect.fail(e)),
-          Effect.tapErrorTag('ClubNotFoundError', (e) => {
-            set(processClubDeletedActionAtom, {clubUuid})
-            return set(updateOffersWhenUserIsNoLongerInClubActionAtom, {
-              clubUuid,
-            }).pipe(
-              ignoreReportErrors(
-                'warn',
-                'Error processing club after removed from BE'
-              )
+      return yield* fetchClubWithMembersReportApiErrors({
+        contactApi: api.contact,
+        oldKeyPair,
+        keyPair,
+        vexlNotificationToken,
+        clubUuid,
+      }).pipe(
+        Effect.tapError((e) => Effect.fail(e)),
+        Effect.tapErrorTag('ClubNotFoundError', (e) => {
+          set(processClubDeletedActionAtom, {clubUuid})
+          return set(updateOffersWhenUserIsNoLongerInClubActionAtom, {
+            clubUuid,
+          }).pipe(
+            ignoreReportErrors(
+              'warn',
+              'Error processing club after removed from BE'
             )
-          }),
-          Effect.mapError((e) => ({clubUuid, ...e})),
-          Effect.map((clubWithMembers) =>
-            clubAlreadyInStateStats
-              ? {...clubWithMembers, stats: clubAlreadyInStateStats}
-              : clubWithMembers
           )
+        }),
+        Effect.mapError((e) => ({clubUuid, ...e})),
+        Effect.map((clubWithMembers) =>
+          clubAlreadyInStateStats
+            ? {...clubWithMembers, stats: clubAlreadyInStateStats}
+            : clubWithMembers
         )
       )
     })
@@ -110,14 +108,15 @@ export const syncSingleClubHandleStateWhenNotFoundActionAtom = atom(
       clubUuid: ClubUuid
     }
   ) =>
-    Effect.gen(function* (_) {
-      const {oldKeyPair, keyPair} = yield* _(
-        Record.get(get(clubsToKeyHolderAtom), clubUuid)
+    Effect.gen(function* () {
+      const {oldKeyPair, keyPair} = yield* Record.get(
+        get(clubsToKeyHolderAtom),
+        clubUuid
       )
 
       set(clubsWithMembersLoadingStateAtom, {state: 'loading'})
 
-      const clubE = yield* _(
+      const clubE = yield* pipe(
         set(fetchClubWithMembersHandleStateIfNotFoundActionAtom, {
           clubUuid,
           oldKeyPair,
@@ -128,7 +127,7 @@ export const syncSingleClubHandleStateWhenNotFoundActionAtom = atom(
       )
 
       if (Either.isLeft(clubE)) {
-        return yield* _(Effect.fail(clubE.left))
+        return yield* Effect.fail(clubE.left)
       }
 
       set(clubsWithMembersStorageAtom, (prev) => ({
@@ -161,44 +160,40 @@ export const syncAllClubsHandleStateWhenNotFoundActionAtom = atom(
       updateOnlyUuids,
     }: {updateOnlyUuids?: readonly [ClubUuid, ...ClubUuid[]]} = {}
   ) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       console.info('🦋 Refreshing clubs connections state')
       const clubsToKeyHolder = get(clubsToKeyHolderAtom)
 
       set(clubsWithMembersLoadingStateAtom, {state: 'loading'})
 
-      const fetchedClubs = yield* _(
+      const fetchedClubs = yield* pipe(
         clubsToKeyHolder,
         Record.toEntries,
         Array.map(([clubUuid, {keyPair, oldKeyPair}]) => {
-          return Effect.gen(function* (_) {
+          return Effect.gen(function* () {
             // If we are updating only specific clubs, skip the one that is not in the list
             if (updateOnlyUuids && !Array.contains(updateOnlyUuids, clubUuid))
-              return yield* _(
-                Effect.fail({
-                  _tag: 'ClubNotFetchedAsInstructed' as const,
-                  clubUuid,
-                })
-              )
+              return yield* Effect.fail({
+                _tag: 'ClubNotFetchedAsInstructed' as const,
+                clubUuid,
+              })
 
             const existingClub = pipe(
               get(clubsWithMembersStorageAtom).data,
               Array.findFirst((c) => c.club.uuid === clubUuid)
             )
 
-            const vexlNotificationToken = yield* _(
-              pipe(
-                existingClub,
-                Option.flatMap((c) => c.vexlNotificationToken),
-                Option.match({
-                  onSome: (token) => Effect.succeed(Option.some(token)),
-                  onNone: () =>
-                    set(generateVexlTokenActionAtom).pipe(
-                      Effect.map(Option.some),
-                      Effect.catchAll(() => Effect.succeed(Option.none()))
-                    ),
-                })
-              )
+            const vexlNotificationToken = yield* pipe(
+              existingClub,
+              Option.flatMap((c) => c.vexlNotificationToken),
+              Option.match({
+                onSome: (token) => Effect.succeed(Option.some(token)),
+                onNone: () =>
+                  set(generateVexlTokenActionAtom).pipe(
+                    Effect.map(Option.some),
+                    Effect.catchAll(() => Effect.succeed(Option.none()))
+                  ),
+              })
             )
 
             if (Option.isSome(existingClub)) {
@@ -208,13 +203,14 @@ export const syncAllClubsHandleStateWhenNotFoundActionAtom = atom(
               })
             }
 
-            return yield* _(
-              set(fetchClubWithMembersHandleStateIfNotFoundActionAtom, {
+            return yield* set(
+              fetchClubWithMembersHandleStateIfNotFoundActionAtom,
+              {
                 clubUuid,
                 keyPair,
                 oldKeyPair,
                 vexlNotificationToken,
-              })
+              }
             )
           }).pipe(Effect.either)
         }),

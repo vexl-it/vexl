@@ -120,11 +120,11 @@ export const countStates = <A, I>(
     scope: QueryScope
   }
 ): QueryResult<ReadonlyArray<StateCount<A>>> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     if (days === undefined) return []
-    const sql = yield* _(PgClient.PgClient)
+    const sql = yield* PgClient.PgClient
     const sumKeys = sums ? Record.keys(sums.fields) : []
-    const rows = yield* _(sql`
+    const rows = yield* sql`
       SELECT
         ${bucketOf(sql, sql`start_day`, period)} AS bucket,
         ${byCountry ? sql`country_prefix` : sql`NULL::text`} AS country,
@@ -172,10 +172,8 @@ export const countStates = <A, I>(
         1,
         2,
         3
-    `)
-    return yield* _(
-      Schema.decodeUnknown(Schema.Array(StateCountRow(state)))(rows)
-    )
+    `
+    return yield* Schema.decodeUnknown(Schema.Array(StateCountRow(state)))(rows)
   })
 
 export const sumWhere = <A>(
@@ -253,10 +251,10 @@ export const sumMetric = ({
   dimensions: MetricDimensions
   scope: QueryScope
 }): QueryResult<readonly MetricValue[]> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     if (days === undefined) return []
-    const sql = yield* _(PgClient.PgClient)
-    const rows = yield* _(sql`
+    const sql = yield* PgClient.PgClient
+    const rows = yield* sql`
       SELECT
         ${bucketOf(sql, sql`"timestamp"`, period)} AS bucket,
         ${by === undefined ? sql`NULL::text` : attribute(sql, by)} AS key,
@@ -280,8 +278,8 @@ export const sumMetric = ({
       GROUP BY
         1,
         2
-    `)
-    return yield* _(Schema.decodeUnknown(Schema.Array(MetricValueRow))(rows))
+    `
+    return yield* Schema.decodeUnknown(Schema.Array(MetricValueRow))(rows)
   })
 
 export interface GaugeValue extends MetricValue {
@@ -310,11 +308,11 @@ export const gaugeMetric = ({
   // Without it every country is returned
   scope?: QueryScope
 }): QueryResult<readonly GaugeValue[]> =>
-  Effect.gen(function* (_) {
+  Effect.gen(function* () {
     if (days === undefined) return []
-    const sql = yield* _(PgClient.PgClient)
+    const sql = yield* PgClient.PgClient
     const bucket = bucketOf(sql, sql`"timestamp"`, period)
-    const rows = yield* _(sql`
+    const rows = yield* sql`
       SELECT DISTINCT
         ON (bucket, name, key) bucket,
         name,
@@ -356,14 +354,12 @@ export const gaugeMetric = ({
         name,
         key,
         "timestamp" ${sql.literal(pick === 'last' ? 'DESC' : 'ASC')}
-    `)
-    return yield* _(
-      Schema.decodeUnknown(
-        Schema.Array(
-          Schema.extend(MetricValueRow, Schema.Struct({name: Schema.String}))
-        )
-      )(rows)
-    )
+    `
+    return yield* Schema.decodeUnknown(
+      Schema.Array(
+        Schema.extend(MetricValueRow, Schema.Struct({name: Schema.String}))
+      )
+    )(rows)
   })
 
 export const sumValues = <V extends MetricValue>(

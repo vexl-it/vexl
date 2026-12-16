@@ -1,4 +1,4 @@
-import {Effect} from 'effect'
+import {Effect, pipe} from 'effect'
 import {
   FIVE_MINUTES_MS,
   registerInAppLoadingTask,
@@ -19,7 +19,7 @@ export const syncConnectionsInAppTaskId = registerInAppLoadingTask({
     minTimeBetweenRunsMs: FIVE_MINUTES_MS,
   },
   task: (store) =>
-    Effect.gen(function* (_) {
+    Effect.gen(function* () {
       const syncClubs = store.set(syncAllClubsHandleStateWhenNotFoundActionAtom)
       const updateConnections = store.set(
         updateAndReencryptAllConnectionsActionAtom,
@@ -30,7 +30,7 @@ export const syncConnectionsInAppTaskId = registerInAppLoadingTask({
         checkUserNeedsToImportContactsAndReencryptOffersActionAtom
       )
 
-      yield* _(
+      yield* pipe(
         checkForClubAdmissions,
         Effect.andThen(syncClubs),
         Effect.andThen(updateConnections),

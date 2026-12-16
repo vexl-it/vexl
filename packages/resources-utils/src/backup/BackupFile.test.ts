@@ -1,6 +1,10 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
-import {generateKeyPair} from '@vexl-next/cryptography/src/operations/cryptobox'
+import {
+  generateKeyPair,
+  generateKeyPairFromSeed,
+} from '@vexl-next/cryptography/src/operations/cryptobox'
 import {Effect, Either, Schema} from 'effect'
+import v3Backup from './__fixtures__/effect-v3.json'
 import {
   BackupFile,
   BackupFileFromJson,
@@ -47,6 +51,23 @@ const makeBackup = async (): Promise<BackupFile> => {
 }
 
 describe('backup file encryption', () => {
+  it('restores a synthetic Effect v3 backup and preserves both JSON formats', async () => {
+    const keyPair = await generateKeyPairFromSeed(Buffer.alloc(32, 3))
+    const file = Schema.decodeSync(EncryptedBackupFileFromJson)(
+      JSON.stringify(v3Backup.encrypted)
+    )
+    const backup = await Effect.runPromise(
+      decryptBackupFile({file, pin, keyPair})
+    )
+
+    expect(JSON.parse(Schema.encodeSync(BackupFileFromJson)(backup))).toEqual(
+      v3Backup.plaintext
+    )
+    expect(
+      JSON.parse(Schema.encodeSync(EncryptedBackupFileFromJson)(file))
+    ).toEqual(v3Backup.encrypted)
+  })
+
   it('round-trips through JSON', async () => {
     const backup = await makeBackup()
     const keyPair = await generateKeyPair()

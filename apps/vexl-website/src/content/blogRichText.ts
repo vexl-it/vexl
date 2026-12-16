@@ -31,7 +31,7 @@ function textContent(node: Nodes): string {
 }
 
 /** The text as the browser's innerText splits it into words. */
-function readableText(node: Nodes): string {
+export function readableText(node: Nodes): string {
   if (node.type === 'text') return node.value
   if (node.type !== 'element' && node.type !== 'root') return ''
   if (node.type === 'element' && node.tagName === 'br') return '\n'

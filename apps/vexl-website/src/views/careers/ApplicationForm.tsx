@@ -7,7 +7,7 @@ import {ArrowIcon} from '../../components/ArrowIcon'
 import {type Question, type Sections} from '../../content/application'
 import {type CopyKey} from '../../copy/copyFiles'
 import {type PageCopy} from '../../copy/pageCopy'
-import {prepareUpload, submitApplication} from './actions'
+import {prepareUpload, submitApplication, type Submission} from './actions'
 import {acceptedFiles, documentType} from './files'
 
 type Copy = PageCopy<'careers'>
@@ -149,7 +149,7 @@ interface Props {
 export function ApplicationForm({jobId, sections, copy, applyUrl}: Props) {
   const t = createPageCopy('careers', copy)
   const [status, setStatus] = useState<
-    'loading' | 'ready' | 'sending' | 'success' | 'invalidFile' | 'failed'
+    'loading' | 'ready' | 'sending' | 'invalidFile' | Submission
   >('loading')
   useEffect(() => {
     setStatus('ready')
@@ -180,7 +180,7 @@ export function ApplicationForm({jobId, sections, copy, applyUrl}: Props) {
         }
         data.set(path, handle)
       }
-      setStatus((await submitApplication(jobId, data)) ? 'success' : 'failed')
+      setStatus(await submitApplication(jobId, data))
     } catch {
       setStatus('failed')
     }
@@ -194,10 +194,12 @@ export function ApplicationForm({jobId, sections, copy, applyUrl}: Props) {
           width={68}
           src="/wf/63088c60442a08324b0046b6_glasses-yellow.webp"
         />
-        {status === 'success' ? (
+        {status === 'success' || typeof status === 'object' ? (
           <div role="status" tabIndex={-1} ref={(node) => node?.focus()}>
-            <h2 className="h3">{t('form.success')}</h2>
-            <p>{t('form.thanks')}</p>
+            <h2 className="h3">
+              {t(status === 'success' ? 'form.success' : 'form.blocked')}
+            </h2>
+            <p>{status === 'success' ? t('form.thanks') : status.blocked}</p>
           </div>
         ) : (
           <>

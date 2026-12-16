@@ -32,6 +32,7 @@
   "form.sending": "Odesíláme…",
   "form.success": "Díky za přihlášku",
   "form.thanks": "Teď můžeš stránku zavřít.",
+  "form.blocked": "Přihláška nebyla přijata",
   "form.failed": "Přijetí přihlášky se nepodařilo potvrdit. Zkontroluj odpovědi nebo pokračuj na webu Ashby.",
   "form.noJs": "Pro použití formuláře zapni JavaScript."
 }

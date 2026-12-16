@@ -77,9 +77,14 @@ and the application includes only the handle.
 Before enabling on-page applications in production, review the applicant
 privacy notice and request logging. Answers and file metadata pass through
 Cloudflare and the Vexl server. The applicant’s browser connects directly to
-Ashby’s storage for uploads. Check rate limits on form submissions and upload
-requests, since the custom form has no CAPTCHA. Test the full flow with a
-dedicated test posting and synthetic candidate data, including a résumé.
+Ashby’s storage for uploads.
+
+The form has no built-in rate limiter or CAPTCHA. Keep the production key
+unset until you verify that the deployed rate limits cover both server
+actions (`prepareUpload` and `submitApplication`) and job detail lookups.
+In staging, confirm that excess requests are rejected before reaching Ashby.
+Test the full flow with a dedicated test posting and synthetic candidate
+data, including a résumé.
 
 ## Languages
 

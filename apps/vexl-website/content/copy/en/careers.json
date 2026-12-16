@@ -32,6 +32,7 @@
   "form.sending": "Sending…",
   "form.success": "Thanks for applying",
   "form.thanks": "You can close this page now.",
+  "form.blocked": "Application not accepted",
   "form.failed": "We couldn’t confirm your application. Check your answers or continue on Ashby.",
   "form.noJs": "Enable JavaScript to use this form."
 }

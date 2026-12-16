@@ -45,7 +45,7 @@ describe('on-page applications', () => {
   })
 
   it('only accepts listed jobs and requires credentials', async () => {
-    expect(await submitApplication('unknown', new FormData())).toBe(false)
+    expect(await submitApplication('unknown', new FormData())).toBe('failed')
     vi.stubEnv('ASHBY_API_KEY', '')
     expect(await applicationSections(id)).toBeUndefined()
     expect(await prepareUpload(id, upload)).toBeUndefined()
@@ -106,7 +106,7 @@ describe('on-page applications', () => {
     const data = new FormData()
     data.set('email', 'applicant@example.invalid')
     data.set('cv', 'test-handle')
-    for (const message of [undefined, null, '', '<p>Limit reached</p>']) {
+    for (const message of [undefined, null, '', '<p> &nbsp; </p>']) {
       const formMessages = {
         blocked: true,
         blockMessageForCandidateHtml: message,
@@ -114,22 +114,33 @@ describe('on-page applications', () => {
       request
         .mockResolvedValueOnce(ok(info))
         .mockResolvedValueOnce(ok({formMessages}))
-      expect(await submitApplication(id, data)).toBe(!message)
+      expect(await submitApplication(id, data)).toBe('success')
     }
+    const formMessages = {
+      blocked: true,
+      blockMessageForCandidateHtml:
+        '<p>Try again in <strong>30 days</strong>.</p><script>hidden</script>',
+    }
+    request
+      .mockResolvedValueOnce(ok(info))
+      .mockResolvedValueOnce(ok({formMessages}))
+    expect(await submitApplication(id, data)).toEqual({
+      blocked: 'Try again in 30 days.',
+    })
   })
 
   it('checks required answers and forwards only defined fields and file handles', async () => {
     const data = new FormData()
     data.set('email', 'applicant@example.invalid')
     request.mockResolvedValueOnce(ok(info))
-    expect(await submitApplication(id, data)).toBe(false)
+    expect(await submitApplication(id, data)).toBe('failed')
     data.set('cv', 'test-handle')
     data.set('remote', 'false')
     data.set('unexpected', 'discard')
     request
       .mockResolvedValueOnce(ok(info))
       .mockResolvedValueOnce(ok({formMessages: {blocked: false}}))
-    expect(await submitApplication(id, data)).toBe(true)
+    expect(await submitApplication(id, data)).toBe('success')
     expect(request).toHaveBeenLastCalledWith(
       'https://api.ashbyhq.com/applicationForm.submit',
       expect.objectContaining({
@@ -151,6 +162,6 @@ describe('on-page applications', () => {
     request
       .mockResolvedValueOnce(ok(info))
       .mockResolvedValueOnce(Response.json({success: false}))
-    expect(await submitApplication(id, data)).toBe(false)
+    expect(await submitApplication(id, data)).toBe('failed')
   })
 })

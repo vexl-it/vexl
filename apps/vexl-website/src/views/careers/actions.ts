@@ -8,6 +8,8 @@ import {
   uploadOrigin,
   type Question,
 } from '../../content/application'
+import {readableText} from '../../content/blogRichText'
+import {sanitizeJobHtml} from '../../content/sanitizePostHtml'
 import {documentType} from './files'
 
 const Upload = Schema.Struct({
@@ -91,10 +93,15 @@ function fieldValue({field}: Question, values: readonly string[]) {
   }
 }
 
-export async function submitApplication(jobPostingId: string, data: FormData) {
-  if (!(data instanceof FormData)) return false
+export type Submission = 'success' | 'failed' | {readonly blocked: string}
+
+export async function submitApplication(
+  jobPostingId: string,
+  data: FormData
+): Promise<Submission> {
+  if (!(data instanceof FormData)) return 'failed'
   const sections = await applicationSections(jobPostingId)
-  if (!sections) return false
+  if (!sections) return 'failed'
   const fieldSubmissions = []
   for (const question of questions(sections)) {
     const {path} = question.field
@@ -105,14 +112,14 @@ export async function submitApplication(jobPostingId: string, data: FormData) {
         (entry): entry is string => typeof entry === 'string'
       )
     )
-      return false
+      return 'failed'
     const values = Array.filter(
       Array.map(entries, (entry) => entry.trim()),
       (value) => value !== ''
     )
     if (!question.isRequired && !Array.isNonEmptyArray(values)) continue
     const value = fieldValue(question, values)
-    if (value === undefined) return false
+    if (value === undefined) return 'failed'
     fieldSubmissions.push({path, value})
   }
   const result = await ashbyRequest(
@@ -124,8 +131,14 @@ export async function submitApplication(jobPostingId: string, data: FormData) {
     },
     Submitted
   )
-  if (!result) return false
+  if (!result) return 'failed'
   const {blocked, blockMessageForCandidateHtml} = result.formMessages
   // Ashby asks us to keep application limits private unless it supplies a candidate message.
-  return !(blocked && blockMessageForCandidateHtml)
+  if (blocked && blockMessageForCandidateHtml) {
+    const message = readableText(
+      sanitizeJobHtml(blockMessageForCandidateHtml)
+    ).trim()
+    if (message) return {blocked: message}
+  }
+  return 'success'
 }

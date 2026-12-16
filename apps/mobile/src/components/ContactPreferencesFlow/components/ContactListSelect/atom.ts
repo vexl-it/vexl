@@ -204,6 +204,9 @@ export const contactSelectMolecule = molecule((_, getScope) => {
   const nonSubmittedContactsToDisplayAtomsAtom = createFilteredContactAtomsAtom(
     isNonSubmittedContact
   )
+  const canReviewUnusedContactsAtom = atom((get) =>
+    Array.isNonEmptyReadonlyArray(get(nonSubmittedContactsToDisplayAtomsAtom))
+  )
   const contactsToDisplayAtomsAtom = atom((get) => {
     const contactsFilter = get(contactsFilterAtom)
 
@@ -984,6 +987,7 @@ export const contactSelectMolecule = molecule((_, getScope) => {
     importContactsFromPhoneActionAtom,
     contactsWithoutOwnNumbersAtom,
     nonSubmittedContactsToDisplayAtomsAtom,
+    canReviewUnusedContactsAtom,
     submittedContactsToDisplayAtomsAtom,
     newContactsToDisplayAtomsAtom,
     allContactsToDisplayAtomsAtom,

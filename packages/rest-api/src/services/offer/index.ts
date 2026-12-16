@@ -134,6 +134,10 @@ export function api({
             })
           )
         ),
+      getRegionalOfferCount: () =>
+        withSecurityHeaders((headers) =>
+          client.getRegionalOfferCount({headers})
+        ),
       createNewOffer: (body: CreateNewOfferRequest) =>
         withSecurityHeaders((headers) =>
           client.createNewOffer({payload: body, headers})

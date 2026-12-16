@@ -47,6 +47,7 @@ import {
   UpdateOfferResponse,
 } from './contracts'
 import {NotesApiGroup} from './notesSpecification'
+import {GetRegionalOfferCountResponse} from './regionalOfferCount'
 
 export const GetOffersForMeModifiedOrCreatedAfterPaginatedEndpoint =
   HttpApiEndpoint.get(
@@ -200,6 +201,19 @@ export const ReportClubOfferEndpoint = HttpApiEndpoint.post(
   .addError(NotFoundError, {status: 404})
   .annotate(MaxExpectedDailyCall, 10)
 
+export const GetRegionalOfferCountEndpoint = HttpApiEndpoint.get(
+  'getRegionalOfferCount',
+  '/api/v1/offers/regional-count'
+)
+  .annotate(
+    OpenApi.Summary,
+    "Get approximate number of active offers in the user's region"
+  )
+  .setHeaders(CommonAndSecurityHeaders)
+  .middleware(ServerSecurityMiddleware)
+  .addSuccess(GetRegionalOfferCountResponse)
+  .annotate(MaxExpectedDailyCall, 100)
+
 const RootGroup = HttpApiGroup.make('root', {topLevel: true})
   .add(GetOffersForMeModifiedOrCreatedAfterPaginatedEndpoint)
   .add(GetClubOffersForMeModifiedOrCreatedAfterPaginatedEndpoint)
@@ -213,6 +227,7 @@ const RootGroup = HttpApiGroup.make('root', {topLevel: true})
   .add(GetRemovedClubOffersEndpoint)
   .add(ReportOfferEndpoint)
   .add(ReportClubOfferEndpoint)
+  .add(GetRegionalOfferCountEndpoint)
 
 export const OfferApiSpecification = HttpApi.make('Offer API')
   .middleware(RateLimitingMiddleware)

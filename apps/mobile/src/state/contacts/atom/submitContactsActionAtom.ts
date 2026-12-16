@@ -20,7 +20,10 @@ import {formattingLocaleAtom} from '../../../utils/localization/formattingLocale
 import reportError from '../../../utils/reportError'
 import {waitForNextAnimationFrameEffect} from '../../../utils/runAfterAnimationFrames'
 import {toCommonErrorMessage} from '../../../utils/useCommonErrorMessages'
-import {fistAndSecondLevelConnectionsReachAtom} from '../../connections/atom/connectionStateAtom'
+import {
+  fistAndSecondLevelConnectionsReachAtom,
+  pruneSyncedContactHashesActionAtom,
+} from '../../connections/atom/connectionStateAtom'
 import {noteRecordsToReencryptCountAtom} from '../../connections/atom/noteToConnectionsAtom'
 import {offersToReencryptCountAtom} from '../../connections/atom/offerToConnectionsAtom'
 import {
@@ -30,7 +33,7 @@ import {
 import {updateAndReencryptAllConnectionsActionAtom} from '../../connections/atom/updateAndReencryptAllConnectionsActionAtom'
 import {areThereAnyMyOffersAtom} from '../../marketplace/atoms/myOffers'
 import {areThereAnyMyNotesAtom} from '../../notes/atoms/notesState'
-import {sessionDataOrDummyAtom} from '../../session'
+import {userPhoneNumbersAtom} from '../../session/userDataAtoms'
 import {type StoredContactWithComputedValues} from '../domain'
 import {
   CONTACT_IMPORT_BATCH_SIZE,
@@ -38,14 +41,13 @@ import {
   determineContactsImportUpdatePlan,
   percentageFromProgress,
   updateStoredContactImportState,
-  withoutOwnPhoneNumbers,
 } from './contactImportUtils'
 import {
   lastImportOfContactsAtom,
   needsFullContactsReplaceAfterContactEditAtom,
-  normalizedContactsAtom,
   storedContactsAtom,
 } from './contactsStore'
+import {contactsWithoutOwnNumbersAtom} from './contactsWithoutOwnNumbersAtom'
 import loadAndNormalizeContactsFromDeviceActionAtom from './loadAndNormalizeContactsFromDeviceActionAtom'
 
 type ContactsImportSource =
@@ -62,6 +64,7 @@ type SubmitContactsActionParams = {
   readonly manageLoadingOverlay?: boolean
   readonly showContactImportProgressDialog?: boolean
   readonly acceptEmptyGraph?: boolean
+  readonly onConnectionsRefresh?: (succeeded: boolean) => void
 } & ContactsImportSource
 
 export type SubmitContactsResult =
@@ -279,16 +282,15 @@ const determineContactsImportUpdatePlanActionAtom = atom(
     const {t} = get(translationAtom)
 
     return Effect.gen(function* (_) {
-      const allContacts = get(normalizedContactsAtom)
+      // Older clients marked own numbers imported locally but never sent them.
+      // Keep them out of both the removal check and the upload lookup.
+      const allContacts = get(contactsWithoutOwnNumbersAtom)
       const needsFullContactsReplaceAfterContactEdit = get(
         needsFullContactsReplaceAfterContactEditAtom
       )
-      const numbersToImport = !contactsImportSource.normalizeAndImportAll
-        ? contactsImportSource.numbersToImport
-        : pipe(
-            allContacts,
-            Array.map((one) => one.computedValues.normalizedNumber)
-          )
+      const numbersToImport = contactsImportSource.normalizeAndImportAll
+        ? Array.map(allContacts, (one) => one.computedValues.normalizedNumber)
+        : contactsImportSource.numbersToImport
       const numbersToImportSet = HashSet.fromIterable(numbersToImport)
       const contactsToCheckTotal = allContacts.length + numbersToImport.length
 
@@ -410,16 +412,19 @@ const updateStoredContactsAfterImportActionAtom = atom(
       // overwriting the store with a chunk-processed stale snapshot -
       // updateStoredContactImportState is a cheap per-contact mapping, so
       // chunking is not needed to keep the UI responsive.
+      const ownNumbers = get(userPhoneNumbersAtom)
       set(storedContactsAtom, (prev) =>
         Array.map(prev, (contact) =>
           updateStoredContactImportState({
             contact,
+            ownNumbers,
             doIncrementalUpdate,
             hashedNumbersToServerClientHash,
             importedNumbers,
           })
         )
       )
+      set(pruneSyncedContactHashesActionAtom)
     })
   }
 )
@@ -481,9 +486,9 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
               const replace = i === 0 && !doIncrementalUpdate
               return contactApi
                 .importContacts({
-                  contacts: withoutOwnPhoneNumbers(
-                    Array.map(chunkToImport, (one) => one.computedValues.hash),
-                    get(sessionDataOrDummyAtom)
+                  contacts: Array.map(
+                    chunkToImport,
+                    (one) => one.computedValues.hash
                   ),
                   replace,
                 })
@@ -568,11 +573,13 @@ const syncNetworkAfterContactsImportActionAtom = atom(
       showContactImportProgressDialog,
       showOfferReencryptionDialog,
       acceptEmptyGraph,
+      onConnectionsRefresh,
     }: {
       readonly manageLoadingOverlay: boolean
       readonly showContactImportProgressDialog: boolean
       readonly showOfferReencryptionDialog: boolean
       readonly acceptEmptyGraph?: boolean
+      readonly onConnectionsRefresh?: (succeeded: boolean) => void
     }
   ) => {
     const {t} = get(translationAtom)
@@ -620,6 +627,7 @@ const syncNetworkAfterContactsImportActionAtom = atom(
 
         yield* _(
           set(updateAndReencryptAllConnectionsActionAtom, {
+            onConnectionsRefresh,
             onOfferProgress: ({offerI, totalOffers, progress}) => {
               set(offerProgressModalActionAtoms.showStep, {
                 aggregateProgress: {
@@ -717,6 +725,7 @@ const syncNetworkAfterContactsImportActionAtom = atom(
         })
         yield* _(
           set(updateAndReencryptAllConnectionsActionAtom, {
+            onConnectionsRefresh,
             isInBackground: false,
             acceptEmptyGraph,
           })
@@ -778,6 +787,7 @@ export const submitContactsActionAtom = atom(
 
       yield* _(
         set(syncNetworkAfterContactsImportActionAtom, {
+          onConnectionsRefresh: params.onConnectionsRefresh,
           manageLoadingOverlay,
           showContactImportProgressDialog,
           showOfferReencryptionDialog: params.showOfferReencryptionDialog,
@@ -831,7 +841,7 @@ export const submitContactsActionAtom = atom(
         onSuccess: (): 'success' | 'noContactsSelected' => {
           if (
             params.normalizeAndImportAll &&
-            get(normalizedContactsAtom).length === 0
+            get(contactsWithoutOwnNumbersAtom).length === 0
           ) {
             return 'noContactsSelected'
           }

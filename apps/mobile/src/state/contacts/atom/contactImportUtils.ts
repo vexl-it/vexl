@@ -16,6 +16,13 @@ export const CONTACT_NORMALIZATION_CHUNK_SIZE = 50
 // tuning chunk sizes for performance must not change when the dialog appears.
 export const CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS = 500
 
+export function isOwnPhoneNumber(
+  number: E164PhoneNumber,
+  ownNumbers: readonly E164PhoneNumber[]
+): boolean {
+  return Array.contains(ownNumbers, number)
+}
+
 export function percentageFromProgress({
   processed,
   total,
@@ -70,11 +77,13 @@ export function determineContactsImportUpdatePlan({
 
 export function updateStoredContactImportState({
   contact,
+  ownNumbers = [],
   doIncrementalUpdate,
   hashedNumbersToServerClientHash,
   importedNumbers,
 }: {
   readonly contact: StoredContact
+  readonly ownNumbers?: readonly E164PhoneNumber[]
   readonly doIncrementalUpdate: boolean
   readonly hashedNumbersToServerClientHash: HashMap.HashMap<
     HashedPhoneNumber,
@@ -82,7 +91,10 @@ export function updateStoredContactImportState({
   >
   readonly importedNumbers: HashSet.HashSet<E164PhoneNumber>
 }): StoredContact {
-  if (Option.isNone(contact.computedValues)) {
+  if (
+    Option.isNone(contact.computedValues) ||
+    isOwnPhoneNumber(contact.computedValues.value.normalizedNumber, ownNumbers)
+  ) {
     return {
       ...contact,
       flags: {...contact.flags, imported: false},

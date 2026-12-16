@@ -15,6 +15,7 @@ export function createTestOfferApi(
     refreshOffer: unusedApiCall,
     deleteOffer: unusedApiCall,
     updateOffer: unusedApiCall,
+    getRegionalOfferCount: unusedApiCall,
     getRemovedOffers: unusedApiCall,
     getRemovedClubOffers: unusedApiCall,
     reportOffer: unusedApiCall,

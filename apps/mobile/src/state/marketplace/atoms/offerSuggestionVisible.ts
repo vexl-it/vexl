@@ -10,7 +10,7 @@ import {
   showImportContactsInMarketplaceSuggestionAtom,
 } from '../../../utils/preferences'
 import {reachNumberAtom} from '../../connections/atom/connectionStateAtom'
-import {newPhoneContactsToReviewRawNumbersAtom} from '../../contacts/atom/contactsStore'
+import {newPhoneContactsToReviewRawNumbersAtom} from '../../contacts/atom/contactsWithoutOwnNumbersAtom'
 import {
   acknowledgeLegalDocumentsUpdateActionAtom,
   legalDocumentsUpdateToShowAtom,

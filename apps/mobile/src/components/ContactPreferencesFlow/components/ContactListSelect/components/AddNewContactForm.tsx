@@ -22,8 +22,9 @@ import React, {useCallback, useEffect, useRef, useState} from 'react'
 import {Platform, type LayoutChangeEvent} from 'react-native'
 import {getCountryByCca2} from 'react-native-country-select'
 import {type ContactPreferencesStackScreenProps} from '../../../../../navigationTypes'
+import {isOwnPhoneNumber} from '../../../../../state/contacts/atom/contactImportUtils'
 import {type StoredContactWithComputedValues} from '../../../../../state/contacts/domain'
-import {userPhoneNumberAtom} from '../../../../../state/session/userDataAtoms'
+import {userPhoneNumbersAtom} from '../../../../../state/session/userDataAtoms'
 import {
   dismissKeyboardAndResolveOnLayoutUpdate,
   runAfterKeyboardDismiss,
@@ -79,14 +80,14 @@ export default function AddNewContactForm({
   const addNewContact = useSetAtom(addNewContactActionAtom)
   const updateContact = useSetAtom(updateContactActionAtom)
   const showGlobalDialog = useSetAtom(globalDialogAtom)
-  const userPhoneNumber = useAtomValue(userPhoneNumberAtom)
+  const ownNumbers = useAtomValue(userPhoneNumbersAtom)
   const selectedCountryCode = useAtomValue(addNewContactSelectedCountryCodeAtom)
   const selectedCountry =
     selectedCountryCode === undefined
       ? undefined
       : getCountryByCca2(selectedCountryCode)
   const callingCode =
-    selectedCountry?.idd.root ?? `+${getCountryCode(userPhoneNumber)}`
+    selectedCountry?.idd.root ?? `+${getCountryCode(ownNumbers[0])}`
   const navigation =
     useNavigation<
       ContactPreferencesStackScreenProps<'AddNewContact'>['navigation']
@@ -115,17 +116,21 @@ export default function AddNewContactForm({
   })
   const normalizedPhoneNumber =
     toE164PhoneNumberWithDefaultCountryCode(rawPhoneNumber)
-  const isPhoneNumberValid = Option.isSome(normalizedPhoneNumber)
+  const phoneNumberError = Option.isNone(normalizedPhoneNumber)
+    ? t('contactPreferences.addContactManually.invalidPhoneNumber')
+    : isOwnPhoneNumber(normalizedPhoneNumber.value, ownNumbers)
+      ? t('contactPreferences.addContactManually.ownPhoneNumber')
+      : undefined
   const isSubmitDisabled =
-    isSavingContact || contactName.trim().length === 0 || !isPhoneNumberValid
+    isSavingContact ||
+    contactName.trim().length === 0 ||
+    phoneNumberError !== undefined
   const isEditingContact = contactToEdit !== undefined
   const hasUnsavedChanges =
     contactName !== initialContactName ||
     phoneNumber !== initialPhoneNumber ||
     selectedCountryCode !== initialSelectedCountryCode ||
     (!isEditingContact && !saveToPhone)
-  const shouldShowPhoneNumberError =
-    phoneNumber.trim().length > 0 && !isPhoneNumberValid
 
   useEffect(() => {
     setContactName(initialContactName)
@@ -165,20 +170,11 @@ export default function AddNewContactForm({
     setFooterHeight(measuredFooterHeight)
   }, [])
 
-  const validationError = useCallback((): string | undefined => {
-    if (contactName.trim().length === 0) {
-      return t('addContactDialog.contactNameRequired')
-    }
-
-    if (Option.isNone(normalizedPhoneNumber)) {
-      return t('contactPreferences.addContactManually.invalidPhoneNumber')
-    }
-
-    return undefined
-  }, [contactName, normalizedPhoneNumber, t])
-
   const saveContactForm = useCallback(async (): Promise<boolean> => {
-    const error = validationError()
+    const error =
+      contactName.trim().length === 0
+        ? t('addContactDialog.contactNameRequired')
+        : phoneNumberError
 
     if (error !== undefined) {
       await Effect.runPromise(
@@ -222,17 +218,15 @@ export default function AddNewContactForm({
     showGlobalDialog,
     t,
     updateContact,
-    validationError,
+    phoneNumberError,
   ])
 
   const confirmLeave = useCallback(async (): Promise<boolean> => {
-    if (Option.isNone(normalizedPhoneNumber)) {
+    if (phoneNumberError !== undefined) {
       return await Effect.runPromise(
         showGlobalDialog({
           title: t('addContactDialog.contactCannotBeSavedTitle'),
-          subtitle: t(
-            'contactPreferences.addContactManually.invalidPhoneNumber'
-          ),
+          subtitle: phoneNumberError,
           positiveButtonText: t('common.discard'),
           negativeButtonText: t('common.close'),
           disableClose: true,
@@ -253,7 +247,7 @@ export default function AddNewContactForm({
     if (!shouldSave) return true
 
     return await saveContactForm()
-  }, [normalizedPhoneNumber, saveContactForm, showGlobalDialog, t])
+  }, [phoneNumberError, saveContactForm, showGlobalDialog, t])
 
   const {leaveWithoutConfirmation} = usePreventDiscardChangesWithConfirmation({
     enabled: hasUnsavedChanges,
@@ -324,13 +318,13 @@ export default function AddNewContactForm({
                 />
               </XStack>
             </XStack>
-            {shouldShowPhoneNumberError ? (
+            {phoneNumber.trim().length > 0 && phoneNumberError !== undefined ? (
               <Typography
                 color="$redForeground"
                 paddingHorizontal="$1"
                 variant="micro"
               >
-                {t('contactPreferences.addContactManually.invalidPhoneNumber')}
+                {phoneNumberError}
               </Typography>
             ) : null}
           </YStack>

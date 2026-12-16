@@ -31,17 +31,6 @@ export const needsFullContactsReplaceAfterContactEditAtom = focusAtom(
   (o) => o.prop('needsFullContactsReplaceAfterContactEdit')
 )
 
-export const newPhoneContactsToReviewRawNumbersAtom = atom((get) =>
-  pipe(
-    get(storedContactsAtom),
-    Array.reduce(new Set<string>(), (rawNumbers, contact) => {
-      if (!contact.flags.seen) rawNumbers.add(contact.info.rawNumber)
-      return rawNumbers
-    }),
-    Array.fromIterable
-  )
-)
-
 export const importedContactsAtom = atom((get) =>
   pipe(
     get(storedContactsAtom),

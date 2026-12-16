@@ -45,5 +45,11 @@ function Demos(): React.JSX.Element {
 }
 
 export function UsageMeterScreen(): React.JSX.Element {
-  return <ComponentScreenLayout title="Usage Meter" demos={Demos} />
+  return (
+    <ComponentScreenLayout
+      title="Usage Meter"
+      demos={Demos}
+      columnWidth={343}
+    />
+  )
 }

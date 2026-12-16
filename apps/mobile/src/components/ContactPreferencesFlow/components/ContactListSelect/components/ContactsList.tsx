@@ -55,40 +55,40 @@ function ItemSeparatorComponent({
 }
 
 interface UsageMeterProps {
-  readonly isStuckAtom: PrimitiveAtom<boolean>
+  readonly stickyHeightAtom: PrimitiveAtom<number | undefined>
   readonly onReviewUnused: () => void
 }
 
-// FlashList 2.0 keeps the sticky row in the list and draws a copy over it while
-// stuck. The copy marks the meter as stuck so the list row hides from
-// assistive tech, leaving one meter to read.
+// FlashList keeps the inline row mounted under the sticky copy. Reserve its
+// space without duplicating controls, including when the progress bar toggles.
 function StickyUsageMeter({
-  isStuckAtom,
+  stickyHeightAtom,
   onReviewUnused,
 }: UsageMeterProps): React.ReactElement {
-  const setIsStuck = useSetAtom(isStuckAtom)
-  React.useEffect(() => {
-    setIsStuck(true)
+  const setStickyHeight = useSetAtom(stickyHeightAtom)
+  React.useLayoutEffect(() => {
     return () => {
-      setIsStuck(false)
+      setStickyHeight(undefined)
     }
-  }, [setIsStuck])
-  return <ContactUsageMeter onReviewUnused={onReviewUnused} />
-}
-
-function ListUsageMeter({
-  isStuckAtom,
-  onReviewUnused,
-}: UsageMeterProps): React.ReactElement {
-  const isStuck = useAtomValue(isStuckAtom)
+  }, [setStickyHeight])
   return (
     <Stack
-      aria-hidden={isStuck}
-      importantForAccessibility={isStuck ? 'no-hide-descendants' : 'auto'}
+      onLayout={(event) => {
+        setStickyHeight(event.nativeEvent.layout.height)
+      }}
     >
       <ContactUsageMeter onReviewUnused={onReviewUnused} />
     </Stack>
   )
+}
+
+function ListUsageMeter({
+  stickyHeightAtom,
+  onReviewUnused,
+}: UsageMeterProps): React.ReactElement {
+  const stickyHeight = useAtomValue(stickyHeightAtom)
+  if (stickyHeight !== undefined) return <Stack h={stickyHeight} />
+  return <ContactUsageMeter onReviewUnused={onReviewUnused} />
 }
 
 function ContactsList({
@@ -102,11 +102,9 @@ function ContactsList({
   const {t} = useTranslation()
   const hasUsageMeter =
     showUsageMeter && Array.isNonEmptyReadonlyArray(contacts)
-  const {nonSubmittedContactsToDisplayCountAtom} = useMolecule(
-    contactSelectMolecule
-  )
-  const nonSubmittedCount = useAtomValue(nonSubmittedContactsToDisplayCountAtom)
-  const hasReachBanner = hasUsageMeter && nonSubmittedCount > 0
+  const {contactsBannerAtom} = useMolecule(contactSelectMolecule)
+  const banner = useAtomValue(contactsBannerAtom)
+  const hasReachBanner = hasUsageMeter && banner === 'reach'
   const footerSpace = getTokens().space.$5.val
   const data = React.useMemo((): readonly ListItem[] => {
     const items = pipe(
@@ -116,27 +114,28 @@ function ContactsList({
     if (hasReachBanner) return [{type: 'banner'}, {type: 'meter'}, ...items]
     return hasUsageMeter ? [{type: 'meter'}, ...items] : items
   }, [contacts, hasReachBanner, hasUsageMeter])
-  const [isMeterStuckAtom] = React.useState(() => atom(false))
+  const [stickyHeightAtom] = React.useState(() =>
+    atom<number | undefined>(undefined)
+  )
   const renderItem = React.useCallback(
-    ({item, target}: ListRenderItemInfo<ListItem>) =>
-      item.type === 'banner' ? (
-        <ContactReachBanner />
-      ) : item.type === 'meter' ? (
-        target === 'StickyHeader' ? (
-          <StickyUsageMeter
-            isStuckAtom={isMeterStuckAtom}
-            onReviewUnused={onReviewUnused}
-          />
-        ) : (
-          <ListUsageMeter
-            isStuckAtom={isMeterStuckAtom}
-            onReviewUnused={onReviewUnused}
-          />
-        )
-      ) : (
-        <ContactItem contactAtom={item.contactAtom} />
-      ),
-    [isMeterStuckAtom, onReviewUnused]
+    ({item, target}: ListRenderItemInfo<ListItem>) => {
+      // FlashList can briefly reuse the previous sticky index when the
+      // permission check adds or removes the carousel above the meter.
+      if (target === 'StickyHeader' && item.type !== 'meter') return null
+      if (item.type === 'banner') return <ContactReachBanner />
+      if (item.type === 'contact')
+        return <ContactItem contactAtom={item.contactAtom} />
+
+      const Meter =
+        target === 'StickyHeader' ? StickyUsageMeter : ListUsageMeter
+      return (
+        <Meter
+          stickyHeightAtom={stickyHeightAtom}
+          onReviewUnused={onReviewUnused}
+        />
+      )
+    },
+    [stickyHeightAtom, onReviewUnused]
   )
   const listHeaderComponent =
     showUnusedExplainer && Array.isNonEmptyReadonlyArray(contacts) ? (

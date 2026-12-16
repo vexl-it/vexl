@@ -15,7 +15,10 @@ import {contactSelectMolecule} from './atom'
 jest.mock('bunshi/dist/react', () => jest.requireActual('bunshi'), {
   virtual: true,
 })
-jest.mock('expo-contacts', () => ({}))
+const mockGetPermissions = jest.fn()
+jest.mock('expo-contacts', () => ({
+  getPermissionsAsync: () => mockGetPermissions(),
+}))
 jest.mock('../../../../api', () => ({}))
 jest.mock('../../../../state/connections/atom/connectionStateAtom', () => ({}))
 jest.mock(
@@ -43,6 +46,8 @@ jest.mock('../../../../state/session/userDataAtoms', () => ({
   regionCodeAtom: jest.requireActual('jotai').atom('CZ'),
 }))
 jest.mock('../../../../state/contacts/utils', () => ({
+  areContactsPermissionsAlreadyGranted: () =>
+    jest.requireActual('effect').Effect.succeed(false),
   hashPhoneNumberE: () =>
     jest.requireActual('effect').Effect.succeed('fixture'),
 }))
@@ -212,4 +217,93 @@ it('skips the success toast if the last eligible number syncs during confirmatio
   ).toBe(false)
   expect(store.get(storedContactsAtom)).toEqual([importedFriend])
   expect(store.get(toastNotificationAtom)).toBe('')
+})
+
+describe('contact preferences banners and usage', () => {
+  const unusedFriend = {
+    ...importedFriend,
+    flags: {...importedFriend.flags, imported: false},
+  }
+  const newFriend = {
+    ...unusedFriend,
+    flags: {...unusedFriend.flags, seen: false},
+  }
+
+  async function load(
+    store: ReturnType<typeof createStore>,
+    accessPrivileges: 'all' | 'limited' | 'none' = 'all'
+  ): Promise<void> {
+    mockGetPermissions.mockResolvedValueOnce({
+      granted: accessPrivileges !== 'none',
+      canAskAgain: false,
+      accessPrivileges,
+    })
+    await Effect.runPromise(
+      store.set(selection.importContactsFromPhoneActionAtom, {
+        requestPermissions: false,
+      })
+    )
+  }
+
+  it('prioritizes access prompts over reach and restores reach after dismissal or granting access', async () => {
+    const store = createStore()
+    store.set(storedContactsAtom, [unusedFriend])
+    expect(store.get(selection.contactsBannerAtom)).toBeUndefined()
+    await load(store, 'none')
+    expect(store.get(selection.contactsBannerAtom)).toBe('allowAccess')
+    await load(store, 'limited')
+    expect(store.get(selection.contactsBannerAtom)).toBe('limitedAccess')
+    store.set(selection.limitedAccessDismissedAtom, true)
+    expect(store.get(selection.contactsBannerAtom)).toBe('reach')
+    expect(store.get(selection.contactsAccessPromptAtom)).toBe('limitedAccess')
+    await load(store, 'none')
+    expect(store.get(selection.contactsBannerAtom)).toBe('allowAccess')
+    await load(store)
+    expect(store.get(selection.contactsBannerAtom)).toBe('reach')
+  })
+
+  it('keeps reach visible through selecting all and recomputes on reopening', async () => {
+    const store = createStore()
+    store.set(storedContactsAtom, [unusedFriend])
+    await load(store)
+    expect(store.get(selection.contactsBannerAtom)).toBe('reach')
+    const {computedValues} = Array.unsafeGet(
+      store.get(normalizedContactsAtom),
+      0
+    )
+    store.set(
+      selection.selectContactAtom(computedValues.normalizedNumber),
+      true
+    )
+    expect(store.get(selection.contactUsageAtom)).toEqual({used: 1, total: 1})
+    expect(store.get(selection.contactsBannerAtom)).toBe('reach')
+    store.set(storedContactsAtom, [importedFriend])
+    await load(store)
+    expect(store.get(selection.contactsBannerAtom)).toBe('reach')
+
+    const reopened = createStore()
+    reopened.set(storedContactsAtom, [importedFriend])
+    await load(reopened)
+    expect(reopened.get(selection.contactsBannerAtom)).toBeUndefined()
+  })
+
+  it.each([importedFriend, newFriend])(
+    'updates usage with an empty Unused tab and keeps reach hidden on pending switch-off %#',
+    async (contact) => {
+      const store = createStore()
+      store.set(storedContactsAtom, [contact])
+      await load(store)
+      expect(store.get(selection.contactUsageAtom)).toEqual({used: 1, total: 1})
+      store.set(selection.selectedNumbersAtom, new Set())
+      expect(store.get(selection.contactUsageAtom)).toEqual({used: 0, total: 1})
+      expect(store.get(selection.contactsBannerAtom)).toBeUndefined()
+      store.set(selection.contactsFilterAtom, 'nonSubmitted')
+      expect(store.get(selection.contactsToDisplayAtomsAtom)).toEqual([])
+
+      const reopened = createStore()
+      reopened.set(storedContactsAtom, [unusedFriend])
+      await load(reopened)
+      expect(reopened.get(selection.contactsBannerAtom)).toBe('reach')
+    }
+  )
 })

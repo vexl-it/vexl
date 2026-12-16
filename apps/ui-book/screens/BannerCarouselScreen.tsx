@@ -64,5 +64,11 @@ function Demos(): React.JSX.Element {
 }
 
 export function BannerCarouselScreen(): React.JSX.Element {
-  return <ComponentScreenLayout title="Banner Carousel" demos={Demos} />
+  return (
+    <ComponentScreenLayout
+      title="Banner Carousel"
+      demos={Demos}
+      columnWidth={343}
+    />
+  )
 }

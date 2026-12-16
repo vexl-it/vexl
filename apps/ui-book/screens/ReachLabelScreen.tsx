@@ -18,5 +18,11 @@ function Demos(): React.JSX.Element {
 }
 
 export function ReachLabelScreen(): React.JSX.Element {
-  return <ComponentScreenLayout title="Reach Label" demos={Demos} />
+  return (
+    <ComponentScreenLayout
+      title="Reach Label"
+      demos={Demos}
+      columnWidth={343}
+    />
+  )
 }

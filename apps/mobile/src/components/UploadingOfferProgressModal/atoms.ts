@@ -13,7 +13,7 @@ export type {ProgressIndication} from '@vexl-next/ui'
 export interface ShownData {
   mode: 'shown'
   title: string
-  bottomText?: string
+  bottomText?: string | readonly string[]
   belowProgressLeft?: string
   belowProgressRight?: string
   indicateProgress: ProgressIndication

@@ -111,9 +111,9 @@ const importContactActionAtom = atom(
 
       const response = yield* _(
         contactApi.importContacts({
-          contacts: withoutOwnPhoneNumbers(
-            [newContact.computedValues.hash],
-            get(sessionDataOrDummyAtom)
+          contacts: Array.map(
+            withoutOwnPhoneNumbers([newContact], get(sessionDataOrDummyAtom)),
+            (one) => one.computedValues.hash
           ),
           replace: false,
         })

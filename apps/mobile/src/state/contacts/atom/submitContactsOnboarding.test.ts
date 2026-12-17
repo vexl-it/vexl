@@ -6,6 +6,7 @@
 import {ImportContactsQuotaReachedError} from '@vexl-next/rest-api/src/services/contact/contracts'
 import {Array, Effect, Option} from 'effect'
 import {createStore, type ExtractAtomArgs} from 'jotai'
+import {type ShownData} from '../../../components/UploadingOfferProgressModal/atoms'
 
 jest.mock('react-native-mmkv')
 let mockOwnNumbers: readonly string[] = []
@@ -82,10 +83,19 @@ jest.mock('../getDeviceContactsFromSystem', () => {
 
 jest.mock('../../../utils/localization/I18nProvider', () => {
   const {atom} = jest.requireActual('jotai')
+  const t = (
+    key: string,
+    params?: {count?: number; imported?: string; total?: string}
+  ): string => {
+    if (params?.count !== undefined) return `${key}:${params.count}`
+    if (params?.total !== undefined)
+      return `${key}:${params.imported}/${params.total}`
+    return key
+  }
   return {
     __esModule: true,
-    translationAtom: atom({t: (key: string) => key}),
-    useTranslation: () => ({t: (key: string) => key}),
+    translationAtom: atom({t}),
+    useTranslation: () => ({t}),
   }
 })
 
@@ -138,12 +148,21 @@ jest.mock('../../../components/LoadingOverlayProvider', () => {
   return {loadingOverlayDisplayedAtom: atom(false)}
 })
 
+type ProgressStep = Omit<ShownData, 'mode'>
+const mockAddingContactsSteps: ProgressStep[] = []
+const mockShownTitles: string[] = []
+
 jest.mock('../../../components/UploadingOfferProgressModal/atoms', () => {
   const {atom} = jest.requireActual('jotai')
   const {Effect} = jest.requireActual('effect')
   return {
     offerProgressModalActionAtoms: {
-      show: atom(null, () => {}),
+      show: atom(null, (_get: unknown, _set: unknown, data: ProgressStep) => {
+        mockShownTitles.push(data.title)
+        if (data.title === 'contacts.importProgress.titleAddingContacts') {
+          mockAddingContactsSteps.push(data)
+        }
+      }),
       showStep: atom(null, () => {}),
       hide: atom(null, () => {}),
       hideDeffered: atom(null, () => Effect.void),
@@ -306,6 +325,7 @@ const onboardingSubmitParams = {
 describe('Contact import', () => {
   beforeEach(() => {
     mockOwnNumbers = []
+    mockAddingContactsSteps.length = 0
     // The MMKV mock is module-scoped - clear it so persisted state from one
     // test cannot leak into the next via the atom's on-mount re-decode.
     const {storage} = jest.requireActual('../../../utils/mmkv/effectMmkv')
@@ -411,6 +431,17 @@ describe('Contact import', () => {
     expect(result).toEqual('success')
     expect(store.get(storedContactsAtom).length).toEqual(42)
     expect(store.get(importedContactsCountAtom)).toEqual(42)
+    expect(mockAddingContactsSteps).toEqual([
+      expect.objectContaining({
+        indicateProgress: {type: 'intermediate'},
+        belowProgressLeft: 'account.contactsCount:42',
+      }),
+    ])
+    expect(mockAddingContactsSteps[0]?.bottomText).toHaveLength(10)
+    expect(mockAddingContactsSteps[0]?.bottomText).not.toContain(
+      'contacts.importProgress.thousandsOfContacts'
+    )
+    expect(mockAddingContactsSteps[0]?.belowProgressRight).toBeUndefined()
 
     // Flush deferred MMKV writes and verify the imported flags actually
     // persisted - in-memory state surviving is not enough, a restart must
@@ -458,6 +489,12 @@ describe('Contact import', () => {
     expect(result).toEqual('success')
     expect(store.get(storedContactsAtom).length).toEqual(1500)
     expect(store.get(importedContactsCountAtom)).toEqual(1500)
+    expect(
+      Array.map(mockAddingContactsSteps, (step) => step.indicateProgress)
+    ).toEqual([
+      {type: 'progress', percentage: 0},
+      {type: 'progress', percentage: 67},
+    ])
     // Two chunks of CONTACT_IMPORT_BATCH_SIZE, both incremental
     expect(
       mockImportContacts.mock.calls.map(([request]) => ({
@@ -487,6 +524,7 @@ describe('Contact import', () => {
       ),
     }
     const before = store.get(storedContactsAtom)
+    mockAddingContactsSteps.length = 0
     mockSubmitSteps.length = 0
     mockImportContacts.mockClear()
     mockImportContacts.mockReturnValueOnce(
@@ -508,6 +546,9 @@ describe('Contact import', () => {
       replace: true,
     }
     expect(mockImportContacts.mock.calls).toEqual([[request], [request]])
+    expect(
+      Array.map(mockAddingContactsSteps, (step) => step.indicateProgress)
+    ).toEqual([{type: 'intermediate'}, {type: 'intermediate'}])
     expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(false)
     expect(store.get(importedContactsCountAtom)).toBe(1001)
     const updated = store.get(normalizedContactsAtom)
@@ -561,6 +602,110 @@ describe('Contact import', () => {
       [{contacts: [], replace: true}],
     ])
     expect(store.get(importedContactsCountAtom)).toBe(0)
+  })
+
+  it('shows the network phase before saving the import result', async () => {
+    mockFrameState.realistic = true
+    mockDeviceContactsState.count = 42
+    mockShownTitles.length = 0
+    const store = createStore()
+    let titleWhenSaved: string | undefined
+    const unsubscribe = store.sub(importedContactsCountAtom, () => {
+      titleWhenSaved = Array.last(mockShownTitles).pipe(Option.getOrUndefined)
+    })
+    let importedWhenPhaseShown: number | undefined
+    const phaseShown = new Promise<void>((resolve) => {
+      const interval = setInterval(() => {
+        if (
+          !mockShownTitles.includes(
+            'contacts.importProgress.titleUpdatingNetwork'
+          )
+        )
+          return
+        clearInterval(interval)
+        importedWhenPhaseShown = store.get(importedContactsCountAtom)
+        resolve()
+      }, 1)
+    })
+
+    await Effect.runPromise(
+      store.set(submitContactsActionAtom, onboardingSubmitParams)
+    )
+    await phaseShown
+    unsubscribe()
+
+    expect(importedWhenPhaseShown).toBe(0)
+    expect(titleWhenSaved).toBe('contacts.importProgress.titleUpdatingNetwork')
+    expect(store.get(importedContactsCountAtom)).toBe(42)
+  })
+
+  describe('with the own number among the contacts', () => {
+    // The first device contact is the account's own number.
+    async function importWithOwnNumber(
+      count: number
+    ): Promise<ReturnType<typeof createStore>> {
+      mockFrameState.realistic = false
+      mockDeviceContactsState.count = count
+      mockOwnNumbers = ['+420601000100']
+      const store = createStore()
+      mockAddingContactsSteps.length = 0
+      mockImportContacts.mockClear()
+      await Effect.runPromise(
+        store.set(submitContactsActionAtom, onboardingSubmitParams)
+      )
+      return store
+    }
+
+    it('counts only the contacts it sends', async () => {
+      const store = await importWithOwnNumber(600)
+
+      expect(mockImportContacts.mock.calls[0]?.[0].contacts).toHaveLength(599)
+      expect(
+        Array.map(mockAddingContactsSteps, (step) => step.belowProgressLeft)
+      ).toEqual(['account.contactsCount:599'])
+      expect(store.get(importedContactsCountAtom)).toBe(599)
+      mockImportContacts.mockClear()
+      await Effect.runPromise(
+        store.set(submitContactsActionAtom, onboardingSubmitParams)
+      )
+      expect(mockImportContacts).not.toHaveBeenCalled()
+    })
+
+    it('leaves it out of the batch progress', async () => {
+      await importWithOwnNumber(1201)
+
+      expect(
+        Array.map(mockAddingContactsSteps, (step) => step.belowProgressLeft)
+      ).toEqual([
+        'contacts.importProgress.addingContactsCount:0/1200',
+        'contacts.importProgress.addingContactsCount:1000/1200',
+      ])
+      expect(
+        Array.map(
+          mockImportContacts.mock.calls,
+          ([request]) => request.contacts.length
+        )
+      ).toEqual([1000, 200])
+    })
+
+    it('replaces with an empty list when only the own number stays selected', async () => {
+      const store = await importWithOwnNumber(2)
+      mockImportContacts.mockClear()
+      await Effect.runPromise(
+        store.set(submitContactsActionAtom, {
+          ...onboardingSubmitParams,
+          normalizeAndImportAll: false,
+          numbersToImport: [
+            Array.unsafeGet(store.get(normalizedContactsAtom), 0).computedValues
+              .normalizedNumber,
+          ],
+        })
+      )
+
+      expect(mockImportContacts.mock.calls).toEqual([
+        [{contacts: [], replace: true}],
+      ])
+    })
   })
 
   it('imports even when stored contact objects are replaced mid-normalization', async () => {

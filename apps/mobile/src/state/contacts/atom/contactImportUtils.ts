@@ -36,12 +36,14 @@ export function percentageFromProgress({
 /**
  * The account's own numbers are never imported as its contacts.
  */
-export function withoutOwnPhoneNumbers(
-  contacts: readonly HashedPhoneNumber[],
-  session: SessionV2
-): HashedPhoneNumber[] {
+export function withoutOwnPhoneNumbers<
+  C extends {readonly computedValues: {readonly hash: HashedPhoneNumber}},
+>(contacts: readonly C[], session: SessionV2): C[] {
   const ownHashes = Array.map(phoneNumbersOfSession(session), (one) => one.hash)
-  return Array.filter(contacts, (one) => !Array.contains(ownHashes, one))
+  return Array.filter(
+    contacts,
+    (one) => !Array.contains(ownHashes, one.computedValues.hash)
+  )
 }
 
 export function determineContactsImportUpdatePlan({

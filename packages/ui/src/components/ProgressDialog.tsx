@@ -1,6 +1,14 @@
-import React from 'react'
+import {Array} from 'effect'
+import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
+import {type View} from 'react-native'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated'
 import {useTheme} from 'tamagui'
-import {XStack, YStack} from '../primitives'
+import {headingFont, typographyVariantStyles} from '../config/fonts'
+import {Stack, XStack, YStack} from '../primitives'
 import {Dialog} from './Dialog'
 import {Loader} from './Loader'
 import {IndeterminateProgressBar, ProgressBar} from './ProgressBar'
@@ -18,11 +26,20 @@ type VisibleProgressIndication = Exclude<ProgressIndication, {type: 'hidden'}>
 export interface ProgressDialogProps {
   readonly belowProgressLeft?: string
   readonly belowProgressRight?: string
-  readonly bottomText?: string
+  readonly bottomText?:
+    | string
+    | {readonly messages: readonly string[]; readonly activeIndex: number}
   readonly indicateProgress: ProgressIndication
   readonly onHidden?: () => void
   readonly title: string
   readonly visible: boolean
+}
+
+const UNBOUNDED_WIDTH = 10_000
+
+// Chinese and Japanese have no spaces and wrap after any character.
+function oneWordPerLine(title: string): string {
+  return title.replace(/\s+|([\u3040-\u9fff])/g, '$1\n')
 }
 
 function percentageFromIndicateProgress(
@@ -59,7 +76,8 @@ function ProgressLabels({
         numberOfLines={2}
         textAlign="right"
       >
-        {belowProgressRight ?? ''}
+        {/* Blank text keeps the row height, so a late label can't move the dialog. */}
+        {belowProgressRight ?? ' '}
       </Typography>
     </XStack>
   )
@@ -107,6 +125,97 @@ function ProgressIndicator({
   )
 }
 
+/**
+ * Native text splits a word that is wider than the line. Keep the heading small
+ * enough for its longest word, whatever the language, font size and screen.
+ */
+function ProgressTitle({title}: {readonly title: string}): React.JSX.Element {
+  const longestWordRef = useRef<View>(null)
+  const [longestWordWidth, setLongestWordWidth] = useState(0)
+  const [lineWidth, setLineWidth] = useState(0)
+
+  // Measured before paint, because slow work can follow a title change.
+  useLayoutEffect(() => {
+    longestWordRef.current?.measure((_x, _y, width) => {
+      setLongestWordWidth(width)
+    })
+  }, [title])
+
+  // Android rounds font sizes up to whole pixels, hence the 2% reserve.
+  const maxScale =
+    lineWidth > 0 && longestWordWidth > 0
+      ? (lineWidth * 0.98) / longestWordWidth
+      : undefined
+  const shrink = Math.min(1, maxScale ?? 1)
+
+  return (
+    <Stack
+      onLayout={(e) => {
+        setLineWidth(e.nativeEvent.layout.width)
+      }}
+    >
+      <Stack
+        aria-hidden
+        position="absolute"
+        width={UNBOUNDED_WIDTH}
+        alignItems="flex-start"
+        opacity={0}
+        pointerEvents="none"
+      >
+        <Stack ref={longestWordRef} collapsable={false}>
+          <Typography
+            variant="heading2"
+            fontWeight="700"
+            color="$foregroundPrimary"
+            allowFontScaling={false}
+          >
+            {oneWordPerLine(title)}
+          </Typography>
+        </Stack>
+      </Stack>
+      <Typography
+        variant="heading2"
+        fontWeight="700"
+        color="$foregroundPrimary"
+        fontSize={headingFont.size[5] * shrink}
+        lineHeight={typographyVariantStyles.heading2.lineHeight * shrink}
+        maxFontSizeMultiplier={
+          maxScale === undefined ? undefined : Math.max(1, maxScale)
+        }
+      >
+        {title}
+      </Typography>
+    </Stack>
+  )
+}
+
+function ProgressMessage({
+  active,
+  text,
+}: {
+  readonly active: boolean
+  readonly text: string
+}): React.JSX.Element {
+  const opacity = useSharedValue(active ? 1 : 0)
+  useEffect(() => {
+    opacity.value = withTiming(active ? 1 : 0, {duration: 300})
+  }, [active, opacity])
+  const style = useAnimatedStyle(() => ({opacity: opacity.value}))
+
+  // Overlap the messages in one row. The tallest translation sets the
+  // height, including when the user has increased the system font size.
+  return (
+    <Animated.View
+      aria-hidden={!active}
+      style={[{width: '100%', marginRight: '-100%'}, style]}
+    >
+      <Typography variant="paragraphSmall" color="$foregroundSecondary">
+        {text}
+      </Typography>
+    </Animated.View>
+  )
+}
+
 export function ProgressDialog({
   belowProgressLeft,
   belowProgressRight,
@@ -118,13 +227,7 @@ export function ProgressDialog({
 }: ProgressDialogProps): React.JSX.Element {
   return (
     <Dialog visible={visible} onHidden={onHidden}>
-      <Typography
-        variant="heading2"
-        fontWeight="700"
-        color="$foregroundPrimary"
-      >
-        {title}
-      </Typography>
+      <ProgressTitle title={title} />
       {indicateProgress.type === 'hidden' ? null : (
         <ProgressIndicator
           belowProgressLeft={belowProgressLeft}
@@ -132,11 +235,21 @@ export function ProgressDialog({
           indicateProgress={indicateProgress}
         />
       )}
-      {!!bottomText && (
+      {typeof bottomText === 'object' ? (
+        <XStack>
+          {Array.map(bottomText.messages, (text, index) => (
+            <ProgressMessage
+              key={index}
+              text={text}
+              active={index === bottomText.activeIndex}
+            />
+          ))}
+        </XStack>
+      ) : bottomText ? (
         <Typography variant="paragraphSmall" color="$foregroundSecondary">
           {bottomText}
         </Typography>
-      )}
+      ) : null}
     </Dialog>
   )
 }

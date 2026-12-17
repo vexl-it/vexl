@@ -1,5 +1,6 @@
 import {type AvailableDateTimeOption} from '@vexl-next/domain/src/general/tradeChecklist'
 import {Button, Typography, XmarkCancelClose} from '@vexl-next/ui'
+import {Array, pipe} from 'effect'
 import {atom, useAtomValue, type Atom} from 'jotai'
 import {splitAtom} from 'jotai/utils'
 import {DateTime} from 'luxon'
@@ -19,47 +20,40 @@ import unixMillisecondsToLocaleDateTime from '../../../../../utils/unixMilliseco
 import {useAtomValueRefreshOnFocus} from '../../../../../utils/useFocusMemo'
 import {TradeChecklistItemPageLayout} from '../../TradeChecklistItemPageLayout'
 import {checkIsOldDateTimeMessage, convertDateTimesToNewFormat} from '../utils'
-import {type Item as OptionItem} from './OptionsList'
+
+interface DateSuggestion {
+  data: AvailableDateTimeOption
+  outdated: boolean
+  slotLabels: string[]
+}
 
 function createOptionsFromChosenDays(
   days: AvailableDateTimeOption[],
   locale: FormattingLocale
-): Array<OptionItem<AvailableDateTimeOption>> {
-  const uniqueDates: AvailableDateTimeOption[] = []
+): DateSuggestion[] {
   // TODO: remove this logic once all devices update to new checklist DateTime format
-  const isOldChecklistDateTimeMessage = checkIsOldDateTimeMessage(days)
-
-  days.forEach((day) => {
-    if (uniqueDates.some((uniqueDay) => uniqueDay.date === day.date)) return
-
-    uniqueDates.push(day)
-  })
-
-  const daysOptions = isOldChecklistDateTimeMessage
+  const daysOptions = checkIsOldDateTimeMessage(days)
     ? convertDateTimesToNewFormat(days)
     : days
 
-  return uniqueDates.map((day) => ({
-    data: day,
-    key: day.date.toString(),
-    outdated: day.date < DateTime.now().startOf('day').toMillis(),
-    title: formatDate(
-      unixMillisecondsToLocaleDateTime(day.date).toMillis(),
-      locale,
-      {
-        weekday: 'long',
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-      }
-    ),
-    rightText: daysOptions
-      .filter((d) => d.date === day.date)
-      .map((d) =>
-        formatTime(unixMillisecondsToLocaleDateTime(d.to).toMillis(), locale)
-      )
-      .join(', '),
-  }))
+  return pipe(
+    days,
+    Array.dedupeWith((a, b) => a.date === b.date),
+    Array.map((day) => ({
+      data: day,
+      outdated: day.date < DateTime.now().startOf('day').toMillis(),
+      slotLabels: pipe(
+        daysOptions,
+        Array.filter((option) => option.date === day.date),
+        Array.map((option) =>
+          formatTime(
+            unixMillisecondsToLocaleDateTime(option.to).toMillis(),
+            locale
+          )
+        )
+      ),
+    }))
+  )
 }
 
 type Props = TradeChecklistStackScreenProps<'PickDateFromSuggestions'>
@@ -89,7 +83,7 @@ function DateSuggestionCard({
   itemAtom,
   onPress,
 }: {
-  itemAtom: Atom<OptionItem<AvailableDateTimeOption>>
+  itemAtom: Atom<DateSuggestion>
   onPress: (item: AvailableDateTimeOption) => void
 }): React.ReactElement {
   const {t} = useTranslation()
@@ -135,9 +129,13 @@ function DateSuggestionCard({
             color={secondaryTextColor}
             textAlign="right"
           >
-            {item.outdated ? t('common.outdated') : 'time slots'}
+            {item.outdated
+              ? t('common.outdated')
+              : t('tradeChecklist.dateAndTime.timeSlots', {
+                  count: item.slotLabels.length,
+                })}
           </Typography>
-          {!!item.rightText && (
+          {Array.isNonEmptyArray(item.slotLabels) && (
             <Typography
               variant="description"
               color={
@@ -148,7 +146,7 @@ function DateSuggestionCard({
               textAlign="right"
               numberOfLines={2}
             >
-              {item.rightText}
+              {item.slotLabels.join(', ')}
             </Typography>
           )}
         </YStack>

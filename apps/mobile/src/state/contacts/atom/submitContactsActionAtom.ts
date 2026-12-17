@@ -2,7 +2,17 @@ import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumbe
 import {type HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
 import {type ServerToClientHashedNumber} from '@vexl-next/domain/src/general/ServerToClientHashedNumber'
 import {IsoDatetimeString} from '@vexl-next/domain/src/utility/IsoDatetimeString.brand'
-import {Array, Effect, HashMap, HashSet, Ref, Schema, pipe} from 'effect'
+import {type ImportContactsResponse} from '@vexl-next/rest-api/src/services/contact/contracts'
+import {
+  Array,
+  Effect,
+  Exit,
+  HashMap,
+  HashSet,
+  Schema,
+  Tuple,
+  pipe,
+} from 'effect'
 import {atom} from 'jotai'
 import {Alert} from 'react-native'
 import {apiAtom} from '../../../api'
@@ -35,6 +45,7 @@ import {type StoredContactWithComputedValues} from '../domain'
 import {
   CONTACT_IMPORT_BATCH_SIZE,
   CONTACT_IMPORT_LOCAL_PROCESSING_CHUNK_SIZE,
+  CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS,
   determineContactsImportUpdatePlan,
   percentageFromProgress,
   updateStoredContactImportState,
@@ -389,20 +400,10 @@ const updateStoredContactsAfterImportActionAtom = atom(
       doIncrementalUpdate,
       hashedNumbersToServerClientHash,
       importedNumbers,
-      showContactImportProgressDialog,
     }: ImportedContactsToServer &
-      Pick<ContactsImportUpdatePlan, 'doIncrementalUpdate'> & {
-        readonly showContactImportProgressDialog: boolean
-      }
+      Pick<ContactsImportUpdatePlan, 'doIncrementalUpdate'>
   ) => {
-    const {t} = get(translationAtom)
-
     return Effect.sync(() => {
-      set(showContactImportLoaderStepActionAtom, {
-        enabled: showContactImportProgressDialog,
-        title: t('contacts.importProgress.titleUpdatingNetwork'),
-      })
-
       // The import spans server calls and animation frames, so the store can
       // be written to while it runs (vcard import, manually added contact,
       // contact resolved as seen, ...). Apply the import state as a single
@@ -441,118 +442,123 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
     const {t} = get(translationAtom)
 
     return Effect.gen(function* (_) {
-      const importedNumbersSoFarRef = yield* _(
-        Ref.make(HashSet.empty<E164PhoneNumber>())
+      const contactsToSend = withoutOwnPhoneNumbers(
+        newContactsToImport,
+        get(sessionDataOrDummyAtom)
       )
-      const hashedPhoneNumberToServerToClientHashRef = yield* _(
-        Ref.make(HashMap.empty<HashedPhoneNumber, ServerToClientHashedNumber>())
-      )
-      const totalContactsToImport = newContactsToImport.length
+      const totalContactsToImport = contactsToSend.length
+      const batches = doIncrementalUpdate
+        ? Array.chunksOf(contactsToSend, CONTACT_IMPORT_BATCH_SIZE)
+        : [contactsToSend]
+      const title = t('contacts.importProgress.titleAddingContacts')
 
       if (totalContactsToImport === 0) {
         set(showContactImportLoaderStepActionAtom, {
           enabled: showContactImportProgressDialog,
-          title: t('contacts.importProgress.titleAddingContacts'),
+          title,
         })
-      } else {
+      } else if (batches.length > 1) {
         set(showContactImportCountProgressActionAtom, {
           enabled: showContactImportProgressDialog,
-          title: t('contacts.importProgress.titleAddingContacts'),
+          title,
           processed: 0,
           total: totalContactsToImport,
         })
+      } else if (showContactImportProgressDialog) {
+        // A single request has no intermediate acknowledgements to count.
+        const locale = get(formattingLocaleAtom)
+        set(offerProgressModalActionAtoms.show, {
+          title,
+          indicateProgress: {type: 'intermediate'},
+          belowProgressLeft: t('account.contactsCount', {
+            count: totalContactsToImport,
+            replace: {count: formatInteger(totalContactsToImport, locale)},
+          }),
+          bottomText: [
+            t('contacts.importProgress.bottomTextCanTakeAWhile'),
+            totalContactsToImport >= CONTACT_IMPORT_PROGRESS_DIALOG_MIN_CONTACTS
+              ? t('contacts.importProgress.largeList')
+              : t('contacts.importProgress.keepOpen'),
+            t('contacts.importProgress.namesStayPrivate'),
+            t('contacts.importProgress.stillWorking'),
+            t('contacts.importProgress.hashedNumbers'),
+            totalContactsToImport >= 2000
+              ? t('contacts.importProgress.thousandsOfContacts')
+              : t('contacts.importProgress.bottomTextCanTakeAWhile'),
+            t('contacts.importProgress.keepOpen'),
+            t('contacts.importProgress.discoverOffers'),
+            t('contacts.importProgress.stillProcessing'),
+            t('contacts.importProgress.longWait'),
+          ],
+        })
+        yield* _(waitForNextAnimationFrameEffect())
       }
 
-      if (totalContactsToImport === 0 && !doIncrementalUpdate) {
-        yield* _(
-          contactApi.importContacts({
-            contacts: [],
-            replace: true,
-          })
-        )
+      let processed = 0
+      const responses: ImportContactsResponse[] = []
+
+      if (!doIncrementalUpdate) {
+        // A lost response can leave the server on the new selection.
+        set(needsFullContactsReplaceAfterContactEditAtom, true)
       }
 
       yield* _(
-        pipe(
-          newContactsToImport,
-          Array.chunksOf(CONTACT_IMPORT_BATCH_SIZE),
-          Effect.forEach(
-            (chunkToImport, i) => {
-              const replace = i === 0 && !doIncrementalUpdate
-              return contactApi
-                .importContacts({
-                  contacts: withoutOwnPhoneNumbers(
-                    Array.map(chunkToImport, (one) => one.computedValues.hash),
-                    get(sessionDataOrDummyAtom)
-                  ),
-                  replace,
-                })
-                .pipe(
-                  Effect.tap((response) =>
-                    Ref.update(
-                      hashedPhoneNumberToServerToClientHashRef,
-                      (ref) =>
-                        pipe(
-                          response.phoneNumberHashesToServerToClientHash,
-                          Array.reduce(
-                            HashMap.empty<
-                              HashedPhoneNumber,
-                              ServerToClientHashedNumber
-                            >(),
-                            (map, {hashedNumber, serverToClientHash}) =>
-                              HashMap.set(map, hashedNumber, serverToClientHash)
-                          ),
-                          (addition) => HashMap.union(addition, ref)
-                        )
-                    )
-                  ),
-                  Effect.zipLeft(
-                    Ref.update(
-                      importedNumbersSoFarRef,
-                      HashSet.union(
-                        pipe(
-                          chunkToImport,
-                          Array.map(
-                            (one) => one.computedValues.normalizedNumber
-                          )
-                        )
-                      )
-                    )
-                  ),
-                  Effect.tap(() =>
-                    Effect.sync(() => {
-                      set(showContactImportCountProgressActionAtom, {
-                        enabled: showContactImportProgressDialog,
-                        title: t('contacts.importProgress.titleAddingContacts'),
-                        processed: Math.min(
-                          (i + 1) * CONTACT_IMPORT_BATCH_SIZE,
-                          totalContactsToImport
-                        ),
-                        total: totalContactsToImport,
-                      })
-                    })
-                  )
-                )
-            },
-            {discard: true}
-          ),
-          Effect.ensuring(
-            Effect.all({
-              importedNumbers: Ref.get(importedNumbersSoFarRef),
-              hashedNumbersToServerClientHash: Ref.get(
-                hashedPhoneNumberToServerToClientHashRef
-              ),
-            }).pipe(
-              Effect.flatMap((importedContactsData) =>
-                set(updateStoredContactsAfterImportActionAtom, {
-                  ...importedContactsData,
-                  doIncrementalUpdate,
-                  showContactImportProgressDialog,
-                })
-              )
+        Effect.gen(function* (_) {
+          for (const batch of batches) {
+            const response = yield* _(
+              contactApi.importContacts({
+                contacts: Array.map(batch, (one) => one.computedValues.hash),
+                replace: !doIncrementalUpdate,
+              })
             )
+            responses.push(response)
+            processed += batch.length
+            if (processed < totalContactsToImport) {
+              set(showContactImportCountProgressActionAtom, {
+                enabled: showContactImportProgressDialog,
+                title,
+                processed,
+                total: totalContactsToImport,
+              })
+            }
+          }
+
+          // Saving a large list blocks the JS thread for seconds, so the next
+          // phase has to be on screen before it starts.
+          set(showContactImportLoaderStepActionAtom, {
+            enabled: showContactImportProgressDialog,
+            title: t('contacts.importProgress.titleUpdatingNetwork'),
+          })
+          yield* _(
+            set(waitForContactImportProgressFrameActionAtom, {
+              enabled: showContactImportProgressDialog,
+            }),
+            Effect.repeatN(1)
           )
-        )
+        }),
+        Effect.onExit((exit) => {
+          if (Exit.isFailure(exit) && !doIncrementalUpdate) return Effect.void
+
+          return set(updateStoredContactsAfterImportActionAtom, {
+            // The account's own numbers are never sent, but stay selected.
+            importedNumbers: pipe(
+              Exit.isSuccess(exit)
+                ? newContactsToImport
+                : Array.take(contactsToSend, processed),
+              Array.map((one) => one.computedValues.normalizedNumber),
+              HashSet.fromIterable
+            ),
+            hashedNumbersToServerClientHash: pipe(
+              responses,
+              Array.flatMap((one) => one.phoneNumberHashesToServerToClientHash),
+              Array.map(({hashedNumber, serverToClientHash}) =>
+                Tuple.make(hashedNumber, serverToClientHash)
+              ),
+              HashMap.fromIterable
+            ),
+            doIncrementalUpdate,
+          })
+        })
       )
     })
   }

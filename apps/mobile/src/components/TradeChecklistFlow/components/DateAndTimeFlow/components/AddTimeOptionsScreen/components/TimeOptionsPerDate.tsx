@@ -336,10 +336,12 @@ function TimeOptionsPerDate({
               {label}
             </Typography>
           </YStack>
-          {selectedLabels.length > 0 && !expanded ? (
+          {ArrayE.isNonEmptyArray(selectedLabels) && !expanded ? (
             <YStack alignItems="flex-end" gap="$2" maxWidth="45%">
               <Typography variant="micro" color="$foregroundSecondary">
-                time slots
+                {t('tradeChecklist.dateAndTime.timeSlots', {
+                  count: selectedLabels.length,
+                })}
               </Typography>
               <Typography
                 variant="descriptionBold"
@@ -358,7 +360,9 @@ function TimeOptionsPerDate({
                 variant="description"
                 color="$accentHighlightSecondary"
               >
-                {expanded ? 'Hide time slots' : 'Add time slots'}
+                {expanded
+                  ? t('tradeChecklist.dateAndTime.hideTimeSlots')
+                  : t('tradeChecklist.dateAndTime.addTimeSlots')}
               </Typography>
             </TouchableOpacity>
           )}

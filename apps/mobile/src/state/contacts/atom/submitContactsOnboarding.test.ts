@@ -3,8 +3,9 @@
  * for removing contacts deleted from the phone on resume. Runs the real
  * pipeline with only device IO, network and UI mocked.
  */
-import {Array, Effect} from 'effect'
-import {createStore} from 'jotai'
+import {ImportContactsQuotaReachedError} from '@vexl-next/rest-api/src/services/contact/contracts'
+import {Array, Effect, Option} from 'effect'
+import {createStore, type ExtractAtomArgs} from 'jotai'
 
 jest.mock('react-native-mmkv')
 let mockOwnNumbers: readonly string[] = []
@@ -227,19 +228,24 @@ jest.mock('../../notes/atoms/notesState', () => {
   return {areThereAnyMyNotesAtom: atom(false)}
 })
 
-const mockImportContacts = jest.fn(
-  (request: {contacts: readonly string[]; replace: boolean}) => {
-    const {Effect} = jest.requireActual('effect')
-    return Effect.succeed({
-      imported: true,
-      message: 'ok',
-      phoneNumberHashesToServerToClientHash: request.contacts.map((hash) => ({
+const successfulImport = (request: {
+  contacts: readonly string[]
+  replace: boolean
+}): Effect.Effect<unknown, ImportContactsQuotaReachedError> => {
+  return Effect.succeed({
+    imported: true,
+    message: 'ok',
+    phoneNumberHashesToServerToClientHash: Array.map(
+      request.contacts,
+      (hash) => ({
         hashedNumber: hash,
         serverToClientHash: `ServerToClientHash:${hash}`,
-      })),
-    })
-  }
-)
+      })
+    ),
+  })
+}
+
+const mockImportContacts = jest.fn(successfulImport)
 
 jest.mock('../../../api', () => {
   const {atom} = jest.requireActual('jotai')
@@ -278,6 +284,7 @@ jest.mock('../../../components/NotificationsScreen/state', () => {
 import {
   importedContactsAtom,
   importedContactsCountAtom,
+  needsFullContactsReplaceAfterContactEditAtom,
   normalizedContactsAtom,
   numbersInPhoneAtLastSyncAtom,
   storedContactsAtom,
@@ -461,6 +468,99 @@ describe('Contact import', () => {
       {replace: false, count: 1000},
       {replace: false, count: 500},
     ])
+  })
+
+  it('keeps the previous selection on failure and retries the entire replacement in one request', async () => {
+    mockFrameState.realistic = false
+    mockDeviceContactsState.count = 1002
+    const store = createStore()
+    await Effect.runPromise(
+      store.set(submitContactsActionAtom, onboardingSubmitParams)
+    )
+    const kept = Array.drop(store.get(normalizedContactsAtom), 1)
+    const selection: ExtractAtomArgs<typeof submitContactsActionAtom>[0] = {
+      ...onboardingSubmitParams,
+      normalizeAndImportAll: false,
+      numbersToImport: Array.map(
+        kept,
+        (one) => one.computedValues.normalizedNumber
+      ),
+    }
+    const before = store.get(storedContactsAtom)
+    mockSubmitSteps.length = 0
+    mockImportContacts.mockClear()
+    mockImportContacts.mockReturnValueOnce(
+      Effect.fail(new ImportContactsQuotaReachedError())
+    )
+
+    expect(
+      await Effect.runPromise(store.set(submitContactsActionAtom, selection))
+    ).toBe('otherError')
+    expect(store.get(storedContactsAtom)).toEqual(before)
+    expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(true)
+    expect(mockSubmitSteps).toEqual([])
+
+    expect(
+      await Effect.runPromise(store.set(submitContactsActionAtom, selection))
+    ).toBe('success')
+    const request = {
+      contacts: Array.map(kept, (one) => one.computedValues.hash),
+      replace: true,
+    }
+    expect(mockImportContacts.mock.calls).toEqual([[request], [request]])
+    expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(false)
+    expect(store.get(importedContactsCountAtom)).toBe(1001)
+    const updated = store.get(normalizedContactsAtom)
+    expect(Array.unsafeGet(updated, 0).flags.imported).toBe(false)
+    expect(
+      Option.getOrUndefined(Array.unsafeGet(updated, 1001).serverHashToClient)
+    ).toBe(
+      `ServerToClientHash:${Array.unsafeGet(kept, 1000).computedValues.hash}`
+    )
+  })
+
+  it('keeps acknowledged incremental batches when the next batch fails', async () => {
+    mockFrameState.realistic = false
+    mockDeviceContactsState.count = 1001
+    const store = createStore()
+    mockImportContacts
+      .mockImplementationOnce(successfulImport)
+      .mockReturnValueOnce(Effect.fail(new ImportContactsQuotaReachedError()))
+    expect(
+      await Effect.runPromise(
+        store.set(submitContactsActionAtom, onboardingSubmitParams)
+      )
+    ).toBe('otherError')
+    expect(store.get(importedContactsCountAtom)).toBe(1000)
+    expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(false)
+    mockImportContacts.mockClear()
+    await Effect.runPromise(
+      store.set(submitContactsActionAtom, onboardingSubmitParams)
+    )
+    expect(mockImportContacts.mock.calls).toEqual([
+      [{contacts: expect.objectContaining({length: 1}), replace: false}],
+    ])
+  })
+
+  it('replaces with an empty list when all contacts are deselected', async () => {
+    mockFrameState.realistic = false
+    mockDeviceContactsState.count = 1
+    const store = createStore()
+    await Effect.runPromise(
+      store.set(submitContactsActionAtom, onboardingSubmitParams)
+    )
+    mockImportContacts.mockClear()
+    await Effect.runPromise(
+      store.set(submitContactsActionAtom, {
+        ...onboardingSubmitParams,
+        normalizeAndImportAll: false,
+        numbersToImport: [],
+      })
+    )
+    expect(mockImportContacts.mock.calls).toEqual([
+      [{contacts: [], replace: true}],
+    ])
+    expect(store.get(importedContactsCountAtom)).toBe(0)
   })
 
   it('imports even when stored contact objects are replaced mid-normalization', async () => {

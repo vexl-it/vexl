@@ -105,24 +105,23 @@ function createIsInPhone(
   }
 }
 
-const MIN_MISSING_NUMBERS_LIMIT = 10
-
-/**
- * Numbers that were in the phone at the last sync and are gone now. None when
- * the read can't be trusted: on the first sync after an update, when it is
- * empty, while some address book entries are not stored and normalized yet
- * (they can be a saved number in a new format), or when too many numbers are
- * missing at once (e.g. contacts still syncing after a phone restore).
- */
-export function findNumbersDeletedFromPhone({
-  storedContacts,
-  rawNumbersOnDevice,
-  numbersInPhoneAtLastSync,
-}: {
+interface PhoneComparison {
   readonly storedContacts: readonly StoredContact[]
   readonly rawNumbersOnDevice: ReadonlySet<string> | undefined
   readonly numbersInPhoneAtLastSync: readonly E164PhoneNumber[] | undefined
-}): Option.Option<ReadonlySet<E164PhoneNumber>> {
+}
+
+/**
+ * Numbers that were in the phone at the last sync and are missing from this
+ * read. None when they can't be compared: on the first sync after an update,
+ * when the read is empty, or while some address book entries are not stored
+ * and normalized yet (they can be a saved number in a new format).
+ */
+export function findNumbersMissingFromPhone({
+  storedContacts,
+  rawNumbersOnDevice,
+  numbersInPhoneAtLastSync,
+}: PhoneComparison): Option.Option<ReadonlySet<E164PhoneNumber>> {
   if (
     !canDetectContactsRemovedFromPhone(rawNumbersOnDevice) ||
     numbersInPhoneAtLastSync === undefined ||
@@ -131,21 +130,35 @@ export function findNumbersDeletedFromPhone({
     return Option.none()
 
   const isInPhone = createIsInPhone(storedContacts, rawNumbersOnDevice)
-  const deleted = Array.filter(
-    numbersInPhoneAtLastSync,
-    (number) => !isInPhone(number)
+  return Option.some(
+    new Set(
+      Array.filter(numbersInPhoneAtLastSync, (number) => !isInPhone(number))
+    )
   )
+}
+
+const MIN_MISSING_NUMBERS_LIMIT = 10
+
+/**
+ * Missing numbers the user deleted from the phone. None also when too many are
+ * missing at once (e.g. contacts still syncing after a phone restore).
+ */
+export function findNumbersDeletedFromPhone(
+  comparison: PhoneComparison
+): Option.Option<ReadonlySet<E164PhoneNumber>> {
   const limit = Math.max(
     MIN_MISSING_NUMBERS_LIMIT,
-    numbersInPhoneAtLastSync.length / 10
+    (comparison.numbersInPhoneAtLastSync?.length ?? 0) / 10
   )
-  return deleted.length > limit ? Option.none() : Option.some(new Set(deleted))
+  return Option.filter(
+    findNumbersMissingFromPhone(comparison),
+    (missing) => missing.size <= limit
+  )
 }
 
 /**
- * Remembered numbers after a sync: newly seen numbers are added and the rest is
- * kept, so numbers missing from an incomplete read or matched only by their
- * digits are not forgotten.
+ * Remembered numbers plus the newly seen ones. Keeps numbers matched only by
+ * their digits, so deleting them later is still noticed.
  */
 export function addNumbersInPhone(
   numbersInPhoneAtLastSync: readonly E164PhoneNumber[] | undefined,

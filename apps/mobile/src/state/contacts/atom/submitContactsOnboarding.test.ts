@@ -638,4 +638,51 @@ describe('Removing contacts deleted from the phone on resume', () => {
     expect(mockImportContacts).not.toHaveBeenCalled()
     expect(store.get(importedContactsCountAtom)).toEqual(20)
   })
+
+  it('removes contacts deleted after a large deletion was skipped', async () => {
+    const store = await importAllContacts()
+    await resume(store)
+
+    const largeDeletion = Array.makeBy(11, (i) => i)
+    mockDeviceContactsState.deleted = new Set(largeDeletion)
+    await resume(store)
+    expect(mockImportContacts).not.toHaveBeenCalled()
+    expect(store.get(numbersInPhoneAtLastSyncAtom)).toHaveLength(9)
+
+    mockDeviceContactsState.deleted = new Set([...largeDeletion, 11])
+    await resume(store)
+    expect(replaceCalls()).toEqual([{replace: true, count: 19}])
+    expect(store.get(importedContactsCountAtom)).toEqual(19)
+  })
+
+  it('removes contacts deleted after removing more than half of them was skipped', async () => {
+    mockDeviceContactsState.count = 8
+    const store = await importAllContacts()
+    await resume(store)
+
+    const largeDeletion = Array.makeBy(5, (i) => i)
+    mockDeviceContactsState.deleted = new Set(largeDeletion)
+    await resume(store)
+    expect(mockImportContacts).not.toHaveBeenCalled()
+
+    mockDeviceContactsState.deleted = new Set([...largeDeletion, 5])
+    await resume(store)
+    expect(replaceCalls()).toEqual([{replace: true, count: 7}])
+  })
+
+  it('remembers numbers again once a full read follows an incomplete one', async () => {
+    const store = await importAllContacts()
+    await resume(store)
+
+    mockDeviceContactsState.deleted = new Set(Array.makeBy(15, (i) => i))
+    await resume(store)
+    mockDeviceContactsState.deleted = new Set()
+    await resume(store)
+    expect(store.get(numbersInPhoneAtLastSyncAtom)).toHaveLength(20)
+    expect(mockImportContacts).not.toHaveBeenCalled()
+
+    mockDeviceContactsState.deleted = new Set([0])
+    await resume(store)
+    expect(replaceCalls()).toEqual([{replace: true, count: 19}])
+  })
 })

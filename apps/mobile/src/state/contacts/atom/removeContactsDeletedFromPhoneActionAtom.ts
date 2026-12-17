@@ -11,6 +11,7 @@ import {
   canDetectContactsRemovedFromPhone,
   findActiveNumbers,
   findNumbersDeletedFromPhone,
+  findNumbersMissingFromPhone,
   findNumbersToRemoveFromNetwork,
 } from '../deviceContactsSync'
 import {type StoredContact} from '../domain'
@@ -89,7 +90,7 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
       const storedContacts = get(storedContactsAtom)
       const numbersInPhoneAtLastSync = get(numbersInPhoneAtLastSyncAtom)
       const rememberNumbersInPhone = (
-        numbersDeletedFromPhone: ReadonlySet<E164PhoneNumber> = new Set()
+        numbersToForget: ReadonlySet<E164PhoneNumber> = new Set()
       ): void => {
         set(
           rememberNumbersInPhoneActionAtom,
@@ -99,33 +100,39 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
               storedContacts,
               rawNumbersOnDevice
             ),
-            (number) => !numbersDeletedFromPhone.has(number)
+            (number) => !numbersToForget.has(number)
           )
         )
       }
 
-      const maybeNumbersDeletedFromPhone = findNumbersDeletedFromPhone({
+      const comparison = {
         storedContacts,
         rawNumbersOnDevice,
         numbersInPhoneAtLastSync,
-      })
-      const maybeNumbersToRemove = Option.flatMap(
-        maybeNumbersDeletedFromPhone,
-        (deleted) => findNumbersToRemoveFromNetwork(storedContacts, deleted)
-      )
+      }
+      const maybeMissingNumbers = findNumbersMissingFromPhone(comparison)
       if (
-        Option.isNone(maybeNumbersDeletedFromPhone) ||
-        Option.isNone(maybeNumbersToRemove) ||
+        Option.isNone(maybeMissingNumbers) ||
         // The pending replace after a number edit must go first
         get(needsFullContactsReplaceAfterContactEditAtom)
       ) {
         rememberNumbersInPhone()
         return
       }
-      const numbersDeletedFromPhone = maybeNumbersDeletedFromPhone.value
-      const numbersToRemove = maybeNumbersToRemove.value
+      const missingNumbers = maybeMissingNumbers.value
+
+      const numbersToRemove = pipe(
+        findNumbersDeletedFromPhone(comparison),
+        Option.flatMap((deleted) =>
+          findNumbersToRemoveFromNetwork(storedContacts, deleted)
+        ),
+        Option.getOrElse(() => new Set<E164PhoneNumber>())
+      )
       if (numbersToRemove.size === 0) {
-        rememberNumbersInPhone(numbersDeletedFromPhone)
+        // Also after a read with too many missing numbers: remembering them
+        // would make every later read look bad too. Numbers still in the phone
+        // are remembered again once a read returns them.
+        rememberNumbersInPhone(missingNumbers)
         return
       }
 
@@ -160,7 +167,7 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
       set(storedContactsAtom, (prev) =>
         Array.filter(prev, (contact) => !isRemoved(contact))
       )
-      rememberNumbersInPhone(numbersDeletedFromPhone)
+      rememberNumbersInPhone(missingNumbers)
       yield* _(set(notifyContactsRemovedFromPhoneActionAtom))
     })
 )

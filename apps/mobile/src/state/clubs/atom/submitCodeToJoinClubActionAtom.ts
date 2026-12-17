@@ -95,16 +95,6 @@ function getFailedOffers(
   )
 }
 
-function getPublishedOffersCountKey(
-  publishedCount: number
-):
-  | 'clubs.publishOffersToJoinedClub.successCount_one'
-  | 'clubs.publishOffersToJoinedClub.successCount_other' {
-  return publishedCount === 1
-    ? 'clubs.publishOffersToJoinedClub.successCount_one'
-    : 'clubs.publishOffersToJoinedClub.successCount_other'
-}
-
 function appendClubUuidToIntendedClubs(
   offer: MyOfferInState,
   clubUuid: ClubUuid
@@ -298,10 +288,8 @@ const publishSelectedOffersToJoinedClubActionAtom = atom(
                   }
                 ),
                 belowProgressLeft: t(
-                  getPublishedOffersCountKey(totalToProcess),
-                  {
-                    publishedCount: formattedTotalToProcess,
-                  }
+                  'clubs.publishOffersToJoinedClub.successCount',
+                  {count: totalToProcess}
                 ),
                 indicateProgress: {type: 'done'},
               },

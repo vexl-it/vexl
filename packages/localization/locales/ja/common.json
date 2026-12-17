@@ -27,6 +27,7 @@
   "common.offerDetails": "オファー詳細",
   "common.otherSide": "相手",
   "common.commonFriends": "共通の友達",
+  "common.commonFriendsCount_other": "共通の友達{{count}}人",
   "common.other": "その他",
   "common.unknownError": "不明なエラー",
   "common.NetworkError": "ネットワークエラー。接続を確認して、もう一度試してください。",

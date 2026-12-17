@@ -27,6 +27,7 @@
   "common.offerDetails": "Offer details",
   "common.otherSide": "Oda side",
   "common.commonFriends": "Friends wey una get together",
+  "common.commonFriendsCount_other": "{{count}} common friends",
   "common.other": "Oda one",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

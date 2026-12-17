@@ -27,6 +27,7 @@
   "common.offerDetails": "تفاصيل العرض",
   "common.otherSide": "الطرف الآخر",
   "common.commonFriends": "أصدقاء مشتركون",
+  "common.commonFriendsCount_other": "{{count}} أصدقاء مشتركون",
   "common.other": "أخرى",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

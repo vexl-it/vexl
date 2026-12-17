@@ -27,6 +27,8 @@
   "common.offerDetails": "Offer details",
   "common.otherSide": "Other person",
   "common.commonFriends": "Common friends",
+  "common.commonFriendsCount_one": "{{count}} common friend",
+  "common.commonFriendsCount_other": "{{count}} common friends",
   "common.other": "Other",
   "common.unknownError": "Unknown error",
   "common.NetworkError": "Network error. Check your connection and try again.",

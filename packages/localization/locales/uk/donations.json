@@ -48,11 +48,11 @@
   "donations.completePayment": "Завершити оплату",
   "donations.downloadImage": "Завантажити зображення",
   "donations.copiedToClipboard": "Скопійовано в буфер обміну",
-  "donations.expiresInOneMinute": "Закінчується через 1 хвилину",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "Закінчується через 1 годину",
-  "donations.expiresInHours": "Закінчується через {{hours}} годин",
-  "donations.expiresInOneDay": "Закінчується через 1 день",
-  "donations.expiresInDays": "Закінчується через {{days}} днів",
+  "donations.expiresInMinutes_one": "Закінчується через 1 хвилину",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "Закінчується через 1 годину",
+  "donations.expiresInHours_other": "Закінчується через {{count}} годин",
+  "donations.expiresInDays_one": "Закінчується через 1 день",
+  "donations.expiresInDays_other": "Закінчується через {{count}} днів",
   "donations.claimConfirmation": "Claim confirmation"
 }

@@ -32,7 +32,6 @@ import atomKeyExtractor from '../../../../../../utils/atomUtils/atomKeyExtractor
 import {useTranslation} from '../../../../../../utils/localization/I18nProvider'
 import {
   formatDate,
-  formatInteger,
   formatTime,
   type FormattingLocale,
 } from '../../../../../../utils/localization/formatting'
@@ -205,16 +204,13 @@ function ClubItem({
 }): React.JSX.Element {
   const {club, members} = useAtomValue(atom)
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
 
   return (
     <HorizontalItem>
       <ClubCard
         avatar={<ClubAvatar uri={club.clubImageUrl} />}
         name={club.name}
-        subtitle={t('clubs.commonFriendsFormatted', {
-          localizedString: formatInteger(members.length, locale),
-        })}
+        subtitle={t('common.commonFriendsCount', {count: members.length})}
         onPress={() => {
           navigation.navigate('ClubDetail', {clubUuid: club.uuid})
         }}

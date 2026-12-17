@@ -1,11 +1,10 @@
 import {HttpApiBuilder} from '@effect/platform/index'
-import {type ServerHashedNumber} from '@vexl-next/domain/src/general/ServerHashedNumber'
 import {CurrentSecurity} from '@vexl-next/rest-api/src/apiSecurity'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
 import {DashboardReportsService} from '@vexl-next/server-utils/src/DashboardReportsService'
 import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect'
 import {withDbTransaction} from '@vexl-next/server-utils/src/withDbTransaction'
-import {Array, Effect, flow, Option, pipe} from 'effect'
+import {Array, Effect, Option} from 'effect'
 import {ContactDbService} from '../../db/ContactDbService'
 import {UserDbService} from '../../db/UserDbService'
 import {
@@ -15,6 +14,9 @@ import {
 import {withUserActionRedisLock} from '../../utils/withUserActionRedisLock'
 import {ImportContactsQuotaService} from './importContactsQuotaService'
 import {notifyOthersAboutNewUserForked} from './utils/notifyOthersAboutNewUser'
+
+const hashConcurrency = 128
+const insertBatchSize = 1000
 
 export const importContacts = HttpApiBuilder.handler(
   ContactApiSpecification,
@@ -35,12 +37,7 @@ export const importContacts = HttpApiBuilder.handler(
 
           const contactsBefore = yield* _(
             contactDb.findContactsByHashFrom(userServerHash),
-            Effect.map(
-              Array.map((contact) => ({
-                hashFrom: contact.hashFrom,
-                hashTo: contact.hashTo,
-              }))
-            )
+            Effect.map((rows) => new Set(Array.map(rows, (row) => row.hashTo)))
           )
 
           const ownExtraNumbers = yield* _(
@@ -53,37 +50,19 @@ export const importContacts = HttpApiBuilder.handler(
             )
           )
 
-          const contactsReceived = yield* _(
-            req.payload.contacts,
-            // Do not allow importing myself
-            Array.filter((a) => a !== security.hash),
-            // Do not allow importing duplicates
-            Array.dedupe,
-            // convert to server-hashed contacts
-            Array.map(
-              flow(
-                serverHashPhoneNumber,
-                Effect.map((contact) => ({
-                  hashFrom: userServerHash,
-                  hashTo: contact,
-                }))
-              )
-            ),
-            Effect.allWith({concurrency: 'unbounded'}),
-            // Do not allow importing my own extra numbers
-            Effect.map(
-              Array.filter(
-                (contact) => !Array.contains(ownExtraNumbers, contact.hashTo)
-              )
-            )
+          const serverHashes = yield* _(
+            Effect.forEach(req.payload.contacts, serverHashPhoneNumber, {
+              concurrency: hashConcurrency,
+            })
           )
-
-          const newContacts = Array.differenceWith<{
-            hashFrom: ServerHashedNumber
-            hashTo: ServerHashedNumber
-          }>((a, b) => a.hashFrom === b.hashFrom && a.hashTo === b.hashTo)(
+          const contactsReceived = Array.filter(
+            new Set(serverHashes),
+            (hash) =>
+              hash !== userServerHash && !Array.contains(ownExtraNumbers, hash)
+          )
+          const newContacts = Array.filter(
             contactsReceived,
-            contactsBefore
+            (hash) => !contactsBefore.has(hash)
           )
 
           const contactsToInsert = req.payload.replace
@@ -93,11 +72,19 @@ export const importContacts = HttpApiBuilder.handler(
           if (req.payload.replace)
             yield* _(contactDb.deleteContactsByHashFrom(userServerHash))
 
-          yield* _(
-            Effect.forEach(contactsToInsert, contactDb.insertContact, {
-              batching: true,
-            })
-          )
+          for (const batch of Array.chunksOf(
+            contactsToInsert,
+            insertBatchSize
+          )) {
+            yield* _(
+              Effect.forEach(
+                batch,
+                (hashTo) =>
+                  contactDb.insertContact({hashFrom: userServerHash, hashTo}),
+                {batching: true, discard: true}
+              )
+            )
+          }
 
           yield* _(
             Effect.log('New contacts. Notifying', {count: newContacts.length})
@@ -114,28 +101,26 @@ export const importContacts = HttpApiBuilder.handler(
             Effect.flatMap((service) => service.reportContactsImported())
           )
 
-          const phoneNumberHashesToServerToClientHash = yield* _(
-            req.payload.contacts,
-            Array.map((hashedNumber) =>
-              pipe(
-                serverHashPhoneNumber(hashedNumber),
-                Effect.flatMap(hashForClient),
-                Effect.map((serverToClientHash) => ({
-                  hashedNumber,
-                  serverToClientHash,
-                }))
-              )
-            ),
-            Effect.allWith({concurrency: 'unbounded'})
+          const clientHashes = yield* _(
+            Effect.forEach(serverHashes, hashForClient, {
+              concurrency: hashConcurrency,
+            })
           )
 
           return {
             toReturn: {
-              imported: true as const,
-              message: 'ok' as const,
-              phoneNumberHashesToServerToClientHash,
+              imported: true,
+              message: 'ok',
+              phoneNumberHashesToServerToClientHash: Array.zipWith(
+                req.payload.contacts,
+                clientHashes,
+                (hashedNumber, serverToClientHash) => ({
+                  hashedNumber,
+                  serverToClientHash,
+                })
+              ),
             },
-            newContacts: Array.map(newContacts, (o) => o.hashTo),
+            newContacts,
           }
         }).pipe(
           Effect.withSpan('Import contacts'),

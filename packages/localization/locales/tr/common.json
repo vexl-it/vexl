@@ -27,6 +27,7 @@
   "common.offerDetails": "Teklif detayları",
   "common.otherSide": "Karşı taraf",
   "common.commonFriends": "Ortak arkadaşlar",
+  "common.commonFriendsCount_other": "{{count}} ortak arkadaş",
   "common.other": "Diğer",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

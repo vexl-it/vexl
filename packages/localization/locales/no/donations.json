@@ -48,11 +48,11 @@
   "donations.completePayment": "Fullfør betaling",
   "donations.downloadImage": "Last ned bilde",
   "donations.copiedToClipboard": "Kopiert til utklippstavlen",
-  "donations.expiresInOneMinute": "Utløper om 1 minutt",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "Utløper om 1 time",
-  "donations.expiresInHours": "Utløper om {{hours}} timer",
-  "donations.expiresInOneDay": "Utløper om 1 dag",
-  "donations.expiresInDays": "Utløper om {{days}} dager",
+  "donations.expiresInMinutes_one": "Utløper om 1 minutt",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "Utløper om 1 time",
+  "donations.expiresInHours_other": "Utløper om {{count}} timer",
+  "donations.expiresInDays_one": "Utløper om 1 dag",
+  "donations.expiresInDays_other": "Utløper om {{count}} dager",
   "donations.claimConfirmation": "Claim confirmation"
 }

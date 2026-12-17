@@ -37,8 +37,6 @@ import {toggleOfferMarkActionAtom} from '../../state/marketplace/atoms/offerMark
 import {useVisibleCommonFriendsForOffer} from '../../state/marketplace/hooks/useVisibleCommonFriendsForOffer'
 import {useReportOfferOpened} from '../../utils/analytics'
 import {useNavigateToChatDetail} from '../../utils/chat/goToChatDetail'
-import {formatInteger} from '../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../utils/localization/formattingLocaleAtom'
 import {useTranslation} from '../../utils/localization/I18nProvider'
 import {getOtherSideRole} from '../../utils/offerTypeSemantics'
 import {randomSeedFromOfferInfo} from '../../utils/RandomSeed'
@@ -276,7 +274,6 @@ function OfferDetailScreen({
 }: Props): React.ReactElement {
   const safeGoBack = useSafeGoBack()
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
   const reportOffer = useSetAtom(reportOfferActionAtom)
   const toggleOfferMark = useSetAtom(toggleOfferMarkActionAtom)
   const showNoCommonFriendsExplanation = useSetAtom(
@@ -333,20 +330,11 @@ function OfferDetailScreen({
       : undefined
     const noteText =
       possibleInDays != null && possibleInDays > 1
-        ? t('offer.canSendAgainDays', {
-            days: formatInteger(possibleInDays, locale),
-          })
+        ? t('offer.canSendAgainDays', {count: possibleInDays})
         : t('offer.canSendAgainTomorrow')
 
     return {type: 'waitingToRerequestAgain', noteText}
-  }, [
-    canSendRequest,
-    requestState,
-    requestPossibleInfo,
-    handleOpenChat,
-    locale,
-    t,
-  ])
+  }, [canSendRequest, requestState, requestPossibleInfo, handleOpenChat, t])
 
   const handleNoCommonFriendsPress = useCallback(() => {
     if (Option.isSome(offer)) {

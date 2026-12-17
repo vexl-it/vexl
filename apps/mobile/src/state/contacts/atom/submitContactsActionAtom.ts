@@ -166,7 +166,7 @@ const showContactImportCountProgressActionAtom = atom(
       title,
       belowProgressLeft: t('contacts.importProgress.addingContactsCount', {
         imported: formatInteger(processed, locale),
-        total: formatInteger(total, locale),
+        count: total,
       }),
       belowProgressRight: t('progressBar.percentDone', {
         percentDone: formatInteger(percentage, locale),
@@ -576,6 +576,7 @@ const syncNetworkAfterContactsImportActionAtom = atom(
     }
   ) => {
     const {t} = get(translationAtom)
+    const locale = get(formattingLocaleAtom)
     const areThereAnyMyOffers = get(areThereAnyMyOffersAtom)
     const areThereAnyMyNotes = get(areThereAnyMyNotesAtom)
 
@@ -633,8 +634,8 @@ const syncNetworkAfterContactsImportActionAtom = atom(
                   belowProgressLeft: t(
                     'contacts.refreshingOffers.belowProgressLeft',
                     {
-                      i: offerI + 1,
-                      total: totalOffers,
+                      i: formatInteger(offerI + 1, locale),
+                      count: totalOffers,
                     }
                   ),
                   bottomText: t(
@@ -656,8 +657,8 @@ const syncNetworkAfterContactsImportActionAtom = atom(
                   belowProgressLeft: t(
                     'contacts.refreshingNotes.belowProgressLeft',
                     {
-                      i: noteI + 1,
-                      total: totalNotes,
+                      i: formatInteger(noteI + 1, locale),
+                      count: totalNotes,
                     }
                   ),
                   bottomText: t(

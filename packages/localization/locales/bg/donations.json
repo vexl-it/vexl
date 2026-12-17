@@ -57,11 +57,11 @@
   "donations.completePayment": "Завърши плащането",
   "donations.downloadImage": "Изтегли изображение",
   "donations.copiedToClipboard": "Копирано в клипборда",
-  "donations.expiresInOneMinute": "Изтича след 1 минута",
-  "donations.expiresIn": "Изтича след {{minutes}} минути",
-  "donations.expiresInOneHour": "Изтича след 1 час",
-  "donations.expiresInHours": "Изтича след {{hours}} часа",
-  "donations.expiresInOneDay": "Изтича след 1 ден",
-  "donations.expiresInDays": "Изтича след {{days}} дни",
+  "donations.expiresInMinutes_one": "Изтича след {{count}} минута",
+  "donations.expiresInMinutes_other": "Изтича след {{count}} минути",
+  "donations.expiresInHours_one": "Изтича след {{count}} час",
+  "donations.expiresInHours_other": "Изтича след {{count}} часа",
+  "donations.expiresInDays_one": "Изтича след {{count}} ден",
+  "donations.expiresInDays_other": "Изтича след {{count}} дни",
   "donations.claimConfirmation": "Заяви потвърждение"
 }

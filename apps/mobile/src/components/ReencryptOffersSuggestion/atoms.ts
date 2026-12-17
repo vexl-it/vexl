@@ -40,15 +40,12 @@ export const reencryptOffersWithModalActionAtom = atom(null, (get, set) => {
             title: t('reuploadOffers.progress.errorTitle'),
             bottomText: t('reuploadOffers.progress.errorExplanation', {
               failedCount: formatInteger(result.errors.length, locale),
-              totalCount: formatInteger(
-                result.reuploaded.length + result.errors.length,
-                locale
-              ),
+              count: result.reuploaded.length + result.errors.length,
             }),
             indicateProgress: {type: 'done'},
             belowProgressLeft: t(
               'reuploadOffers.progress.errorExplanationShort',
-              {failedCount: formatInteger(result.errors.length, locale)}
+              {count: result.errors.length}
             ),
           },
         })
@@ -60,7 +57,7 @@ export const reencryptOffersWithModalActionAtom = atom(null, (get, set) => {
           title: t('reuploadOffers.progress.successTitle'),
           bottomText: t('reuploadOffers.progress.bottomText'),
           belowProgressLeft: t('reuploadOffers.progress.belowProgressLeft', {
-            reuploadedCount: formatInteger(result.reuploaded.length, locale),
+            count: result.reuploaded.length,
           }),
           indicateProgress: {type: 'progress', percentage: 100},
         },

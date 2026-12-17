@@ -57,11 +57,11 @@
   "donations.completePayment": "Betaling voltooien",
   "donations.downloadImage": "Afbeelding downloaden",
   "donations.copiedToClipboard": "Gekopieerd naar klembord",
-  "donations.expiresInOneMinute": "Verloopt over 1 minuut",
-  "donations.expiresIn": "Verloopt over {{minutes}} minuten",
-  "donations.expiresInOneHour": "Verloopt over 1 uur",
-  "donations.expiresInHours": "Verloopt over {{hours}} uur",
-  "donations.expiresInOneDay": "Verloopt over 1 dag",
-  "donations.expiresInDays": "Verloopt over {{days}} dagen",
+  "donations.expiresInMinutes_one": "Verloopt over {{count}} minuut",
+  "donations.expiresInMinutes_other": "Verloopt over {{count}} minuten",
+  "donations.expiresInHours_one": "Verloopt over {{count}} uur",
+  "donations.expiresInHours_other": "Verloopt over {{count}} uur",
+  "donations.expiresInDays_one": "Verloopt over {{count}} dag",
+  "donations.expiresInDays_other": "Verloopt over {{count}} dagen",
   "donations.claimConfirmation": "Bevestiging aanvragen"
 }

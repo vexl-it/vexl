@@ -1,8 +1,6 @@
 import {useMolecule} from 'bunshi/dist/react'
 import {useAtomValue} from 'jotai'
 import {useTranslation} from '../../utils/localization/I18nProvider'
-import {formatInteger} from '../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../utils/localization/formattingLocaleAtom'
 import numberOfFriendsAtom from './atoms/numberOfFriendsAtom'
 import {offerFormMolecule} from './atoms/offerFormStateAtoms'
 
@@ -11,7 +9,6 @@ export function useFriendLevelLabels(): {
   reachLabel: string
 } {
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
   const {intendedConnectionLevelAtom} = useMolecule(offerFormMolecule)
   const intendedConnectionLevel = useAtomValue(intendedConnectionLevelAtom)
   const numberOfFriends = useAtomValue(numberOfFriendsAtom)
@@ -31,9 +28,7 @@ export function useFriendLevelLabels(): {
         ? numberOfFriends.firstLevelFriendsCount
         : numberOfFriends.firstAndSecondLevelFriendsCount
 
-    return t('offerForm.friendLevel.reachPeopleFormatted', {
-      localizedString: formatInteger(reachCount, locale),
-    })
+    return t('offerForm.friendLevel.reachPeople', {count: reachCount})
   })()
 
   return {headline, reachLabel}

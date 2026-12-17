@@ -7,14 +7,11 @@ import {
   selectedMyOffersSortingOptionAtom,
 } from '../../../../../state/marketplace/atoms/myOffers'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
-import {formatInteger} from '../../../../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../../../../utils/localization/formattingLocaleAtom'
 import ReencryptOffersSuggestion from '../../../../ReencryptOffersSuggestion'
 import MarketplaceInlineButton from './MarketplaceInlineButton'
 
 function MyOffersListHeader(): React.ReactElement | null {
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
   const theme = useTheme()
   const allOffersCount = useAtomValue(myOffersCountAtom)
   const [sortingOption, setSortingOption] = useAtom(
@@ -47,9 +44,7 @@ function MyOffersListHeader(): React.ReactElement | null {
           justifyContent="space-between"
         >
           <Typography variant="description" color="$foregroundSecondary">
-            {t('marketplace.offersCountFormatted', {
-              localizedString: formatInteger(allOffersCount, locale),
-            })}
+            {t('marketplace.offersCount', {count: allOffersCount})}
           </Typography>
           <MarketplaceInlineButton
             icon={

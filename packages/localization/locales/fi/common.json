@@ -27,6 +27,7 @@
   "common.offerDetails": "Tarjouksen tiedot",
   "common.otherSide": "Toinen osapuoli",
   "common.commonFriends": "Yhteiset ystävät",
+  "common.commonFriendsCount_other": "{{count}} yhteistä ystävää",
   "common.other": "Muu",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

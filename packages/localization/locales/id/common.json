@@ -27,6 +27,7 @@
   "common.offerDetails": "Detail penawaran",
   "common.otherSide": "Pihak lain",
   "common.commonFriends": "Teman bersama",
+  "common.commonFriendsCount_other": "{{count}} teman bersama",
   "common.other": "Lainnya",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

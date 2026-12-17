@@ -7,7 +7,6 @@ import {
   type CommonFriend,
 } from '@vexl-next/ui'
 import {Array, Effect, HashMap, Option, pipe} from 'effect'
-import {useAtomValue} from 'jotai'
 import React, {useCallback, useEffect, useMemo, useState} from 'react'
 import {
   type CommonFriendsClub,
@@ -16,8 +15,6 @@ import {
 import {type StoredContactWithComputedValues} from '../../state/contacts/domain'
 import {getContactImageUri} from '../../state/contacts/getContactImageUri'
 import {useTranslation} from '../../utils/localization/I18nProvider'
-import {formatInteger} from '../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../utils/localization/formattingLocaleAtom'
 import {useTrustedFriendsText} from '../../utils/localization/useTrustedFriendsText'
 import {useCommonFriends} from './useCommonFriends'
 
@@ -94,7 +91,6 @@ function CommonFriends({
   otherSide,
 }: Props): React.ReactElement | null {
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
   const navigation =
     useNavigation<RootStackScreenProps<'CommonFriends'>['navigation']>()
   const commonFriendsCount = commonConnectionsHashes.length
@@ -181,18 +177,20 @@ function CommonFriends({
 
   if (commonFriendsCount === 0 && clubsCount === 0) return null
 
+  const commonFriendsLabel = t('offer.numberOfCommon', {
+    count: commonFriendsCount,
+  })
+
   return (
     <CommonFriendsUI
       label={
         label ??
         (clubsCount > 0
           ? t('offer.numberOfCommonAndClubs', {
-              number: formatInteger(commonFriendsCount, locale),
-              clubs: formatInteger(clubsCount, locale),
+              common: commonFriendsLabel,
+              count: clubsCount,
             })
-          : t('offer.numberOfCommon', {
-              number: formatInteger(commonFriendsCount, locale),
-            }))
+          : commonFriendsLabel)
       }
       trustedLabel={trustedLabel}
       friends={friends}

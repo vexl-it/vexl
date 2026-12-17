@@ -27,6 +27,7 @@
   "common.offerDetails": "Tilbudsdetaljer",
   "common.otherSide": "Andre siden",
   "common.commonFriends": "Felles venner",
+  "common.commonFriendsCount_other": "{{count}} felles venner",
   "common.other": "Annet",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

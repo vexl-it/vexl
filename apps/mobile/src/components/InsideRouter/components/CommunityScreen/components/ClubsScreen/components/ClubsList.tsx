@@ -22,8 +22,6 @@ import {type ClubWithMembers} from '../../../../../../../state/clubs/domain'
 import {clubsConnectionsReachAtom} from '../../../../../../../state/connections/atom/connectionStateAtom'
 import atomKeyExtractor from '../../../../../../../utils/atomUtils/atomKeyExtractor'
 import {useTranslation} from '../../../../../../../utils/localization/I18nProvider'
-import {formatInteger} from '../../../../../../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../../../../../../utils/localization/formattingLocaleAtom'
 import {useShowReachExplanation} from '../../../../../../useShowReachExplanation'
 import ClubAvatar from './ClubAvatar'
 
@@ -38,15 +36,12 @@ function ClubListItem({
 }): React.ReactElement {
   const {club, members} = useAtomValue(atom)
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
 
   return (
     <ClubCard
       avatar={<ClubAvatar uri={club.clubImageUrl} />}
       name={club.name}
-      subtitle={t('clubs.commonFriendsFormatted', {
-        localizedString: formatInteger(members.length, locale),
-      })}
+      subtitle={t('common.commonFriendsCount', {count: members.length})}
       onPress={() => {
         navigation.navigate('ClubDetail', {clubUuid: club.uuid})
       }}
@@ -106,16 +101,13 @@ function ClubsReachFooter(): React.JSX.Element {
   const {t} = useTranslation()
   const showReachExplanation = useShowReachExplanation('clubs')
   const clubsReach = useAtomValue(clubsConnectionsReachAtom)
-  const locale = useAtomValue(formattingLocaleAtom)
 
   return (
     <YStack paddingTop="$3" gap="$2">
       <ClubReachCard
         onReachPress={showReachExplanation}
         title={t('clubs.clubsReach')}
-        reachLabel={t('offerForm.friendLevel.reachPeopleFormatted', {
-          localizedString: formatInteger(clubsReach, locale),
-        })}
+        reachLabel={t('offerForm.friendLevel.reachPeople', {count: clubsReach})}
       />
       <Stack height="$2" />
     </YStack>

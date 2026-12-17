@@ -4,13 +4,11 @@ import {
   type SetStateAction,
   useAtom,
   useAtomValue,
-  useSetAtom,
   type WritableAtom,
 } from 'jotai'
 import React, {useMemo} from 'react'
 import {type ClubWithMembers} from '../../../state/clubs/domain'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
-import {localizedDecimalNumberActionAtom} from '../../../utils/localization/localizedNumbersAtoms'
 
 interface ClubItemProps {
   readonly clubWithMembersAtom: Atom<ClubWithMembers>
@@ -25,8 +23,6 @@ function ClubItem({
 }: ClubItemProps): React.JSX.Element {
   const {t} = useTranslation()
   const {club, members} = useAtomValue(clubWithMembersAtom)
-  const localizeDecimalNumber = useSetAtom(localizedDecimalNumberActionAtom)
-  const membersCount = localizeDecimalNumber({number: members.length})
   const selectClubAtom = useMemo(
     () => createSelectClubAtom(clubWithMembersAtom),
     [clubWithMembersAtom, createSelectClubAtom]
@@ -36,7 +32,7 @@ function ClubItem({
   return (
     <SelectClubCell
       name={club.name}
-      description={t('clubs.members', {membersCount})}
+      description={t('clubs.members', {count: members.length})}
       selected={selected}
       avatar={
         <Avatar

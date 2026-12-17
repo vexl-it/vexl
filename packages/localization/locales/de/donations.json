@@ -57,11 +57,11 @@
   "donations.completePayment": "Zahlung abschließen",
   "donations.downloadImage": "Bild herunterladen",
   "donations.copiedToClipboard": "In die Zwischenablage kopiert",
-  "donations.expiresInOneMinute": "Läuft in 1 Minute ab",
-  "donations.expiresIn": "Läuft in {{minutes}} Minuten ab",
-  "donations.expiresInOneHour": "Läuft in 1 Stunde ab",
-  "donations.expiresInHours": "Läuft in {{hours}} Stunden ab",
-  "donations.expiresInOneDay": "Läuft in 1 Tag ab",
-  "donations.expiresInDays": "Läuft in {{days}} Tagen ab",
+  "donations.expiresInMinutes_one": "Läuft in {{count}} Minute ab",
+  "donations.expiresInMinutes_other": "Läuft in {{count}} Minuten ab",
+  "donations.expiresInHours_one": "Läuft in {{count}} Stunde ab",
+  "donations.expiresInHours_other": "Läuft in {{count}} Stunden ab",
+  "donations.expiresInDays_one": "Läuft in {{count}} Tag ab",
+  "donations.expiresInDays_other": "Läuft in {{count}} Tagen ab",
   "donations.claimConfirmation": "Bestätigung beantragen"
 }

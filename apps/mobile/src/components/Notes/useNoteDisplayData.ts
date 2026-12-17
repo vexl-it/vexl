@@ -46,7 +46,7 @@ export function useNoteDisplayData(
           : undefined
 
   const commonFriendsText = !isMine
-    ? t('notes.card.commonFriendsCount', {
+    ? t('common.commonFriendsCount', {
         count: visibleCommonFriends.commonFriends.length,
       })
     : undefined

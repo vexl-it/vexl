@@ -27,6 +27,8 @@
   "common.offerDetails": "Angebotsdetails",
   "common.otherSide": "Die andere Person",
   "common.commonFriends": "Gemeinsame Freunde",
+  "common.commonFriendsCount_one": "{{count}} gemeinsamer Freund",
+  "common.commonFriendsCount_other": "{{count}} gemeinsame Freunde",
   "common.other": "Andere",
   "common.unknownError": "Unbekannter Fehler",
   "common.NetworkError": "Netzwerkfehler. Bitte überprüfe deine Internetverbindung und versuche es erneut.",

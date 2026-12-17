@@ -23,8 +23,6 @@ import {
 } from '../state/clubs/atom/clubsWithMembersAtom'
 import {useVisibleCommonFriendsForOffer} from '../state/marketplace/hooks/useVisibleCommonFriendsForOffer'
 import {getOtherSideFriendLevel} from '../utils/chat/getOtherSideFriendLevel'
-import {formatInteger} from '../utils/localization/formatting'
-import {formattingLocaleAtom} from '../utils/localization/formattingLocaleAtom'
 import {useTranslation} from '../utils/localization/I18nProvider'
 import {useTrustedFriendsText} from '../utils/localization/useTrustedFriendsText'
 import {getIconTagVariant, getIsOffering} from '../utils/offerHelpers'
@@ -53,8 +51,6 @@ function OfferAuthorBanner({
   const theme = useTheme()
   const visibleCommonFriends = useVisibleCommonFriendsForOffer(offer.offerInfo)
   const commonFriendsCount = visibleCommonFriends.commonFriends.length
-  const locale = useAtomValue(formattingLocaleAtom)
-  const localizedCommonFriendsCount = formatInteger(commonFriendsCount, locale)
   const clubsForOffer = useGetAllClubsForIds(
     offer.offerInfo.privatePart.clubIds
   )
@@ -164,7 +160,7 @@ function OfferAuthorBanner({
             <CommonFriendsSummary
               clubNames={clubLabel ? [clubLabel] : undefined}
               commonFriends={t('offer.numberOfCommon', {
-                number: localizedCommonFriendsCount,
+                count: commonFriendsCount,
               })}
               trustedFriends={trustedFriendsText}
             />
@@ -202,7 +198,7 @@ function OfferAuthorBanner({
                     minWidth={0}
                   >
                     {t('offer.numberOfCommon', {
-                      number: localizedCommonFriendsCount,
+                      count: commonFriendsCount,
                     })}
                   </Typography>
                 </XStack>
@@ -219,7 +215,7 @@ function OfferAuthorBanner({
                 minWidth={0}
               >
                 {t('offer.numberOfCommon', {
-                  number: localizedCommonFriendsCount,
+                  count: commonFriendsCount,
                 })}
               </Typography>
             </XStack>

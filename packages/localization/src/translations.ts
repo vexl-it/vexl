@@ -510,10 +510,14 @@ export const dev = {
   ...enTradeChecklist,
 } as const
 
+type PluralFormKey = `${string}_one` | `${string}_other`
 type PluralBaseKey<K> = K extends `${infer B}_one` | `${infer B}_other`
   ? B
   : never
-export type TranslationKey = keyof typeof dev | PluralBaseKey<keyof typeof dev>
+export type PluralTranslationKey = PluralBaseKey<keyof typeof dev>
+export type TranslationKey =
+  | Exclude<keyof typeof dev, PluralFormKey>
+  | PluralTranslationKey
 export const appLocaleCatalogs = {
   en,
   cs,

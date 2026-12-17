@@ -57,11 +57,11 @@
   "donations.completePayment": "Complete payment",
   "donations.downloadImage": "Download image",
   "donations.copiedToClipboard": "Copied to clipboard",
-  "donations.expiresInOneMinute": "Expires in 1 minute",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "Expires in 1 hour",
-  "donations.expiresInHours": "Expires in {{hours}} hours",
-  "donations.expiresInOneDay": "Expires in 1 day",
-  "donations.expiresInDays": "Expires in {{days}} days",
+  "donations.expiresInMinutes_one": "Expires in {{count}} minute",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "Expires in {{count}} hour",
+  "donations.expiresInHours_other": "Expires in {{count}} hours",
+  "donations.expiresInDays_one": "Expires in {{count}} day",
+  "donations.expiresInDays_other": "Expires in {{count}} days",
   "donations.claimConfirmation": "Claim confirmation"
 }

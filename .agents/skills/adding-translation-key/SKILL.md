@@ -19,6 +19,6 @@ Translations live in `packages/localization/locales/<locale>/<group>.json` — f
 
 ## Rules
 
-- For countable strings, `en` gets `key_one` + `key_other` (never a bare key) with `{count: n}` at the call site; the translator subagent owes each locale its full CLDR plural set (`docs/translating.md`).
+- For countable strings, `en` gets `key_one` + `key_other` (never a bare key) with the raw number as `{count: n}` at the call site (`t` picks the plural form and formats the number); the translator subagent owes each locale its full CLDR plural set (`docs/translating.md`).
 - `src/translations.ts` and `src/extraTranslations.ts` are generated — only `pnpm generate` writes them.
 - Legal documents (terms of use, privacy policy, child safety) are not translation keys; they are published from the backoffice through content-service.

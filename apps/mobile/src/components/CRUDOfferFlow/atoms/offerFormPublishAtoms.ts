@@ -16,8 +16,6 @@ import {singleOfferAtom} from '../../../state/marketplace/atoms/offersState'
 import {updateOfferActionAtom} from '../../../state/marketplace/atoms/updateOfferActionAtom'
 import {version} from '../../../utils/environment'
 import {translationAtom} from '../../../utils/localization/I18nProvider'
-import {formatInteger} from '../../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../../utils/localization/formattingLocaleAtom'
 import {navigationRef} from '../../../utils/navigation'
 import checkNotificationPermissionsAndAskIfPossibleActionAtom from '../../../utils/notifications/checkAndAskForPermissionsActionAtom'
 import {
@@ -103,7 +101,6 @@ export function createOfferFormPublishAtoms({
     }: Pick<OfferFormState, 'intendedConnectionLevel' | 'selectedClubsUuids'>
   ): {loadingText: string; doneText: string} => {
     const {t} = get(translationAtom)
-    const locale = get(formattingLocaleAtom)
     const numberOfFriends = get(numberOfFriendsAtom)
     // TODO: this value is from state and may not be 100% accurate
     // as we are fetching connections when encrypting offer once more
@@ -143,15 +140,12 @@ export function createOfferFormPublishAtoms({
           : numberOfFriends.firstAndSecondLevelFriendsCount + clubsMembersCount
 
     return {
-      loadingText: t('offerForm.offerEncryption.forPeopleFormatted', {
-        localizedString: formatInteger(friendsCount, locale),
+      loadingText: t('offerForm.offerEncryption.forPeople', {
+        count: friendsCount,
       }),
-      doneText: t(
-        'offerForm.offerEncryption.anonymouslyDeliveredToPeopleFormatted',
-        {
-          localizedString: formatInteger(friendsCount, locale),
-        }
-      ),
+      doneText: t('offerForm.offerEncryption.anonymouslyDeliveredToPeople', {
+        count: friendsCount,
+      }),
     }
   }
 

@@ -25,8 +25,6 @@ import {vexlOnlyContactsCountAtom} from '../../state/contacts/atom/vexlOnlyConta
 import {useLogout} from '../../state/useLogout'
 import {contactSupportActionAtom} from '../../utils/contactSupportActionAtom'
 import {useTranslation as useTranslations} from '../../utils/localization/I18nProvider'
-import {formatDecimal} from '../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../utils/localization/formattingLocaleAtom'
 import openUrl from '../../utils/openUrl'
 import {isDeveloperAtom} from '../../utils/preferences'
 import {backupEnabledAtom} from '../../utils/versionService/atoms'
@@ -55,18 +53,15 @@ export function useContent(): AccountMenus {
   const navigation = useNavigation()
   const numberOfContacts = useAtomValue(importedContactsCountAtom)
   const numberOfVexlOnlyContacts = useAtomValue(vexlOnlyContactsCountAtom)
-  const locale = useAtomValue(formattingLocaleAtom)
   const showDialog = useSetAtom(globalDialogAtom)
   const contactSupport = useSetAtom(contactSupportActionAtom)
   const logout = useLogout()
   const backupEnabled = useAtomValue(backupEnabledAtom)
   const isDeveloper = useAtomValue(isDeveloperAtom)
   return useMemo((): AccountMenus => {
-    const contactsCount = t('account.contactsCountFormatted', {
-      localizedString: formatDecimal(numberOfContacts, locale),
-    })
-    const vexlOnlyContactsCount = t('account.contactsCountFormatted', {
-      localizedString: formatDecimal(numberOfVexlOnlyContacts, locale),
+    const contactsCount = t('account.contactsCount', {count: numberOfContacts})
+    const vexlOnlyContactsCount = t('account.contactsCount', {
+      count: numberOfVexlOnlyContacts,
     })
 
     return [
@@ -258,7 +253,6 @@ export function useContent(): AccountMenus {
     backupEnabled,
     contactSupport,
     isDeveloper,
-    locale,
     logout,
     navigation,
     numberOfContacts,

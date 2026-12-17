@@ -27,6 +27,7 @@
   "common.offerDetails": "出价详情",
   "common.otherSide": "对方",
   "common.commonFriends": "共同好友",
+  "common.commonFriendsCount_other": "{{count}} 位共同好友",
   "common.other": "其他",
   "common.unknownError": "未知错误",
   "common.NetworkError": "网络出错。请检查您的网络连接并重试。",

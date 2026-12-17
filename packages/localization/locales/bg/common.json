@@ -27,6 +27,8 @@
   "common.offerDetails": "Детайли за офертата",
   "common.otherSide": "Другият човек",
   "common.commonFriends": "Общи приятели",
+  "common.commonFriendsCount_one": "{{count}} общ приятел",
+  "common.commonFriendsCount_other": "{{count}} общи приятели",
   "common.other": "Друго",
   "common.unknownError": "Неизвестна грешка",
   "common.NetworkError": "Мрежова грешка. Моля, проверете вашата интернет връзка и опитайте отново.",

@@ -10,14 +10,13 @@ import {
   type IconProps,
 } from '@vexl-next/ui'
 import {Option} from 'effect'
-import {useAtomValue, useSetAtom} from 'jotai'
+import {useAtomValue} from 'jotai'
 import React from 'react'
 import {Image} from 'tamagui'
 import {type ClubWithMembers} from '../../../state/clubs/domain'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
-import {formatDate, formatInteger} from '../../../utils/localization/formatting'
+import {formatDate} from '../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../utils/localization/formattingLocaleAtom'
-import {localizedDecimalNumberActionAtom} from '../../../utils/localization/localizedNumbersAtoms'
 
 function ClubStatItem({
   icon: Icon,
@@ -50,10 +49,6 @@ export function DetailHeader({
   const {club, members} = clubWithMembers
   const {t} = useTranslation()
   const locale = useAtomValue(formattingLocaleAtom)
-  const localizeDecimalNumber = useSetAtom(localizedDecimalNumberActionAtom)
-  const membersCount = localizeDecimalNumber({
-    number: members.length,
-  })
   const expirationDate = formatDate(club.validUntil, locale)
 
   return (
@@ -79,13 +74,11 @@ export function DetailHeader({
           <XStack gap="$2" rowGap="$1" flexWrap="wrap" alignItems="center">
             <ClubStatItem
               icon={PeopleUsers}
-              label={t('clubs.members', {membersCount})}
+              label={t('clubs.members', {count: members.length})}
             />
             <ClubStatItem
               icon={ArrowsHorizontal}
-              label={t('clubs.offersFormatted', {
-                localizedString: formatInteger(offersCount, locale),
-              })}
+              label={t('marketplace.offersCount', {count: offersCount})}
             />
             <ClubStatItem
               icon={SandWatch}

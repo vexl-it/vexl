@@ -9,7 +9,6 @@ import * as DateAndTime from '../../../../../state/tradeChecklist/utils/dateAndT
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
 import {
   formatDateTime,
-  formatInteger,
   type FormattingLocale,
 } from '../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../utils/localization/formattingLocaleAtom'
@@ -95,10 +94,10 @@ function DateAndTimeCell(): React.ReactElement {
           : 'tradeChecklist.optionsDetail.DATE_AND_TIME.themAddedTimeOptions',
         {
           them: t('common.otherSide'),
-          number: formatInteger(suggestions.suggestions.length, locale),
+          count: suggestions.suggestions.length,
         }
       )}`
-  }, [locale, nextChecklistData.dateAndTime, t])
+  }, [nextChecklistData.dateAndTime, t])
 
   return (
     <ChecklistCell

@@ -57,11 +57,8 @@
   "donations.completePayment": "支払いを完了",
   "donations.downloadImage": "画像をダウンロード",
   "donations.copiedToClipboard": "クリップボードにコピーしました",
-  "donations.expiresInOneMinute": "1分後に期限切れ",
-  "donations.expiresIn": "有効期限は {{minutes}} 分です",
-  "donations.expiresInOneHour": "1時間後に期限切れ",
-  "donations.expiresInHours": "{{hours}}時間後に期限切れ",
-  "donations.expiresInOneDay": "1日後に期限切れ",
-  "donations.expiresInDays": "{{days}}日後に期限切れ",
+  "donations.expiresInMinutes_other": "{{count}}分後に期限切れ",
+  "donations.expiresInHours_other": "{{count}}時間後に期限切れ",
+  "donations.expiresInDays_other": "{{count}}日後に期限切れ",
   "donations.claimConfirmation": "寄付証明書を申請"
 }

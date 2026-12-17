@@ -48,11 +48,11 @@
   "donations.completePayment": "تکمیل پرداخت",
   "donations.downloadImage": "دانلود تصویر",
   "donations.copiedToClipboard": "در کلیپ‌بورد کپی شد",
-  "donations.expiresInOneMinute": "تا 1 دقیقه دیگه منقضی می‌شه",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "تا 1 ساعت دیگه منقضی می‌شه",
-  "donations.expiresInHours": "تا {{hours}} ساعت دیگه منقضی می‌شه",
-  "donations.expiresInOneDay": "تا 1 روز دیگه منقضی می‌شه",
-  "donations.expiresInDays": "تا {{days}} روز دیگه منقضی می‌شه",
+  "donations.expiresInMinutes_one": "تا 1 دقیقه دیگه منقضی می‌شه",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "تا 1 ساعت دیگه منقضی می‌شه",
+  "donations.expiresInHours_other": "تا {{count}} ساعت دیگه منقضی می‌شه",
+  "donations.expiresInDays_one": "تا 1 روز دیگه منقضی می‌شه",
+  "donations.expiresInDays_other": "تا {{count}} روز دیگه منقضی می‌شه",
   "donations.claimConfirmation": "Claim confirmation"
 }

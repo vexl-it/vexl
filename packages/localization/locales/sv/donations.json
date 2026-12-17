@@ -48,11 +48,11 @@
   "donations.completePayment": "Slutför betalning",
   "donations.downloadImage": "Ladda ner bild",
   "donations.copiedToClipboard": "Kopierat till urklipp",
-  "donations.expiresInOneMinute": "Går ut om 1 minut",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "Går ut om 1 timme",
-  "donations.expiresInHours": "Går ut om {{hours}} timmar",
-  "donations.expiresInOneDay": "Går ut om 1 dag",
-  "donations.expiresInDays": "Går ut om {{days}} dagar",
+  "donations.expiresInMinutes_one": "Går ut om 1 minut",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "Går ut om 1 timme",
+  "donations.expiresInHours_other": "Går ut om {{count}} timmar",
+  "donations.expiresInDays_one": "Går ut om 1 dag",
+  "donations.expiresInDays_other": "Går ut om {{count}} dagar",
   "donations.claimConfirmation": "Claim confirmation"
 }

@@ -48,11 +48,11 @@
   "donations.completePayment": "إكمال الدفع",
   "donations.downloadImage": "تنزيل الصورة",
   "donations.copiedToClipboard": "تم النسخ إلى الحافظة",
-  "donations.expiresInOneMinute": "ينتهي خلال دقيقة واحدة",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "ينتهي خلال ساعة واحدة",
-  "donations.expiresInHours": "ينتهي خلال {{hours}} ساعات",
-  "donations.expiresInOneDay": "ينتهي خلال يوم واحد",
-  "donations.expiresInDays": "ينتهي خلال {{days}} أيام",
+  "donations.expiresInMinutes_one": "ينتهي خلال دقيقة واحدة",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "ينتهي خلال ساعة واحدة",
+  "donations.expiresInHours_other": "ينتهي خلال {{count}} ساعات",
+  "donations.expiresInDays_one": "ينتهي خلال يوم واحد",
+  "donations.expiresInDays_other": "ينتهي خلال {{count}} أيام",
   "donations.claimConfirmation": "Claim confirmation"
 }

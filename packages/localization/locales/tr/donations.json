@@ -48,11 +48,11 @@
   "donations.completePayment": "Ödemeyi tamamla",
   "donations.downloadImage": "Görseli indir",
   "donations.copiedToClipboard": "Panoya kopyalandı",
-  "donations.expiresInOneMinute": "1 dakika içinde sona erer",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "1 saat içinde sona erer",
-  "donations.expiresInHours": "{{hours}} saat içinde sona erer",
-  "donations.expiresInOneDay": "1 gün içinde sona erer",
-  "donations.expiresInDays": "{{days}} gün içinde sona erer",
+  "donations.expiresInMinutes_one": "1 dakika içinde sona erer",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "1 saat içinde sona erer",
+  "donations.expiresInHours_other": "{{count}} saat içinde sona erer",
+  "donations.expiresInDays_one": "1 gün içinde sona erer",
+  "donations.expiresInDays_other": "{{count}} gün içinde sona erer",
   "donations.claimConfirmation": "Claim confirmation"
 }

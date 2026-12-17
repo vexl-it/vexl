@@ -7,11 +7,7 @@ import {styled} from 'tamagui'
 import {type DonationsFlowScreenProps} from '../../../../../navigationTypes'
 import {type MyDonation} from '../../../../../state/donations/domain'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
-import {
-  formatDateTime,
-  formatInteger,
-  type FormattingLocale,
-} from '../../../../../utils/localization/formatting'
+import {formatDateTime} from '../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../utils/localization/formattingLocaleAtom'
 import {localizedPriceActionAtom} from '../../../../../utils/localization/localizedNumbersAtoms'
 import {donationTitle, timestampToDateTime} from '../../../utils'
@@ -48,11 +44,9 @@ const ContentFrame = styled(YStack, {
 
 function expiresInText({
   expirationTime,
-  locale,
   t,
 }: {
   readonly expirationTime: number
-  readonly locale: FormattingLocale
   readonly t: ReturnType<typeof useTranslation>['t']
 }): string | undefined {
   const expirationDateTime = timestampToDateTime(expirationTime)
@@ -63,30 +57,18 @@ function expiresInText({
   if (expiresInMinutes <= 0) return undefined
 
   if (expiresInMinutes >= 60 * 24) {
-    const expiresInDays = Math.ceil(expiresInMinutes / (60 * 24))
-
-    return expiresInDays === 1
-      ? t('donations.expiresInOneDay')
-      : t('donations.expiresInDays', {
-          days: formatInteger(expiresInDays, locale),
-        })
+    return t('donations.expiresInDays', {
+      count: Math.ceil(expiresInMinutes / (60 * 24)),
+    })
   }
 
   if (expiresInMinutes >= 60) {
-    const expiresInHours = Math.ceil(expiresInMinutes / 60)
-
-    return expiresInHours === 1
-      ? t('donations.expiresInOneHour')
-      : t('donations.expiresInHours', {
-          hours: formatInteger(expiresInHours, locale),
-        })
+    return t('donations.expiresInHours', {
+      count: Math.ceil(expiresInMinutes / 60),
+    })
   }
 
-  return expiresInMinutes === 1
-    ? t('donations.expiresInOneMinute')
-    : t('donations.expiresIn', {
-        minutes: formatInteger(expiresInMinutes, locale),
-      })
+  return t('donations.expiresInMinutes', {count: expiresInMinutes})
 }
 
 function DonationsListItem({
@@ -100,7 +82,6 @@ function DonationsListItem({
   const locale = useAtomValue(formattingLocaleAtom)
   const expiresIn = expiresInText({
     expirationTime: donation.expirationTime,
-    locale,
     t,
   })
 

@@ -6,6 +6,11 @@ import {dummySession} from '../../session/dummySesssion'
 import {withoutOwnPhoneNumbers} from './contactImportUtils'
 
 const hash = Schema.decodeSync(HashedPhoneNumber)
+const contact = (
+  value: string
+): {readonly computedValues: {readonly hash: HashedPhoneNumber}} => ({
+  computedValues: {hash: hash(value)},
+})
 
 const session: SessionV2 = {
   ...dummySession,
@@ -21,8 +26,13 @@ const session: SessionV2 = {
 it('removes every phone number of the account from contacts to import', () => {
   expect(
     withoutOwnPhoneNumbers(
-      [hash('friend'), hash('main'), hash('extra'), hash('other friend')],
+      [
+        contact('friend'),
+        contact('main'),
+        contact('extra'),
+        contact('other friend'),
+      ],
       session
     )
-  ).toEqual([hash('friend'), hash('other friend')])
+  ).toEqual([contact('friend'), contact('other friend')])
 })

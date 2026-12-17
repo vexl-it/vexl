@@ -15,7 +15,6 @@ export function AccountReachStats(): React.ReactElement {
     useNavigation<RootStackScreenProps<'Account'>['navigation']>()
   const reachNumber = useAtomValue(reachNumberAtom)
   const localizeDecimalNumber = useSetAtom(localizedDecimalNumberActionAtom)
-  const localizedReachNumber = localizeDecimalNumber({number: reachNumber})
   const localizedSmallPoolFrom = localizeDecimalNumber({number: 1})
   const localizedSmallPoolTo = localizeDecimalNumber({number: 100})
   const localizedLakeFrom = localizeDecimalNumber({number: 100})
@@ -71,9 +70,7 @@ export function AccountReachStats(): React.ReactElement {
       subtitle={t('account.reachStats.title')}
       headline={
         reachNumber > 0
-          ? t('account.reachStats.reachPeopleCount', {
-              localizedString: localizedReachNumber,
-            })
+          ? t('offerForm.friendLevel.reachPeople', {count: reachNumber})
           : t('account.reachStats.noVexlaks')
       }
       steps={steps}

@@ -48,11 +48,11 @@
   "donations.completePayment": "Suorita maksu",
   "donations.downloadImage": "Lataa kuva",
   "donations.copiedToClipboard": "Kopioitu leikepöydälle",
-  "donations.expiresInOneMinute": "Vanhenee 1 minuutin kuluttua",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "Vanhenee 1 tunnin kuluttua",
-  "donations.expiresInHours": "Vanhenee {{hours}} tunnin kuluttua",
-  "donations.expiresInOneDay": "Vanhenee 1 päivän kuluttua",
-  "donations.expiresInDays": "Vanhenee {{days}} päivän kuluttua",
+  "donations.expiresInMinutes_one": "Vanhenee 1 minuutin kuluttua",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "Vanhenee 1 tunnin kuluttua",
+  "donations.expiresInHours_other": "Vanhenee {{count}} tunnin kuluttua",
+  "donations.expiresInDays_one": "Vanhenee 1 päivän kuluttua",
+  "donations.expiresInDays_other": "Vanhenee {{count}} päivän kuluttua",
   "donations.claimConfirmation": "Claim confirmation"
 }

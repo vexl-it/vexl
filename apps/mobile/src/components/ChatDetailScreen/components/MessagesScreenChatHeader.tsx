@@ -6,8 +6,6 @@ import {TouchableOpacity} from 'react-native'
 import {type RootStackScreenProps} from '../../../navigationTypes'
 import {getOtherSideRealNameOrFriendLevel} from '../../../utils/chat/getOtherSideFriendLevel'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
-import {formatInteger} from '../../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../../utils/localization/formattingLocaleAtom'
 import {useTrustedFriendsText} from '../../../utils/localization/useTrustedFriendsText'
 import useSafeGoBack from '../../../utils/useSafeGoBack'
 import UserAvatar from '../../UserAvatar'
@@ -20,7 +18,6 @@ export function MessagesScreenChatHeader(): React.ReactElement {
   const navigation =
     useNavigation<RootStackScreenProps<'ChatDetail'>['navigation']>()
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
 
   const {
     chatAtom,
@@ -63,7 +60,7 @@ export function MessagesScreenChatHeader(): React.ReactElement {
         }
         trustedFriends={trustedFriendsText}
         subtitle={t('offer.numberOfCommon', {
-          number: formatInteger(commonConnectionsCount, locale),
+          count: commonConnectionsCount,
         })}
         leftAction={{icon: ChevronLeft, onPress: safeGoBack}}
         avatar={

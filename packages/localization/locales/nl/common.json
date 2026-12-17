@@ -27,6 +27,8 @@
   "common.offerDetails": "Aanbiedingsdetails",
   "common.otherSide": "Andere persoon",
   "common.commonFriends": "Gemeenschappelijke vrienden",
+  "common.commonFriendsCount_one": "{{count}} gemeenschappelijke vriend",
+  "common.commonFriendsCount_other": "{{count}} gemeenschappelijke vrienden",
   "common.other": "Overig",
   "common.unknownError": "Onbekende foutmelding",
   "common.NetworkError": "Netwerkfout. Controleer alstublieft uw internetverbinding en probeer opnieuw.",

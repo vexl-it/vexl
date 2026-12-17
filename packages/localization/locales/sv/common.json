@@ -27,6 +27,7 @@
   "common.offerDetails": "Erbjudandedetaljer",
   "common.otherSide": "Andra sidan",
   "common.commonFriends": "Gemensamma vänner",
+  "common.commonFriendsCount_other": "{{count}} gemensamma vänner",
   "common.other": "Annat",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

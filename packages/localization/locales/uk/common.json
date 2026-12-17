@@ -27,6 +27,7 @@
   "common.offerDetails": "Деталі пропозиції",
   "common.otherSide": "Інша сторона",
   "common.commonFriends": "Спільні друзі",
+  "common.commonFriendsCount_other": "{{count}} спільних друзів",
   "common.other": "Інше",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

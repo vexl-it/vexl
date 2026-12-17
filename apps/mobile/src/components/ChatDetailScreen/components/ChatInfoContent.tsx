@@ -36,7 +36,6 @@ import {andThenExpectBooleanNoErrors} from '../../../utils/andThenExpectNoErrors
 import {getOtherSideRealNameOrFriendLevel} from '../../../utils/chat/getOtherSideFriendLevel'
 import {enableHiddenFeatures} from '../../../utils/environment'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
-import {localizedDecimalNumberActionAtom} from '../../../utils/localization/localizedNumbersAtoms'
 import {useTrustedFriendsText} from '../../../utils/localization/useTrustedFriendsText'
 import {isDeveloperAtom} from '../../../utils/preferences'
 import useResetNavigationToMessagingScreen from '../../../utils/useResetNavigationToMessagingScreen'
@@ -65,7 +64,7 @@ function OtherSideInfoBanner({
   readonly title: string
   readonly userImage: React.ComponentProps<typeof UserAvatar>['userImage']
   readonly grayAvatar: boolean
-  readonly commonConnectionsCount: string | number
+  readonly commonConnectionsCount: number
   readonly clubLabel?: string
   readonly trustedFriends?: string
 }): React.ReactElement {
@@ -97,7 +96,7 @@ function OtherSideInfoBanner({
             <CommonFriendsSummary
               clubNames={clubLabel ? [clubLabel] : undefined}
               commonFriends={t('offer.numberOfCommon', {
-                number: commonConnectionsCount,
+                count: commonConnectionsCount,
               })}
               trustedFriends={trustedFriends}
             />
@@ -128,7 +127,7 @@ function OtherSideInfoBanner({
                   color="$foregroundSecondary"
                   numberOfLines={1}
                 >
-                  {t('offer.numberOfCommon', {number: commonConnectionsCount})}
+                  {t('offer.numberOfCommon', {count: commonConnectionsCount})}
                 </Typography>
               </XStack>
             </XStack>
@@ -201,7 +200,6 @@ export default function ChatInfoContent({
     useNavigation<RootStackScreenProps<'ChatInfo'>['navigation']>()
   const {bottom} = useSafeAreaInsets()
   const {t} = useTranslation()
-  const localizeNumber = useSetAtom(localizedDecimalNumberActionAtom)
   const resetNavigationToMessagingScreen = useResetNavigationToMessagingScreen()
   const reportOffer = useSetAtom(reportOfferActionAtom)
   const isDeveloper = useAtomValue(isDeveloperAtom)
@@ -255,9 +253,6 @@ export default function ChatInfoContent({
   const openExchangeDetails = useOpenExchangeDetails()
   const onAvatarPress = useOtherSideAvatarPress()
   const openCommonFriends = useOpenCommonFriends()
-  const localizedCommonConnectionsCount = localizeNumber({
-    number: commonConnectionsCount,
-  })
   const showTradeChecklistAction =
     !!otherSideSupportsTradingChecklist &&
     !listingTypeIsOther &&
@@ -368,7 +363,7 @@ export default function ChatInfoContent({
                 title={connectionTitle}
                 userImage={otherSideData.image}
                 grayAvatar={shouldGrayScaleAvatar}
-                commonConnectionsCount={localizedCommonConnectionsCount}
+                commonConnectionsCount={commonConnectionsCount}
                 clubLabel={otherSideClubLabel}
                 trustedFriends={trustedFriendsText}
               />

@@ -57,11 +57,11 @@
   "donations.completePayment": "Kamilisha malipo",
   "donations.downloadImage": "Pakua picha",
   "donations.copiedToClipboard": "Imenakiliwa kwenye clipboard",
-  "donations.expiresInOneMinute": "Inaisha baada ya dakika 1",
-  "donations.expiresIn": "Inaisha baada ya dakika {{minutes}}",
-  "donations.expiresInOneHour": "Inaisha baada ya saa 1",
-  "donations.expiresInHours": "Inaisha baada ya saa {{hours}}",
-  "donations.expiresInOneDay": "Inaisha baada ya siku 1",
-  "donations.expiresInDays": "Inaisha baada ya siku {{days}}",
+  "donations.expiresInMinutes_one": "Inaisha baada ya dakika {{count}}",
+  "donations.expiresInMinutes_other": "Inaisha baada ya dakika {{count}}",
+  "donations.expiresInHours_one": "Inaisha baada ya saa {{count}}",
+  "donations.expiresInHours_other": "Inaisha baada ya saa {{count}}",
+  "donations.expiresInDays_one": "Inaisha baada ya siku {{count}}",
+  "donations.expiresInDays_other": "Inaisha baada ya siku {{count}}",
   "donations.claimConfirmation": "Omba uthibitisho"
 }

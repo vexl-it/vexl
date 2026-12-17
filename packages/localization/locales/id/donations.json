@@ -48,11 +48,11 @@
   "donations.completePayment": "Selesaikan pembayaran",
   "donations.downloadImage": "Unduh gambar",
   "donations.copiedToClipboard": "Disalin ke clipboard",
-  "donations.expiresInOneMinute": "Berakhir dalam 1 menit",
-  "donations.expiresIn": "Expires in {{minutes}} minutes",
-  "donations.expiresInOneHour": "Berakhir dalam 1 jam",
-  "donations.expiresInHours": "Berakhir dalam {{hours}} jam",
-  "donations.expiresInOneDay": "Berakhir dalam 1 hari",
-  "donations.expiresInDays": "Berakhir dalam {{days}} hari",
+  "donations.expiresInMinutes_one": "Berakhir dalam 1 menit",
+  "donations.expiresInMinutes_other": "Expires in {{count}} minutes",
+  "donations.expiresInHours_one": "Berakhir dalam 1 jam",
+  "donations.expiresInHours_other": "Berakhir dalam {{count}} jam",
+  "donations.expiresInDays_one": "Berakhir dalam 1 hari",
+  "donations.expiresInDays_other": "Berakhir dalam {{count}} hari",
   "donations.claimConfirmation": "Claim confirmation"
 }

@@ -27,6 +27,7 @@
   "common.offerDetails": "جزئیات پیشنهاد",
   "common.otherSide": "طرف مقابل",
   "common.commonFriends": "دوست‌های مشترک",
+  "common.commonFriendsCount_other": "{{count}} دوست مشترک",
   "common.other": "سایر",
   "common.unknownError": "Unknown Error",
   "common.NetworkError": "Network error. Please check your internet connection and try again.",

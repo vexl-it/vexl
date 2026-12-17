@@ -97,7 +97,7 @@ function generateAppTranslations() {
     false
   ).replace('export const en =', 'export const dev =')
 
-  return `${HEADER}\n\n${renderImports(APP_LOCALES, groupsByLocale)}\n\n${localeExports}\n\n${devExport}\n\ntype PluralBaseKey<K> = K extends \`\${infer B}_one\` | \`\${infer B}_other\`\n  ? B\n  : never\nexport type TranslationKey = keyof typeof dev | PluralBaseKey<keyof typeof dev>\n${renderCatalog('appLocaleCatalogs', APP_LOCALES)}\nexport type AppLocale = keyof typeof appLocaleCatalogs\n`
+  return `${HEADER}\n\n${renderImports(APP_LOCALES, groupsByLocale)}\n\n${localeExports}\n\n${devExport}\n\ntype PluralFormKey = \`\${string}_one\` | \`\${string}_other\`\ntype PluralBaseKey<K> = K extends \`\${infer B}_one\` | \`\${infer B}_other\`\n  ? B\n  : never\nexport type PluralTranslationKey = PluralBaseKey<keyof typeof dev>\nexport type TranslationKey =\n  | Exclude<keyof typeof dev, PluralFormKey>\n  | PluralTranslationKey\n${renderCatalog('appLocaleCatalogs', APP_LOCALES)}\nexport type AppLocale = keyof typeof appLocaleCatalogs\n`
 }
 
 function generateExtraTranslations() {

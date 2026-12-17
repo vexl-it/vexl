@@ -24,7 +24,6 @@ import {getOtherSideFriendLevel} from '../utils/chat/getOtherSideFriendLevel'
 import {useNavigateToChatDetail} from '../utils/chat/goToChatDetail'
 import {isOfferExpired} from '../utils/isOfferExpired'
 import formatSpokenLanguages from '../utils/localization/formatSpokenLanguages'
-import {formatInteger} from '../utils/localization/formatting'
 import {formattingLocaleAtom} from '../utils/localization/formattingLocaleAtom'
 import {useTranslation} from '../utils/localization/I18nProvider'
 import {useTrustedFriendsText} from '../utils/localization/useTrustedFriendsText'
@@ -115,12 +114,8 @@ export default function OfferOnMarketplace({
   const commonFriendsCount = visibleCommonFriends.commonFriends.length
   const commonFriendsText = !isMine
     ? showTrustedFriends && Option.isSome(smallestClub)
-      ? t('offer.numberOfCommon', {
-          number: formatInteger(commonFriendsCount, locale),
-        })
-      : t('marketplace.commonFriendsFormatted', {
-          localizedString: formatInteger(commonFriendsCount, locale),
-        })
+      ? t('offer.numberOfCommon', {count: commonFriendsCount})
+      : t('common.commonFriendsCount', {count: commonFriendsCount})
     : undefined
 
   const clubNames = isMine

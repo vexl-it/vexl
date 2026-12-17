@@ -57,11 +57,8 @@
   "donations.completePayment": "完成付款",
   "donations.downloadImage": "下载图片",
   "donations.copiedToClipboard": "已复制到剪贴板",
-  "donations.expiresInOneMinute": "1 分钟后过期",
-  "donations.expiresIn": "{{minutes}} 分钟后过期",
-  "donations.expiresInOneHour": "1 小时后过期",
-  "donations.expiresInHours": "{{hours}} 小时后过期",
-  "donations.expiresInOneDay": "1 天后过期",
-  "donations.expiresInDays": "{{days}} 天后过期",
+  "donations.expiresInMinutes_other": "{{count}} 分钟后过期",
+  "donations.expiresInHours_other": "{{count}} 小时后过期",
+  "donations.expiresInDays_other": "{{count}} 天后过期",
   "donations.claimConfirmation": "领取证明"
 }

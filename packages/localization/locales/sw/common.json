@@ -27,6 +27,8 @@
   "common.offerDetails": "Maelezo ya ofa",
   "common.otherSide": "Upande mwingine",
   "common.commonFriends": "Marafiki wa pamoja",
+  "common.commonFriendsCount_one": "rafiki wa pamoja {{count}}",
+  "common.commonFriendsCount_other": "marafiki wa pamoja {{count}}",
   "common.other": "Nyingine",
   "common.unknownError": "Hitilafu Haijulikani",
   "common.NetworkError": "Hitilafu ya mtandao. Tafadhali angalia muunganisho wako wa intaneti na ujaribu tena.",

@@ -3,8 +3,6 @@ import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useEffect} from 'react'
 import {useTheme} from 'tamagui'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
-import {formatInteger} from '../../../utils/localization/formatting'
-import {formattingLocaleAtom} from '../../../utils/localization/formattingLocaleAtom'
 import {runAfterTwoAnimationFrames} from '../../../utils/runAfterAnimationFrames'
 import {
   draftOffersFilterSnapshotAtom,
@@ -86,7 +84,6 @@ const FilterOffersFooter = React.memo(function FilterOffersFooter({
   readonly onPress: () => void
 }): React.JSX.Element {
   const {t} = useTranslation()
-  const locale = useAtomValue(formattingLocaleAtom)
   const {filteredOffersCount, isPreviewCountPending} =
     useDeferredFilteredOffersPreviewCount()
   const isLoading = isPreviewCountPending || filteredOffersCount === undefined
@@ -100,9 +97,7 @@ const FilterOffersFooter = React.memo(function FilterOffersFooter({
     >
       {isLoading
         ? t('marketplace.loadingOffers')
-        : t('filterOffers.seeOffersFormatted', {
-            localizedString: formatInteger(filteredOffersCount, locale),
-          })}
+        : t('filterOffers.seeOffers', {count: filteredOffersCount})}
     </Button>
   )
 })

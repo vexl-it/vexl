@@ -242,7 +242,7 @@ export default function NoteDetailScreen({
                 role: 'otherSide',
                 avatarSeed: randomSeedFromNote(note),
               }}
-              label={t('notes.detail.commonFriendsCount', {
+              label={t('common.commonFriendsCount', {
                 count: commonFriends.length,
               })}
             />

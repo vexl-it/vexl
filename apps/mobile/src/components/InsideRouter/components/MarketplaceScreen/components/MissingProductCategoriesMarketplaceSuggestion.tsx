@@ -29,30 +29,27 @@ function MissingProductCategoriesMarketplaceSuggestion({
 
   if (!firstOfferMissingCategory) return null
 
-  const hasSingleAffectedOffer = affectedOffersCount === 1
-  const descriptionKey =
-    placement === 'allOffers'
-      ? hasSingleAffectedOffer
-        ? 'marketplace.missingProductCategoriesSuggestion.allOffersDescriptionSingular'
-        : 'marketplace.missingProductCategoriesSuggestion.allOffersDescriptionPlural'
-      : hasSingleAffectedOffer
-        ? 'marketplace.missingProductCategoriesSuggestion.myOffersDescriptionSingular'
-        : 'marketplace.missingProductCategoriesSuggestion.myOffersDescriptionPlural'
-  const primaryButtonLabelKey =
-    placement === 'allOffers'
-      ? 'marketplace.missingProductCategoriesSuggestion.allOffersPrimaryButton'
-      : hasSingleAffectedOffer
-        ? 'marketplace.missingProductCategoriesSuggestion.myOffersPrimaryButtonSingular'
-        : 'marketplace.missingProductCategoriesSuggestion.myOffersPrimaryButtonPlural'
-
   return (
     <DismissableMarketplaceBanner
       promptId="missingProductCategories"
       color="pink"
       title={t('marketplace.missingProductCategoriesSuggestion.title')}
-      description={t(descriptionKey, {count: affectedOffersCount})}
+      description={t(
+        placement === 'allOffers'
+          ? 'marketplace.missingProductCategoriesSuggestion.allOffersDescription'
+          : 'marketplace.missingProductCategoriesSuggestion.myOffersDescription',
+        {count: affectedOffersCount}
+      )}
       primaryButton={{
-        label: t(primaryButtonLabelKey),
+        label:
+          placement === 'allOffers'
+            ? t(
+                'marketplace.missingProductCategoriesSuggestion.allOffersPrimaryButton'
+              )
+            : t(
+                'marketplace.missingProductCategoriesSuggestion.myOffersPrimaryButton',
+                {count: affectedOffersCount}
+              ),
         onPress: () => {
           dismissMissingProductCategoriesSuggestion()
 

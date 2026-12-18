@@ -1,14 +1,15 @@
 import {decapsulateRequest} from '@vexl-next/cryptography/src/operations/ohttp'
 import {OhttpGatewaySecret} from '@vexl-next/cryptography/src/operations/ohttp.brand'
 import {Effect, Option} from 'effect'
-import {createStore, getDefaultStore} from 'jotai'
+import {requireOptionalNativeModule} from 'expo'
+import {getDefaultStore} from 'jotai'
 import reportError, {onReportedError, reportErrorE} from '../reportError'
 import {
   markCrashPresented,
   pendingReportAtom,
   startDiagnostics,
 } from './capture'
-import {askAboutErrorsAtom, offerErrorAtom, sendReportAtom} from './prompt'
+import {askAboutErrorsAtom, sendReportAtom, startErrorPrompts} from './prompt'
 import {positions} from './stack'
 
 jest.mock('../../api', () => ({
@@ -23,7 +24,7 @@ jest.mock('../preferences', () => ({
 }))
 jest.mock('../environment', () => ({version: '26.12.3', platform: 'IOS'}))
 jest.mock('expo-device', () => ({modelId: 'iPhone15,4', osVersion: '18.2'}))
-jest.mock('expo', () => ({requireOptionalNativeModule: () => null}))
+jest.mock('expo', () => ({requireOptionalNativeModule: jest.fn()}))
 jest.mock('../mmkv/effectMmkv', () => ({
   storage: {
     setJSON: jest.fn(),
@@ -51,20 +52,28 @@ const extras = {
 
 afterEach(() => {
   onReportedError(undefined)
+  getDefaultStore().set(pendingReportAtom, null)
+  globalThis.RN$registerExceptionListener = undefined
+  globalThis.RN$useAlwaysAvailableJSErrorHandling = undefined
+  jest.clearAllMocks()
 })
 it('only sends the exact reviewed fields after explicit approval, even with arbitrary caller data', async () => {
-  const store = createStore()
-  const fetchMock = jest
-    .fn()
-    .mockResolvedValue(new Response(null, {status: 200}))
+  const store = getDefaultStore()
+  const fetchMock = jest.fn().mockResolvedValue(
+    new Response(null, {
+      status: 200,
+      headers: {'content-type': 'message/ohttp-res'},
+    })
+  )
   global.fetch = fetchMock
-  onReportedError((severity, error) => {
-    store.set(offerErrorAtom, severity, error)
-  })
+  startErrorPrompts()
   reportError('error', sensitive, extras)
   expect(store.get(pendingReportAtom)).toBeNull()
   store.set(askAboutErrorsAtom, true)
+  reportError('info', sensitive)
   Effect.runSync(reportErrorE('warn', sensitive, extras))
+  expect(store.get(pendingReportAtom)).toBeNull()
+  Effect.runSync(reportErrorE('error', sensitive, extras))
   const report = Option.getOrThrow(
     Option.fromNullable(store.get(pendingReportAtom))
   )
@@ -75,7 +84,7 @@ it('only sends the exact reviewed fields after explicit approval, even with arbi
     version: '26.12.3',
     model: 'iPhone15,4',
     prefix: 420,
-    stack: {kind: 'handled', severity: 'warn', frames: ['js:1:1234']},
+    stack: {kind: 'handled', severity: 'error', frames: ['js:1:1234']},
   })
   expect(fetchMock).not.toHaveBeenCalled()
   expect(await Effect.runPromise(store.set(sendReportAtom, report))).toBe(true)
@@ -96,6 +105,9 @@ it('only sends the exact reviewed fields after explicit approval, even with arbi
   store.set(askAboutErrorsAtom, false)
   expect(store.get(pendingReportAtom)).toBeNull()
   expect(await Effect.runPromise(store.set(sendReportAtom, report))).toBe(false)
+  store.set(askAboutErrorsAtom, true)
+  reportError('fatal', sensitive)
+  expect(store.get(pendingReportAtom)).toBeNull()
   expect(fetchMock).toHaveBeenCalledTimes(1)
 })
 it('saves only fatal JS positions and stages them on the next launch', () => {
@@ -126,4 +138,47 @@ it('saves only fatal JS positions and stages them on the next launch', () => {
   markCrashPresented()
   expect(storage._storage.remove).toHaveBeenCalledWith(key)
   expect(positions('error\n    at fn (bundle:2:5)')).toEqual(['js:2:4'])
+})
+
+it('preserves the original ErrorUtils handler and saves only fatal positions', () => {
+  const {storage} = jest.requireMock('../mmkv/effectMmkv')
+  const write = jest.fn()
+  storage.setJSON.mockReturnValue(write)
+  const original = ErrorUtils.getGlobalHandler()
+  const next = jest.fn()
+  ErrorUtils.setGlobalHandler(next)
+  try {
+    startDiagnostics()
+    const handler = ErrorUtils.getGlobalHandler()
+    handler(sensitive, false)
+    expect(write).not.toHaveBeenCalled()
+    handler(sensitive, true)
+    expect(write).toHaveBeenCalledWith(
+      expect.objectContaining({
+        stack: {kind: 'javascript', severity: 'fatal', frames: ['js:1:1234']},
+      })
+    )
+    expect(next.mock.calls).toEqual([
+      [sensitive, false],
+      [sensitive, true],
+    ])
+  } finally {
+    ErrorUtils.setGlobalHandler(original)
+  }
+})
+
+it('keeps valid native positions when a vendor frame is malformed', async () => {
+  const {storage} = jest.requireMock('../mmkv/effectMmkv')
+  const write = jest.fn()
+  storage.setJSON.mockReturnValue(write)
+  const good = 'jvm:example.App.render:7'
+  const takeCrash = async (): Promise<string[]> => ['private', good]
+  jest.mocked(requireOptionalNativeModule).mockReturnValueOnce({takeCrash})
+  startDiagnostics()
+  await Promise.resolve()
+  expect(getDefaultStore().get(pendingReportAtom)?.stack).toEqual({
+    kind: 'native',
+    frames: [good],
+  })
+  expect(JSON.stringify(write.mock.calls)).not.toContain('private')
 })

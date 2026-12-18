@@ -7,7 +7,6 @@ import {Effect} from 'effect'
 
 export type {LogLvl}
 
-// The app installs a listener only while non-crash prompts are enabled.
 // Never forward extras, error messages, causes or names.
 let listener: ((severity: LogLvl, error: Error) => void) | undefined
 export function onReportedError(next: typeof listener): void {
@@ -15,6 +14,7 @@ export function onReportedError(next: typeof listener): void {
 }
 
 const reportError: ReportErrorFunction = (severity, error) => {
+  if (severity !== 'error' && severity !== 'fatal') return
   listener?.(severity, error)
 }
 export default reportError

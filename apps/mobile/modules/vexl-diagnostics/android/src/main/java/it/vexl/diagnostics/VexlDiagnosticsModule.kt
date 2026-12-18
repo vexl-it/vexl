@@ -35,6 +35,8 @@ class VexlDiagnosticsModule : Module() {
             "jvm:${it.className}.${it.methodName}:${it.lineNumber.coerceAtLeast(0)}"
           }.filter { it.length <= 160 }
           pending(context).writeText(frames.joinToString("\n"))
+        } catch (_: Exception) {
+          // Storage failure must not replace the original crash.
         } finally {
           previous.uncaughtException(thread, error)
         }
@@ -52,9 +54,9 @@ class VexlDiagnosticsModule : Module() {
       if (jvm.isNotEmpty() || since == 0L) return jvm
       val manager = context.getSystemService(ActivityManager::class.java)
       val exit = manager.getHistoricalProcessExitReasons(null, 0, 5).firstOrNull {
-        it.processName == context.packageName && it.timestamp > since
+        it.processName == context.packageName && it.timestamp > since &&
+          it.reason == ApplicationExitInfo.REASON_CRASH_NATIVE
       } ?: return emptyList()
-      if (exit.reason != ApplicationExitInfo.REASON_CRASH_NATIVE) return emptyList()
       return exit.traceInputStream?.use { tombstoneFrames(CodedInputStream.newInstance(it)) }
         ?: emptyList()
     }

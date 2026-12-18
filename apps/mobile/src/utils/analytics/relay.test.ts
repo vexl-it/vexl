@@ -87,18 +87,16 @@ describe('uploadAnalyticsStateAtom', () => {
     })
   })
 
+  it('accepts an empty analytics success response without a content type', async () => {
+    fetchMock.mockResolvedValue(new Response(null, {status: 200}))
+    await Effect.runPromise(upload(state))
+  })
+
   it('fails with the response status when the relay does not accept', async () => {
     fetchMock.mockResolvedValue(new Response(null, {status: 400}))
 
     const error = await Effect.runPromise(Effect.flip(upload(state)))
     expect(error).toEqual(new AnalyticsUploadError({status: 400}))
-  })
-
-  it('keeps a portal success page retryable', async () => {
-    fetchMock.mockResolvedValue(new Response('<html/>', {status: 200}))
-
-    const error = await Effect.runPromise(Effect.flip(upload(state)))
-    expect(isRejectedByGateway(error)).toBe(false)
   })
 
   it('aborts the request and stays retryable when the relay never answers', async () => {

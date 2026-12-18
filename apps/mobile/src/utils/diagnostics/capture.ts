@@ -4,7 +4,7 @@ import {
   NativeFrame,
   decodeReport,
 } from '@vexl-next/rest-api/src/services/metrics/diagnostics'
-import {Array, Option, Schema} from 'effect'
+import {Array, Either, Option, Schema} from 'effect'
 import {requireOptionalNativeModule} from 'expo'
 import * as Device from 'expo-device'
 import {atom, getDefaultStore} from 'jotai'
@@ -65,12 +65,6 @@ export function saveFatalError(error: unknown): void {
   if (error instanceof Error) saveCrash(() => positions(error.stack))
 }
 
-function readCrash(): Option.Option<DiagnosticReport> {
-  const saved = storage._storage.getString(key)
-  if (!saved) return Option.none()
-  return Schema.decodeUnknownOption(Schema.parseJson(DiagnosticReport))(saved)
-}
-
 // A headless background launch can read the crash before a screen mounts.
 export function markCrashPresented(): void {
   try {
@@ -108,7 +102,7 @@ export function startDiagnostics(): void {
       original(error, fatal)
     })
   }
-  const previous = readCrash()
+  const previous = Either.getRight(storage.getVerified(key, DiagnosticReport))
   const store = getDefaultStore()
   if (Option.isSome(previous)) store.set(pendingReportAtom, previous.value)
   if (!native) return
@@ -124,8 +118,8 @@ export function startDiagnostics(): void {
       Option.map(
         Option.flatMap(stack, (value) => buildReport(value)),
         (report) => {
-          storage.setJSON(key)(report)
           store.set(pendingReportAtom, report)
+          storage.setJSON(key)(report)
         }
       )
     })

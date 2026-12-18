@@ -1,3 +1,4 @@
+import {OHTTP_RESPONSE_CONTENT_TYPE} from '@vexl-next/rest-api/src/services/metrics/contracts'
 import {
   decodeReport,
   type DiagnosticReport,
@@ -56,8 +57,7 @@ const offerErrorAtom = atom(
 )
 
 // Register before session restoration, including launches that end in recovery.
-export function startErrorPrompts(): void {
-  const store = getDefaultStore()
+export function startErrorPrompts(store = getDefaultStore()): void {
   onReportedError((severity, error) => {
     store.set(offerErrorAtom, severity, error)
   })
@@ -80,7 +80,14 @@ export const sendReportAtom = atom(
       set(recoverDiagnosticRelayAtom).pipe(Effect.as(false))
     if (Option.isNone(relay)) return recover()
     return postToRelay(relay.value, padded).pipe(
-      Effect.as(true),
+      Effect.flatMap((response) => {
+        // A portal or misconfigured proxy can return an HTML success page.
+        const type = response.headers.get('content-type')?.split(';')[0]
+        return response.status === 200 &&
+          type?.trim().toLowerCase() === OHTTP_RESPONSE_CONTENT_TYPE
+          ? Effect.succeed(true)
+          : recover()
+      }),
       Effect.catchAll(recover)
     )
   }

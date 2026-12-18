@@ -1,6 +1,7 @@
 import {
   DiagnosticReport,
   DiagnosticStack,
+  NativeFrame,
   decodeReport,
 } from '@vexl-next/rest-api/src/services/metrics/diagnostics'
 import {Array, Option, Schema} from 'effect'
@@ -24,6 +25,7 @@ declare global {
 
 const key = 'pendingDiagnostic'
 export const pendingReportAtom = atom<DiagnosticReport | null>(null)
+export const checkingNativeCrashAtom = atom(false)
 
 export const buildReport = (
   stack: DiagnosticStack,
@@ -59,6 +61,10 @@ function saveCrash(frames: () => readonly string[]): void {
   }
 }
 
+export function saveFatalError(error: unknown): void {
+  if (error instanceof Error) saveCrash(() => positions(error.stack))
+}
+
 function readCrash(): Option.Option<DiagnosticReport> {
   const saved = storage._storage.getString(key)
   if (!saved) return Option.none()
@@ -67,14 +73,17 @@ function readCrash(): Option.Option<DiagnosticReport> {
 
 // A headless background launch can read the crash before a screen mounts.
 export function markCrashPresented(): void {
-  storage._storage.remove(key)
+  try {
+    storage._storage.remove(key)
+  } catch {
+    // Recovery may itself be due to a storage failure.
+  }
 }
 
 export function startDiagnostics(): void {
   const native = requireOptionalNativeModule<{
     takeCrash: () => Promise<string[]>
   }>('VexlDiagnostics')
-  const previous = readCrash()
   if (
     globalThis.RN$useAlwaysAvailableJSErrorHandling &&
     globalThis.RN$registerExceptionListener
@@ -95,19 +104,22 @@ export function startDiagnostics(): void {
   } else if (typeof ErrorUtils !== 'undefined') {
     const original = ErrorUtils.getGlobalHandler()
     ErrorUtils.setGlobalHandler((error: Error, fatal?: boolean) => {
-      if (fatal) saveCrash(() => positions(error.stack))
+      if (fatal) saveFatalError(error)
       original(error, fatal)
     })
   }
+  const previous = readCrash()
   const store = getDefaultStore()
   if (Option.isSome(previous)) store.set(pendingReportAtom, previous.value)
-  void native
-    ?.takeCrash()
+  if (!native) return
+  const crash = native.takeCrash()
+  if (Option.isNone(previous)) store.set(checkingNativeCrashAtom, true)
+  void crash
     .then((frames) => {
       if (Option.isSome(previous)) return
       const stack = Schema.decodeUnknownOption(DiagnosticStack)({
         kind: 'native',
-        frames: Array.take(frames, 20),
+        frames: Array.take(Array.filter(frames, Schema.is(NativeFrame)), 20),
       })
       Option.map(
         Option.flatMap(stack, (value) => buildReport(value)),
@@ -118,4 +130,7 @@ export function startDiagnostics(): void {
       )
     })
     .catch(() => {})
+    .finally(() => {
+      store.set(checkingNativeCrashAtom, false)
+    })
 }

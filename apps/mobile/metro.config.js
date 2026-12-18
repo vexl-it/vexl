@@ -12,7 +12,8 @@ const config = getDefaultConfig(projectRoot, {
   unstable_beforeAssetSerializationPlugins: [
     ({premodules, debugId}) => {
       if (!debugId) return premodules
-      const code = `global.vexlBundleDebugId = "vexl-symbols-${debugId}";`
+      // This runs before React Native defines the global alias.
+      const code = `globalThis.vexlBundleDebugId = "vexl-symbols-${debugId}";`
       return [
         ...premodules,
         {

@@ -33,6 +33,7 @@ import {BACKGROUND_NOTIFICATION_HEADLESS_TASK} from '@vexl-next/expo-background-
 import {registerRootComponent} from 'expo'
 import {AppRegistry} from 'react-native'
 import App from './src/App'
+import {startErrorPrompts} from './src/utils/diagnostics/prompt'
 import {detectMmkvDataLoss} from './src/utils/mmkv/detectMmkvDataLoss'
 
 // polyfill Array.at() function
@@ -48,6 +49,8 @@ if (![].toSorted) {
     return [...this].sort(...arg)
   }
 }
+
+startErrorPrompts()
 
 // TODO: Temporary diagnostic for silent MMKV data wipes. Remove with the sentinel.
 detectMmkvDataLoss()

@@ -3,7 +3,7 @@ import {
   type DiagnosticReport,
 } from '@vexl-next/rest-api/src/services/metrics/diagnostics'
 import {Effect, Option} from 'effect'
-import {atom, type SetStateAction} from 'jotai'
+import {atom, getDefaultStore, type SetStateAction} from 'jotai'
 import {sessionCountryPrefixAtom} from '../../api'
 import {postToRelay} from '../analytics/relay'
 import {
@@ -12,7 +12,7 @@ import {
 } from '../analytics/relayConfig'
 import getValueFromSetStateActionOfAtom from '../atomUtils/getValueFromSetStateActionOfAtom'
 import {preferencesAtom} from '../preferences'
-import {type LogLvl} from '../reportError'
+import {type LogLvl, onReportedError} from '../reportError'
 import {buildReport, pendingReportAtom} from './capture'
 import {jsStack, positions} from './stack'
 
@@ -30,12 +30,16 @@ export const askAboutErrorsAtom = atom(
 )
 
 const promptedAtom = atom(false)
-export const offerErrorAtom = atom(
+const offerErrorAtom = atom(
   null,
   (get, set, severity: LogLvl, error: Error) => {
-    if (!get(askAboutErrorsAtom) || get(promptedAtom) || get(pendingReportAtom))
-      return
     try {
+      if (
+        !get(askAboutErrorsAtom) ||
+        get(promptedAtom) ||
+        get(pendingReportAtom)
+      )
+        return
       const stack = jsStack('handled', severity, positions(error.stack))
       if (Option.isNone(stack)) return
       const report = buildReport(
@@ -50,6 +54,14 @@ export const offerErrorAtom = atom(
     }
   }
 )
+
+// Register before session restoration, including launches that end in recovery.
+export function startErrorPrompts(): void {
+  const store = getDefaultStore()
+  onReportedError((severity, error) => {
+    store.set(offerErrorAtom, severity, error)
+  })
+}
 
 export const sendReportAtom = atom(
   null,

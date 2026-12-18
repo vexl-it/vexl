@@ -1,23 +1,28 @@
 import {Schema} from 'effect'
 
-const frames = (pattern: RegExp): Schema.Schema<readonly string[]> =>
-  Schema.Array(
-    Schema.String.pipe(Schema.maxLength(160), Schema.pattern(pattern))
-  ).pipe(Schema.minItems(1), Schema.maxItems(20))
+const frame = (pattern: RegExp): Schema.Schema<string> =>
+  Schema.String.pipe(Schema.maxLength(160), Schema.pattern(pattern))
+
+export const JsFrame = frame(/^js:[1-9]\d{0,6}:\d{1,9}$/)
+const binaryFrame = frame(/^[0-9a-f]{16,64}:[0-9a-f]{1,16}$/)
+const jvmFrame = frame(/^jvm:[\w.$]+\.(?:[\w$-]+|<init>|<clinit>):\d{1,9}$/)
+export const NativeFrame = Schema.Union(binaryFrame, jvmFrame)
+
+const frames = (
+  item: Schema.Schema<string>
+): Schema.Schema<readonly string[]> =>
+  Schema.Array(item).pipe(Schema.minItems(1), Schema.maxItems(20))
 
 export const DiagnosticStack = Schema.Union(
   Schema.Struct({
     kind: Schema.Literal('handled', 'javascript'),
     severity: Schema.Literal('info', 'warn', 'error', 'fatal'),
     bundle: Schema.optional(Schema.UUID),
-    frames: frames(/^js:[1-9]\d{0,6}:\d{1,9}$/),
+    frames: frames(JsFrame),
   }),
   Schema.Struct({
     kind: Schema.Literal('native'),
-    frames: Schema.Union(
-      frames(/^[0-9a-f]{16,64}:[0-9a-f]{1,16}$/),
-      frames(/^jvm:[\w.$]+\.(?:[\w$-]+|<init>|<clinit>):\d{1,9}$/)
-    ),
+    frames: Schema.Union(frames(binaryFrame), frames(jvmFrame)),
   })
 )
 export type DiagnosticStack = typeof DiagnosticStack.Type

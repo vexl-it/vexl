@@ -5,6 +5,7 @@ import {StyleSheet} from 'react-native'
 import {SafeAreaProvider} from 'react-native-safe-area-context'
 import {contactSupportActionAtom} from '../../utils/contactSupportActionAtom'
 import {useTranslation} from '../../utils/localization/I18nProvider'
+import DiagnosticDialog from '../DiagnosticDialog'
 
 const styles = StyleSheet.create({
   safeAreaProvider: {
@@ -77,6 +78,7 @@ export function SessionRecoveryScreen({
           </YStack>
         </YStack>
       </Screen>
+      <DiagnosticDialog />
     </SafeAreaProvider>
   )
 }

@@ -19,6 +19,7 @@ import {
   analyticsBlogPostUrl,
   analyticsOptInAtom,
 } from '../../../utils/analytics'
+import {askAboutErrorsAtom} from '../../../utils/diagnostics/prompt'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import openUrl from '../../../utils/openUrl'
 import useSafeGoBack from '../../../utils/useSafeGoBack'
@@ -85,6 +86,12 @@ function AppSettingsDefaultScreen({
             onPress={openUrl(analyticsBlogPostUrl)}
           />
         </Menu>
+        <MenuItem
+          label={t('diagnostics.ask')}
+          icon={InfoCircle}
+          showChevron={false}
+          tag={<Switch valueAtom={askAboutErrorsAtom} />}
+        />
       </YStack>
     </Screen>
   )

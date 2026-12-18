@@ -8,7 +8,7 @@ import {Cause, Duration, Effect, Option, Random, Schema} from 'effect'
 import {atom} from 'jotai'
 import {platform, sessionCountryPrefixAtom} from '../../api'
 import {version} from '../environment'
-import {analyticsRelayAtom} from './relayConfig'
+import {analyticsRelayAtom, type AnalyticsRelay} from './relayConfig'
 
 export class AnalyticsUploadError extends Schema.TaggedError<AnalyticsUploadError>(
   'AnalyticsUploadError'
@@ -42,35 +42,46 @@ export const uploadAnalyticsStateAtom = atom(
     return Option.map(
       get(analyticsRelayAtom),
       (relay) => (state) =>
-        Effect.gen(function* (_) {
-          const request = yield* _(
-            encapsulateRequest({
-              keyConfig: relay.gatewayKeyConfig,
-              plaintext: encodeRelayedAnalyticsState({client, state}),
-            }),
-            Effect.mapError((cause) => new AnalyticsUploadError({cause}))
-          )
-          const relayUrl = yield* _(Random.choice(relay.relayUrls))
-          const response = yield* _(
-            Effect.tryPromise({
-              try: async (signal) =>
-                await fetch(relayUrl, {
-                  method: 'POST',
-                  headers: {'content-type': OHTTP_REQUEST_CONTENT_TYPE},
-                  body: request,
-                  signal,
-                }),
-              catch: (cause) => new AnalyticsUploadError({cause}),
-            }),
-            Effect.timeoutFail({
-              duration: UPLOAD_TIMEOUT,
-              onTimeout: () =>
-                new AnalyticsUploadError({cause: new Cause.TimeoutException()}),
-            })
-          )
-          if (!response.ok)
-            return yield* _(new AnalyticsUploadError({status: response.status}))
-        })
+        postToRelay(relay, encodeRelayedAnalyticsState({client, state})).pipe(
+          Effect.asVoid
+        )
     )
   }
 )
+
+export const postToRelay = (
+  relay: AnalyticsRelay,
+  plaintext: Uint8Array
+): Effect.Effect<Response, AnalyticsUploadError> =>
+  Effect.gen(function* (_) {
+    const request = yield* _(
+      encapsulateRequest({
+        keyConfig: relay.gatewayKeyConfig,
+        plaintext,
+      }),
+      Effect.mapError((cause) => new AnalyticsUploadError({cause}))
+    )
+    const relayUrl = yield* _(Random.choice(relay.relayUrls))
+    const response = yield* _(
+      Effect.tryPromise({
+        try: async (signal) =>
+          await fetch(relayUrl, {
+            method: 'POST',
+            headers: {'content-type': OHTTP_REQUEST_CONTENT_TYPE},
+            body: request,
+            credentials: 'omit',
+            redirect: 'error',
+            signal,
+          }),
+        catch: (cause) => new AnalyticsUploadError({cause}),
+      }),
+      Effect.timeoutFail({
+        duration: UPLOAD_TIMEOUT,
+        onTimeout: () =>
+          new AnalyticsUploadError({cause: new Cause.TimeoutException()}),
+      })
+    )
+    if (!response.ok)
+      return yield* _(new AnalyticsUploadError({status: response.status}))
+    return response
+  })

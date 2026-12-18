@@ -14,6 +14,7 @@ import {SafeAreaProvider} from 'react-native-safe-area-context'
 import {useTheme} from 'tamagui'
 import AnimatedSplashScreen from './AnimatedSplashScreen'
 import BadgeCountManager from './components/BadgeCountManager'
+import DiagnosticDialog from './components/DiagnosticDialog'
 import DisableLogBoxForTests from './components/DisableLogBoxForTests'
 import ErrorAlert from './components/ErrorAlert'
 import {OverlayInfoScreen} from './components/FullscreenWarningScreen'
@@ -29,6 +30,7 @@ import {useRefreshUserOnAnalyticsConsentChange} from './state/refreshUserOnAnaly
 import {useSetRelativeDateFormatting} from './state/useSetRelativeDateFormatting'
 import ThemeProvider from './utils/ThemeProvider'
 import {useFlushAnalyticsOnBackground} from './utils/analytics/useFlushAnalyticsOnBackground'
+import {saveFatalError} from './utils/diagnostics/capture'
 import {useInAppLoadingTasks} from './utils/inAppLoadingTasks/useInAppLoadingTasks'
 import {setLastTimeAppWasRunningToNow} from './utils/lastTimeAppWasRunning'
 import {navigationRef} from './utils/navigation'
@@ -106,6 +108,7 @@ function App(): React.ReactElement {
             <UploadingOfferProgressModal />
           </LoadingOverlayProvider>
           <GlobalDialog />
+          <DiagnosticDialog />
           <UserFeedbackDialog />
           <ErrorAlert />
           <ToastNotification />
@@ -129,12 +132,21 @@ const AppStatusBar = (): React.ReactElement => {
   return <StatusBar style={isDarkTheme ? 'light' : 'dark'} />
 }
 
-export default function _(): React.ReactElement {
-  return (
-    <ThemeProvider>
-      <AnimatedSplashScreen>
-        <App />
-      </AnimatedSplashScreen>
-    </ThemeProvider>
-  )
+// React can send uncaught render and effect errors straight to native,
+// bypassing ErrorUtils. Preserve the JS positions before propagating the crash.
+export default class AppRoot extends React.Component {
+  componentDidCatch(error: Error): never {
+    saveFatalError(error)
+    throw error
+  }
+
+  render(): React.ReactElement {
+    return (
+      <ThemeProvider>
+        <AnimatedSplashScreen>
+          <App />
+        </AnimatedSplashScreen>
+      </ThemeProvider>
+    )
+  }
 }

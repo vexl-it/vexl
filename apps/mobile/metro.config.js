@@ -7,7 +7,27 @@ const projectRoot = __dirname
 // This can be replaced with a workspace-root resolver if Metro needs it.
 // const workspaceRoot = path.resolve(projectRoot, '../..')
 
-const config = getDefaultConfig(projectRoot)
+const config = getDefaultConfig(projectRoot, {
+  // Expo computes this once per bundle, before serializing its source map.
+  unstable_beforeAssetSerializationPlugins: [
+    ({premodules, debugId}) => {
+      if (!debugId) return premodules
+      // This runs before React Native defines the global alias.
+      const code = `globalThis.vexlBundleDebugId = "vexl-symbols-${debugId}";`
+      return [
+        ...premodules,
+        {
+          path: 'vexlBundleDebugId',
+          getSource: () => Buffer.from(code),
+          dependencies: new Map(),
+          output: [
+            {type: 'js/script/virtual', data: {code, lineCount: 1, map: []}},
+          ],
+        },
+      ]
+    },
+  ],
+})
 
 config.resolver.unstable_enablePackageExports = false
 

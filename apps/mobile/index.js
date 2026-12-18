@@ -9,6 +9,9 @@ import './src/utils/setupCrypto'
 
 // Order matters: runs before MMKV creates its directory on first use.
 import './src/utils/setupBackupExclusion'
+
+import './src/utils/diagnostics/start'
+
 // INITIAL SETUP - KEEP THIS AT THE TOP
 import '@vexl-next/ui/src/config/tamagui.config'
 import 'intl-pluralrules'
@@ -30,6 +33,7 @@ import {BACKGROUND_NOTIFICATION_HEADLESS_TASK} from '@vexl-next/expo-background-
 import {registerRootComponent} from 'expo'
 import {AppRegistry} from 'react-native'
 import App from './src/App'
+import {startErrorPrompts} from './src/utils/diagnostics/prompt'
 import {detectMmkvDataLoss} from './src/utils/mmkv/detectMmkvDataLoss'
 
 // polyfill Array.at() function
@@ -45,6 +49,8 @@ if (![].toSorted) {
     return [...this].sort(...arg)
   }
 }
+
+startErrorPrompts()
 
 // TODO: Temporary diagnostic for silent MMKV data wipes. Remove with the sentinel.
 detectMmkvDataLoss()

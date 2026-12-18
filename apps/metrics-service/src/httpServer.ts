@@ -11,7 +11,10 @@ import {NodeHttpServerLiveWithPortFromEnv} from '@vexl-next/server-utils/src/Nod
 import {RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
 import {rateLimitingMiddlewareLayer} from '@vexl-next/server-utils/src/RateLimiting/rateLimitngMiddlewareLayer'
 import {Effect, Layer, Option} from 'effect/index'
-import {relayAnalyticsState} from './routes/relayAnalyticsState'
+import {
+  relayAnalyticsState,
+  relayDiagnostic,
+} from './routes/relayAnalyticsState'
 import {reportNotificationInteraction} from './routes/reportNotificationInteraction'
 import {ANALYTICS_BODY_SIZE_LIMIT_BYTES} from './utils/analyticsStateRules'
 
@@ -22,6 +25,7 @@ const RootApiGroupLive = HttpApiBuilder.group(
     h
       .handle('reportNotificationInteraction', reportNotificationInteraction)
       .handle('relayAnalyticsState', relayAnalyticsState)
+      .handle('relayDiagnostic', relayDiagnostic)
 )
 
 const declaredBodySize = (

@@ -215,6 +215,13 @@ export const typographyVariantStyles = {
     lineHeight: 18,
     letterSpacing: -0.56,
   },
+  code: {
+    fontFamily: '$code',
+    fontSize: 14,
+    fontWeight: '400',
+    lineHeight: 20,
+    letterSpacing: 0,
+  },
   micro: {
     fontFamily: '$body',
     fontSize: '$1',

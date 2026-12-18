@@ -98,8 +98,10 @@ jobs:
             echo "- Commit: ${{ github.sha }}"
             echo ""
           } >> "$GITHUB_STEP_SUMMARY"
+          BUNDLE_FLAGS=()
           for CHANNEL in "${{ inputs.environment }}" "${{ inputs.environment }}-apk"; do
-            eas update --channel "$CHANNEL" --environment production --message "OTA (${REASON}) @ ${GITHUB_SHA::7}" --non-interactive --json > update.json
+            eas update --channel "$CHANNEL" --environment production --message "OTA (${REASON}) @ ${GITHUB_SHA::7}" --non-interactive --json "${BUNDLE_FLAGS[@]}" > update.json
+            BUNDLE_FLAGS=(--skip-bundler)
             jq -r --arg channel "$CHANNEL" \
               '(if type == "array" then . else [.] end)[] |
                "- channel `\($channel)` / \(.platform) / runtime `\(.runtimeVersion)` → [update group](https://expo.dev/accounts/vexlit/projects/vexl/updates/\(.group))"' \
@@ -110,3 +112,21 @@ jobs:
             echo "**Verify reach:** the update only lands on binaries whose runtime matches the values above. Compare against the latest store build's runtime on the [EAS dashboard](https://expo.dev/accounts/vexlit/projects/vexl)."
           } >> "$GITHUB_STEP_SUMMARY"
         working-directory: apps/mobile
+      - name: Archive private diagnostic symbols
+        working-directory: apps/mobile
+        env:
+          DIAGNOSTICS_BUCKET_URL: ${{ secrets.DIAGNOSTICS_BUCKET_URL }}
+          DIAGNOSTICS_REGION: ${{ secrets.DIAGNOSTICS_REGION }}
+          DIAGNOSTICS_ACCESS_KEY: ${{ secrets.DIAGNOSTICS_ACCESS_KEY }}
+          DIAGNOSTICS_SECRET_KEY: ${{ secrets.DIAGNOSTICS_SECRET_KEY }}
+        run: |
+          if [[ -z "$DIAGNOSTICS_BUCKET_URL" ]]; then
+            warning="No private diagnostics bucket configured. Skipped OTA symbol upload."
+          elif ! bash scripts/archive-symbols.sh ota; then
+            warning="OTA symbol upload failed. Check the archive before relying on stack locations."
+          else
+            echo "Uploaded private OTA symbols for both platforms." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::warning::$warning"
+          echo "**Warning** $warning" >> "$GITHUB_STEP_SUMMARY"

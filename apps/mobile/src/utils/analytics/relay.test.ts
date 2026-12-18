@@ -73,6 +73,8 @@ describe('uploadAnalyticsStateAtom', () => {
       method: 'POST',
       headers: {'content-type': 'message/ohttp-req'},
       body: expect.any(Uint8Array),
+      credentials: 'omit',
+      redirect: 'error',
       signal: expect.any(AbortSignal),
     })
 
@@ -83,6 +85,11 @@ describe('uploadAnalyticsStateAtom', () => {
       client: {platform: 'IOS', semver: version, prefix: 420},
       state,
     })
+  })
+
+  it('accepts an empty analytics success response without a content type', async () => {
+    fetchMock.mockResolvedValue(new Response(null, {status: 200}))
+    await Effect.runPromise(upload(state))
   })
 
   it('fails with the response status when the relay does not accept', async () => {

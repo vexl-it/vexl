@@ -24,6 +24,7 @@ const typographyVariants: ReadonlyArray<{
   {label: 'Description', variant: 'description'},
   {label: 'TabSmallBold', variant: 'tabSmallBold'},
   {label: 'TabSmall', variant: 'tabSmall'},
+  {label: 'Code', variant: 'code'},
   {label: 'Micro', variant: 'micro'},
 ]
 

@@ -37,6 +37,7 @@ const NAV_ICONS: Record<NavigationItemId, Icon> = {
   productNotifications: BellIcon,
   shortLinks: LinkIcon,
   analytics: BarChartIcon,
+  diagnostics: FileTextIcon,
   admins: ShieldIcon,
 }
 

@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "modules": ["VexlDiagnosticsModule"],
+    "appDelegateSubscribers": ["DiagnosticsSubscriber"]
+  },
+  "android": {
+    "modules": ["it.vexl.diagnostics.VexlDiagnosticsModule"]
+  }
+}

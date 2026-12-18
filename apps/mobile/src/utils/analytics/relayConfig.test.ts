@@ -86,45 +86,55 @@ describe('analytics relays', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('recovers a failed approved report for a manual retry with statistics off', async () => {
-    const session = createStore()
-    session.set(pendingReportAtom, {
-      diagnostic: 1,
-      platform: 'IOS',
-      version: '26.12.3',
-      stack: {kind: 'javascript', severity: 'fatal', frames: ['js:1:23']},
-    })
-    const pending = session.get(pendingReportAtom)
-    if (!pending) throw new Error('Missing fixture')
-    fetchMock
-      .mockResolvedValueOnce(new Response(null, {status: 503}))
-      .mockResolvedValueOnce(
-        Response.json(
-          signed({revision: bundled.revision + 1, stage: newerRelay})
+  it.each([
+    new Response(null, {status: 503}),
+    new Response('<html/>', {status: 200}),
+  ])(
+    'keeps a failed approved report retryable with statistics off (%#)',
+    async (response) => {
+      const session = createStore()
+      session.set(pendingReportAtom, {
+        diagnostic: 1,
+        platform: 'IOS',
+        version: '26.12.3',
+        stack: {kind: 'javascript', severity: 'fatal', frames: ['js:1:23']},
+      })
+      const pending = session.get(pendingReportAtom)
+      if (!pending) throw new Error('Missing fixture')
+      fetchMock
+        .mockResolvedValueOnce(response)
+        .mockResolvedValueOnce(
+          Response.json(
+            signed({revision: bundled.revision + 1, stage: newerRelay})
+          )
         )
-      )
-      .mockResolvedValueOnce(
-        new Response(null, {
-          status: 200,
-          headers: {'content-type': 'message/ohttp-res'},
-        })
-      )
+        .mockResolvedValueOnce(
+          new Response(null, {
+            status: 200,
+            headers: {'content-type': 'message/ohttp-res'},
+          })
+        )
 
-    const send = async (): Promise<boolean> =>
-      await Effect.runPromise(session.set(sendReportAtom, pending))
-    expect(await send()).toBe(false)
-    expect(fetchMock).toHaveBeenCalledTimes(2)
-    expect(fetchMock.mock.calls[1]).toEqual([
-      expect.stringContaining('https://raw.githubusercontent.com/'),
-      {credentials: 'omit', redirect: 'error', signal: expect.any(AbortSignal)},
-    ])
-    expect(session.get(analyticsOptInAtom)).toBe(false)
-    expect(session.get(analyticsRelayAtom)).toEqual(
-      Option.fromNullable(bundled.stage)
-    )
-    expect(await send()).toBe(true)
-    expect(fetchMock.mock.calls[2][0]).toBe(newerRelay.relayUrls[0])
-  })
+      const send = async (): Promise<boolean> =>
+        await Effect.runPromise(session.set(sendReportAtom, pending))
+      expect(await send()).toBe(false)
+      expect(fetchMock).toHaveBeenCalledTimes(2)
+      expect(fetchMock.mock.calls[1]).toEqual([
+        expect.stringContaining('https://raw.githubusercontent.com/'),
+        {
+          credentials: 'omit',
+          redirect: 'error',
+          signal: expect.any(AbortSignal),
+        },
+      ])
+      expect(session.get(analyticsOptInAtom)).toBe(false)
+      expect(session.get(analyticsRelayAtom)).toEqual(
+        Option.fromNullable(bundled.stage)
+      )
+      expect(await send()).toBe(true)
+      expect(fetchMock.mock.calls[2][0]).toBe(newerRelay.relayUrls[0])
+    }
+  )
 
   it('ignores an invalid or plain http relay list and retries it at most once a day', async () => {
     store.set(preferencesAtom, (old) => ({...old, analyticsConsent: 'granted'}))

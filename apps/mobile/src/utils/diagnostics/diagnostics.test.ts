@@ -1,8 +1,8 @@
 import {decapsulateRequest} from '@vexl-next/cryptography/src/operations/ohttp'
 import {OhttpGatewaySecret} from '@vexl-next/cryptography/src/operations/ohttp.brand'
-import {Effect, Option} from 'effect'
+import {Effect, Either, Option} from 'effect'
 import {requireOptionalNativeModule} from 'expo'
-import {getDefaultStore} from 'jotai'
+import {createStore, getDefaultStore} from 'jotai'
 import reportError, {onReportedError, reportErrorE} from '../reportError'
 import {
   markCrashPresented,
@@ -28,7 +28,10 @@ jest.mock('expo', () => ({requireOptionalNativeModule: jest.fn()}))
 jest.mock('../mmkv/effectMmkv', () => ({
   storage: {
     setJSON: jest.fn(),
-    _storage: {getString: jest.fn(), remove: jest.fn()},
+    getVerified: jest.fn(() =>
+      jest.requireActual('effect').Either.left('unavailable')
+    ),
+    _storage: {remove: jest.fn()},
   },
 }))
 jest.mock('../analytics/relayConfig', () => ({
@@ -58,7 +61,7 @@ afterEach(() => {
   jest.clearAllMocks()
 })
 it('only sends the exact reviewed fields after explicit approval, even with arbitrary caller data', async () => {
-  const store = getDefaultStore()
+  const store = createStore()
   const fetchMock = jest.fn().mockResolvedValue(
     new Response(null, {
       status: 200,
@@ -66,7 +69,7 @@ it('only sends the exact reviewed fields after explicit approval, even with arbi
     })
   )
   global.fetch = fetchMock
-  startErrorPrompts()
+  startErrorPrompts(store)
   reportError('error', sensitive, extras)
   expect(store.get(pendingReportAtom)).toBeNull()
   store.set(askAboutErrorsAtom, true)
@@ -131,7 +134,7 @@ it('saves only fatal JS positions and stages them on the next launch', () => {
     frames: ['js:1:321'],
   })
   expect(JSON.stringify(crash)).not.toContain('private')
-  storage._storage.getString.mockReturnValueOnce(JSON.stringify(crash))
+  storage.getVerified.mockReturnValueOnce(Either.right(crash))
   startDiagnostics()
   expect(getDefaultStore().get(pendingReportAtom)).toEqual(crash)
   expect(storage._storage.remove).not.toHaveBeenCalled()
@@ -167,10 +170,12 @@ it('preserves the original ErrorUtils handler and saves only fatal positions', (
   }
 })
 
-it('keeps valid native positions when a vendor frame is malformed', async () => {
+it('keeps valid native frames in memory despite a malformed frame and unavailable storage', async () => {
   const {storage} = jest.requireMock('../mmkv/effectMmkv')
-  const write = jest.fn()
-  storage.setJSON.mockReturnValue(write)
+  const write = jest.fn(() => {
+    throw new Error('unavailable')
+  })
+  storage.setJSON.mockReturnValueOnce(write)
   const good = 'jvm:example.App.render:7'
   const takeCrash = async (): Promise<string[]> => ['private', good]
   jest.mocked(requireOptionalNativeModule).mockReturnValueOnce({takeCrash})
@@ -180,5 +185,6 @@ it('keeps valid native positions when a vendor frame is malformed', async () => 
     kind: 'native',
     frames: [good],
   })
+  expect(write).toHaveBeenCalledTimes(1)
   expect(JSON.stringify(write.mock.calls)).not.toContain('private')
 })

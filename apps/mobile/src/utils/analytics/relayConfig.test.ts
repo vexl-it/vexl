@@ -103,7 +103,12 @@ describe('analytics relays', () => {
           signed({revision: bundled.revision + 1, stage: newerRelay})
         )
       )
-      .mockResolvedValueOnce(new Response(null, {status: 200}))
+      .mockResolvedValueOnce(
+        new Response(null, {
+          status: 200,
+          headers: {'content-type': 'message/ohttp-res'},
+        })
+      )
 
     const send = async (): Promise<boolean> =>
       await Effect.runPromise(session.set(sendReportAtom, pending))

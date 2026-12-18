@@ -30,6 +30,7 @@ import {useRefreshUserOnAnalyticsConsentChange} from './state/refreshUserOnAnaly
 import {useSetRelativeDateFormatting} from './state/useSetRelativeDateFormatting'
 import ThemeProvider from './utils/ThemeProvider'
 import {useFlushAnalyticsOnBackground} from './utils/analytics/useFlushAnalyticsOnBackground'
+import {saveFatalError} from './utils/diagnostics/capture'
 import {useInAppLoadingTasks} from './utils/inAppLoadingTasks/useInAppLoadingTasks'
 import {setLastTimeAppWasRunningToNow} from './utils/lastTimeAppWasRunning'
 import {navigationRef} from './utils/navigation'
@@ -131,12 +132,21 @@ const AppStatusBar = (): React.ReactElement => {
   return <StatusBar style={isDarkTheme ? 'light' : 'dark'} />
 }
 
-export default function _(): React.ReactElement {
-  return (
-    <ThemeProvider>
-      <AnimatedSplashScreen>
-        <App />
-      </AnimatedSplashScreen>
-    </ThemeProvider>
-  )
+// React can send uncaught render and effect errors straight to native,
+// bypassing ErrorUtils. Preserve the JS positions before propagating the crash.
+export default class AppRoot extends React.Component {
+  componentDidCatch(error: Error): never {
+    saveFatalError(error)
+    throw error
+  }
+
+  render(): React.ReactElement {
+    return (
+      <ThemeProvider>
+        <AnimatedSplashScreen>
+          <App />
+        </AnimatedSplashScreen>
+      </ThemeProvider>
+    )
+  }
 }

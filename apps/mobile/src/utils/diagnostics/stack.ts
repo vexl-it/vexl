@@ -1,4 +1,7 @@
-import {DiagnosticStack} from '@vexl-next/rest-api/src/services/metrics/diagnostics'
+import {
+  DiagnosticStack,
+  JsFrame,
+} from '@vexl-next/rest-api/src/services/metrics/diagnostics'
 import {Array, Option, Schema} from 'effect'
 
 declare global {
@@ -13,7 +16,7 @@ export const jsStack = (
   Schema.decodeUnknownOption(DiagnosticStack)({
     kind,
     severity,
-    frames: Array.take(frames, 20),
+    frames: Array.take(Array.filter(frames, Schema.is(JsFrame)), 20),
     bundle: globalThis.vexlBundleDebugId?.replace(/^vexl-symbols-/, ''),
   })
 

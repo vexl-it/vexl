@@ -94,6 +94,13 @@ describe('uploadAnalyticsStateAtom', () => {
     expect(error).toEqual(new AnalyticsUploadError({status: 400}))
   })
 
+  it('keeps a portal success page retryable', async () => {
+    fetchMock.mockResolvedValue(new Response('<html/>', {status: 200}))
+
+    const error = await Effect.runPromise(Effect.flip(upload(state)))
+    expect(isRejectedByGateway(error)).toBe(false)
+  })
+
   it('aborts the request and stays retryable when the relay never answers', async () => {
     jest.useFakeTimers()
     const requested = new Promise<AbortSignal>((resolve) => {

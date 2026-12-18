@@ -21,30 +21,19 @@ import React, {useEffect, useRef, useState} from 'react'
 import {Modal, ScrollView, useWindowDimensions} from 'react-native'
 import {useTheme} from 'tamagui'
 import {
+  checkingNativeCrashAtom,
   markCrashPresented,
   pendingReportAtom,
 } from '../utils/diagnostics/capture'
-import {
-  askAboutErrorsAtom,
-  offerErrorAtom,
-  sendReportAtom,
-} from '../utils/diagnostics/prompt'
+import {sendReportAtom} from '../utils/diagnostics/prompt'
 import {shareReportFile} from '../utils/diagnostics/shareReportFile'
 import {useTranslation} from '../utils/localization/I18nProvider'
-import {onReportedError} from '../utils/reportError'
 import DiagnosticReportPreview, {platformName} from './DiagnosticReportPreview'
 
 export default function DiagnosticDialog(): React.ReactElement | null {
-  const ask = useAtomValue(askAboutErrorsAtom)
-  const offer = useSetAtom(offerErrorAtom)
-  const [report, setReport] = useAtom(pendingReportAtom)
-  useEffect(() => {
-    if (!ask) return
-    onReportedError(offer)
-    return () => {
-      onReportedError(undefined)
-    }
-  }, [ask, offer])
+  const [pending, setReport] = useAtom(pendingReportAtom)
+  // Never replace a handled report under review with a late native crash.
+  const report = useAtomValue(checkingNativeCrashAtom) ? null : pending
   useEffect(() => {
     if (report && report.stack.kind !== 'handled') markCrashPresented()
   }, [report])

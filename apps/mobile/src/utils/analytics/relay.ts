@@ -3,6 +3,7 @@ import {encapsulateRequest} from '@vexl-next/cryptography/src/operations/ohttp'
 import {
   encodeRelayedAnalyticsState,
   OHTTP_REQUEST_CONTENT_TYPE,
+  OHTTP_RESPONSE_CONTENT_TYPE,
 } from '@vexl-next/rest-api/src/services/metrics/contracts'
 import {Cause, Duration, Effect, Option, Random, Schema} from 'effect'
 import {atom} from 'jotai'
@@ -79,6 +80,14 @@ export const postToRelay = (
           new AnalyticsUploadError({cause: new Cause.TimeoutException()}),
       })
     )
-    if (!response.ok)
+    // A portal or misconfigured proxy can return an HTML success page.
+    if (
+      response.status !== 200 ||
+      response.headers
+        .get('content-type')
+        ?.split(';')[0]
+        ?.trim()
+        .toLowerCase() !== OHTTP_RESPONSE_CONTENT_TYPE
+    )
       return yield* _(new AnalyticsUploadError({status: response.status}))
   })

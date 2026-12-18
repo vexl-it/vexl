@@ -81,11 +81,6 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile --filter @vexl-next/mobile-app...
       - name: Publish update to both channels
-        env:
-          DIAGNOSTICS_BUCKET_URL: ${{ secrets.DIAGNOSTICS_BUCKET_URL }}
-          DIAGNOSTICS_REGION: ${{ secrets.DIAGNOSTICS_REGION }}
-          DIAGNOSTICS_ACCESS_KEY: ${{ secrets.DIAGNOSTICS_ACCESS_KEY }}
-          DIAGNOSTICS_SECRET_KEY: ${{ secrets.DIAGNOSTICS_SECRET_KEY }}
         # Store builds and APK builds listen on separate channels
         # (<env> and <env>-apk), so publish to both.
         #
@@ -112,9 +107,26 @@ jobs:
                "- channel `\($channel)` / \(.platform) / runtime `\(.runtimeVersion)` → [update group](https://expo.dev/accounts/vexlit/projects/vexl/updates/\(.group))"' \
               update.json >> "$GITHUB_STEP_SUMMARY"
           done
-          bash scripts/archive-symbols.sh ota
           {
             echo ""
             echo "**Verify reach:** the update only lands on binaries whose runtime matches the values above. Compare against the latest store build's runtime on the [EAS dashboard](https://expo.dev/accounts/vexlit/projects/vexl)."
           } >> "$GITHUB_STEP_SUMMARY"
         working-directory: apps/mobile
+      - name: Archive private diagnostic symbols
+        working-directory: apps/mobile
+        env:
+          DIAGNOSTICS_BUCKET_URL: ${{ secrets.DIAGNOSTICS_BUCKET_URL }}
+          DIAGNOSTICS_REGION: ${{ secrets.DIAGNOSTICS_REGION }}
+          DIAGNOSTICS_ACCESS_KEY: ${{ secrets.DIAGNOSTICS_ACCESS_KEY }}
+          DIAGNOSTICS_SECRET_KEY: ${{ secrets.DIAGNOSTICS_SECRET_KEY }}
+        run: |
+          if [[ -z "$DIAGNOSTICS_BUCKET_URL" ]]; then
+            warning="No private diagnostics bucket configured. Skipped OTA symbol upload."
+          elif ! bash scripts/archive-symbols.sh ota; then
+            warning="OTA symbol upload failed. Check the archive before relying on stack locations."
+          else
+            echo "Uploaded private OTA symbols for both platforms." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::warning::$warning"
+          echo "**Warning** $warning" >> "$GITHUB_STEP_SUMMARY"

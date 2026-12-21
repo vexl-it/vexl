@@ -142,7 +142,7 @@ export const logoutActionAtom = atom(null, async (get, set) => {
                 : 'account.deleteAccountProgress.deletingOffersProgress',
               {
                 current: formatInteger(stepCompleted, formattingLocale),
-                total: formatInteger(stepTotal, formattingLocale),
+                count: stepTotal,
               }
             ),
           })

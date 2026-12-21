@@ -1,5 +1,9 @@
 import {useFocusEffect} from '@react-navigation/native'
-import {ClubCode} from '@vexl-next/domain/src/general/clubs'
+import {
+  CLUB_CODE_ALPHABET,
+  CLUB_CODE_LENGTH,
+  ClubCode,
+} from '@vexl-next/domain/src/general/clubs'
 import {
   ArrowLeft,
   Button,
@@ -9,20 +13,20 @@ import {
   XStack,
   YStack,
 } from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
-import {Array, Effect, pipe, Schema} from 'effect'
-import {useAtomValue, useSetAtom} from 'jotai'
+import {Array, Effect, Schema} from 'effect'
+import {useSetAtom} from 'jotai'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
 import {Keyboard, TextInput, TouchableOpacity} from 'react-native'
 import {type JoinClubFlowStackScreenProps} from '../../../../navigationTypes'
 import {validateCodeToJoinClubActionAtom} from '../../../../state/clubs/atom/submitCodeToJoinClubActionAtom'
 import {dismissKeyboardAndResolveOnLayoutUpdate} from '../../../../utils/dismissKeyboardPromise'
 import {useTranslation} from '../../../../utils/localization/I18nProvider'
-import {accessCodeMolecule, CODE_LENGTH} from '../../atoms'
+import {clubToJoinAtom} from '../../atoms'
 
 type Props = JoinClubFlowStackScreenProps<'FillClubAccessCodeScreen'>
 
 const codeBoxHeight = 48
+const invalidCharacters = new RegExp(`[^${CLUB_CODE_ALPHABET}]`, 'g')
 
 function CodeBox({
   disabled,
@@ -42,7 +46,8 @@ function CodeBox({
       borderWidth={1}
       height={codeBoxHeight}
       justifyContent="center"
-      width={50}
+      flex={1}
+      maxWidth="$10"
     >
       <Typography
         color={disabled ? '$foregroundSecondary' : '$foregroundPrimary'}
@@ -62,31 +67,16 @@ function FillClubAccessCodeScreen({
   const inputRef = useRef<TextInput>(null)
   const submitInProgressRef = useRef(false)
   const [submitInProgress, setSubmitInProgress] = useState(false)
-  const {
-    accessCodeAtom,
-    handleAccessCodeElementChangeActionAtom,
-    isCodeFilledAtom,
-    isCodeInvalidAtom,
-  } = useMolecule(accessCodeMolecule)
-  const accessCode = useAtomValue(accessCodeAtom)
-  const isCodeInvalid = useAtomValue(isCodeInvalidAtom)
-  const isCodeFilled = useAtomValue(isCodeFilledAtom)
-  const handleAccessCodeElementChange = useSetAtom(
-    handleAccessCodeElementChangeActionAtom
-  )
-  const setIsCodeInvalid = useSetAtom(isCodeInvalidAtom)
+  const [accessCode, setAccessCode] = useState<string>(route.params?.code ?? '')
+  const [isCodeInvalid, setIsCodeInvalid] = useState(false)
+  const setClubToJoin = useSetAtom(clubToJoinAtom)
+  const isCodeFilled = Schema.is(ClubCode)(accessCode)
   const validateCodeToJoinClub = useSetAtom(validateCodeToJoinClubActionAtom)
   const autoSubmitted = useRef(false)
 
-  useEffect(() => {
-    if (route.params?.code) {
-      handleAccessCodeElementChange(route.params.code)
-    }
-  }, [handleAccessCodeElementChange, route.params?.code])
-
   const submitCode = useCallback(
-    (code: string): void => {
-      if (code.length !== CODE_LENGTH || submitInProgressRef.current) return
+    (clubCode: ClubCode): void => {
+      if (submitInProgressRef.current) return
 
       submitInProgressRef.current = true
       setSubmitInProgress(true)
@@ -94,7 +84,6 @@ function FillClubAccessCodeScreen({
 
       void Effect.runPromise(
         Effect.gen(function* (_) {
-          const clubCode = yield* _(Schema.decode(ClubCode)(code))
           const success = yield* _(
             validateCodeToJoinClub({
               code: clubCode,
@@ -114,7 +103,7 @@ function FillClubAccessCodeScreen({
         setSubmitInProgress(false)
       })
     },
-    [navigation, setIsCodeInvalid, validateCodeToJoinClub]
+    [navigation, validateCodeToJoinClub]
   )
 
   useEffect(() => {
@@ -123,7 +112,7 @@ function FillClubAccessCodeScreen({
     }
 
     autoSubmitted.current = true
-    submitCode(accessCode.join(''))
+    submitCode(accessCode)
   }, [accessCode, isCodeFilled, route.params?.autoSubmit, submitCode])
 
   useFocusEffect(
@@ -172,7 +161,7 @@ function FillClubAccessCodeScreen({
           disabled={!isCodeFilled || submitInProgress}
           variant="primary"
           onPress={() => {
-            submitCode(accessCode.join(''))
+            if (isCodeFilled) submitCode(accessCode)
           }}
         >
           {t('clubs.joinClub')}
@@ -201,11 +190,16 @@ function FillClubAccessCodeScreen({
               autoFocus
               caretHidden
               editable={!submitInProgress}
-              keyboardType="number-pad"
-              maxLength={CODE_LENGTH}
+              autoCapitalize="none"
+              autoCorrect={false}
+              spellCheck={false}
+              maxLength={CLUB_CODE_LENGTH}
               onChangeText={(value) => {
-                const code = value.replace(/\D/g, '').substring(0, CODE_LENGTH)
-                handleAccessCodeElementChange(code)
+                setIsCodeInvalid(false)
+                setClubToJoin(null)
+                setAccessCode(
+                  value.toLowerCase().replace(invalidCharacters, '')
+                )
               }}
               ref={inputRef}
               style={{
@@ -214,19 +208,17 @@ function FillClubAccessCodeScreen({
                 position: 'absolute',
                 width: '100%',
               }}
-              value={accessCode.join('')}
+              value={accessCode}
             />
             <XStack gap="$2" justifyContent="center">
-              {pipe(
-                Array.makeBy(CODE_LENGTH, (index) => (
-                  <CodeBox
-                    key={index}
-                    disabled={submitInProgress}
-                    invalid={isCodeInvalid}
-                    value={accessCode[index]}
-                  />
-                ))
-              )}
+              {Array.makeBy(CLUB_CODE_LENGTH, (index) => (
+                <CodeBox
+                  key={index}
+                  disabled={submitInProgress}
+                  invalid={isCodeInvalid}
+                  value={accessCode[index]}
+                />
+              ))}
             </XStack>
             {!!submitInProgress && (
               <Typography

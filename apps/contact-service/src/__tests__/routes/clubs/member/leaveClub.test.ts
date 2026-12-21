@@ -135,7 +135,7 @@ describe('Leave club', () => {
             clubId,
             createdByMemberId: member.id,
             forAdmin: false,
-            code: Schema.decodeSync(ClubCode)('111111'),
+            code: Schema.decodeSync(ClubCode)('a2b3c4d5e6'),
           })
         )
 

@@ -8,7 +8,6 @@ import {
   tokens,
   useTheme,
 } from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
 import {Effect} from 'effect'
 import {CameraView, type BarcodeScanningResult} from 'expo-camera'
 import {StatusBar} from 'expo-status-bar'
@@ -22,7 +21,10 @@ import {enableHiddenFeatures} from '../../../utils/environment'
 import {handleCameraPermissionsActionAtom} from '../../../utils/handleCameraPermissions'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import {getQrScannerLayout} from '../../ScanQrCodeScreen/getQrScannerLayout'
-import {accessCodeMolecule} from '../atoms'
+import {
+  getClubQrCodeFromDeviceImageLibraryActionAtom,
+  handleCodeScannedActionAtom,
+} from '../atoms'
 import {showClubAccessDialogActionAtom} from '../utils/showClubAccessDialogActionAtom'
 
 type Props = JoinClubFlowStackScreenProps<'ScanClubQrCodeScreen'>
@@ -41,10 +43,6 @@ function ScanClubQrCodeScreen({navigation}: Props): React.ReactElement {
   const {top, bottom} = useSafeAreaInsets()
   const {height, width} = useWindowDimensions()
   const [permissionsGranted, setPermissionsGranted] = useState(false)
-  const {getClubQrCodeFromDeviceImageLibraryActionAtom} =
-    useMolecule(accessCodeMolecule)
-
-  const {handleCodeScannedActionAtom} = useMolecule(accessCodeMolecule)
   const handleCameraPermissions = useSetAtom(handleCameraPermissionsActionAtom)
   const handleCodeScanned = useSetAtom(handleCodeScannedActionAtom)
   const showClubAccessDialog = useSetAtom(showClubAccessDialogActionAtom)

@@ -38,6 +38,7 @@ import drop_legacy_notification_token_columns from './migrations/0033_drop_legac
 import add_banned_number_table from './migrations/0034_add_banned_number_table'
 import add_analytics_consent_to_users from './migrations/0035_add_analytics_consent_to_users'
 import add_user_extra_number_table from './migrations/0036_add_user_extra_number_table'
+import retire_six_digit_club_invites from './migrations/0037_retire_six_digit_club_invites'
 
 const migrations = [
   {
@@ -220,6 +221,11 @@ const migrations = [
     id: 36,
     name: 'add_user_extra_number_table',
     migrationEffect: add_user_extra_number_table,
+  },
+  {
+    id: 37,
+    name: 'retire_six_digit_club_invites',
+    migrationEffect: retire_six_digit_club_invites,
   },
 ] as const
 

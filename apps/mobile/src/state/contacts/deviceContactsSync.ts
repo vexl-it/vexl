@@ -173,11 +173,14 @@ export function addNumbersInPhone(
   )
 }
 
+const MIN_REMOVED_NUMBERS_LIMIT = 3
+
 /**
  * Active numbers to remove from the network. A number is kept while any of its
  * contacts was added in Vexl. None when it would take out more than half of
  * the active phone contacts - that is more likely a bad read than the user
- * deleting contacts.
+ * deleting contacts. A few numbers are always removed, so a small network can
+ * follow the phone too.
  */
 export function findNumbersToRemoveFromNetwork(
   storedContacts: readonly StoredContact[],
@@ -194,7 +197,11 @@ export function findNumbersToRemoveFromNetwork(
   const numbersToRemove = Array.filter(activePhoneNumbers, (number) =>
     numbersDeletedFromPhone.has(number)
   )
-  return numbersToRemove.length * 2 > activePhoneNumbers.length
+  const limit = Math.max(
+    MIN_REMOVED_NUMBERS_LIMIT,
+    activePhoneNumbers.length / 2
+  )
+  return numbersToRemove.length > limit
     ? Option.none()
     : Option.some(new Set(numbersToRemove))
 }

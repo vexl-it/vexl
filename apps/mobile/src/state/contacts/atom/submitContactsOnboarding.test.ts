@@ -670,6 +670,31 @@ describe('Removing contacts deleted from the phone on resume', () => {
     expect(replaceCalls()).toEqual([{replace: true, count: 7}])
   })
 
+  it('removes the only active contact when it is deleted from the phone', async () => {
+    mockDeviceContactsState.count = 50
+    const store = createStore()
+    await resume(store)
+    await Effect.runPromise(
+      store.set(submitContactsActionAtom, {
+        normalizeAndImportAll: false,
+        numbersToImport: Array.map(
+          Array.take(store.get(normalizedContactsAtom), 1),
+          (contact) => contact.computedValues.normalizedNumber
+        ),
+        showOfferReencryptionDialog: false,
+        manageLoadingOverlay: false,
+      })
+    )
+    expect(store.get(importedContactsCountAtom)).toEqual(1)
+    mockImportContacts.mockClear()
+
+    mockDeviceContactsState.deleted = new Set([0])
+    await resume(store)
+    expect(replaceCalls()).toEqual([{replace: true, count: 0}])
+    expect(store.get(importedContactsCountAtom)).toEqual(0)
+    expect(store.get(storedContactsAtom)).toHaveLength(49)
+  })
+
   it('remembers numbers again once a full read follows an incomplete one', async () => {
     const store = await importAllContacts()
     await resume(store)

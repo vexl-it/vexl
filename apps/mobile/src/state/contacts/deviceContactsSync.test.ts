@@ -258,8 +258,11 @@ describe('findNumbersToRemoveFromNetwork', () => {
     contact({rawNumber: phoneNumber(i), imported: true})
   const first = activeContact(0)
   const second = activeContact(1)
-  const third = activeContact(2)
-  const active = [first, second, third, activeContact(3)]
+  const active = [
+    first,
+    second,
+    ...Array.makeBy(6, (i) => activeContact(i + 2)),
+  ]
 
   it('removes deleted active numbers unless one of their contacts was added in Vexl', () => {
     const addedInVexlDuplicate = contact({
@@ -282,17 +285,31 @@ describe('findNumbersToRemoveFromNetwork', () => {
         contact({rawNumber, imported: true, importedManually: true})
     )
 
+    const half = Array.map(Array.take(active, 4), numberOf)
+
     expect(
       findNumbersToRemoveFromNetwork(
         [...active, ...addedInVexl],
-        new Set(Array.map([first, second, third], numberOf))
+        new Set(Array.map(Array.take(active, 5), numberOf))
       )
     ).toEqual(Option.none())
+    expect(findNumbersToRemoveFromNetwork(active, new Set(half))).toEqual(
+      Option.some(new Set(half))
+    )
+  })
+
+  it('removes a few numbers even when they are most of the active phone contacts', () => {
+    const fewActive = Array.take(active, 3)
+    const all = Array.map(fewActive, numberOf)
+
+    expect(findNumbersToRemoveFromNetwork(fewActive, new Set(all))).toEqual(
+      Option.some(new Set(all))
+    )
     expect(
       findNumbersToRemoveFromNetwork(
-        active,
-        new Set(Array.map([first, second], numberOf))
+        Array.take(active, 4),
+        new Set(Array.map(Array.take(active, 4), numberOf))
       )
-    ).toEqual(Option.some(new Set(Array.map([first, second], numberOf))))
+    ).toEqual(Option.none())
   })
 })

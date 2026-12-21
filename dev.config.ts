@@ -237,7 +237,7 @@ export const serviceConstants = {
     DISABLE_IMPORT_CONTACTS_QUOTA: true,
     // Dev admin token hash (sha256 of a dev admin token). Non-secret dev value.
     ADMIN_TOKEN_HASH: "7yYOmqPGc68kDReiZgSANhqOCB0f/soqXtDjIZ/BhWc=",
-    CLUB_LINK_TEMPLATE: "https://app.vexl.it/link/?type=join-club&code={code}",
+    CLUB_LINK_TEMPLATE: "stagingapp.vexl.it://link/?type=join-club&code={code}",
     CLUB_REMOVE_AFTER_MARKED_AS_DELETED_DAYS: 30,
     CLUB_MEMBER_EXPIRATION_AFTER_DAYS_OF_INACTIVITY: 90,
     CLUB_REPORT_LIMIT_INTERVAL_DAYS: 7,

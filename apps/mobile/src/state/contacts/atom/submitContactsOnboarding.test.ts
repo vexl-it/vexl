@@ -250,7 +250,7 @@ jest.mock('../../notes/atoms/notesState', () => {
 const successfulImport = (request: {
   contacts: readonly string[]
   replace: boolean
-}): Effect.Effect<unknown, ImportContactsQuotaReachedError> => {
+}): Effect.Effect<unknown, Error> => {
   return Effect.succeed({
     imported: true,
     message: 'ok',
@@ -303,6 +303,7 @@ jest.mock('../../../components/NotificationsScreen/state', () => {
 import {
   importedContactsAtom,
   importedContactsCountAtom,
+  lastFullContactsReplaceUnconfirmedAtom,
   needsFullContactsReplaceAfterContactEditAtom,
   normalizedContactsAtom,
   numbersInPhoneAtLastSyncAtom,
@@ -535,7 +536,9 @@ describe('Contact import', () => {
       await Effect.runPromise(store.set(submitContactsActionAtom, selection))
     ).toBe('otherError')
     expect(store.get(storedContactsAtom)).toEqual(before)
-    expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(true)
+    expect(store.get(lastFullContactsReplaceUnconfirmedAtom)).toBe(true)
+    // Stays reserved for a number edit that was not submitted yet.
+    expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(false)
     expect(mockSubmitSteps).toEqual([])
 
     expect(
@@ -549,7 +552,7 @@ describe('Contact import', () => {
     expect(
       Array.map(mockAddingContactsSteps, (step) => step.indicateProgress)
     ).toEqual([{type: 'intermediate'}, {type: 'intermediate'}])
-    expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(false)
+    expect(store.get(lastFullContactsReplaceUnconfirmedAtom)).toBe(false)
     expect(store.get(importedContactsCountAtom)).toBe(1001)
     const updated = store.get(normalizedContactsAtom)
     expect(Array.unsafeGet(updated, 0).flags.imported).toBe(false)
@@ -573,7 +576,7 @@ describe('Contact import', () => {
       )
     ).toBe('otherError')
     expect(store.get(importedContactsCountAtom)).toBe(1000)
-    expect(store.get(needsFullContactsReplaceAfterContactEditAtom)).toBe(false)
+    expect(store.get(lastFullContactsReplaceUnconfirmedAtom)).toBe(false)
     mockImportContacts.mockClear()
     await Effect.runPromise(
       store.set(submitContactsActionAtom, onboardingSubmitParams)

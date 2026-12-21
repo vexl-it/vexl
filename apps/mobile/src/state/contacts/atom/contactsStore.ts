@@ -12,7 +12,11 @@ import {StoredContact, type StoredContactWithComputedValues} from '../domain'
 
 export const contactsStoreAtom = atomWithParsedMmkvStorage(
   'storedContacts',
-  {contacts: [], needsFullContactsReplaceAfterContactEdit: false},
+  {
+    contacts: [],
+    needsFullContactsReplaceAfterContactEdit: false,
+    lastFullContactsReplaceUnconfirmed: false,
+  },
   Schema.Struct({
     contacts: Schema.Array(StoredContact).pipe(Schema.mutable),
     lastImport: Schema.optional(IsoDatetimeString),
@@ -25,6 +29,9 @@ export const contactsStoreAtom = atomWithParsedMmkvStorage(
     numbersInPhoneAtLastSync: Schema.optional(
       Schema.Array(E164PhoneNumberUnsafe)
     ),
+    lastFullContactsReplaceUnconfirmed: Schema.optionalWith(Schema.Boolean, {
+      default: () => false,
+    }),
   })
 )
 
@@ -39,6 +46,15 @@ export const needsFullContactsReplaceAfterContactEditAtom = focusAtom(
 
 export const numbersInPhoneAtLastSyncAtom = focusAtom(contactsStoreAtom, (o) =>
   o.prop('numbersInPhoneAtLastSync')
+)
+
+/**
+ * The server has not confirmed the last full replace, so it may hold either
+ * selection until the next submit replaces the list again.
+ */
+export const lastFullContactsReplaceUnconfirmedAtom = focusAtom(
+  contactsStoreAtom,
+  (o) => o.prop('lastFullContactsReplaceUnconfirmed')
 )
 
 export const importedContactsAtom = atom((get) =>
@@ -146,6 +162,7 @@ export const eraseStoreActionAtom = atom(null, (get, set) => {
     contacts: [],
     lastImport: undefined,
     needsFullContactsReplaceAfterContactEdit: false,
+    lastFullContactsReplaceUnconfirmed: false,
   })
 })
 
@@ -154,6 +171,7 @@ export const eraseImportedContacts = atom(null, (get, set) => {
     contacts: o.contacts.filter((one) => one.flags.importedManually),
     lastImport: undefined,
     needsFullContactsReplaceAfterContactEdit: false,
+    lastFullContactsReplaceUnconfirmed: false,
   }))
 })
 

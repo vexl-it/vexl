@@ -54,6 +54,7 @@ import {
   updateStoredContactImportState,
 } from './contactImportUtils'
 import {
+  lastFullContactsReplaceUnconfirmedAtom,
   lastImportOfContactsAtom,
   needsFullContactsReplaceAfterContactEditAtom,
   storedContactsAtom,
@@ -297,9 +298,9 @@ const determineContactsImportUpdatePlanActionAtom = atom(
       // Older clients marked own numbers imported locally but never sent them.
       // Keep them out of both the removal check and the upload lookup.
       const allContacts = get(contactsWithoutOwnNumbersAtom)
-      const needsFullContactsReplaceAfterContactEdit = get(
-        needsFullContactsReplaceAfterContactEditAtom
-      )
+      const forceFullReplace =
+        get(needsFullContactsReplaceAfterContactEditAtom) ||
+        get(lastFullContactsReplaceUnconfirmedAtom)
       const numbersToImport = contactsImportSource.normalizeAndImportAll
         ? Array.map(allContacts, (one) => one.computedValues.normalizedNumber)
         : contactsImportSource.numbersToImport
@@ -387,7 +388,7 @@ const determineContactsImportUpdatePlanActionAtom = atom(
       return determineContactsImportUpdatePlan({
         contactsThatShouldBeImported: contactsToImport,
         someContactsShouldBeRemovedFromImport,
-        forceFullReplace: needsFullContactsReplaceAfterContactEdit,
+        forceFullReplace,
         resendImportedContacts,
       })
     })
@@ -501,7 +502,7 @@ const importContactsAndUpdateStoredContactsActionAtom = atom(
 
       if (!doIncrementalUpdate) {
         // A lost response can leave the server on the new selection.
-        set(needsFullContactsReplaceAfterContactEditAtom, true)
+        set(lastFullContactsReplaceUnconfirmedAtom, true)
       }
 
       yield* _(
@@ -801,6 +802,7 @@ export const submitContactsActionAtom = atom(
         Schema.decodeSync(IsoDatetimeString)(new Date().toISOString())
       )
       set(needsFullContactsReplaceAfterContactEditAtom, false)
+      set(lastFullContactsReplaceUnconfirmedAtom, false)
 
       set(
         persistentDataAboutReachAtom,

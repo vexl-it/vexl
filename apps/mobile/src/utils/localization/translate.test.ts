@@ -19,7 +19,7 @@ const render = (
 }
 
 describe('plural translations', () => {
-  it.each([
+  it.each<[PluralTranslationKey, readonly string[]]>([
     [
       'marketplace.offersCount',
       ['0 offers', '1 offer', '2 offers', '5 offers', '1,234 offers'],
@@ -38,7 +38,7 @@ describe('plural translations', () => {
       'clubs.members',
       ['0 members', '1 member', '2 members', '5 members', '1,234 members'],
     ],
-  ] as const)('renders %s in English', (key, expected) => {
+  ])('renders %s in English', (key, expected) => {
     expect(render('en', key, [0, 1, 2, 5, 1234])).toEqual(expected)
   })
 

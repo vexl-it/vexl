@@ -11,14 +11,14 @@ Translations live in `packages/localization/locales/<locale>/<group>.json` — f
 
 1. **Write the English copy in `packages/localization/locales/en/<group>.json`.**
    - New copy must follow the Vexl voice — `docs/brand-narrative/` (start with `voice-and-personality.md` and `terminology-and-glossary.md`).
-   - Reuse an existing key if the exact string already exists for the same meaning (search `locales/en/` first).
+   - Reuse an existing key if the exact string already exists for the same meaning (search `locales/en/` first). Check the call sites for quantities, including preformatted numbers, progress labels, accessibility text and notifications. Follow [the plural rules](../../../docs/translating.md#count-dependent-copy) even when the old key has no `{{count}}`.
    - Pick the file matching the feature area (`offers.json`, `chat.json`, `settings.json`, …); the key's first dot-segment should fit the file's existing key families. Only create a new group file for a genuinely new feature area, with no hyphens in the name. Place the key next to related keys, not at the end of the file.
 2. **Run `pnpm generate` in `packages/localization`** and commit the regenerated `src/translations.ts` together with the JSON — that makes the key available and type-checked at `t()` call sites.
-3. **Translate.** Spawn one translator subagent covering the new/changed keys across all shipped locales — model, prompt contents, and translator rules are in `docs/translating.md`. A _changed_ English value counts exactly like a new key: the existing translations are now stale, re-translate them.
-4. **Verify.** Run `pnpm check:translations` in `packages/localization`; done means no error names one of your keys.
+3. **Translate.** Spawn one translator subagent covering all new and changed keys across all shipped locales. Re-translate changed English values even when the keys already exist. Follow `docs/translating.md`. When either English plural form changes, send both forms, the meaning of each number and whether zero can appear. Refresh the whole family in each locale.
+4. **Verify.** Run `pnpm check:translations` in `packages/localization` and review representative counts per `docs/translating.md`. Resolve every error for your keys.
 
 ## Rules
 
-- For countable strings, `en` gets `key_one` + `key_other` (never a bare key) with the raw number as `{count: n}` at the call site (`t` picks the plural form and formats the number); the translator subagent owes each locale its full CLDR plural set (`docs/translating.md`).
+- For each count-dependent message, replace the bare key with English `key_one` and `key_other`. Call `t` with the base key and numeric `count`. In “used of total contacts”, the total controls the noun. Pass `{count: total, used: formatInteger(used, locale)}`.
 - `src/translations.ts` and `src/extraTranslations.ts` are generated — only `pnpm generate` writes them.
 - Legal documents (terms of use, privacy policy, child safety) are not translation keys; they are published from the backoffice through content-service.

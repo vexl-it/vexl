@@ -266,18 +266,6 @@ function checkShippedLocaleFile({locale, fileName, source, data, errors}) {
   const fileMissing = data === undefined
   const missingSuffix = fileMissing ? ' (locale file is missing)' : ''
 
-  const pluralFamilies = new Map()
-  for (const [key, value] of source.entries) {
-    if (!pluralSuffixPattern.test(key)) continue
-    const base = pluralBaseKey(key)
-    if (!pluralFamilies.has(base)) {
-      pluralFamilies.set(base, {placeholders: new Set()})
-    }
-    for (const name of placeholderNames(value)) {
-      pluralFamilies.get(base).placeholders.add(name)
-    }
-  }
-
   for (const [key, enValue] of source.entries) {
     if (pluralSuffixPattern.test(key)) continue
 
@@ -293,26 +281,30 @@ function checkShippedLocaleFile({locale, fileName, source, data, errors}) {
       continue
     }
 
-    const expected = placeholderNames(enValue)
-    const found = placeholderNames(localeValue)
-    const matches =
-      expected.size === found.size &&
-      [...expected].every((name) => found.has(name))
-    if (!matches) {
-      errors.push({
-        type: 'placeholderMismatch',
-        locale,
-        file: fileName,
-        key,
-        message: `${locale}/${fileName}:${key}: placeholders must be ${formatPlaceholderSet(expected)}, found ${formatPlaceholderSet(found)}`,
-      })
-    }
+    checkPlaceholders(
+      locale,
+      fileName,
+      key,
+      placeholderNames(enValue),
+      localeValue,
+      errors
+    )
   }
 
   const requiredCategories = new Intl.PluralRules(locale).resolvedOptions()
     .pluralCategories
 
-  for (const [base, family] of pluralFamilies) {
+  for (const base of source.pluralBases) {
+    if (locale === sourceLocale && source.keys.has(base)) {
+      errors.push({
+        type: 'invalidPluralKey',
+        locale,
+        file: fileName,
+        key: base,
+        message: `${locale}/${fileName}:${base}: remove the bare key alongside its plural forms`,
+      })
+    }
+
     for (const category of requiredCategories) {
       const key = `${base}_${category}`
       if (!localeKeys.has(key)) {
@@ -326,27 +318,38 @@ function checkShippedLocaleFile({locale, fileName, source, data, errors}) {
       }
     }
 
+    const expected = new Set([
+      ...placeholderNames(source.entries.get(`${base}_one`) ?? ''),
+      ...placeholderNames(source.entries.get(`${base}_other`) ?? ''),
+    ])
     for (const [key, value] of localeKeys) {
       if (!pluralSuffixPattern.test(key) || pluralBaseKey(key) !== base)
         continue
-      const invented = [...placeholderNames(value)].filter(
-        (name) => !family.placeholders.has(name)
-      )
-      if (invented.length > 0) {
-        errors.push({
-          type: 'placeholderMismatch',
-          locale,
-          file: fileName,
-          key,
-          message: `${locale}/${fileName}:${key}: placeholders must be a subset of ${formatPlaceholderSet(family.placeholders)}, found extra ${formatPlaceholderSet(new Set(invented))}`,
-        })
-      }
+      checkPlaceholders(locale, fileName, key, expected, value, errors)
     }
   }
 }
 
+function checkPlaceholders(locale, fileName, key, expected, value, errors) {
+  const found = placeholderNames(value)
+  // A singular can spell out "one". Other values (e.g. the numerator
+  // in "{{used}} of {{count}}") still need to be interpolated.
+  const missing = [...expected].filter(
+    (name) => !found.has(name) && !(name === 'count' && key.endsWith('_one'))
+  )
+  const extra = [...found].filter((name) => !expected.has(name))
+  if (missing.length === 0 && extra.length === 0) return
+  errors.push({
+    type: 'placeholderMismatch',
+    locale,
+    file: fileName,
+    key,
+    message: `${locale}/${fileName}:${key}: expected ${formatPlaceholderSet(expected)}, found ${formatPlaceholderSet(found)}`,
+  })
+}
+
 function checkShippedLocales({shippedLocales, reader, enFiles, errors}) {
-  for (const locale of shippedLocales) {
+  for (const locale of new Set([sourceLocale, ...shippedLocales])) {
     for (const [fileName, source] of enFiles) {
       if (source === undefined) continue
       const data = reader.read(locale, fileName)

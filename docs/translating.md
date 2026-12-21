@@ -25,17 +25,26 @@ The shipped locales are `APP_LOCALES` in `packages/localization/scripts/generate
 ## The subagent's prompt must carry
 
 1. An instruction to read `docs/brand-narrative/translator-brief.md` **first** — voice, glossary, the terms that are never translated.
-2. The work items: for each key, its group file, the key, and the English value (for a changed key, the old English value too, so the subagent sees what shifted).
+2. The work items with group file, key, English value and any previous English value. Send plural families together, even when only one form changed. Identify the number that selects the form, explain other placeholders and state whether zero can appear.
 3. The target locale(s).
 4. The translator rules below, or a pointer to this section.
+
+## Count-dependent copy
+
+Read the call site and the whole sentence. Check nouns, verbs, adjectives and pronouns, including surrounding text, accessibility labels and notifications. A count may be preformatted, named `total`, or displayed in a separate heading.
+
+- Use English `key_one` and `key_other` for each message that depends on a quantity. Remove the old bare key and update all callers. Keep the whole phrase together so translators can change word order and agreement.
+- In the mobile app, call `t` with the base key and the raw numeric `count`. It selects the form and formats `{{count}}` for the locale. Avoid manual suffixes, choosing a form with `n === 1`, or passing a formatted string as `count`.
+- In “Using 1 of 2 contacts”, the total controls “contacts”. Use `t('contactPreferences.usage.using', {count: total, used: formatInteger(used, locale)})`. Give the fully selected message its own family so it can say “Using 1 contact”. If two nouns depend on different numbers, translate each count separately and interpolate the result into the enclosing message.
 
 ## Translator rules
 
 - Write translations directly into `packages/localization/locales/<locale>/<group>.json`, placing each key at the same position it has in the `en` file.
-- Keep `{{placeholder}}` names verbatim; a translation may drop `{{count}}` in a singular form, but must never introduce a placeholder `en` doesn't have.
-- **Plurals**: `en` carries only `_one`/`_other`. Each locale owes a form for every CLDR cardinal category of its language — look them up with `node -e "console.log(new Intl.PluralRules('cs').resolvedOptions().pluralCategories)"`. CI enforces this. `{{count}}` renders with the locale's digit grouping, so translations never format it. CLDR puts 0 into `pt`'s `_one`; where 0 can be shown, `pt` also carries a `_zero` form ("0 ofertas").
+- Preserve placeholder names and secondary values such as `{{used}}` in every form. Only omit `{{count}}` in `_one` when the wording expresses one and no other displayed value selects it. Keep numeric counters numeric. Never introduce placeholders or add digit grouping in the translation.
+- Translate the whole family into the target language's CLDR cardinal categories. Look them up with `node -e "console.log(new Intl.PluralRules('cs').resolvedOptions().pluralCategories)"`. Czech, Slovak and Polish need `_one`, `_few`, `_many` and `_other`. Japanese and Chinese need only `_other`. Check the grammar of each complete phrase, including case after prepositions.
+- Check zero separately. Portuguese `pt` selects `_one` for 0, so include an explicit `_zero` wherever 0 can appear (“0 ofertas”). Preserve and refresh existing zero overrides even when only the English singular changed.
 - `infoPlist` is in scope like any other group. Legal documents (terms of use, privacy policy, child safety) are not in this package; they are published from the backoffice through content-service.
 
 ## Verify
 
-After the subagent(s) finish, run `pnpm check:translations` in `packages/localization`. Done means no error names one of your keys — baseline errors from before your change may remain until the repo-wide cleanup lands.
+After the subagent(s) finish, run `pnpm check:translations` in `packages/localization` and resolve errors for your keys. The checker verifies structure and placeholders. Review actual wording for 0 where shown, 1, 2, 5 and a grouped value such as 12,345 in English and a language with more categories such as Czech. Check partial and full progress, especially 0 of 1 and 1 of 2, and use the same wording for visible and accessible text where they convey the same information.

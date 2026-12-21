@@ -74,6 +74,26 @@ describe('plural translations', () => {
       '1 oferta',
       '2 ofertas',
     ])
+    const t = createTranslate(language('pt'))
+    expect(
+      t('contacts.contactsSubmittedReach', {count: 0, localizedString: '0'})
+    ).toBe('Agora alcanças 0 pessoas')
+  })
+
+  it('uses the step total for account deletion progress', () => {
+    const t = createTranslate(language('en'))
+    expect(
+      t('account.deleteAccountProgress.closingChatsProgress', {
+        current: '1',
+        count: 1,
+      })
+    ).toBe('Closing chat (1/1)')
+    expect(
+      t('account.deleteAccountProgress.deletingOffersProgress', {
+        current: '1',
+        count: 1234,
+      })
+    ).toBe('Deleting offers (1/1,234)')
   })
 
   it('formats the count in the development catalog', () => {

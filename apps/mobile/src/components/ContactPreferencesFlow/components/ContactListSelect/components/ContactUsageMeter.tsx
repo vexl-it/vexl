@@ -3,9 +3,9 @@ import {useMolecule} from 'bunshi/dist/react'
 import {useAtomValue} from 'jotai'
 import React from 'react'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
-import {formatInteger} from '../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../utils/localization/formattingLocaleAtom'
 import {contactSelectMolecule} from '../atom'
+import {contactUsageLabel} from '../contactUsageLabel'
 import BulkSelectionButton from './BulkSelectionButton'
 
 export default function ContactUsageMeter({
@@ -18,22 +18,14 @@ export default function ContactUsageMeter({
   const {contactUsageAtom, canReviewUnusedContactsAtom} = useMolecule(
     contactSelectMolecule
   )
-  const {used, total} = useAtomValue(contactUsageAtom)
+  const usage = useAtomValue(contactUsageAtom)
   const canReviewUnusedContacts = useAtomValue(canReviewUnusedContactsAtom)
   return (
     <Stack bg="$backgroundPrimary" py="$4">
       <UsageMeter
-        used={used}
-        total={total}
-        label={t(
-          used < total
-            ? 'contactPreferences.usage.using'
-            : 'contactPreferences.usage.usingAll',
-          {
-            used: formatInteger(used, locale),
-            total: formatInteger(total, locale),
-          }
-        )}
+        used={usage.used}
+        total={usage.total}
+        label={contactUsageLabel(usage, t, locale)}
         action={<BulkSelectionButton />}
         link={
           canReviewUnusedContacts

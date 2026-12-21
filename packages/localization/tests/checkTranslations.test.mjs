@@ -134,7 +134,40 @@ describe('checkTranslations', () => {
     expect(zhJaReport.ok).toBe(true)
   })
 
-  it('allows plural forms to omit placeholders but not invent them', () => {
+  it('requires a complete English plural pair without a bare fallback', () => {
+    const report = run({
+      en: {common: {items: '{{count}} items', items_other: '{{count}} items'}},
+    })
+    expect(errorsOfType(report, 'missingPluralForm')).toEqual([
+      expect.objectContaining({locale: 'en', key: 'items_one'}),
+    ])
+    expect(errorsOfType(report, 'invalidPluralKey')).toEqual([
+      expect.objectContaining({locale: 'en', key: 'items'}),
+    ])
+  })
+
+  it('keeps the secondary number in singulars and the total in plurals', () => {
+    const report = run({
+      en: {
+        contacts: {
+          usage_one: 'Using {{used}} of {{count}} contact',
+          usage_other: 'Using {{used}} of {{count}} contacts',
+        },
+      },
+      de: {
+        contacts: {
+          usage_one: 'Du nutzt {{count}} Kontakt',
+          usage_other: 'Du nutzt {{used}} Kontakte',
+        },
+      },
+    })
+    expect(errorsOfType(report, 'placeholderMismatch')).toEqual([
+      expect.objectContaining({locale: 'de', key: 'usage_one'}),
+      expect.objectContaining({locale: 'de', key: 'usage_other'}),
+    ])
+  })
+
+  it('allows a spelled-out singular but rejects invented placeholders', () => {
     const enFiles = {
       common: {
         'offers.count_one': 'one offer',

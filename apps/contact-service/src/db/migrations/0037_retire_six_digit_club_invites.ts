@@ -5,12 +5,12 @@ export default Effect.flatMap(
   SqlClient.SqlClient,
   (sql) => sql`
     ALTER TABLE club_invitation_link
-    ADD CONSTRAINT club_invitation_link_code_length CHECK (length(code) = 10) NOT VALID;
+    ADD CONSTRAINT club_invitation_link_code_format CHECK (code ~ '^[23456789abcdefghjkmnpqrtuvwxy]{10}$') NOT VALID;
 
     DELETE FROM club_invitation_link
     WHERE
       length(code) = 6;
 
-    ALTER TABLE club_invitation_link VALIDATE CONSTRAINT club_invitation_link_code_length;
+    ALTER TABLE club_invitation_link VALIDATE CONSTRAINT club_invitation_link_code_format;
   `
 )

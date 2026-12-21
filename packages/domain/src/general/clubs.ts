@@ -91,7 +91,13 @@ export const ClubAdmitionRequest = Schema.Struct({
 })
 export type ClubAdmitionRequest = typeof ClubAdmitionRequest.Type
 
-export const ClubCode = Schema.String.pipe(Schema.brand('ClubCode'))
+export const CLUB_CODE_LENGTH = 10
+export const CLUB_CODE_ALPHABET = '23456789abcdefghjkmnpqrtuvwxy'
+
+export const ClubCode = Schema.String.pipe(
+  Schema.pattern(new RegExp(`^[${CLUB_CODE_ALPHABET}]{${CLUB_CODE_LENGTH}}$`)),
+  Schema.brand('ClubCode')
+)
 export type ClubCode = typeof ClubCode.Type
 
 export const ClubLinkInfo = Schema.Struct({

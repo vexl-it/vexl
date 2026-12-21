@@ -18,25 +18,22 @@ export function InviteCodeRow({
       alignItems="center"
       backgroundColor="$backgroundSecondary"
       borderRadius="$5"
-      height="$11"
+      minHeight="$11"
+      gap="$3"
       paddingHorizontal="$5"
       justifyContent="space-between"
     >
-      <Typography variant="paragraph" color="$foregroundSecondary">
+      <Typography
+        flexShrink={1}
+        variant="paragraph"
+        color="$foregroundSecondary"
+      >
         {t('clubs.moderator.inviteCodeLabel')}
       </Typography>
       <XStack alignItems="center" gap="$3">
-        <XStack gap="$2">
-          {code.split('').map((char, index) => (
-            <Typography
-              key={index}
-              variant="paragraphDemibold"
-              color="$foregroundPrimary"
-            >
-              {char}
-            </Typography>
-          ))}
-        </XStack>
+        <Typography variant="paragraphDemibold" color="$foregroundPrimary">
+          {code}
+        </Typography>
         <NavButton
           variant="normal"
           icon={Copy}

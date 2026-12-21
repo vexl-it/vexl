@@ -23,6 +23,19 @@ describe('parseDeepLink', () => {
     expect(isVexlAppLink('https://vexl.it/terms-privacy')).toBe(false)
   })
 
+  it('preserves the full club invite code and rejects retired six-digit links', () => {
+    const link = 'https://app.vexl.it/link/?type=join-club&code='
+    const result = Effect.runSync(parseDeepLink(link + 'a2b3c4d5e6'))
+
+    expect(result.searchParams).toMatchObject({
+      type: 'join-club',
+      code: 'a2b3c4d5e6',
+    })
+    expect(
+      Effect.runSync(Effect.flip(parseDeepLink(link + '123456')))._tag
+    ).toBe('InvalidDeepLinkError')
+  })
+
   it('ignores the removed notification token in old club admission links', () => {
     const result = Effect.runSync(
       parseDeepLink(

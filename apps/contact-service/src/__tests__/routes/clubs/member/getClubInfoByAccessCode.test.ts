@@ -1,9 +1,6 @@
 import {SqlClient} from '@effect/sql'
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
-import {
-  type ClubCode,
-  generateClubUuid,
-} from '@vexl-next/domain/src/general/clubs'
+import {ClubCode, generateClubUuid} from '@vexl-next/domain/src/general/clubs'
 import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {InvalidChallengeError} from '@vexl-next/rest-api/src/challenges/contracts'
@@ -75,7 +72,7 @@ describe('Get club info by access code', () => {
         const inviteLink = yield* _(
           inviteDb.insertInvitationLink({
             clubId,
-            code: '123456' as ClubCode,
+            code: Schema.decodeSync(ClubCode)('a2b3c4d5e6'),
             forAdmin: false,
             createdByMemberId: null,
           })
@@ -142,7 +139,7 @@ describe('Get club info by access code', () => {
               publicKey: challengeForUser.publicKey,
               publicKeyV2: challengeForUser.publicKeyV2,
               signedChallenge: challengeForUser.signedChallenge,
-              code: 'badCode' as ClubCode,
+              code: Schema.decodeSync(ClubCode)('m9n8p7q6r5'),
             },
           }),
           Effect.either

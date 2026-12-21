@@ -1,9 +1,6 @@
 import {SqlClient} from '@effect/sql'
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
-import {
-  type ClubCode,
-  generateClubUuid,
-} from '@vexl-next/domain/src/general/clubs'
+import {ClubCode, generateClubUuid} from '@vexl-next/domain/src/general/clubs'
 import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
@@ -146,7 +143,7 @@ describe('Deactivate link', () => {
         const failedResponse = yield* _(
           app.ClubsModerator.deactivateClubJoinLink({
             payload: {
-              code: '112345' as ClubCode,
+              code: Schema.decodeSync(ClubCode)('m9n8p7q6r5'),
               clubUuid: club.uuid,
               ...(yield* _(generateAndSignChallenge(userKey))),
             },

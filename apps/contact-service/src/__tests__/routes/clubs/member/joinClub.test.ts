@@ -1,9 +1,6 @@
 import {SqlClient} from '@effect/sql'
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
-import {
-  type ClubCode,
-  generateClubUuid,
-} from '@vexl-next/domain/src/general/clubs'
+import {ClubCode, generateClubUuid} from '@vexl-next/domain/src/general/clubs'
 import {NotFoundError} from '@vexl-next/domain/src/general/commonErrors'
 import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
@@ -37,7 +34,7 @@ const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
 const SOME_URL = Schema.decodeSync(UriString)('https://some.url')
 
 const userKey = generatePrivateKey()
-const INVITATION_CODE = '111111' as ClubCode
+const INVITATION_CODE = Schema.decodeSync(ClubCode)('a2b3c4d5e6')
 let clubId: ClubRecordId
 
 const club = {
@@ -381,7 +378,7 @@ describe('Join club', () => {
             headers: testCommonHeaders,
             payload: {
               ...(yield* _(generateAndSignChallenge(userKey))),
-              code: '123445' as ClubCode,
+              code: Schema.decodeSync(ClubCode)('m9n8p7q6r5'),
               vexlNotificationToken: Option.some(
                 'vexl_nt_test' as VexlNotificationToken
               ),

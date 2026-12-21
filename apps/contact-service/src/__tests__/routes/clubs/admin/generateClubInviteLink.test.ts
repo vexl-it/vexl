@@ -89,7 +89,9 @@ describe('Generate club invite link', () => {
           })
         )
         expect(inviteLink.clubUuid).toEqual(forClub)
-        expect(inviteLink.link.code).toHaveLength(6)
+        expect(inviteLink.link.code).toMatch(
+          /^[23456789abcdefghjkmnpqrtuvwxy]{10}$/
+        )
       })
     )
   })

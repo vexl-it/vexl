@@ -163,8 +163,8 @@ describe('Check for inactive club members', () => {
         )
         yield* _(
           [
-            {member: inactiveModerator, code: '111111'},
-            {member: activeModerator, code: '222222'},
+            {member: inactiveModerator, code: 'a2b3c4d5e6'},
+            {member: activeModerator, code: 'p7q8r9t2u3'},
           ],
           Array.map(({member, code}) =>
             linksDb.insertInvitationLink({

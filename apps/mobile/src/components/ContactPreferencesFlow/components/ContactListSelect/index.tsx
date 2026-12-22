@@ -57,8 +57,11 @@ function ContactsListSelect({
     areThereAnyContactsToDisplayForSelectedTabAtom
   )
   const [selectedFilter, setSelectedFilter] = useAtom(contactsFilterAtom)
-  const {isSubmittingContacts, submitSelectedContacts} =
-    useSubmitSelectedContacts()
+  const {
+    isSubmittingContacts,
+    isWaitingForProgressDialog,
+    submitSelectedContacts,
+  } = useSubmitSelectedContacts()
   const submitBarHeightRef = React.useRef(0)
   const [submitBarHeight, setSubmitBarHeight] = React.useState(0)
   const handleSubmitBarLayout = React.useCallback((e: LayoutChangeEvent) => {
@@ -114,7 +117,8 @@ function ContactsListSelect({
   }
 
   const shouldShowSubmittingContactsOverlay =
-    isSubmittingContacts && !shouldShowContactImportProgressDialog
+    isSubmittingContacts &&
+    (!shouldShowContactImportProgressDialog || isWaitingForProgressDialog)
   const showUsageMeter = selectedFilter === 'all' && searchText.length === 0
 
   return (

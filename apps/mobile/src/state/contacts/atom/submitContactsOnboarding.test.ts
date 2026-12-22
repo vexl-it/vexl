@@ -85,12 +85,12 @@ jest.mock('../../../utils/localization/I18nProvider', () => {
   const {atom} = jest.requireActual('jotai')
   const t = (
     key: string,
-    params?: {count?: number; imported?: string; total?: string}
+    params?: {count?: number; imported?: string}
   ): string => {
-    if (params?.count !== undefined) return `${key}:${params.count}`
-    if (params?.total !== undefined)
-      return `${key}:${params.imported}/${params.total}`
-    return key
+    if (params?.count === undefined) return key
+    return params.imported === undefined
+      ? `${key}:${params.count}`
+      : `${key}:${params.imported}/${params.count}`
   }
   return {
     __esModule: true,

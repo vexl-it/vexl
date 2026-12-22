@@ -22,6 +22,53 @@ import {
   withEnvVar,
 } from './utils'
 
+it('keeps a single selection when replacements overlap', async () => {
+  const withQuota = async (run: () => Promise<void>): Promise<void> => {
+    await withEnvVar(
+      'INITIAL_IMPORT_CONTACTS_COUNT_QUOTA',
+      '2000',
+      async () => {
+        await withEnvVar('IMPORT_CONTACTS_COUNT_QUOTA', '2000', run)
+      }
+    )
+  }
+
+  await withQuota(async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const me = yield* _(generateKeysAndHasheForNumber('+420735101004'))
+        yield* _(createUserOnNetwork(me))
+        yield* _(setAuthHeaders(me.authHeaders))
+        const app = yield* _(NodeTestingApp)
+        const db = yield* _(ContactDbService)
+        const selectionSize = 500
+        const selections = Array.makeBy(2, (selection) =>
+          Array.makeBy(selectionSize, (i) =>
+            Schema.decodeSync(HashedPhoneNumber)(`overlap-${selection}-${i}`)
+          )
+        )
+
+        yield* _(
+          Effect.forEach(
+            selections,
+            (contacts) =>
+              app.Contact.importContacts({
+                headers: makeTestCommonAndSecurityHeaders(me.authHeaders),
+                payload: {contacts, replace: true},
+              }),
+            {concurrency: 'unbounded'}
+          )
+        )
+
+        const stored = yield* _(
+          db.findContactsByHashFrom(me.serverHashedNumber)
+        )
+        expect(stored.length).toBe(selectionSize)
+      })
+    )
+  })
+})
+
 it('rolls back a rejected large replace and only charges and notifies for additions on retry', async () => {
   await withEnvVar('INITIAL_IMPORT_CONTACTS_COUNT_QUOTA', '2000', async () => {
     await runPromiseInMockedEnvironment(

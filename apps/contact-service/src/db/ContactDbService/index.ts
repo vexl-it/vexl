@@ -23,6 +23,7 @@ import {
   type FindSecondLevelContactsPublicKeysByHashFromPaginatedParams,
   type FindSecondLevelContactsPublicKeysByHashFromPaginatedResult,
 } from './queries/createFindSecondLevelContactsPublicKeysByHashFromPaginated'
+import {createLockContactsByHashFrom} from './queries/createLockContactsByHashFrom'
 import {
   createInsertContact,
   type InsertContactParams,
@@ -43,6 +44,14 @@ export interface ContactDbOperations {
 
   insertContact: (
     contact: InsertContactParams
+  ) => Effect.Effect<void, UnexpectedServerError>
+
+  /**
+   * Makes other transactions locking the same hash wait until the surrounding
+   * transaction ends.
+   */
+  lockContactsByHashFrom: (
+    hash: ServerHashedNumber
   ) => Effect.Effect<void, UnexpectedServerError>
 
   findFirstLevelContactsPublicKeysByHashFromPaginated: (
@@ -78,6 +87,7 @@ export class ContactDbService extends Context.Tag('ContactDbService')<
       const deleteContactsByHashFrom = yield* _(createDeleteContactsByHashFrom)
       const findContactsByHashFrom = yield* _(createFindContactsByHashFrom)
       const insertContact = yield* _(createInsertContact)
+      const lockContactsByHashFrom = yield* _(createLockContactsByHashFrom)
       const findFirstLevelContactsPublicKeysByHashFromPaginated = yield* _(
         createFindFirstLevelContactsPublicKeysByHashFromPaginated
       )
@@ -93,6 +103,7 @@ export class ContactDbService extends Context.Tag('ContactDbService')<
         deleteContactsByHashFrom,
         findContactsByHashFrom,
         insertContact,
+        lockContactsByHashFrom,
         findFirstLevelContactsPublicKeysByHashFromPaginated,
         findSecondLevelContactsPublicKeysByHashFromPaginated,
         findCommonFriendsPaginated,

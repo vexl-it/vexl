@@ -1,15 +1,17 @@
 import {useMolecule} from 'bunshi/dist/react'
 import {Effect} from 'effect'
-import {useSetAtom} from 'jotai'
+import {useAtomValue, useSetAtom} from 'jotai'
 import {useCallback, useEffect, useRef, useState} from 'react'
 import {andThenExpectBooleanNoErrors} from '../../../../../utils/andThenExpectNoErrors'
 import {runAfterKeyboardDismiss} from '../../../../../utils/dismissKeyboardPromise'
 import {runAfterAnimationFrame} from '../../../../../utils/runAfterAnimationFrames'
 import useSafeGoBack from '../../../../../utils/useSafeGoBack'
+import {uploadingProgressModalDataAtom} from '../../../../UploadingOfferProgressModal/atoms'
 import {contactSelectMolecule} from '../atom'
 
 export default function useSubmitSelectedContacts(): {
   readonly isSubmittingContacts: boolean
+  readonly isWaitingForProgressDialog: boolean
   readonly submitSelectedContacts: () => void
 } {
   const goBack = useSafeGoBack()
@@ -24,6 +26,14 @@ export default function useSubmitSelectedContacts(): {
     submitAllSelectedContactsActionAtom
   )
   const [isSubmittingContacts, setIsSubmittingContacts] = useState(false)
+  // The import waits while another contact update runs, and its progress
+  // dialog shows only once it starts.
+  const [isWaitingForProgressDialog, setIsWaitingForProgressDialog] =
+    useState(false)
+  const isProgressDialogShown =
+    useAtomValue(uploadingProgressModalDataAtom).mode === 'shown'
+  if (isWaitingForProgressDialog && isProgressDialogShown)
+    setIsWaitingForProgressDialog(false)
   const isUnmountedRef = useRef(false)
   const cancelDeferredSubmitFrameRef = useRef<(() => void) | undefined>(
     undefined
@@ -58,7 +68,9 @@ export default function useSubmitSelectedContacts(): {
             })(submitAllSelectedContacts())
           ).finally(() => {
             setIsSubmittingContacts(false)
+            setIsWaitingForProgressDialog(false)
           })
+          setIsWaitingForProgressDialog(true)
         })
       })
     })
@@ -71,6 +83,7 @@ export default function useSubmitSelectedContacts(): {
 
   return {
     isSubmittingContacts,
+    isWaitingForProgressDialog,
     submitSelectedContacts,
   }
 }

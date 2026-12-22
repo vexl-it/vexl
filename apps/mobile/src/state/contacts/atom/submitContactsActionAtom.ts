@@ -61,6 +61,7 @@ import {
 } from './contactsStore'
 import {contactsWithoutOwnNumbersAtom} from './contactsWithoutOwnNumbersAtom'
 import loadAndNormalizeContactsFromDeviceActionAtom from './loadAndNormalizeContactsFromDeviceActionAtom'
+import {withContactImportLock} from './withContactImportLock'
 
 type ContactsImportSource =
   | {
@@ -743,7 +744,7 @@ const syncNetworkAfterContactsImportActionAtom = atom(
   }
 )
 
-export const submitContactsActionAtom = atom(
+export const submitContactsUnderLockActionAtom = atom(
   null,
   (
     get,
@@ -756,11 +757,9 @@ export const submitContactsActionAtom = atom(
     const manageLoadingOverlay =
       (params.manageLoadingOverlay ?? true) && !showContactImportProgressDialog
 
-    if (manageLoadingOverlay) {
-      set(loadingOverlayDisplayedAtom, true)
-    }
-
     return Effect.gen(function* (_) {
+      if (manageLoadingOverlay) set(loadingOverlayDisplayedAtom, true)
+
       yield* _(
         set(prepareContactsForImportActionAtom, {
           normalizeAndImportAll: params.normalizeAndImportAll,
@@ -870,4 +869,12 @@ export const submitContactsActionAtom = atom(
       )
     )
   }
+)
+
+export const submitContactsActionAtom = atom(
+  null,
+  (get, set, params: SubmitContactsActionParams) =>
+    set(submitContactsUnderLockActionAtom, params).pipe(
+      withContactImportLock(get, 'otherError')
+    )
 )

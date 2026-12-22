@@ -314,7 +314,10 @@ import loadAndNormalizeContactsFromDeviceActionAtom from './loadAndNormalizeCont
 // eslint-disable-next-line import/first
 import {removeContactsDeletedFromPhoneActionAtom} from './removeContactsDeletedFromPhoneActionAtom'
 // eslint-disable-next-line import/first
-import {submitContactsActionAtom} from './submitContactsActionAtom'
+import {
+  submitContactsActionAtom,
+  type SubmitContactsResult,
+} from './submitContactsActionAtom'
 
 const onboardingSubmitParams = {
   normalizeAndImportAll: true,
@@ -810,12 +813,97 @@ describe('Removing contacts deleted from the phone on resume', () => {
   beforeEach(() => {
     const {storage} = jest.requireActual('../../../utils/mmkv/effectMmkv')
     storage._storage.clearAll()
+    mockOwnNumbers = []
     mockFrameState.realistic = false
     mockDeviceContactsState.count = 20
     mockDeviceContactsState.deleted = new Set()
     mockDeviceContactsState.rewrittenNumbers = new Map()
     mockShownNotifications.length = 0
   })
+
+  afterEach(() => {
+    mockImportContacts.mockImplementation(successfulImport)
+  })
+
+  it.each([
+    {automaticFirst: true, failFirst: false},
+    {automaticFirst: false, failFirst: false},
+    {automaticFirst: true, failFirst: true},
+    {automaticFirst: false, failFirst: true},
+  ])(
+    'keeps phone and manual removals in sync when saves overlap (automaticFirst=$automaticFirst, failFirst=$failFirst)',
+    async ({automaticFirst, failFirst}) => {
+      mockDeviceContactsState.count = 4
+      const store = await importAllContacts()
+      await resume(store)
+      const all = store.get(importedContactsAtom)
+      const manualSelection = Array.take(all, 3)
+      const expected = Array.drop(manualSelection, 1)
+      const hashes = (contacts: typeof all): Set<string> =>
+        new Set(Array.map(contacts, (one) => one.computedValues.hash))
+      const server = hashes(all)
+      const started = Effect.unsafeMakeLatch()
+      const release = Effect.unsafeMakeLatch()
+      mockImportContacts.mockImplementation((request) => {
+        const first = mockImportContacts.mock.calls.length === 1
+        return Effect.gen(function* () {
+          if (first) {
+            yield* started.open
+            yield* release.await
+            if (failFirst)
+              return yield* Effect.fail(new ImportContactsQuotaReachedError())
+          }
+          if (request.replace) server.clear()
+          for (const hash of request.contacts) server.add(hash)
+          return yield* successfulImport(request)
+        })
+      })
+
+      mockDeviceContactsState.deleted = new Set([0])
+      await Effect.runPromise(
+        store.set(loadAndNormalizeContactsFromDeviceActionAtom)
+      )
+      const automatic = (): Promise<void> =>
+        Effect.runPromise(store.set(removeContactsDeletedFromPhoneActionAtom))
+      const manual = (): Promise<SubmitContactsResult> =>
+        Effect.runPromise(
+          store.set(submitContactsActionAtom, {
+            normalizeAndImportAll: false,
+            numbersToImport: Array.map(
+              manualSelection,
+              (one) => one.computedValues.normalizedNumber
+            ),
+            showOfferReencryptionDialog: false,
+            showErrorAlerts: false,
+          })
+        )
+
+      const first = automaticFirst ? automatic() : manual()
+      await Effect.runPromise(started.await)
+      const second = automaticFirst ? manual() : automatic()
+      await Effect.runPromise(Effect.yieldNow())
+      const callsBeforeRelease = mockImportContacts.mock.calls.length
+      await Effect.runPromise(release.open)
+      const results = await Promise.all([first, second])
+      expect(callsBeforeRelease).toBe(1)
+      expect(results[automaticFirst ? 1 : 0]).toBe(
+        failFirst && !automaticFirst ? 'otherError' : 'success'
+      )
+      expect(hashes(store.get(importedContactsAtom))).toEqual(server)
+      if (failFirst) {
+        expect(server).toEqual(
+          hashes(automaticFirst ? manualSelection : Array.drop(all, 1))
+        )
+        if (automaticFirst) await resume(store)
+        else expect(await manual()).toBe('success')
+      }
+
+      expect(server).toEqual(hashes(expected))
+      expect(hashes(store.get(importedContactsAtom))).toEqual(hashes(expected))
+      expect(store.get(lastFullContactsReplaceUnconfirmedAtom)).toBe(false)
+      expect(mockShownNotifications).toHaveLength(1)
+    }
+  )
 
   it('only records numbers on the first sync, then removes a contact deleted from the phone', async () => {
     const store = await importAllContacts()

@@ -35,6 +35,9 @@ export const importContacts = HttpApiBuilder.handler(
 
           const userServerHash = security.userServerHash
 
+          // The Redis lock can expire before a slow import commits.
+          yield* _(contactDb.lockContactsByHashFrom(userServerHash))
+
           const contactsBefore = yield* _(
             contactDb.findContactsByHashFrom(userServerHash),
             Effect.map((rows) => new Set(Array.map(rows, (row) => row.hashTo)))

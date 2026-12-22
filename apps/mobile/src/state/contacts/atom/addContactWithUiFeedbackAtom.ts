@@ -24,6 +24,7 @@ import {addContactToPhoneActionAtom} from './addContactToPhoneWithUIFeedbackAtom
 import {withoutOwnPhoneNumbers} from './contactImportUtils'
 import {importedContactsAtom, storedContactsAtom} from './contactsStore'
 import {showUpsertContactDialogAtom} from './showUpsertContactDialogAtom'
+import {withContactImportLock} from './withContactImportLock'
 
 const editExistingContactActionAtom: ActionAtomType<
   [
@@ -139,9 +140,15 @@ const importContactActionAtom = atom(
         },
       ])
 
-      set(loadingOverlayDisplayedAtom, false)
       return newContact
-    })
+    }).pipe(
+      Effect.ensuring(
+        Effect.sync(() => {
+          set(loadingOverlayDisplayedAtom, false)
+        })
+      ),
+      withContactImportLock(get, undefined)
+    )
   }
 )
 
@@ -178,6 +185,7 @@ const createContactWithUiFeedbackActionAtom: ActionAtomType<
           info: {...newContact.info, name: customName},
         })
       )
+      if (!importedContact) return false
 
       const addContactToPhoneSuccess = saveToPhone
         ? yield* _(

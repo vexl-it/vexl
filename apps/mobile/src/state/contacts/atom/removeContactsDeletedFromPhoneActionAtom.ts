@@ -20,8 +20,9 @@ import {
   numbersInPhoneAtLastSyncAtom,
   storedContactsAtom,
 } from './contactsStore'
-import {submitContactsActionAtom} from './submitContactsActionAtom'
+import {submitContactsUnderLockActionAtom} from './submitContactsActionAtom'
 import {loadedDeviceContactsSnapshotAtom} from './vexlOnlyContactsAtoms'
+import {withContactImportLock} from './withContactImportLock'
 
 function hasNumberIn(
   numbers: ReadonlySet<E164PhoneNumber>
@@ -138,7 +139,7 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
 
       const activeNumbers = findActiveNumbers(storedContacts)
       const result = yield* _(
-        set(submitContactsActionAtom, {
+        set(submitContactsUnderLockActionAtom, {
           normalizeAndImportAll: false,
           numbersToImport: pipe(
             Array.fromIterable(activeNumbers),
@@ -150,15 +151,6 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
         })
       )
       if (result !== 'success') {
-        // A failed replace marks contacts inactive even though the server
-        // still has them - restore them so removal is retried
-        set(storedContactsAtom, (prev) =>
-          Array.map(prev, (contact) =>
-            hasNumberIn(activeNumbers)(contact)
-              ? {...contact, flags: {...contact.flags, imported: true}}
-              : contact
-          )
-        )
         rememberNumbersInPhone()
         return
       }
@@ -169,5 +161,5 @@ export const removeContactsDeletedFromPhoneActionAtom = atom(
       )
       rememberNumbersInPhone(missingNumbers)
       yield* _(set(notifyContactsRemovedFromPhoneActionAtom))
-    })
+    }).pipe(withContactImportLock(get, undefined))
 )

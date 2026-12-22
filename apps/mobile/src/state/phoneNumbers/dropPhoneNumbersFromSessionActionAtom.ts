@@ -9,6 +9,7 @@ import {
   importedContactsAtom,
   storedContactsAtom,
 } from '../contacts/atom/contactsStore'
+import {withContactImportLock} from '../contacts/atom/withContactImportLock'
 import {sessionDataOrDummyAtom} from '../session'
 import {
   removePhoneNumbersFromSession,
@@ -88,5 +89,5 @@ export const dropPhoneNumbersFromSessionActionAtom = atom(
         )
       )
       yield* _(set(importDroppedPhoneNumbersAsContactsActionAtom, phoneNumbers))
-    })
+    }).pipe(withContactImportLock(get, undefined))
 )

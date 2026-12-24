@@ -47,16 +47,19 @@ export default function sendLeaveChat({
     )
 
     const serverMessage = yield* _(
-      callWithNotificationService(api.leaveChat, {
-        message: encryptedMessage,
-        receiverPublicKey,
-        senderPublicKey: senderKeypair.publicKeyPemBase64,
-        keyPair: senderKeypair,
-      })({
-        notificationApi,
-        notificationToken: theirNotificationToken,
-        sendSystemNotification: true,
-      })
+      callWithNotificationService(
+        api.leaveChat({
+          message: encryptedMessage,
+          receiverPublicKey,
+          senderPublicKey: senderKeypair.publicKeyPemBase64,
+          keyPair: senderKeypair,
+        }),
+        {
+          notificationApi,
+          notificationToken: theirNotificationToken,
+          sendSystemNotification: true,
+        }
+      )
     )
 
     return {

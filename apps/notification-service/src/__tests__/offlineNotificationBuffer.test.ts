@@ -10,6 +10,7 @@ import {
   AppSource,
   makeCommonHeaders,
 } from '@vexl-next/rest-api/src/commonHeaders'
+import {RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {Array, Effect, Option, pipe, Schema} from 'effect'
 import {NewChatMessageNoticeSendTask} from '../services/NotificationSocketMessaging/domain'
 import {OfflineNotificationBuffer} from '../services/OfflineNotificationBuffer'
@@ -163,6 +164,31 @@ describe('OfflineNotificationBuffer', () => {
         const bufferedTasks = yield* _(buffer.getAndClearBufferedTasks(secret))
         expect(Array.map(bufferedTasks, (one) => one.trackingId)).toEqual([
           unprocessedTask.trackingId,
+        ])
+      }).pipe(Effect.provide(OfflineNotificationBuffer.Live))
+    )
+  })
+
+  it('Skips buffered tasks whose type no longer exists', async () => {
+    await runPromiseInMockedEnvironment(
+      Effect.gen(function* (_) {
+        const buffer = yield* _(OfflineNotificationBuffer)
+        const redis = yield* _(RedisService)
+        const secret = yield* _(createSecret(true))
+
+        const task = makeTask(secret, 2000)
+        yield* _(buffer.bufferTaskIfEnabled(task))
+        yield* _(
+          redis.addIntoSortedSet(Schema.Struct({_tag: Schema.String}))(
+            `notification-service:offline-buffer:${secret}`,
+            {_tag: 'RemovedNoticeSendTask'},
+            1000
+          )
+        )
+
+        const bufferedTasks = yield* _(buffer.getAndClearBufferedTasks(secret))
+        expect(Array.map(bufferedTasks, (one) => one.trackingId)).toEqual([
+          task.trackingId,
         ])
       }).pipe(Effect.provide(OfflineNotificationBuffer.Live))
     )

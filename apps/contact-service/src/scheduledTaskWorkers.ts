@@ -3,7 +3,6 @@ import {Effect, Layer} from 'effect'
 import {
   deactivateAndClearClubsCronConfig,
   deleteInactiveClubMembersCronConfig,
-  processNewContentNotificationCronConfig,
   processUserInactivityCronConfig,
   reportActiveUsersCronConfig,
   reportGaugesCronConfig,
@@ -21,17 +20,6 @@ const processUserInactivityLayer = makeRepeatingTaskLayer({
   lockDuration: '30 minutes',
   task: Effect.flatMap(UserNotificationService, (userNotificationService) =>
     userNotificationService.notifyUsersAboutInactivity()
-  ),
-})
-
-const processNewContentNotificationLayer = makeRepeatingTaskLayer({
-  queueName: 'contact-service-process-new-content-notification',
-  jobName: 'process_new_content_notification',
-  cronPattern: processNewContentNotificationCronConfig,
-  lockResource: 'contactService:processNewContentNotification',
-  lockDuration: '30 minutes',
-  task: Effect.flatMap(UserNotificationService, (userNotificationService) =>
-    userNotificationService.notifyUsersAboutNewContent()
   ),
 })
 
@@ -73,7 +61,6 @@ const reportGaugesLayer = makeRepeatingTaskLayer({
 
 export const ScheduledTaskWorkersLayer = Layer.mergeAll(
   processUserInactivityLayer,
-  processNewContentNotificationLayer,
   deleteInactiveClubMembersLayer,
   deactivateAndClearClubsLayer,
   reportActiveUsersLayer,

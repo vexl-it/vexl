@@ -21,10 +21,6 @@ import {
   type UserToNotifyAboutInactivity,
 } from './queries/createFindUsersToNotifyAboutInactivity'
 import {
-  createFindVexlNotificationTokensForNewContentNotification,
-  type NewContentNotificationResults,
-} from './queries/createFindVexlNotificationTokensForNewContentNotification'
-import {
   createFindVexlNotificationTokensOfUsersWhoDirectlyImportedHash,
   type FindVexlNotificationTokensOfUsersWhoDirectlyImportedHashParams,
   type FindVexlNotificationTokensOfUsersWhoDirectlyImportedHashResult,
@@ -134,13 +130,6 @@ export interface UserDbOperations {
     args: UpdateInactivityNotificationSentParams
   ) => Effect.Effect<void, UnexpectedServerError>
 
-  findVexlNotificationTokensForNewContentNotification: (
-    beforeRefreshetAt: Date
-  ) => Effect.Effect<
-    readonly NewContentNotificationResults[],
-    UnexpectedServerError
-  >
-
   deleteUserByPublicKeyAndHash: (args: {
     publicKey: PublicKeyPemBase64
     hash: ServerHashedNumber
@@ -210,10 +199,6 @@ export class UserDbService extends Context.Tag('UserDbService')<
         createUpdateInactivityNotificationSent
       )
 
-      const findVexlNotificationTokensForNewContentNotification = yield* _(
-        createFindVexlNotificationTokensForNewContentNotification
-      )
-
       const updateUserInitialImportDone = yield* _(
         createUpdateUserInitialImportDone
       )
@@ -239,7 +224,6 @@ export class UserDbService extends Context.Tag('UserDbService')<
         findVexlNotificationTokensOfUsersWhoHaveHashAsSecondLevelContact,
         findUsersToNotifyAboutInactivity,
         updateInactivityNotificationSent,
-        findVexlNotificationTokensForNewContentNotification,
         updateUserInitialImportDone,
         updateAppSourceForUser,
         updatePublicKeyV2,

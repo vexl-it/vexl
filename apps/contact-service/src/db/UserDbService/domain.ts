@@ -31,10 +31,6 @@ export class UserRecord extends Schema.Class<UserRecord>('UserRecord')({
   }),
   refreshedAt: Schema.DateFromSelf,
   platform: Schema.optionalWith(PlatformName, {as: 'Option', nullable: true}),
-  lastNewContentNotificaionSentAt: Schema.optionalWith(VersionCode, {
-    as: 'Option',
-    nullable: true,
-  }),
   initialImportDone: Schema.optionalWith(Schema.Boolean, {
     default: () => false,
   }),

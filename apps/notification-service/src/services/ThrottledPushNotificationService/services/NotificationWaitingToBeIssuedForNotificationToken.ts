@@ -58,20 +58,8 @@ export class NotificationWaitingToBeIssuedForNotificationToken extends Context.T
           )
         },
 
-        getAndClearWaitingListForToken: (notificationToken) => {
-          const key = createRedisKey(notificationToken)
-          return getAndDropSortedSet(key, 'asc').pipe(
-            Effect.catchTag('ParseError', (e) =>
-              Effect.zipRight(
-                Effect.logError(
-                  'Error getting waiting notifications for token',
-                  e
-                ),
-                Effect.fail(new RedisError({cause: e}))
-              )
-            )
-          )
-        },
+        getAndClearWaitingListForToken: (notificationToken) =>
+          getAndDropSortedSet(createRedisKey(notificationToken), 'asc'),
       }
     })
   )

@@ -3,6 +3,7 @@ import {type BlogPost, type CmsEvent} from '@vexl-next/domain/src/general/cms'
 import {type LegalDocuments} from '@vexl-next/domain/src/general/legalDocuments'
 import {ContentInternalApiSpecification} from '@vexl-next/rest-api/src/services/content/internalSpecification'
 import {Config, Duration, Effect, Schema} from 'effect'
+import {cacheSuccess} from './cache'
 
 const CACHE_TTL = Duration.seconds(60)
 
@@ -20,10 +21,6 @@ const websiteClient = Effect.gen(function* () {
 
 type WebsiteClient = Effect.Effect.Success<typeof websiteClient>
 
-/**
- * Successful responses are kept in memory for a minute, failures are retried
- * on the next request. Both the pages and the proxy read through this.
- */
 function cachedContent<A, E extends {readonly _tag: string}>(
   content: string,
   request: (website: WebsiteClient) => Effect.Effect<A, E>
@@ -41,11 +38,7 @@ function cachedContent<A, E extends {readonly _tag: string}>(
     ),
     Effect.mapError(() => new ContentServiceError({content}))
   )
-  const [cached, invalidate] = Effect.runSync(
-    Effect.cachedInvalidateWithTTL(fetchContent, CACHE_TTL)
-  )
-  return async () =>
-    await Effect.runPromise(Effect.tapError(cached, () => invalidate))
+  return cacheSuccess(fetchContent, CACHE_TTL)
 }
 
 export const loadPublishedBlogPosts: () => Promise<readonly BlogPost[]> =

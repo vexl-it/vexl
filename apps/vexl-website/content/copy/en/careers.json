@@ -1,0 +1,22 @@
+{
+  "meta.title": "Careers | Vexl",
+  "meta.description": "Join the team building Vexl, an open-source app for trading bitcoin among friends and friends of friends. Explore open roles.",
+  "hero.title": "Build Vexl\nwith us.",
+  "hero.text": "We’re building an open-source app so people can trade bitcoin with friends of friends and keep their details private.",
+  "hero.cta": "See open roles",
+  "hero.photo": "A view from the stage at a packed Vexl and SatoshiLabs meetup",
+  "roles.heading": "Open roles",
+  "roles.empty": "We have no open roles right now. You can still [contribute on GitHub](https://github.com/vexl-it/vexl).",
+  "roles.error": "We couldn’t load the openings. [Try again](/careers).",
+  "roles.back": "All roles",
+  "roles.apply": "Apply on Ashby",
+  "roles.handoff": "Ashby will open in a new tab to collect your application.",
+  "employment.FullTime": "Full-time",
+  "employment.PartTime": "Part-time",
+  "employment.Contract": "Contract",
+  "employment.Intern": "Internship",
+  "employment.Temporary": "Temporary",
+  "workplace.Hybrid": "Hybrid",
+  "workplace.Remote": "Remote",
+  "workplace.OnSite": "On-site"
+}

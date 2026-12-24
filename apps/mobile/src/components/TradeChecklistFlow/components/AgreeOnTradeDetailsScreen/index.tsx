@@ -1,6 +1,5 @@
 import {Button, NavigationBar, XmarkCancelClose} from '@vexl-next/ui'
-import {Effect} from 'effect'
-import {useAtomValue, useSetAtom, useStore} from 'jotai'
+import {useAtomValue, useStore} from 'jotai'
 import React, {useCallback} from 'react'
 import {ScrollView} from 'react-native'
 import {useSafeAreaInsets} from 'react-native-safe-area-context'
@@ -8,9 +7,8 @@ import {Stack} from 'tamagui'
 import {type TradeChecklistStackScreenProps} from '../../../../navigationTypes'
 import * as fromChatAtoms from '../../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {areThereUpdatesToBeSentAtom} from '../../../../state/tradeChecklist/atoms/updatesToBeSentAtom'
-import {andThenExpectBooleanNoErrors} from '../../../../utils/andThenExpectNoErrors'
 import {useTranslation} from '../../../../utils/localization/I18nProvider'
-import {submitTradeChecklistUpdatesActionAtom} from '../../atoms/updatesToBeSentAtom'
+import {useSubmitTradeChecklistAndReturnToChat} from '../../useTradeChecklistExitNavigation'
 import OnlineOrInPersonTrade from './components/OnlineOrInPersonTrade'
 
 type Props = TradeChecklistStackScreenProps<'AgreeOnTradeDetails'>
@@ -19,9 +17,7 @@ function AgreeOnTradeDetailsScreen({navigation}: Props): React.ReactElement {
   const {t} = useTranslation()
   const safeInsets = useSafeAreaInsets()
   const areThereUpdatesToBeSent = useAtomValue(areThereUpdatesToBeSentAtom)
-  const submitChangesAndSendMessage = useSetAtom(
-    submitTradeChecklistUpdatesActionAtom
-  )
+  const submitAndReturnToChat = useSubmitTradeChecklistAndReturnToChat()
   const store = useStore()
 
   const closeChecklist = useCallback(() => {
@@ -54,13 +50,7 @@ function AgreeOnTradeDetailsScreen({navigation}: Props): React.ReactElement {
             disabled={!areThereUpdatesToBeSent}
             size="large"
             variant="primary"
-            onPress={() => {
-              void Effect.runPromise(
-                andThenExpectBooleanNoErrors((success) => {
-                  if (success) closeChecklist()
-                })(submitChangesAndSendMessage())
-              )
-            }}
+            onPress={submitAndReturnToChat}
           >
             {t('common.send')}
           </Button>

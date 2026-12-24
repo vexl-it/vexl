@@ -1,8 +1,8 @@
 import {type TradeChecklistItemStatus} from '@vexl-next/domain/src/general/tradeChecklist'
-import {deepEqual} from 'fast-equals'
 import {atom, type Atom} from 'jotai'
 import {tradeChecklistDataAtom} from '../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {updatesToBeSentAtom} from '../../../state/tradeChecklist/atoms/updatesToBeSentAtom'
+import {getLatestAmountDataMessage} from '../../../state/tradeChecklist/utils/amount'
 import * as DateAndTime from '../../../state/tradeChecklist/utils/dateAndTime'
 import getContactRevealStatus from '../../../state/tradeChecklist/utils/getContactRevealStatus'
 import getIdentityRevealStatus from '../../../state/tradeChecklist/utils/getIdentityRevealStatus'
@@ -33,36 +33,19 @@ export default function createChecklistItemStatusAtom(
     }
 
     if (item === 'CALCULATE_AMOUNT') {
-      const amount = tradeChecklistData.amount
-      const {timestamp: tsSent = undefined, ...sentDataNoTimestamp} = {
-        ...amount.sent,
-      }
-      const {timestamp: tsReceived = undefined, ...receivedDataNoTimestamp} = {
-        ...amount.received,
-      }
-
       if (updates.amount) return 'readyToSend'
 
-      // same values in payload mean accepted state
+      const {amount} = tradeChecklistData
+      const latest = getLatestAmountDataMessage(amount)
       if (
-        tsSent &&
-        tsReceived &&
-        deepEqual(sentDataNoTimestamp, receivedDataNoTimestamp)
+        latest?.status === 'pending' &&
+        amount.sent?.btcAmount &&
+        amount.received?.btcAmount &&
+        amount.sent.timestamp === amount.received.timestamp
       )
-        return 'accepted'
+        return 'warning'
 
-      // - I was first who suggested the amount
-      // - or the other side was first who suggested the amount
-      // - or my suggestion is the last one sent
-      if (tsSent && !tsReceived) return 'pending'
-      if (!tsSent && tsReceived) return 'pending'
-      if (tsSent && tsReceived && tsSent > tsReceived) return 'pending'
-      if (tsSent && tsReceived && tsReceived > tsSent) return 'pending'
-
-      // other side sent another suggestion without accepting mine
-      if (amount.sent?.btcAmount && amount.received?.btcAmount) return 'warning'
-
-      return 'initial'
+      return latest?.status ?? 'initial'
     }
 
     if (item === 'SET_NETWORK') {

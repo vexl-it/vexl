@@ -1,220 +1,154 @@
 import {type AmountData} from '@vexl-next/domain/src/general/tradeChecklist'
-import {effectToTaskEither} from '@vexl-next/resources-utils/src/effect-helpers/TaskEitherConverter'
 import {Effect} from 'effect'
-import * as T from 'fp-ts/Task'
-import * as TE from 'fp-ts/TaskEither'
-import {pipe} from 'fp-ts/function'
-import {atom} from 'jotai'
-import {btcPriceDataAtom} from '../../../../state/currentBtcPriceAtoms'
+import {atom, type ExtractAtomValue} from 'jotai'
+import {
+  btcPriceDataAtom,
+  createMaxAmountForCurrencyAtom,
+  refreshBtcPriceWithEurEffect,
+} from '../../../../state/currentBtcPriceAtoms'
 import {
   originOfferAtom,
+  parentChatAtomAtom,
   tradeChecklistAmountDataAtom,
   tradeOrOriginOfferCurrencyAtom,
 } from '../../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {updatesToBeSentAtom} from '../../../../state/tradeChecklist/atoms/updatesToBeSentAtom'
+import {equalAmountQuotes} from '../../../../state/tradeChecklist/utils/amount'
 import {translationAtom} from '../../../../utils/localization/I18nProvider'
-import {
-  computeMaxAmountForCurrency,
-  MAX_AMOUNT_EUR,
-} from '../../../../utils/localization/currency'
+import {MAX_AMOUNT_EUR} from '../../../../utils/localization/currency'
 import {formatDecimal} from '../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../utils/localization/formattingLocaleAtom'
 import {shouldShowFeeLabelForListing} from '../../../../utils/offerAmountDetails'
 import {globalDialogAtom} from '../../../GlobalDialog'
+import {parseNormalizedInput} from '../../../TradeCalculator/helpers'
 import {
-  btcPriceForOfferWithStateAtom,
+  activeCalculatorSessionAtom,
+  btcPriceCurrencyAtom,
   calculatorStateAtom,
-  refreshCurrentBtcPriceActionAtom,
-  selectedCurrencyCodeAtom,
-  tradePriceTypeAtom,
-} from '../../../TradeCalculator/atoms'
-import {
-  cancelFee,
-  formatSavedBtcAmountFromBtcUnit,
-  parseNormalizedInput,
-  recalculateOppositeSide,
-  resolveEffectiveBtcPrice,
-  type CalculatorState,
-} from '../../../TradeCalculator/helpers'
+  changingFiatCurrencyAtom,
+  getLiveBtcPrice,
+  startCalculatorSessionActionAtom,
+} from '../../../TradeCalculator/prices'
 import {addAmountActionAtom} from '../../atoms/updatesToBeSentAtom'
+import {openAmountQuote, quoteFromCalculator} from './quote'
 
 export {applyFeeOnFeeChangeActionAtom} from '../../../TradeCalculator/atoms'
 
-export const offerTypeAtom = atom((get) => {
-  const offerForTradeChecklist = get(originOfferAtom)
-  return offerForTradeChecklist?.offerInfo?.publicPart?.offerType
-})
+export const offerTypeAtom = atom(
+  (get) => get(originOfferAtom)?.offerInfo?.publicPart?.offerType
+)
+export const isMineOfferAtom = atom(
+  (get) => !!get(originOfferAtom)?.ownershipInfo
+)
 
-export const isMineOfferAtom = atom((get) => {
-  const offerForTradeChecklist = get(originOfferAtom)
-  return !!offerForTradeChecklist?.ownershipInfo
+const draftQuoteAtom = atom((get) => {
+  const session = get(activeCalculatorSessionAtom)
+  return session?.chat && !get(changingFiatCurrencyAtom)
+    ? quoteFromCalculator(
+        get(calculatorStateAtom),
+        getLiveBtcPrice(get),
+        session.quote
+      )
+    : undefined
 })
-
-export const saveButtonDisabledAtom = atom((get) => {
-  const {btcInput, fiatInput} = get(calculatorStateAtom)
-
-  return !btcInput || !fiatInput
-})
+const savingAtom = atom(false)
+export const saveButtonDisabledAtom = atom(
+  (get) => !get(draftQuoteAtom) || get(savingAtom)
+)
 
 export const isOtherSideAmountDataNewerThanMineAtom = atom((get) => {
-  const tradeChecklistAmountData = get(tradeChecklistAmountDataAtom)
-  const calculatorState = get(calculatorStateAtom)
-  const fiatAmountWithoutFee = Math.round(
-    cancelFee(
-      parseNormalizedInput(calculatorState.fiatInput),
-      calculatorState.feeAmount
-    )
-  )
-  const otherSideTimestampIsGreater =
-    (tradeChecklistAmountData.received?.timestamp ?? 0) >
-    (tradeChecklistAmountData.sent?.timestamp ?? 0)
-  const tradePriceTypeForPayload =
-    get(tradePriceTypeAtom) === 'custom' ? 'your' : get(tradePriceTypeAtom)
-  const tradePriceTypeDiffers =
-    tradePriceTypeForPayload !==
-    tradeChecklistAmountData.received?.tradePriceType
-  const btcAmountDiffers =
-    formatSavedBtcAmountFromBtcUnit(
-      calculatorState.btcInput,
-      calculatorState.btcUnit
-    ) !== tradeChecklistAmountData.received?.btcAmount
-  const fiatAmountDiffers =
-    fiatAmountWithoutFee !== tradeChecklistAmountData.received?.fiatAmount
-  const feeDiffers =
-    calculatorState.feeAmount !== tradeChecklistAmountData.received?.feeAmount
-
+  const {received, sent} = get(tradeChecklistAmountDataAtom)
+  const draft = get(draftQuoteAtom)
   return (
-    otherSideTimestampIsGreater &&
+    !!received &&
+    !!draft &&
+    (!sent || received.timestamp >= sent.timestamp) &&
     !get(updatesToBeSentAtom).amount &&
-    !tradePriceTypeDiffers &&
-    !btcAmountDiffers &&
-    !fiatAmountDiffers &&
-    !feeDiffers
+    equalAmountQuotes(received, draft)
   )
 })
 
 export const syncDataWithChatStateActionAtom = atom(
   null,
-  (get, set, data: AmountData | undefined) =>
-    Effect.sync(() => {
-      const amount = get(updatesToBeSentAtom).amount ?? data
-      const offer = get(originOfferAtom)?.offerInfo.publicPart
-      const offerFee = shouldShowFeeLabelForListing(offer?.listingType)
-        ? offer?.feeAmount
-        : undefined
-      const feeAmount = (amount ? amount.feeAmount : offerFee) ?? 0
-      const currency = amount?.currency ?? get(tradeOrOriginOfferCurrencyAtom)
-      const livePrice = get(btcPriceDataAtom)[currency ?? 'USD']?.btcPrice?.BTC
-      const priceSource = amount?.tradePriceType ?? 'live'
-      const hydrated: CalculatorState = {
-        ...get(calculatorStateAtom),
-        feeAmount,
-        premiumOrDiscountEnabled: feeAmount !== 0,
-        fiatCurrency: currency,
-        priceSource,
-        fixedBtcPrice:
-          priceSource === 'live' ? undefined : (amount?.btcPrice ?? livePrice),
-        btcInput: String(amount?.btcAmount ?? ''),
-        fiatInput: '',
-        btcUnit: 'BTC',
-        lastEditedSide: 'btc',
-      }
-      set(calculatorStateAtom, recalculateOppositeSide(hydrated, livePrice))
-      return hydrated
-    }).pipe(
-      Effect.tap(() => Effect.promise(set(refreshCurrentBtcPriceActionAtom))),
-      Effect.map((hydrated) => {
-        if (
-          hydrated.priceSource === 'live' ||
-          hydrated.fixedBtcPrice !== undefined
-        )
-          return
-
-        const latest = get(calculatorStateAtom)
-        const refreshedPrice = get(btcPriceForOfferWithStateAtom)?.btcPrice?.BTC
-        if (
-          latest.priceSource === hydrated.priceSource &&
-          latest.fiatCurrency === hydrated.fiatCurrency &&
-          latest.fixedBtcPrice === undefined &&
-          refreshedPrice !== undefined
-        ) {
-          set(
-            calculatorStateAtom,
-            recalculateOppositeSide(
-              {...latest, fixedBtcPrice: refreshedPrice},
-              refreshedPrice
-            )
-          )
-        }
-      })
+  (get, set, data: AmountData | undefined) => {
+    const amount = get(updatesToBeSentAtom).amount ?? data
+    const offer = get(originOfferAtom)?.offerInfo.publicPart
+    const currency =
+      amount?.currency ?? get(tradeOrOriginOfferCurrencyAtom) ?? 'USD'
+    return set(
+      startCalculatorSessionActionAtom,
+      openAmountQuote(
+        amount,
+        currency,
+        shouldShowFeeLabelForListing(offer?.listingType)
+          ? offer?.feeAmount
+          : undefined,
+        get(btcPriceDataAtom)[currency]?.btcPrice?.BTC
+      ),
+      {chat: get(parentChatAtomAtom), quote: amount}
     )
+  }
 )
+
+const maxAmountAtom = createMaxAmountForCurrencyAtom(btcPriceCurrencyAtom)
 
 export const saveLocalCalculatedAmountDataStateToMainStateActionAtom = atom(
   null,
-  (get, set) => {
-    const {t} = get(translationAtom)
-    const locale = get(formattingLocaleAtom)
-    const calculatorState = get(calculatorStateAtom)
-    const tradePriceType = calculatorState.priceSource
-    const btcAmount = formatSavedBtcAmountFromBtcUnit(
-      calculatorState.btcInput,
-      calculatorState.btcUnit
-    )
-    const fiatAmount = parseNormalizedInput(calculatorState.fiatInput)
-    const feeAmount = calculatorState.feeAmount
-    const btcPrice =
-      resolveEffectiveBtcPrice(
-        calculatorState,
-        get(btcPriceForOfferWithStateAtom)?.btcPrice?.BTC
-      ).price ?? 0
-    const currency = get(selectedCurrencyCodeAtom)
+  (get, set, session: ExtractAtomValue<typeof activeCalculatorSessionAtom>) =>
+    async (): Promise<boolean> => {
+      const pressedQuote = get(draftQuoteAtom)
+      if (!pressedQuote || !session || get(savingAtom)) return false
+      const currency = get(btcPriceCurrencyAtom)
+      if (currency !== 'EUR' && get(maxAmountAtom) === undefined) {
+        set(savingAtom, true)
+        try {
+          await Effect.runPromise(refreshBtcPriceWithEurEffect(set, currency))
+        } finally {
+          set(savingAtom, false)
+        }
+      }
 
-    const fiatAmountWithoutFee = Math.round(cancelFee(fiatAmount, feeAmount))
-
-    const btcPriceData = get(btcPriceDataAtom)
-    const maxAmount =
-      computeMaxAmountForCurrency({
-        btcPriceInCurrency: currency
-          ? btcPriceData[currency]?.btcPrice?.BTC
-          : undefined,
-        btcPriceInEur: btcPriceData.EUR?.btcPrice?.BTC,
-      }) ?? MAX_AMOUNT_EUR
-    if (currency && fiatAmount > maxAmount) {
-      return pipe(
-        set(globalDialogAtom, {
-          title: t('tradeChecklist.calculateAmount.exceededTransactionLimit'),
-          subtitle: t(
-            'tradeChecklist.calculateAmount.transactionLimitForSelectedCurrency',
-            {
-              amount: formatDecimal(maxAmount, locale, {
-                maximumFractionDigits: 0,
-              }),
-              currency,
-            }
-          ),
-          positiveButtonText: t('common.close'),
-        }).pipe(effectToTaskEither),
-        TE.match(
-          () => {
-            return false
-          },
-          () => {
-            return false
-          }
+      const quote = get(draftQuoteAtom)
+      if (
+        !quote ||
+        !equalAmountQuotes(quote, pressedQuote) ||
+        get(activeCalculatorSessionAtom) !== session
+      )
+        return false
+      const maxAmount = currency === 'EUR' ? MAX_AMOUNT_EUR : get(maxAmountAtom)
+      if (
+        maxAmount !== undefined &&
+        parseNormalizedInput(get(calculatorStateAtom).fiatInput) <= maxAmount
+      ) {
+        set(addAmountActionAtom, quote)
+        return true
+      }
+      const {t} = get(translationAtom)
+      await Effect.runPromise(
+        Effect.either(
+          set(globalDialogAtom, {
+            title:
+              maxAmount === undefined
+                ? t('offerForm.exchangeRateUnavailable')
+                : t('tradeChecklist.calculateAmount.exceededTransactionLimit'),
+            subtitle:
+              maxAmount === undefined
+                ? undefined
+                : t(
+                    'tradeChecklist.calculateAmount.transactionLimitForSelectedCurrency',
+                    {
+                      amount: formatDecimal(
+                        maxAmount,
+                        get(formattingLocaleAtom),
+                        {maximumFractionDigits: 0}
+                      ),
+                      currency,
+                    }
+                  ),
+            positiveButtonText: t('common.close'),
+          })
         )
       )
-    } else {
-      set(addAmountActionAtom, {
-        tradePriceType: tradePriceType === 'custom' ? 'your' : tradePriceType,
-        btcAmount,
-        fiatAmount: fiatAmountWithoutFee,
-        feeAmount,
-        btcPrice,
-        currency,
-      })
-
-      return T.of(true)
+      return false
     }
-  }
 )

@@ -16,11 +16,18 @@ jobs:
       matrix:
         include:
           - name: Format and typecheck
+            id: types
             tasks: format typecheck
           - name: Lint mobile app
+            id: mobile
             tasks: lint --filter=@vexl-next/mobile-app
           - name: Lint everything else
+            id: rest
             tasks: lint --filter=!@vexl-next/mobile-app
+    outputs:
+      types: ${{ steps.result.outputs.types }}
+      mobile: ${{ steps.result.outputs.mobile }}
+      rest: ${{ steps.result.outputs.rest }}
     steps:
       - name: Check out code
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -45,6 +52,10 @@ jobs:
       - name: Run checks
         run: pnpm turbo ${{ matrix.tasks }}
 
+      - name: Report success
+        id: result
+        run: echo "${{ matrix.id }}=passed" >> "$GITHUB_OUTPUT"
+
   # Branch protection requires the "Lint code" check, so keep this name.
   build:
     name: Lint code
@@ -53,4 +64,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Fail unless every check passed
-        run: test "${{ needs.check.result }}" = "success"
+        # needs.check.result can be "success" even when a matrix job was cancelled
+        # before it got a runner: https://github.com/orgs/community/discussions/211624
+        run: test "${{ needs.check.outputs.types }} ${{ needs.check.outputs.mobile }} ${{ needs.check.outputs.rest }}" = "passed passed passed"

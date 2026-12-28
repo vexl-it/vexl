@@ -1,8 +1,6 @@
 import {Schema} from 'effect'
 
-// Only channels published by CI previews are accepted — `pr-<number>`
-// (pr-preview.yaml) and `main` (main-preview.yaml). A QR code must never be
-// able to point an install at `production` or any other channel.
+// A preview QR code must never point a staging install at production.
 export const PreviewChannel = Schema.String.pipe(
   Schema.pattern(/^(pr-\d+|main)$/),
   Schema.brand('PreviewChannel')

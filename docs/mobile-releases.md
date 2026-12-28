@@ -174,16 +174,15 @@ to skip uploads. Crash reports from these builds may lack source locations.
   them. Restrict release tag creation to the publisher App, block tag changes
   and enable immutable releases. Limit direct publishing privileges across
   GitHub, Expo, Apple, Google and AWS.
-- Staging uses the existing repository secrets `EXPO_TOKEN` (also used for
-  previews) and `GOOGLE_SERVICE_ACCOUNT` (staging Android store uploads only).
-  Check their permissions before rehearsal. Keep production credentials out
-  of these secrets. Restrict the Google account to testing on
-  `it.vexl.nextstaging` and verify staging and previews cannot sign, submit
-  or update production.
+- Keep staging credentials in `mobile-staging-build` only. Restrict the Google
+  account to testing on `it.vexl.nextstaging` and verify the Expo token cannot
+  sign, submit or update production. The separate `mobile-staging` environment
+  authenticates the preparation App through OIDC.
 
 | GitHub environment     | Variables                    | Secrets                                               |
 | ---------------------- | ---------------------------- | ----------------------------------------------------- |
-| `mobile-staging`       |                              | Uses the repository secrets above                     |
+| `mobile-staging`       |                              | None                                                  |
+| `mobile-staging-build` |                              | `EXPO_TOKEN`, `GOOGLE_SERVICE_ACCOUNT`                  |
 | `mobile-production`    |                              | `EXPO_PRODUCTION_TOKEN`                               |
 | `zapstore-publishing`  |                              | `NSEC`                                                |
 | `mobile-play-internal` |                              | `PLAY_INTERNAL_SERVICE_ACCOUNT` (testing tracks only) |

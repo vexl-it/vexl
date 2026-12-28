@@ -8,13 +8,19 @@ on:
 
 jobs:
   check:
-    name: Run ${{ matrix.tasks }}
+    name: ${{ matrix.name }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        tasks: ["format lint", "typecheck"]
+        include:
+          - name: Format and typecheck
+            tasks: format typecheck
+          - name: Lint mobile app
+            tasks: lint --filter=@vexl-next/mobile-app
+          - name: Lint everything else
+            tasks: lint --filter=!@vexl-next/mobile-app
     steps:
       - name: Check out code
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6

@@ -188,7 +188,10 @@ export function createOfferFormPublishAtoms({
 
         const belowProgressLeft = getAudienceProgressTexts(get, form)
 
-        yield* _(set(checkNotificationPermissionsAndAskIfPossibleActionAtom))
+        const notificationPermission = yield* _(
+          set(checkNotificationPermissionsAndAskIfPossibleActionAtom)
+        )
+        if (notificationPermission === 'asked') return false
 
         set(progressModal.show, {
           title: t('offerForm.offerEncryption.encryptingYourOffer'),
@@ -267,8 +270,6 @@ export function createOfferFormPublishAtoms({
           return set(waitUntilProgressModalIsFullyHiddenActionAtom)
         }),
         Effect.catchAll((e) => {
-          if (e._tag === 'NotificationPrompted') return Effect.succeed(false)
-
           if (
             e._tag === 'PrivatePayloadsConstructionError' &&
             importedContactsCount === 0

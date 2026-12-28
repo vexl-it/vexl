@@ -1,4 +1,7 @@
-import {isAuthDisabledInProduction} from './src/server/config'
+import {
+  getBackofficeMode,
+  isAuthDisabledInProduction,
+} from './src/server/config'
 import {runBackofficeMigrations} from './src/server/migrations'
 
 export const registerNode = async (): Promise<void> => {
@@ -9,5 +12,8 @@ export const registerNode = async (): Promise<void> => {
     )
     process.exit(1)
   }
-  await runBackofficeMigrations()
+
+  if (getBackofficeMode() === 'admin') {
+    await runBackofficeMigrations()
+  }
 }

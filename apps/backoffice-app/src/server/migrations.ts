@@ -48,8 +48,7 @@ export const runBackofficeMigrationsEffect = Effect.gen(function* (_) {
   yield* _(
     sql.withTransaction(
       Effect.gen(function* (_) {
-        // The admin and public containers boot together; the lock makes only
-        // one of them apply pending migrations while the other waits.
+        // Only one admin instance may apply migrations at a time.
         yield* _(sql`
           SELECT
             pg_advisory_xact_lock(${MIGRATIONS_ADVISORY_LOCK_KEY})

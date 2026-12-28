@@ -89,7 +89,7 @@ These are referred to as *common* in the tables below.
 | `NOTIFICATION_SENT` | Increment | `trackingId`, `clientVersion`, `clientPlatform`, `systemNotificationSent`, `sentAt`, `channel` (`foreground_socket`/`background_socket`/`push`), `sendTaskType` | A notification is issued to a device through a socket or push. Includes notifications replayed on socket connect (throttle waiting list and the offline buffer for background-socket users). |
 | `NOTIFICATION_PROCESSED` | Increment | common + `trackingId`, `processedAt` | Client reports it processed a received notification. |
 
-`sendTaskType` is the `_tag` of the send task that produced the notification: `NewChatMessageNoticeSendTask`, `NewUserNoticeSendTask`, `NewClubUserNoticeSendTask`, `UserAdmittedToClubNoticeSendTask`, `UserInactivityNoticeSendTask`, `UserLoginOnDifferentDeviceNoticeSendTask`, `ClubFlaggedNoticeSendTask`, `ClubExpiredNoticeSendTask`, `NewContentNoticeSendTask` or `VexlProductNotificationSendTask`. Stream-only chat messages (`StreamOnlyChatMessageSendTask`) are never reported.
+`sendTaskType` is the `_tag` of the send task that produced the notification: `NewChatMessageNoticeSendTask`, `NewUserNoticeSendTask`, `NewClubUserNoticeSendTask`, `UserAdmittedToClubNoticeSendTask`, `UserInactivityNoticeSendTask`, `UserLoginOnDifferentDeviceNoticeSendTask`, `ClubFlaggedNoticeSendTask`, `ClubExpiredNoticeSendTask` or `VexlProductNotificationSendTask`. Stream-only chat messages (`StreamOnlyChatMessageSendTask`) are never reported.
 
 ## feedback-service
 

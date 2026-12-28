@@ -11,7 +11,6 @@ import {
   ClubExpiredNoticeSendTask,
   ClubFlaggedNoticeSendTask,
   NewClubUserNoticeSendTask,
-  NewContentNoticeSendTask,
   NewUserNoticeSendTask,
   UserAdmittedToClubNoticeSendTask,
   UserInactivityNoticeSendTask,
@@ -92,14 +91,6 @@ export const ProcessUserNotificationsWorker =
               notificationToken: secret,
               trackingId,
               clubUuid,
-            })
-        ),
-        Match.tag(
-          'NewContentNotificationMqEntry',
-          () =>
-            new NewContentNoticeSendTask({
-              notificationToken: secret,
-              trackingId,
             })
         ),
         Match.tag(

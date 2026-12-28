@@ -24,7 +24,6 @@ import {
   ClubFlaggedNoticeMessage,
   NewChatMessageNoticeMessage,
   NewClubUserNoticeMessage,
-  NewContentNoticeMessage,
   NewUserNoticeMessage,
   NotificationConnectionKind,
   StreamOnlyChatMessage,
@@ -324,29 +323,6 @@ export class ClubExpiredNoticeSendTask extends Schema.TaggedClass<ClubExpiredNot
   }
 }
 
-export class NewContentNoticeSendTask extends Schema.TaggedClass<NewContentNoticeSendTask>(
-  'NewContentNoticeSendTask'
-)('NewContentNoticeSendTask', {
-  id: Schema.optionalWith(SendMessageTaskId, {
-    default: () => newSendMessageTaskId(),
-  }),
-  notificationToken: VexlNotificationTokenSecret,
-  sentAt: Schema.optionalWith(UnixMilliseconds, {
-    default: () => unixMillisecondsNow(),
-  }),
-  trackingId: Schema.optionalWith(NotificationTrackingId, {
-    default: () => createNotificationTrackingId(),
-  }),
-  minimalClientVersion: Schema.optional(VersionCode),
-}) {
-  get socketMessage(): NewContentNoticeMessage {
-    return new NewContentNoticeMessage({
-      sentAt: this.sentAt,
-      trackingId: this.trackingId,
-    })
-  }
-}
-
 export class VexlProductNotificationSendTask extends Schema.TaggedClass<VexlProductNotificationSendTask>(
   'VexlProductNotificationSendTask'
 )('VexlProductNotificationSendTask', {
@@ -382,7 +358,6 @@ export const SendMessageTask = Schema.Union(
   UserLoginOnDifferentDeviceNoticeSendTask,
   ClubFlaggedNoticeSendTask,
   ClubExpiredNoticeSendTask,
-  NewContentNoticeSendTask,
   VexlProductNotificationSendTask
 )
 export type SendMessageTask = typeof SendMessageTask.Type

@@ -6,17 +6,12 @@ import {
   ServerVisibleMessageType,
 } from '@vexl-next/domain/src/general/messaging'
 import {IdNumeric} from '@vexl-next/domain/src/utility/IdNumeric'
-import {BooleanFromString} from '@vexl-next/generic-utils/src/effect-helpers/BooleanFromString'
 import {Schema} from 'effect'
 import {
   RequestBaseWithChallenge,
   SignedChallenge,
 } from '../../challenges/contracts'
 import {NoContentResponse} from '../../NoContentResponse.brand'
-
-export const NotificationServiceReadyQueryParams = Schema.Struct({
-  notificationServiceReady: BooleanFromString,
-})
 
 export class ReceiverInboxDoesNotExistError extends Schema.TaggedError<ReceiverInboxDoesNotExistError>(
   'ReceiverInboxDoesNotExistError'

@@ -19,10 +19,7 @@ describe('callWithNotificationService', () => {
     }
 
     const result = await Effect.runPromise(
-      callWithNotificationService(
-        (_: {notificationServiceReady: boolean}) => Effect.succeed(sentMessage),
-        {}
-      )({
+      callWithNotificationService(Effect.succeed(sentMessage), {
         notificationToken: Schema.decodeSync(VexlNotificationToken)(
           'vexl_nt_test'
         ),
@@ -35,5 +32,19 @@ describe('callWithNotificationService', () => {
     expect(issueNotification).toHaveBeenCalledTimes(1)
     // Ends the background notification so it does not outlive the test.
     await Effect.runPromise(Deferred.interrupt(notificationAnswer))
+  })
+
+  it('does not issue a notification without the notification token', async () => {
+    const issueNotification = jest.fn(() => Effect.never)
+
+    const result = await Effect.runPromise(
+      callWithNotificationService(Effect.succeed(sentMessage), {
+        notificationApi: {issueNotification},
+        sendSystemNotification: true,
+      })
+    )
+
+    expect(result).toBe(sentMessage)
+    expect(issueNotification).not.toHaveBeenCalled()
   })
 })

@@ -3,7 +3,6 @@ import {
   ClubDeactivatedNotificationData,
   NewChatMessageNoticeNotificationData,
   NewClubConnectionNotificationData,
-  NewContentNotificationData,
   NewSocialNetworkConnectionNotificationData,
   UserInactivityNotificationData,
   UserLoginOnDifferentDeviceNotificationData,
@@ -28,7 +27,6 @@ import type {
   ClubFlaggedNoticeSendTask,
   NewChatMessageNoticeSendTask,
   NewClubUserNoticeSendTask,
-  NewContentNoticeSendTask,
   NewUserNoticeSendTask,
   UserAdmittedToClubNoticeSendTask,
   UserInactivityNoticeSendTask,
@@ -334,29 +332,6 @@ export const generatePushNotificationsFromClubExpiredNoticeSendTask = (
       data: new ClubDeactivatedNotificationData({
         clubUuid: task.clubUuid,
         reason: 'EXPIRED',
-        trackingId: Option.some(trackingId),
-      }).toData(),
-    }
-
-    return {notificationToSend: [notification], trackingId, metadata}
-  })
-
-export const generatePushNotificationsFromNewContentNoticeSendTask = (
-  task: NewContentNoticeSendTask
-): Effect.Effect<
-  PushNotificationGeneratorResult,
-  NoExpoTokenError,
-  NotificationTokensDb
-> =>
-  Effect.gen(function* (_) {
-    const {token, metadata} = yield* _(
-      resolveTokenAndMetadata(task.notificationToken)
-    )
-    const trackingId = task.trackingId ?? createNotificationTrackingId()
-
-    const notification: NotificationToSend = {
-      token,
-      data: new NewContentNotificationData({
         trackingId: Option.some(trackingId),
       }).toData(),
     }

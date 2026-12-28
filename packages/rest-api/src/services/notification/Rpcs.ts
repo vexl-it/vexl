@@ -111,6 +111,8 @@ export class ClubExpiredNoticeMessage extends Schema.TaggedClass<ClubExpiredNoti
   clubUuid: ClubUuid,
 }) {}
 
+// No longer sent. Kept so an app talking to a backend that has not been
+// updated yet still decodes the stream.
 export class NewContentNoticeMessage extends Schema.TaggedClass<NewContentNoticeMessage>(
   'NewContentNoticeMessage'
 )('NewContentNoticeMessage', {

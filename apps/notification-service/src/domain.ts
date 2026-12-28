@@ -4,7 +4,6 @@ import {
   ClubFlaggedNoticeSendTask,
   NewChatMessageNoticeSendTask,
   NewClubUserNoticeSendTask,
-  NewContentNoticeSendTask,
   NewUserNoticeSendTask,
   UserAdmittedToClubNoticeSendTask,
   UserInactivityNoticeSendTask,
@@ -22,7 +21,6 @@ export const SupportedPushNotificationTask = Schema.Union(
   UserLoginOnDifferentDeviceNoticeSendTask,
   ClubFlaggedNoticeSendTask,
   ClubExpiredNoticeSendTask,
-  NewContentNoticeSendTask,
   VexlProductNotificationSendTask
 )
 export type SupportedPushNotificationTask =

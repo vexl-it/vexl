@@ -45,6 +45,7 @@ function listenerNotification(data: Record<string, unknown>): Notification {
         badge: null,
         sound: null,
         attachments: [],
+        image: null,
         interruptionLevel: 'active',
         title: 'V2 system test',
         body: 'hello from send-test-notif.sh',

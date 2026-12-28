@@ -86,6 +86,7 @@ function chatNotification(identifier: string): Notification {
         badge: null,
         sound: null,
         attachments: [],
+        image: null,
         interruptionLevel: 'active',
         title: null,
         body: null,

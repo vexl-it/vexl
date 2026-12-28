@@ -1,5 +1,5 @@
 import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
-import {createScope, molecule} from 'bunshi/dist/react'
+import {createScope, molecule} from 'bunshi/react'
 import {Array, Effect, Option, Schema, pipe} from 'effect'
 import {getPermissionsAsync} from 'expo-contacts'
 import {getDocumentAsync} from 'expo-document-picker'

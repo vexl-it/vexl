@@ -41,7 +41,7 @@ export const exportVexlOnlyContactsActionAtom = atom(
         // is not deleted after sharing. The next export overwrites it and
         // logout deletes it (deleteAllFiles).
         const backupFile = getContactsBackupFile()
-        backupFile.write(vcardString, {encoding: 'utf8'})
+        backupFile.writeSync(vcardString, {encoding: 'utf8'})
         await shareAsync(backupFile.uri, {
           mimeType: 'text/vcard',
           UTI: 'public.vcard',

@@ -15,9 +15,9 @@
     "@vexl-next/prettier-config": "0.0.0",
     "@vexl-next/tsconfig": "0.0.0",
     "eslint": "^9.20.0",
-    "expo": "~57.0.24",
+    "expo": "~58.1.5",
     "prettier": "^3.3.2",
-    "react-native": "0.86.2",
+    "react-native": "0.88.2",
     "typescript": "~6.0.3"
   },
   "peerDependencies": {

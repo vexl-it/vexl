@@ -12,7 +12,7 @@ import {contactsToVcardString} from '../../../../utils/vCard'
 import {toastNotificationAtom} from '../../../ToastNotification/atom'
 import {contactSelectMolecule} from './atom'
 
-jest.mock('bunshi/dist/react', () => jest.requireActual('bunshi'), {
+jest.mock('bunshi/react', () => jest.requireActual('bunshi'), {
   virtual: true,
 })
 const mockGetPermissions = jest.fn()

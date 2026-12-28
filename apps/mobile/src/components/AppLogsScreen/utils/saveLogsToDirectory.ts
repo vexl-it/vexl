@@ -36,7 +36,7 @@ export default function saveLogsToDirectoryAndShare(
         return logs
       })()
 
-      logsFile.write(logsToExport, {encoding: 'utf8'})
+      logsFile.writeSync(logsToExport, {encoding: 'utf8'})
 
       await Sharing.shareAsync(logsUri)
       return true as const

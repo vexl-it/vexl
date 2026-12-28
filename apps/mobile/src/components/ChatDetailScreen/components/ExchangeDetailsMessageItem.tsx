@@ -1,6 +1,6 @@
 import {useNavigation} from '@react-navigation/native'
 import {Avatar, Button, Typography, XStack, YStack} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Effect, Option} from 'effect/index'
 import {useAtomValue, useStore} from 'jotai'
 import React from 'react'

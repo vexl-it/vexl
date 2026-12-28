@@ -306,10 +306,10 @@ export default {
       {
         'ios': {
           'useFrameworks': 'static',
-          'enableSceneSupport': true,
         },
         'android': {
           'targetSdkVersion': 36,
+          'enableMinifyInReleaseBuilds': false,
           'packagingOptions': {
             'pickFirst': [
               'lib/x86/libcrypto.so',

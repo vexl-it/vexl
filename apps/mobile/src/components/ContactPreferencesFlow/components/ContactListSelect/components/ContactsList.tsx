@@ -1,6 +1,6 @@
 import {FlashList, type ListRenderItemInfo} from '@shopify/flash-list'
 import {InfoBox, Separator, Stack} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Array, pipe} from 'effect'
 import {
   atom,

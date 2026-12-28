@@ -166,7 +166,7 @@ export function ClubsList({
         />
       }
       ListFooterComponent={
-        isNonEmptyArray(clubsAtoms) ? <ClubsReachFooter /> : null
+        isNonEmptyArray(clubsAtoms) ? <ClubsReachFooter /> : undefined
       }
     />
   )

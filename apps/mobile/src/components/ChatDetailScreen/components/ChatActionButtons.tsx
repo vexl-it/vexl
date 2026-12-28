@@ -1,6 +1,6 @@
 import {useNavigation} from '@react-navigation/native'
 import {Button, InfoBox, XStack, YStack} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {pipe} from 'effect/Function'
 import {Effect} from 'effect/index'
 import {useAtomValue, useSetAtom} from 'jotai'

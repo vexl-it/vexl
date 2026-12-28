@@ -1,5 +1,9 @@
 /** @type {import('@expo/fingerprint').Config} */
 const config = {
+  // The default preset hashes npm native modules by name and version only, so
+  // changing a patch in patches/ would not rotate the runtime version and an
+  // update could reach a build without the native change.
+  preset: 'strict',
   ignorePaths: [
     // eas.json is hashed as a fingerprint source by default, but edits to
     // build profiles alone never change the native app — hashing it would

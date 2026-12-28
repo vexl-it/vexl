@@ -60,7 +60,7 @@ jest.mock('expo-file-system', () => {
       return bytes
     }
 
-    write(bytes: Uint8Array): void {
+    writeSync(bytes: Uint8Array): void {
       mockFiles.set(this.uri, bytes)
     }
 

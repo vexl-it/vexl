@@ -65,6 +65,17 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     return context.resolveRequest(context, 'bunshi/dist/react', platform)
   }
 
+  // React Native's own packages resolve only through their `exports`.
+  // Exports stay off for the rest, otherwise libraries like effect get bundled
+  // twice (ESM and CJS).
+  if (/^@?react-native\//.test(moduleName)) {
+    return context.resolveRequest(
+      {...context, unstable_enablePackageExports: true},
+      moduleName,
+      platform
+    )
+  }
+
   // if (moduleName === 'buffer' || moduleName === 'node:buffer') {
   //   return context.resolveRequest(
   //     context,

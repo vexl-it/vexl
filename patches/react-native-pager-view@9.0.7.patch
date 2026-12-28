@@ -1,0 +1,78 @@
+diff --git a/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt b/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt
+index 5eaa6069324f5a0be08e5adfc24ed5f877929465..c7ad3ec7fe58d9b778d15cde07279f68b34b441d 100644
+--- a/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt
++++ b/android/src/main/java/com/reactnativepagerview/ComposePagerView.kt
+@@ -1,6 +1,7 @@
+ package com.reactnativepagerview
+ 
+ import android.content.Context
++import android.graphics.Rect
+ import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewConfiguration
+@@ -71,6 +72,9 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+   private var touchSlop = 0
+   private var initialTouchX = 0f
+   private var initialTouchY = 0f
++  private var initialRawTouchX = 0f
++  private var initialRawTouchY = 0f
++  private var isNestedHorizontalScrollResolved = false
+   private var didDelegateGestureToAncestor = false
+   private val scrollCommandState = mutableStateOf<ScrollCommand?>(null)
+   private var lastEmittedScrollState: String? = null
+@@ -142,10 +146,18 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+       MotionEvent.ACTION_DOWN -> {
+         initialTouchX = event.x
+         initialTouchY = event.y
++        initialRawTouchX = event.rawX
++        initialRawTouchY = event.rawY
++        isNestedHorizontalScrollResolved = false
+         didDelegateGestureToAncestor = false
+         updateSameOrientationAncestorsGestureState(true)
+       }
+-      MotionEvent.ACTION_MOVE -> updateSameOrientationAncestorsGestureStateForMove(event)
++      MotionEvent.ACTION_MOVE -> {
++        if (!isNestedHorizontalScrollResolved) {
++          letNestedHorizontalScrollWin(event)
++        }
++        updateSameOrientationAncestorsGestureStateForMove(event)
++      }
+       MotionEvent.ACTION_UP,
+       MotionEvent.ACTION_CANCEL -> {
+         didDelegateGestureToAncestor = false
+@@ -155,6 +167,35 @@ class ComposePagerView(context: Context) : FrameLayout(context) {
+     return super.dispatchTouchEvent(event)
+   }
+ 
++  // Compose offers a move to the pager before the native page content, so a swipe that passed the
++  // paging slop within one move event turned the page instead of scrolling a horizontal list in it.
++  private fun letNestedHorizontalScrollWin(event: MotionEvent) {
++    val dx = event.rawX - initialRawTouchX
++    val dy = event.rawY - initialRawTouchY
++    if (dx.absoluteValue < touchSlop && dy.absoluteValue < touchSlop) return
++
++    isNestedHorizontalScrollResolved = true
++    if (orientationState.value != Orientation.Horizontal || dy.absoluteValue > dx.absoluteValue) return
++
++    pages.firstNotNullOfOrNull { findHorizontalScrollableAtTouch(it, -dx.sign.toInt()) }
++      ?.parent
++      ?.requestDisallowInterceptTouchEvent(true)
++  }
++
++  private fun findHorizontalScrollableAtTouch(view: View, direction: Int): View? {
++    val rect = Rect()
++    if (!view.isShown || !view.getGlobalVisibleRect(rect) ||
++      !rect.contains(initialRawTouchX.toInt(), initialRawTouchY.toInt())) {
++      return null
++    }
++    return (view as? ViewGroup)?.childrenTopFirst()
++      ?.firstNotNullOfOrNull { findHorizontalScrollableAtTouch(it, direction) }
++      ?: view.takeIf { it.canScrollHorizontally(direction) }
++  }
++
++  private fun ViewGroup.childrenTopFirst(): List<View> =
++    (childCount - 1 downTo 0).map(::getChildAt)
++
+   override fun canScrollHorizontally(direction: Int): Boolean {
+     if (orientationState.value != Orientation.Horizontal) {
+       return false

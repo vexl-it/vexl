@@ -13,7 +13,7 @@ import {
   Typography,
   XStack,
 } from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Array, Effect, Schema} from 'effect'
 import {impactAsync, ImpactFeedbackStyle} from 'expo-haptics'
 import {useAtom, useAtomValue, useSetAtom} from 'jotai'

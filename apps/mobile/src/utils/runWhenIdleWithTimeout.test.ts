@@ -6,7 +6,7 @@ const idleDeadline: IdleDeadline = {
 }
 
 let idleCallback: IdleRequestCallback | undefined
-let cancelledIdleCallbackHandles: number[] = []
+let cancelledIdleCallbackHandles: Array<number | null | undefined> = []
 
 function flushIdleCallback(): void {
   const callback = idleCallback

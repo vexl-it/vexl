@@ -10,7 +10,7 @@ import {
   PeopleUsers,
   PinGeolocation,
 } from '@vexl-next/ui/src/icons'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Array, Number, pipe} from 'effect'
 import {useAtomValue} from 'jotai'
 import React, {useMemo} from 'react'

@@ -33,7 +33,7 @@ export type Props = (
 }
 export default function Image({source, ...props}: Props): React.ReactElement {
   if (isSvgString(source)) {
-    // @ts-expect-error for some reasons onClick is passed and causes crash
+    // onClick is passed for some reason and causes a crash
     const {onClick, ...xmlProps} = props as XmlProps
     return <SvgXml {...xmlProps} xml={source.xml} />
   }

@@ -22,7 +22,7 @@ function saveBase64ImageToStorage(
     const directory = Option.getOrThrow(getChatImagesDirectory(chatKeys))
     directory.create({intermediates: true, idempotent: true})
     const file = new File(directory, `${generateUuid()}.${suffix}`)
-    file.write(content, {encoding: 'base64'})
+    file.writeSync(content, {encoding: 'base64'})
 
     return Schema.decodeSync(UriString)(file.uri)
   }).pipe(

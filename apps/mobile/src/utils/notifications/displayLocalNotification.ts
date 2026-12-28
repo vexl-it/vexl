@@ -37,12 +37,7 @@ export async function displayLocalNotification({
   channelId,
 }: {
   id?: string
-  // expo-notifications omits `threadIdentifier` from `NotificationContentInput`
-  // in its TS types, but the native iOS module does read it from the content
-  // (see expo-notifications NotificationRecords.swift) and uses it to thread
-  // notifications in the iOS notification center. We surface it here in a
-  // type-safe way (without `as`). It is ignored on Android.
-  content: NotificationContentInput & {threadIdentifier?: string}
+  content: NotificationContentInput
   channelId?: string
 }): Promise<string> {
   return await scheduleNotificationAsync({

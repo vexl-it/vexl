@@ -49,7 +49,7 @@ jest.mock('expo-file-system', () => {
       return content
     }
 
-    write(content: string): void {
+    writeSync(content: string): void {
       mockFiles.set(this.uri, content)
     }
 

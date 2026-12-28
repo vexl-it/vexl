@@ -1,0 +1,34 @@
+diff --git a/ios/QuickCryptoModule.mm b/ios/QuickCryptoModule.mm
+index cbe54819200e16b65a6a811f3f878e888044e0c9..3f003fccc4e203a3e21936e8548471d2048ebe4f 100644
+--- a/ios/QuickCryptoModule.mm
++++ b/ios/QuickCryptoModule.mm
+@@ -8,6 +8,12 @@
+ #import "../cpp/MGLQuickCryptoHostObject.h"
+ #import "../cpp/JSIUtils/MGLTypedArray.h"
+ 
++// React Native removed RCTCxxBridge. The bridge proxy still implements `runtime`,
++// it is just not declared in a public header.
++@interface RCTBridge (JSIRuntime)
++@property (nonatomic, readonly) void *runtime;
++@end
++
+ @implementation QuickCryptoModule
+ 
+ @synthesize bridge=_bridge;
+@@ -20,14 +26,13 @@ - (void)setBridge:(RCTBridge *)bridge {
+ 
+ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
+   NSLog(@"Installing JSI bindings for react-native-quick-crypto...");
+-  RCTCxxBridge* cxxBridge = (RCTCxxBridge*)_bridge;
+-  if (cxxBridge == nil) {
++  if (_bridge == nil) {
+     return @false;
+   }
+ 
+   using namespace facebook;
+ 
+-  auto jsiRuntime = (jsi::Runtime*)cxxBridge.runtime;
++  auto jsiRuntime = (jsi::Runtime*)_bridge.runtime;
+   if (jsiRuntime == nil) {
+     return @false;
+   }

@@ -1,6 +1,11 @@
 import {Array, pipe} from 'effect'
 import React from 'react'
-import {Platform, TextInput, TouchableOpacity} from 'react-native'
+import {
+  Platform,
+  TextInput,
+  TouchableOpacity,
+  type TextInputInstance,
+} from 'react-native'
 import {getTokens, styled} from 'tamagui'
 
 import {XStack, YStack} from '../primitives'
@@ -27,7 +32,7 @@ export interface CodeInputProps {
   readonly secure?: boolean
   readonly oneTimeCode?: boolean
   readonly editable?: boolean
-  readonly inputRef?: React.RefObject<TextInput | null>
+  readonly inputRef?: React.RefObject<TextInputInstance | null>
 }
 
 export function CodeInput({
@@ -40,7 +45,7 @@ export function CodeInput({
   editable,
   inputRef: inputRefFromProps,
 }: CodeInputProps): React.JSX.Element {
-  const ownInputRef = React.useRef<TextInput>(null)
+  const ownInputRef = React.useRef<TextInputInstance>(null)
   const inputRef = inputRefFromProps ?? ownInputRef
   const boxCount = Math.min(Math.max(value.length + 1, minLength), maxLength)
 

@@ -13,7 +13,7 @@ module.exports = (config) => ({
   // Dot prefix: appended to the main app bundle identifier
   // (it.vexl.next.nse / it.vexl.nextstaging.nse).
   bundleIdentifier: '.nse',
-  // Match the app's iOS deployment target (ios/Podfile default for SDK 57).
+  // Match the app's iOS deployment target (ios/Podfile default for SDK 58).
   deploymentTarget: '16.4',
   frameworks: ['UserNotifications'],
   entitlements: {

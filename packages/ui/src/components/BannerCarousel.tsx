@@ -1,6 +1,6 @@
 import {Array, Option, pipe} from 'effect'
 import React, {useEffect, useRef, useState} from 'react'
-import {ScrollView} from 'react-native'
+import {ScrollView, type ScrollViewInstance} from 'react-native'
 import {getTokens} from 'tamagui'
 
 import {Stack} from '../primitives'
@@ -29,7 +29,7 @@ export function BannerCarousel({
     Option.getOrElse(() => 0)
   )
   const [width, setWidth] = useState(0)
-  const scrollRef = useRef<ScrollView>(null)
+  const scrollRef = useRef<ScrollViewInstance>(null)
   const didPositionRef = useRef(false)
   const positionedLayoutRef = useRef('')
   const initialPageIndex = useRef(activeIndex)

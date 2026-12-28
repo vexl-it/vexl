@@ -1,5 +1,5 @@
 import {Stack} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Array, Option, pipe} from 'effect'
 import {useAtomValue, useSetAtom, type Atom} from 'jotai'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
@@ -8,6 +8,7 @@ import {
   useWindowDimensions,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native'
 import {
   type ContactsFilter,
@@ -94,7 +95,7 @@ function FilteredContacts({
   const [shouldMountInactiveScenes, setShouldMountInactiveScenes] =
     useState(false)
   const {width: pageWidth} = useWindowDimensions()
-  const scrollViewRef = useRef<ScrollView>(null)
+  const scrollViewRef = useRef<ScrollViewInstance>(null)
   const selectedOffsetX =
     pipe(
       filters,

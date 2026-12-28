@@ -60,7 +60,7 @@ const shareBackupFile = (
       directory.create({intermediates: true})
 
       const file = new File(directory, fileName)
-      file.write(content, {encoding: 'utf8'})
+      file.writeSync(content, {encoding: 'utf8'})
       await shareAsync(file.uri, {
         mimeType: 'application/json',
         UTI: 'public.json',
@@ -109,7 +109,7 @@ const saveBackupFileToPickedDirectory = (
               // extension (.json), the generic one keeps the file name as is.
               directory
                 .createFile(fileName, 'application/octet-stream')
-                .write(content, {encoding: 'utf8'})
+                .writeSync(content, {encoding: 'utf8'})
               return true
             },
             catch: (cause) => new AccountBackupExportError({cause}),

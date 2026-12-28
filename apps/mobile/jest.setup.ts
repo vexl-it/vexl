@@ -10,8 +10,8 @@ if (typeof globalThis.requestIdleCallback === 'undefined') {
         callback({didTimeout: false, timeRemaining: () => 50})
       }, 0)
     )
-  globalThis.cancelIdleCallback = (handle: number): void => {
-    clearTimeout(handle)
+  globalThis.cancelIdleCallback = (handle?: number | null): void => {
+    clearTimeout(handle ?? undefined)
   }
 }
 

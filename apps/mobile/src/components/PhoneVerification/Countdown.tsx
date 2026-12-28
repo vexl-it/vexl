@@ -1,5 +1,5 @@
 import {Typography} from '@vexl-next/ui'
-import type Luxon from 'luxon'
+import {type DateTime} from 'luxon'
 import React, {useEffect, useState} from 'react'
 
 type TypographyProps = React.ComponentProps<typeof Typography>
@@ -8,7 +8,7 @@ interface Props extends Omit<
   TypographyProps,
   'children' | 'color' | 'variant'
 > {
-  countUntil: Luxon.DateTime
+  countUntil: DateTime
   onFinished: () => void
   color?: TypographyProps['color']
 }

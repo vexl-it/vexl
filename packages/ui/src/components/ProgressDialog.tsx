@@ -1,6 +1,6 @@
 import {Array} from 'effect'
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react'
-import {type View} from 'react-native'
+import {View, type ViewInstance} from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -130,7 +130,7 @@ function ProgressIndicator({
  * enough for its longest word, whatever the language, font size and screen.
  */
 function ProgressTitle({title}: {readonly title: string}): React.JSX.Element {
-  const longestWordRef = useRef<View>(null)
+  const longestWordRef = useRef<ViewInstance>(null)
   const [longestWordWidth, setLongestWordWidth] = useState(0)
   const [lineWidth, setLineWidth] = useState(0)
 
@@ -162,7 +162,7 @@ function ProgressTitle({title}: {readonly title: string}): React.JSX.Element {
         opacity={0}
         pointerEvents="none"
       >
-        <Stack ref={longestWordRef} collapsable={false}>
+        <View ref={longestWordRef} collapsable={false}>
           <Typography
             variant="heading2"
             fontWeight="700"
@@ -171,7 +171,7 @@ function ProgressTitle({title}: {readonly title: string}): React.JSX.Element {
           >
             {oneWordPerLine(title)}
           </Typography>
-        </Stack>
+        </View>
       </Stack>
       <Typography
         variant="heading2"

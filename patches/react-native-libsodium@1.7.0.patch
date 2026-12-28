@@ -1,0 +1,34 @@
+diff --git a/ios/Libsodium.mm b/ios/Libsodium.mm
+index fbc745de0b351ca6193930a5682e5fa44589e8bf..daa2c8ab775b0da8be73e36b480961095a9b47f0 100644
+--- a/ios/Libsodium.mm
++++ b/ios/Libsodium.mm
+@@ -4,6 +4,12 @@
+ #import <React/RCTLog.h>
+ #import "react-native-libsodium.h"
+ 
++// React Native removed RCTCxxBridge. The bridge proxy still implements `runtime`,
++// it is just not declared in a public header.
++@interface RCTBridge (JSIRuntime)
++@property (nonatomic, readonly) void *runtime;
++@end
++
+ @implementation Libsodium
+ 
+ @synthesize bridge=_bridge;
+@@ -13,14 +19,13 @@ @implementation Libsodium
+ RCT_EXPORT_BLOCKING_SYNCHRONOUS_METHOD(install) {
+ 
+   RCTLogInfo(@"installing libsodium");
+-  RCTCxxBridge *cxxBridge = (RCTCxxBridge *)self.bridge;
+-  if (!cxxBridge.runtime) {
++  if (!self.bridge.runtime) {
+     RCTLogInfo(@"libsodium install failure: no cxx bridge runtime");
+     return nil;
+   }
+ 
+   RCTLogInfo(@"calling installLibsodium with cxx bridge runtime");
+-  ReactNativeLibsodium::installLibsodium(*(facebook::jsi::Runtime *)cxxBridge.runtime);
++  ReactNativeLibsodium::installLibsodium(*(facebook::jsi::Runtime *)self.bridge.runtime);
+   return nil;
+ }
+ 

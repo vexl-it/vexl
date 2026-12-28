@@ -14,12 +14,18 @@ import {
   XStack,
   YStack,
 } from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Array} from 'effect'
 import {useAtom, useSetAtom, useStore} from 'jotai'
 import truncate from 'just-truncate'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
-import {Platform, TextInput as RNTextInput, type View} from 'react-native'
+import {
+  Platform,
+  TextInput as RNTextInput,
+  View,
+  type TextInputInstance,
+  type ViewInstance,
+} from 'react-native'
 import Animated, {
   SlideInDown,
   SlideOutDown,
@@ -56,8 +62,8 @@ function ChatTextInput(): React.ReactElement | null {
   const store = useStore()
   const session = useSessionAssumeLoggedIn()
   const {t} = useTranslation()
-  const textInputRef = useRef<RNTextInput>(null)
-  const attachButtonRef = useRef<View>(null)
+  const textInputRef = useRef<TextInputInstance>(null)
+  const attachButtonRef = useRef<ViewInstance>(null)
   const latestValueRef = useRef('')
   const pendingIosSendRef = useRef(false)
   const pendingIosSendTimeoutRef = useRef<
@@ -292,7 +298,7 @@ function ChatTextInput(): React.ReactElement | null {
             />
           )}
           <XStack alignItems="center" gap="$2" p="$3">
-            <Stack ref={attachButtonRef} collapsable={false}>
+            <View ref={attachButtonRef} collapsable={false}>
               <UiIconButton
                 backgroundColor="transparent"
                 aria-label={t('messages.attachImages')}
@@ -300,7 +306,7 @@ function ChatTextInput(): React.ReactElement | null {
               >
                 <PlusAdd size={24} color={theme.foregroundSecondary.get()} />
               </UiIconButton>
-            </Stack>
+            </View>
             <Stack flex={1} justifyContent="center" pr={hasDraft ? 0 : '$4'}>
               <RNTextInput
                 ref={textInputRef}

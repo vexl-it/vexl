@@ -4,20 +4,16 @@
     "types": ["node"],
     "baseUrl": "./",
     "paths": {
-      "react-native-ecdh-platform-native-utils": [
-        "./src/index"
-      ]
+      "react-native-ecdh-platform-native-utils": ["./src/index"]
     },
     "allowUnreachableCode": false,
     "allowUnusedLabels": false,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
     "jsx": "react",
-    "lib": [
-      "esnext"
-    ],
+    "lib": ["esnext"],
     "module": "esnext",
-    "moduleResolution": "node",
+    "moduleResolution": "bundler",
     "noFallthroughCasesInSwitch": true,
     "noImplicitReturns": true,
     "noImplicitUseStrict": false,

@@ -3,7 +3,7 @@ import type {
   LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
-  ScrollView as RNScrollView,
+  ScrollViewInstance,
 } from 'react-native'
 import {ScrollView} from 'react-native'
 import {getTokens} from 'tamagui'
@@ -54,7 +54,7 @@ export function FilterBar<T>({
 
   const gap = spaceTokens.$3.val
 
-  const scrollViewRef = useRef<RNScrollView>(null)
+  const scrollViewRef = useRef<ScrollViewInstance>(null)
   const scrollViewWidth = useRef(0)
   const scrollOffset = useRef(0)
   const tagLayouts = useRef<TagLayout[]>([])

@@ -5,6 +5,7 @@ import {
   OHTTP_REQUEST_CONTENT_TYPE,
 } from '@vexl-next/rest-api/src/services/metrics/contracts'
 import {Cause, Duration, Effect, Option, Random, Schema} from 'effect'
+import {fetch} from 'expo/fetch'
 import {atom} from 'jotai'
 import {platform, sessionCountryPrefixAtom} from '../../api'
 import {version} from '../environment'

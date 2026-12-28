@@ -2,6 +2,7 @@ import {isAnalyticsRelaysSignatureValid} from '@vexl-next/cryptography/src/opera
 import {OhttpKeyConfig} from '@vexl-next/cryptography/src/operations/ohttp.brand'
 import {ServiceUrl} from '@vexl-next/rest-api/src/ServiceUrl.brand'
 import {Duration, Effect, Option, Schema} from 'effect'
+import {fetch} from 'expo/fetch'
 import {atom} from 'jotai'
 import bundledRelaysJson from '../../../../../analytics-relays.json'
 import {atomWithParsedMmkvStorage} from '../atomUtils/atomWithParsedMmkvStorage'

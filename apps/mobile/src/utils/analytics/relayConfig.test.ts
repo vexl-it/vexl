@@ -19,6 +19,7 @@ import {
   refreshAnalyticsRelaysActionAtom,
 } from './relayConfig'
 
+jest.mock('expo/fetch', () => ({fetch: jest.fn()}))
 jest.mock('../../api', () => ({}))
 jest.mock('react-native-mmkv')
 jest.mock('@react-native-async-storage/async-storage', () => ({
@@ -58,7 +59,7 @@ const signed = (
   })
 
 const store = getDefaultStore()
-const fetchMock = jest.fn()
+const {fetch: fetchMock} = jest.requireMock<{fetch: jest.Mock}>('expo/fetch')
 const nextDay = (): void => {
   jest
     .spyOn(Date, 'now')
@@ -70,7 +71,6 @@ const refresh = async (): Promise<void> => {
 
 beforeEach(() => {
   fetchMock.mockReset()
-  global.fetch = fetchMock
 })
 
 describe('analytics relays', () => {

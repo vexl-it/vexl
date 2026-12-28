@@ -5,9 +5,7 @@ import {
   type AndroidConversationAvatar,
   type AndroidConversationData,
   type AndroidConversationMessage,
-  androidNotificationGroupData,
   decodeAndroidConversationData,
-  decodeAndroidNotificationGroupData,
 } from '@vexl-next/expo-android-notification-presentation/src'
 import {Array, Option, pipe} from 'effect'
 import {
@@ -35,8 +33,6 @@ import {getChannelForMessages} from './notificationChannels'
 import {dismissNseEnrichedNotificationsForChat} from './nseEnrichedNotifications'
 import {SystemChatNotificationData} from './SystemNotificationData.brand'
 
-// All messaging requests share one Android group / iOS thread; everything else
-// is keyed per conversation (inbox + sender).
 const REQUEST_GROUP_ID = 'request-group-id'
 
 // Android's MessagingStyle retains this many messages.
@@ -64,22 +60,6 @@ async function getNotificationsForChat({
       notificationData.inbox === inbox && notificationData.sender === sender
     )
   })
-}
-
-// Android keeps a group summary around after the app cancels its children, so
-// once the group is empty the summary has to be dismissed explicitly.
-async function dismissAndroidGroupSummaryIfEmpty(
-  groupId: string
-): Promise<void> {
-  if (Platform.OS !== 'android') return
-
-  const hasChildren = (await getPresentedNotificationsAsync()).some((one) =>
-    Option.exists(
-      decodeAndroidNotificationGroupData(one.request.content.data),
-      (group) => group.androidGroupId === groupId && !group.androidGroupSummary
-    )
-  )
-  if (!hasChildren) await dismissNotificationAsync(groupId)
 }
 
 // One notification per conversation that lists its messages. Re-posting with
@@ -243,17 +223,12 @@ export async function showChatNotification({
     return
   }
 
-  // iOS threads notifications by `threadIdentifier`. On Android only requests
-  // are grouped, by the data keys read by
-  // @vexl-next/expo-android-notification-presentation. A `threadIdentifier`
-  // there would make expo-notifications group them too and add its own summary.
   const isRequest = type === 'REQUEST_MESSAGING'
-  const groupId = isRequest ? REQUEST_GROUP_ID : conversation
-  const data = {
-    ...chatData,
-    ...(isRequest ? androidNotificationGroupData({groupId}) : {}),
-  }
-
+  const threadIdentifier = isRequest
+    ? REQUEST_GROUP_ID
+    : Platform.OS === 'ios'
+      ? conversation
+      : undefined
   const title =
     type === 'MESSAGE' || type === 'REACTION'
       ? (userName ?? t(`notifications.${type}.title`, {them: ''}))
@@ -271,27 +246,12 @@ export async function showChatNotification({
     content: {
       title,
       body,
-      data,
+      data: chatData,
       priority: AndroidNotificationPriority.HIGH,
-      threadIdentifier: Platform.OS === 'ios' ? groupId : undefined,
+      threadIdentifier,
     },
   })
   await dismissNseEnrichedCopy()
-
-  if (Platform.OS !== 'android' || !isRequest) return
-
-  await displayLocalNotification({
-    id: REQUEST_GROUP_ID,
-    channelId,
-    content: {
-      title: t('notifications.groupNotificationRequest.title'),
-      subtitle: t('notifications.groupNotificationRequest.subtitle'),
-      data: androidNotificationGroupData({
-        groupId: REQUEST_GROUP_ID,
-        isSummary: true,
-      }),
-    },
-  })
 }
 
 export async function hideNotificationsForChat(chat: Chat): Promise<void> {
@@ -307,8 +267,6 @@ export async function hideNotificationsForChat(chat: Chat): Promise<void> {
       dismissNotificationAsync(one.request.identifier)
     )
   )
-
-  await dismissAndroidGroupSummaryIfEmpty(REQUEST_GROUP_ID)
 }
 
 export async function hideInactivityReminderNotifications(): Promise<void> {

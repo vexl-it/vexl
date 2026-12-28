@@ -78,8 +78,6 @@
   "notifications.CLUB_DEACTIVATED.OTHER.body": "{{name}} 俱乐部已被停用。",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.title": "Vexl 通讯录已更新",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.body": "我们从你的 Vexl 通讯录中移除了一些号码，因为你的手机通讯录里已经找不到这些号码了。",
-  "notifications.groupNotificationRequest.subtitle": "您的报价有新的请求",
-  "notifications.groupNotificationRequest.title": "新的请求",
   "notifications.createOfferPrompt.title": "创建您的报价",
   "notifications.createOfferPrompt.body": "创建报价以充分发挥 Vexl 的作用",
   "notifications.loggingOnDifferentDevice.title": "您正试图在不同的设备上登录！",

@@ -78,8 +78,6 @@
   "notifications.CLUB_DEACTIVATED.OTHER.body": "{{name}} já não está ativo.",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.title": "Contactos da Vexl atualizados",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.body": "Removemos alguns números dos teus contactos da Vexl porque já não os encontramos na lista de contactos do teu telemóvel.",
-  "notifications.groupNotificationRequest.subtitle": "Você tem novos pedidos para as suas ofertas",
-  "notifications.groupNotificationRequest.title": "New requests",
   "notifications.createOfferPrompt.title": "Criar a sua oferta",
   "notifications.createOfferPrompt.body": "Mostra à tua rede o que estás a comprar ou a vender.",
   "notifications.loggingOnDifferentDevice.title": "Vais iniciar sessão num novo dispositivo?",

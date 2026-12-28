@@ -78,8 +78,6 @@
   "notifications.CLUB_DEACTIVATED.OTHER.body": "Klub {{name}} bol deaktivovaný.",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.title": "Kontakty vo Vexl sme aktualizovali",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.body": "Z kontaktov vo Vexl sme odstránili pár čísel, pretože ich už nevieme nájsť v adresári tvojho telefónu.",
-  "notifications.groupNotificationRequest.subtitle": "Máš nové požiadavky na svoje ponuky",
-  "notifications.groupNotificationRequest.title": "Nové požiadavky",
   "notifications.createOfferPrompt.title": "Vytvor ponuku",
   "notifications.createOfferPrompt.body": "Vytvor ponuku a využi Vexl naplno",
   "notifications.loggingOnDifferentDevice.title": "Pokúšaš sa prihlásiť na inom zariadení!",

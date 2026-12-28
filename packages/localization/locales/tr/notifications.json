@@ -67,8 +67,6 @@
   "notifications.CLUB_DEACTIVATED.FLAGGED.body": "Club {{name}} has been deactived due to inappropriate content.",
   "notifications.CLUB_DEACTIVATED.OTHER.title": "Club has been deactivated",
   "notifications.CLUB_DEACTIVATED.OTHER.body": "Club {{name}} has been deactivated.",
-  "notifications.groupNotificationRequest.subtitle": "You have new requests for your offers",
-  "notifications.groupNotificationRequest.title": "New requests",
   "notifications.createOfferPrompt.title": "Create your offer",
   "notifications.createOfferPrompt.body": "Create offer to get the best out of Vexl",
   "notifications.loggingOnDifferentDevice.title": "You are trying to log in on a different device!",

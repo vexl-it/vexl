@@ -78,8 +78,6 @@
   "notifications.CLUB_DEACTIVATED.OTHER.body": "Klabu {{name}} imezimwa.",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.title": "Anwani za Vexl zimesasishwa",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.body": "Tumeondoa baadhi ya nambari kwenye anwani zako za Vexl kwa sababu hatuzipati tena kwenye orodha ya anwani za simu yako.",
-  "notifications.groupNotificationRequest.subtitle": "Una maombi mapya kwa ofa zako",
-  "notifications.groupNotificationRequest.title": "Maombi mapya",
   "notifications.createOfferPrompt.title": "Unda ofa yako",
   "notifications.createOfferPrompt.body": "Unda ofa ili kupata bora kutoka kwa Vexl",
   "notifications.loggingOnDifferentDevice.title": "Unajaribu kuingia kwenye kifaa kingine!",

@@ -278,17 +278,34 @@ it('uses the relationship in Android MessagingStyle sender data', async () => {
   )
 })
 
-it('preserves the generic messaging request copy', async () => {
-  const request = message('REQUEST_MESSAGING', ['SECOND_DEGREE'])
-  await notify(chat([request]), request)
-  expect(scheduleNotificationAsync).toHaveBeenCalledWith(
-    expect.objectContaining({
-      content: expect.objectContaining({
-        title: 'New response to your offer',
-        body: 'Someone wants to connect with you.',
-      }),
-    })
-  )
+it.each<'android' | 'ios'>(['android', 'ios'])(
+  'groups generic messaging requests without scheduling a separate summary on %s',
+  async (platform) => {
+    jest.replaceProperty(Platform, 'OS', platform)
+    const request = message('REQUEST_MESSAGING', ['SECOND_DEGREE'])
+    await notify(chat([request]), request)
+    expect(scheduleNotificationAsync).toHaveBeenCalledTimes(1)
+    expect(scheduleNotificationAsync).toHaveBeenCalledWith(
+      expect.objectContaining({
+        content: expect.objectContaining({
+          title: 'New response to your offer',
+          body: 'Someone wants to connect with you.',
+          threadIdentifier: 'request-group-id',
+        }),
+      })
+    )
+  }
+)
+
+it('leaves other Android chat events ungrouped', async () => {
+  jest.replaceProperty(Platform, 'OS', 'android')
+  const approval = message('APPROVE_MESSAGING')
+  await notify(chat([approval]), approval)
+  expect(scheduleNotificationAsync).toHaveBeenCalledTimes(1)
+  expect(
+    jest.mocked(scheduleNotificationAsync).mock.calls[0]?.[0].content
+      .threadIdentifier
+  ).toBeUndefined()
 })
 
 it('reads request history when scheduling a trade reminder from a Chat', async () => {

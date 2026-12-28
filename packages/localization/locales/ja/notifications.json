@@ -78,8 +78,6 @@
   "notifications.CLUB_DEACTIVATED.OTHER.body": "{{name}} は有効でなくなりました。",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.title": "Vexlの連絡先を更新しました",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.body": "スマホのアドレス帳で見つからなくなった電話番号を、Vexlの連絡先からいくつか外しました。",
-  "notifications.groupNotificationRequest.subtitle": "オファーに新しい要請があります",
-  "notifications.groupNotificationRequest.title": "新規要請",
   "notifications.createOfferPrompt.title": "オファーを作成する",
   "notifications.createOfferPrompt.body": "Vexlを最大限に活用するためのオファーを作成する",
   "notifications.loggingOnDifferentDevice.title": "新しいデバイスにログインしますか?",

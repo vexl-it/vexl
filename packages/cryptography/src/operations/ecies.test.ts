@@ -1,5 +1,4 @@
 import {Schema} from 'effect/index'
-import * as crypto from 'node:crypto'
 import {PrivateKeyPemBase64, generatePrivateKey} from '../KeyHolder'
 import {normalizeCurveName} from '../KeyHolder/Curve.brand'
 import {privateRawToPem} from '../KeyHolder/keyUtils'
@@ -11,6 +10,14 @@ import {
 } from './ecies'
 
 const privateKey = generatePrivateKey()
+
+const tamperPart = (encrypted: string, index: number): string => {
+  const parts = encrypted.split('.')
+  const bytes = Buffer.from(parts[index] ?? '', 'base64')
+  bytes.writeUInt8(bytes.readUInt8(bytes.length - 1) ^ 1, bytes.length - 1)
+  parts[index] = bytes.toString('base64')
+  return parts.join('.')
+}
 
 describe('ECIES GTM', () => {
   it('Should successfully encrypt and decrypt', async () => {
@@ -42,56 +49,23 @@ describe('ECIES GTM', () => {
     expect(decrypted).toEqual('Some another message')
   })
 
-  it('Should fail when decrypting with bad key, epk, mac or security tag', async () => {
-    const data = 'Some message'
+  it.each([
+    ['cipher text', 1],
+    ['mac', 2],
+    ['epk', 3],
+    ['security tag', 4],
+  ])('Should reject a message with a tampered %s', async (_name, index) => {
     const encrypted = await eciesGTMEncrypt({
       publicKey: privateKey.publicKeyPemBase64,
-      data,
+      data: 'Some message',
     })
 
-    const [version, epk, mac, tag, payload] = encrypted.split('.')
-    if (!tag || !epk || !mac) throw new Error('Bad data')
-    const badTag = crypto.randomBytes(tag.length).toString('base64')
-    const badEpk = crypto.randomBytes(epk.length).toString('base64')
-    const badMac = crypto.randomBytes(mac.length).toString('base64')
-
-    try {
-      await eciesGTMDecrypt({
+    await expect(
+      eciesGTMDecrypt({
         privateKey: privateKey.privateKeyPemBase64,
-        data: [version, badEpk, mac, tag, payload].join('.'),
+        data: tamperPart(encrypted, index),
       })
-      expect(true).toEqual(false)
-    } catch (e) {
-      //
-    }
-
-    try {
-      await eciesGTMDecrypt({
-        privateKey: privateKey.privateKeyPemBase64,
-        data: [version, epk, badMac, tag, payload].join('.'),
-      })
-      expect(true).toEqual(false)
-    } catch (e) {
-      //
-    }
-
-    try {
-      await eciesGTMDecrypt({
-        privateKey: privateKey.privateKeyPemBase64,
-        data: [version, epk, mac, badTag, payload].join('.'),
-      })
-      expect(true).toEqual(false)
-    } catch (e) {
-      //
-    }
-
-    // Check if it does not fail when decrypting with correct data
-    expect(
-      await eciesGTMDecrypt({
-        privateKey: privateKey.privateKeyPemBase64,
-        data: [version, epk, mac, tag, payload].join('.'),
-      })
-    ).toEqual(data)
+    ).rejects.toThrow()
   })
 })
 
@@ -125,55 +99,21 @@ describe('ECIES CTR', () => {
     expect(decrypted).toEqual('Some another message')
   })
 
-  it('Should fail when decrypting with bad key, epk, mac or security tag', async () => {
-    const data = 'Some message'
+  it.each([
+    ['cipher text', 1],
+    ['mac', 2],
+    ['epk', 3],
+  ])('Should reject a message with a tampered %s', async (_name, index) => {
     const encrypted = await eciesCTREncrypt({
       publicKey: privateKey.publicKeyPemBase64,
-      data,
+      data: 'Some message',
     })
 
-    const [version, epk, mac, payload] = encrypted.split('.')
-    if (!epk || !mac) throw new Error('Bad data')
-    const badEpk = crypto.randomBytes(epk.length).toString('base64')
-    const badMac = crypto.randomBytes(mac.length).toString('base64')
-
-    try {
-      await eciesCTRDecrypt({
+    await expect(
+      eciesCTRDecrypt({
         privateKey: privateKey.privateKeyPemBase64,
-        data: [version, badEpk, mac, payload].join('.'),
+        data: tamperPart(encrypted, index),
       })
-      // Should not be here
-      expect(false).toBe(true)
-    } catch (e) {
-      //
-    }
-    try {
-      await eciesCTRDecrypt({
-        privateKey: privateKey.privateKeyPemBase64,
-        data: [version, epk, badMac, payload].join('.'),
-      })
-      // Should not be here
-      expect(false).toBe(true)
-    } catch (e) {
-      //
-    }
-    try {
-      await eciesCTRDecrypt({
-        privateKey: privateKey.privateKeyPemBase64,
-        data: [version, epk, mac, payload].join('.'),
-      })
-      // Should not be here
-      expect(false).toBe(true)
-    } catch (e) {
-      //
-    }
-
-    // Check if it does not fail when decrypting with correct data
-    expect(
-      await eciesCTRDecrypt({
-        privateKey: privateKey.privateKeyPemBase64,
-        data: [version, epk, mac, payload].join('.'),
-      })
-    ).toEqual(data)
+    ).rejects.toThrow()
   })
 })

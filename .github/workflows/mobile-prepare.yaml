@@ -3,20 +3,42 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: Stage current version only, advance CalVer, or increment the upload counter
+        description: Stage, release to production (next/rebuild), release a beta, or promote a beta
         type: choice
-        options: [staging-apk, staging-only, next, rebuild]
+        options:
+          [
+            staging-apk,
+            staging-only,
+            next,
+            rebuild,
+            beta-next,
+            beta-rebuild,
+            promote,
+          ]
         default: staging-apk
         required: true
+      platform:
+        description: Beta platforms (leave both for other modes)
+        type: choice
+        options: [both, ios, android]
+        default: both
+        required: true
+      testflight_group:
+        description: Private group alias (required for iOS beta)
+        type: string
+      beta_code:
+        description: Tested build number (promotion only)
+        type: string
       retries:
         description: Extra upload numbers to skip if a previous candidate used this version
         type: number
         default: 0
       notes:
-        description: Release notes (required for next and rebuild)
+        description: Release notes (required except for staging)
         type: string
 permissions:
   contents: read
+  actions: read
 concurrency: mobile-prepare
 
 jobs:
@@ -34,18 +56,30 @@ jobs:
           node-version: 24.x
       - run: node --test .github/scripts/mobile/*.test.mjs
       - name: Prepare release commit
-        if: inputs.mode == 'next' || inputs.mode == 'rebuild'
+        if: ${{ !startsWith(inputs.mode, 'staging-') }}
         id: candidate
         env:
+          GH_TOKEN: ${{ github.token }}
+          MOBILE_BETA_GROUPS: ${{ vars.MOBILE_BETA_GROUPS }}
+          TESTFLIGHT_GROUP_ID: ${{ vars.TESTFLIGHT_GROUP_ID }}
+          PLATFORM: ${{ inputs.platform }}
+          TESTFLIGHT_GROUP: ${{ inputs.testflight_group }}
+          BETA_CODE: ${{ inputs.beta_code }}
           MODE: ${{ inputs.mode }}
           RETRIES: ${{ inputs.retries }}
           RELEASE_NOTES: ${{ inputs.notes }}
+        run: node .github/scripts/mobile/release.mjs prepare "$MODE"
+      - name: Commit candidate
+        if: steps.candidate.outputs.title
+        env:
+          TITLE: ${{ steps.candidate.outputs.title }}
+          MARKER: ${{ steps.candidate.outputs.marker }}
         run: |
-          node .github/scripts/mobile/release.mjs prepare "$MODE"
-          git add apps/mobile/app.config.ts .github/mobile-release.md
-          git -c user.name='GitHub Actions' -c user.email='actions@github.com' commit -m "chore(mobile): $(head -1 .github/mobile-release.md | cut -c4-)"
+          git add apps/mobile/app.config.ts "$MARKER"
+          git -c user.name='GitHub Actions' -c user.email='actions@github.com' commit -m "chore(mobile): $TITLE"
           git switch -c "release/mobile-$(git rev-parse HEAD)"
       - name: Build staging
+        if: startsWith(inputs.mode, 'staging-') || inputs.mode == 'next' || inputs.mode == 'rebuild'
         id: apk
         uses: ./.github/actions/mobile-build
         with:
@@ -53,31 +87,31 @@ jobs:
           platform: all
           token: ${{ secrets.EXPO_STAGING_TOKEN }}
           google: ${{ secrets.GOOGLE_STAGING_SERVICE_ACCOUNT }}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - if: steps.apk.outputs.apk
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: staging-apk
           path: ${{ steps.apk.outputs.apk }}
           if-no-files-found: error
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
-        if: inputs.mode == 'next' || inputs.mode == 'rebuild'
+        if: steps.candidate.outputs.title
         id: bot
         with:
           client-id: ${{ vars.MOBILE_APP_CLIENT_ID }}
           private-key: ${{ secrets.MOBILE_APP_PRIVATE_KEY }}
       - name: Open release PR for two reviewers
-        if: inputs.mode == 'next' || inputs.mode == 'rebuild'
+        if: steps.candidate.outputs.title
         env:
           GH_TOKEN: ${{ steps.bot.outputs.token }}
-          VERSION: ${{ steps.candidate.outputs.version }}
-          CODE: ${{ steps.candidate.outputs.code }}
+          TITLE: ${{ steps.candidate.outputs.title }}
+          STAGED: ${{ steps.apk.outcome }}
         run: |
           gh auth setup-git
           git push origin HEAD
-          {
-            cat .github/mobile-release.md
-            printf '\n[Staging builds and APK](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID"
-          } > "$RUNNER_TEMP/body"
-          pr=$(gh pr create --base main --head "$(git branch --show-current)" --title "chore(mobile): release $VERSION ($CODE)" --body-file "$RUNNER_TEMP/body")
+          if [[ $STAGED == success ]]; then
+            printf '\n[Staging builds and APK](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$RUNNER_TEMP/body"
+          fi
+          pr=$(gh pr create --base main --head "$(git branch --show-current)" --title "chore(mobile): $TITLE" --body-file "$RUNNER_TEMP/body")
           echo "$pr" >> "$GITHUB_STEP_SUMMARY"
           if [[ "${{ vars.MOBILE_RELEASES_ENABLED == 'true' }}" == true ]]; then
             gh pr merge "$pr" --auto --rebase --match-head-commit "$(git rev-parse HEAD)"

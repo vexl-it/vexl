@@ -31,7 +31,7 @@ verify_apk() {
 }
 
 verify_release() {
-  jq -e --arg tag "$tag" --arg sha "$GITHUB_SHA" --rawfile notes "$NOTES_PATH" '
+  jq -e --arg tag "$tag" --arg sha "$SOURCE_SHA" --rawfile notes "$NOTES_PATH" '
     def normalized: gsub("\r\n"; "\n") | rtrimstr("\n");
     .tag_name == $tag and .target_commitish == $sha and .prerelease == false and
     (.body | normalized) == ($notes | normalized)
@@ -40,7 +40,7 @@ verify_release() {
   if [[ $(jq '.draft' <<< "$release") == false ]]; then
     local actual
     actual=$(gh api "$repo/git/ref/tags/$tag" --jq '.object.sha')
-    [[ $actual == "$GITHUB_SHA" ]] || fail "Published tag points at a different commit"
+    [[ $actual == "$SOURCE_SHA" ]] || fail "Published tag points at a different commit"
   fi
 }
 

@@ -1,6 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 app=$(jq -er .submit.production.ios.ascAppId apps/mobile/eas.json)
+check_group() {
+  local group
+  group=$(jq -er .id .github/mobile-beta.json)
+  [[ $group != "${TESTFLIGHT_GROUP_ID:?}" ]] || return 1
+  asc api GET "/v1/apps/$app/betaGroups" --query 'limit=200' \
+    --query 'fields[betaGroups]=isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled' |
+    jq -er --arg id "$group" '
+      if .links.next or any(.data[]; .id != $id and .attributes.hasAccessToAllBuilds != false)
+      then error("Cannot isolate beta. Check automatic distribution on other TestFlight groups")
+      else .data[] | select(.id == $id) | .attributes |
+        if .isInternalGroup == true then "internal"
+        elif .isInternalGroup == false and .publicLinkEnabled == false then "external"
+        else error("Expected a private TestFlight group") end
+      end'
+}
+
+if [[ $1 == check-group ]]; then
+  check_group
+  exit
+fi
+
 selector=(--app "$app" --platform IOS --version "$VERSION")
 build=("${selector[@]}" --build-number "$VERSION_CODE")
 
@@ -12,15 +33,26 @@ lookup() {
 }
 
 case "$1" in
-  testflight)
+  testflight|beta)
+    if [[ $1 == beta ]]; then
+      audience=$(check_group)
+      group=$(jq -er .id .github/mobile-beta.json)
+      body=$(jq -er .notes .github/mobile-beta.json)
+    else
+      audience=external
+      group=${TESTFLIGHT_GROUP_ID:?}
+      body=$(tail -n +3 .github/mobile-release.md)
+    fi
+    flags=(--group "$group")
+    if [[ $audience == external ]]; then flags+=(--submit --confirm); fi
     asc builds wait "${build[@]}" --timeout 40m --fail-on-invalid
     action=create
     notes=$(asc builds test-notes list "${build[@]}" --locale en-US)
     if jq -e '.data | length > 0' <<< "$notes" >/dev/null; then
       action=update
     fi
-    asc builds test-notes "$action" "${build[@]}" --locale en-US --whats-new "$(tail -n +3 .github/mobile-release.md)"
-    asc builds add-groups "${build[@]}" --group "${TESTFLIGHT_GROUP_ID:?}" --submit --confirm
+    asc builds test-notes "$action" "${build[@]}" --locale en-US --whats-new "$body"
+    asc builds add-groups "${build[@]}" "${flags[@]}"
     ;;
   notarize)
     asc versions create "${selector[@]}" --review-type NOTARIZATION --if-exists skip

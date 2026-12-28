@@ -20,6 +20,7 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
+      actions: read
       id-token: write
     steps:
       - name: Find the latest release commit

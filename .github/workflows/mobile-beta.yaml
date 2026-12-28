@@ -1,0 +1,97 @@
+name: "[Release] Publish approved mobile beta"
+on:
+  push:
+    branches: [main]
+    paths: [.github/mobile-beta.json]
+
+concurrency: mobile-publish
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  authorize:
+    if: github.repository == 'vexl-it/vexl'
+    runs-on: ubuntu-24.04
+    outputs:
+      platform: ${{ steps.check.outputs.platform }}
+      platforms: ${{ steps.check.outputs.platforms }}
+      version: ${{ steps.check.outputs.version }}
+      code: ${{ steps.check.outputs.code }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24.x
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOBILE_RELEASE_BOT: ${{ vars.MOBILE_RELEASE_BOT }}
+          MOBILE_RELEASE_REVIEWERS: ${{ vars.MOBILE_RELEASE_REVIEWERS }}
+          MOBILE_RELEASES_ENABLED: ${{ vars.MOBILE_RELEASES_ENABLED }}
+          MOBILE_BETA_GROUPS: ${{ vars.MOBILE_BETA_GROUPS }}
+          TESTFLIGHT_GROUP_ID: ${{ vars.TESTFLIGHT_GROUP_ID }}
+        run: node .github/scripts/mobile/release.mjs authorize-beta
+
+  check-group:
+    needs: authorize
+    if: needs.authorize.outputs.platform != 'android'
+    runs-on: ubuntu-24.04
+    environment: mobile-apple
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/mobile/install-asc.sh
+      - name: Check TestFlight distribution before uploading
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_B64: ${{ secrets.ASC_PRIVATE_KEY_B64 }}
+          TESTFLIGHT_GROUP_ID: ${{ vars.TESTFLIGHT_GROUP_ID }}
+        run: bash .github/scripts/mobile/apple.sh check-group
+
+  build:
+    needs: [authorize, check-group]
+    if: >-
+      !cancelled() && needs.authorize.result == 'success' &&
+      (needs.authorize.outputs.platform == 'android' || needs.check-group.result == 'success')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: mobile-production
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: ${{ fromJSON(needs.authorize.outputs.platforms) }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mobile-build
+        with:
+          profile: production
+          platform: ${{ matrix.platform }}
+          token: ${{ secrets.EXPO_PRODUCTION_TOKEN }}
+
+  testflight:
+    needs: [authorize, build]
+    if: needs.authorize.outputs.platform != 'android'
+    environment: mobile-apple
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/mobile/install-asc.sh
+      - name: Assign this build to the approved private group
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_B64: ${{ secrets.ASC_PRIVATE_KEY_B64 }}
+          TESTFLIGHT_GROUP_ID: ${{ vars.TESTFLIGHT_GROUP_ID }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+          VERSION_CODE: ${{ needs.authorize.outputs.code }}
+        run: bash .github/scripts/mobile/apple.sh beta

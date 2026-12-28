@@ -4,7 +4,40 @@ Run **[Release] Prepare mobile** on `main`. Use `staging-apk` for a standalone
 APK or `staging-only` for an APK and both staging store submissions. These use
 the current version. Store uploads need an unused build number.
 
-For production, choose `next` (next patch or first version of the new UTC
+## Beta and promotion
+
+Choose `beta-next` for a new version or `beta-rebuild` for another upload of
+the current version. Select `android`, `ios` or `both`, enter release notes
+and supply a TestFlight group alias for iOS. Use a short alias such as
+`team`. The repository records the alias, group ID and notes publicly.
+Keep tester names, contact details and confidential notes out of the PR.
+
+1. Prepare opens a PR with the version and `.github/mobile-beta.json`. Check
+   the platforms and group ID. Two authorized humans must approve the final
+   revision, including for internal testing. No staging uploads run here.
+2. **[Release] Publish approved mobile beta** verifies the merged PR before
+   using production credentials. The selected builds use the real app and
+   production backend. Android goes only to Play internal testing. iOS goes
+   to the selected private TestFlight group. External testers may have to
+   wait for Apple beta review. There is no APK, GitHub release, Zapstore,
+   notarization or FreedomStore submission.
+3. After testing a successful `both` beta, choose `promote`, enter its exact
+   nine-digit `beta_code` and production notes, leave retries at zero and the
+   group blank. The PR shows the original beta commit. It changes only
+   `.github/mobile-release.md` and requires two fresh approvals. The production
+   workflow rechecks the successful beta run, builds the standalone APK from
+   that commit and tags it. Enabled store jobs reuse the exact Play and Apple
+   builds without another upload. Check the production switches below before
+   promoting.
+
+Only the latest beta matching the current app version and build number can
+be promoted. A single-platform beta is for testing only. To promote after
+one, run and test a new `both` beta first. Wait for store processing and
+confirm delivery to testers before promotion.
+
+## Direct production release
+
+Choose `next` (next patch or first version of the new UTC
 month) or `rebuild` (same version, next upload number). Enter up to 500
 characters of plain text release notes for all channels. Leave retries at zero
 unless a previous attempt consumed the proposed build number.
@@ -28,18 +61,18 @@ unless a previous attempt consumed the proposed build number.
    merging. Verify the published version at https://source.freedomstore.io/.
    Finish this step before starting the next release.
 
-## Before enabling production
+## Before enabling beta or production
 
 Leave `MOBILE_RELEASES_ENABLED` unset until the controls below are verified.
-This switch blocks auto-merge and production jobs. Preparation can still upload
-staging builds and open PRs.
+This switch blocks auto-merge and both beta and production jobs.
+Preparation can still upload staging builds and open PRs.
 
 - Fix the foreground service declaration for the staging app in Play Console.
   Confirm the staging profiles have the EAS variables they need. Both staging
   and production currently select the Expo production environment.
 - Require two approvals from the release team on `main` for changes to
-  `.github/mobile-release.md`, release workflows, actions, scripts and signing
-  configuration. Require passing checks, dismiss stale approvals, disallow
+  `.github/mobile-release.md`, `.github/mobile-beta.json`, release workflows,
+  actions, scripts and signing configuration. Require passing checks, dismiss stale approvals, disallow
   force pushes and bypasses, and exclude automation from the team. Protect the
   release branch namespace against changes by other writers. Allow the
   preparation App to create its branches and enable auto-merge.
@@ -65,7 +98,7 @@ staging builds and open PRs.
 | `mobile-production`   | `MOBILE_PUBLISH_APP_CLIENT_ID`                                                            | `MOBILE_PUBLISH_APP_PRIVATE_KEY`, `EXPO_PRODUCTION_TOKEN`                        |
 | `zapstore-publishing` |                                                                                           | `NSEC`                                                                           |
 | `mobile-play`         |                                                                                           | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON)                            |
-| `mobile-apple`        | `TESTFLIGHT_GROUP_ID`                                                                     | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                             |
+| `mobile-apple`        |                                                                                           | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                             |
 | `mobile-freedomstore` | `FREEDOMSTORE_APP_CLIENT_ID`, `MOBILE_ADP_ROLE`, `MOBILE_ADP_BUCKET`, `MOBILE_ADP_REGION` | `FREEDOMSTORE_APP_PRIVATE_KEY` and the three ASC secrets with read access        |
 
 Use separate GitHub Apps. Preparation and catalog Apps need contents and
@@ -73,7 +106,25 @@ pull request write access in their respective repositories. The publisher
 only needs contents write in Vexl. Check the EAS production submission
 credentials separately. Limit its Google account to testing tracks.
 
-## Optional distribution jobs
+## Beta setup
+
+- Define `TESTFLIGHT_GROUP_ID` (the production group UUID) and
+  `MOBILE_BETA_GROUPS` at **repository** scope. Use a JSON object mapping
+  aliases to private group UUIDs, for example
+  `{"team":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"}`. Keep the production
+  group out of this map. Remove environment overrides. Changing a mapping
+  after preparation invalidates that candidate.
+- Configure the `mobile-apple` credentials for iOS beta even when public
+  distribution is off. Disable [automatic distribution](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)
+  on other groups. The workflow checks group access before upload and
+  assignment. It stops on a public link, unknown target or another group
+  with access to all builds. Keep EAS iOS submission groups empty.
+- Android-only beta needs no Apple credentials. Configure the internal
+  testing list in Play Console. Keep the EAS submission account limited
+  to testing tracks. The separate Play production account is never used
+  for beta.
+
+## Optional production distribution jobs
 
 Enable each repository variable with the string `true` after testing the
 integration. With all three off, production stops at internal Play, App Store

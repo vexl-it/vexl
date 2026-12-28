@@ -38,6 +38,12 @@ case "$PROFILE" in
     build stagingApk android
     ;;
   stagingApk|productionApk) build "$PROFILE" android ;;
-  production) build production "$PLATFORM" --auto-submit ;;
+  production)
+    jq -e --arg os "$PLATFORM" '.submit.production |
+      if $os == "android" then .android.track == "internal"
+      elif $os == "ios" then (.ios.groups // [] | length) == 0
+      else false end' eas.json >/dev/null
+    build production "$PLATFORM" --auto-submit
+    ;;
   *) exit 1 ;;
 esac

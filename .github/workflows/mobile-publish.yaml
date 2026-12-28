@@ -8,12 +8,15 @@ concurrency: mobile-publish
 permissions:
   contents: read
   pull-requests: read
+  actions: read
 
 jobs:
   authorize:
     if: github.repository == 'vexl-it/vexl'
     runs-on: ubuntu-24.04
     outputs:
+      source: ${{ steps.check.outputs.source }}
+      builds: ${{ steps.check.outputs.builds }}
       version: ${{ steps.check.outputs.version }}
       code: ${{ steps.check.outputs.code }}
     steps:
@@ -40,13 +43,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { platform: ios, profile: production }
-          - { platform: android, profile: production }
-          - { platform: android, profile: productionApk }
+        include: ${{ fromJSON(needs.authorize.outputs.builds) }}
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
+          ref: ${{ needs.authorize.outputs.source }}
           persist-credentials: false
       - uses: ./.github/actions/mobile-build
         id: build
@@ -82,6 +83,7 @@ jobs:
       - name: Verify and publish signed APK
         env:
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source }}
           SIGNER_SHA256: ${{ vars.MOBILE_APK_SIGNER_SHA256 }}
           VERSION: ${{ needs.authorize.outputs.version }}
           VERSION_CODE: ${{ needs.authorize.outputs.code }}
@@ -106,6 +108,7 @@ jobs:
       - name: Publish the verified GitHub asset
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_SHA: ${{ needs.authorize.outputs.source }}
           SIGNER_SHA256: ${{ vars.MOBILE_APK_SIGNER_SHA256 }}
           SIGN_WITH: ${{ secrets.NSEC }}
           VERSION: ${{ needs.authorize.outputs.version }}

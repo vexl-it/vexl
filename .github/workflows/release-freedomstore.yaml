@@ -85,64 +85,11 @@ jobs:
             ENVIRONMENT=prod
 
   infra-release-pr:
-    name: Open infrastructure release PR
-    runs-on: ubuntu-latest
-    environment: infrastructure-release
     if: ${{ github.ref == 'refs/heads/main' && inputs.create_infra_pr }}
-    needs:
-      - build-image
+    needs: build-image
     permissions:
-      contents: read
-    steps:
-      - name: Checkout infrastructure repository
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
-        with:
-          repository: vexl-it/${{ vars.INFRASTRUCTURE_REPOSITORY }}
-          token: ${{ secrets.INFRASTRUCTURE_REPOSITORY_TOKEN }}
-
-      - name: Update manifest image tag
-        env:
-          IMAGE_REF: ${{ needs.build-image.outputs.image_ref }}
-        run: |
-          manifest="prod/manifests/websites/freedomstore/deployment.yaml"
-          if [ ! -f "$manifest" ]; then
-            echo "::error::deployment manifest not found: $manifest"
-            exit 1
-          fi
-          current_image="$(yq -r '.spec.template.spec.containers[0].image' "$manifest")"
-          if [ "$current_image" = "PLACEHOLDER-freedomstore-image" ]; then
-            yq -i '.spec.template.spec.containers[0].image = strenv(IMAGE_REF)' "$manifest"
-            echo "replaced placeholder in $manifest with $IMAGE_REF"
-          else
-            case "$current_image" in
-              *:*) ;;
-              *)
-                echo "::error::unexpected image without tag in $manifest: $current_image"
-                exit 1
-                ;;
-            esac
-            yq -i '.spec.template.spec.containers[0].image |= sub(":[^:/]+$"; ":" + strenv(IMAGE_TAG))' "$manifest"
-            echo "updated $manifest to $IMAGE_TAG"
-          fi
-
-      - name: Create release PR
-        env:
-          GH_TOKEN: ${{ secrets.INFRASTRUCTURE_REPOSITORY_TOKEN }}
-        run: |
-          if git diff --quiet; then
-            echo "::notice::manifest already points to $GITHUB_SHA — nothing to release"
-            exit 0
-          fi
-          short_sha="${GITHUB_SHA::7}"
-          branch="release/freedomstore-${short_sha}"
-          title="Release freedomstore ${short_sha} to production"
-          body="$(printf 'Updates freedomstore to the image built from %s@%s.\n\nOpened by [Release] freedomstore: %s/%s/actions/runs/%s' \
-            "$GITHUB_REPOSITORY" "$GITHUB_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID")"
-          git config user.name "GitHub Actions"
-          git config user.email "actions@github.com"
-          git checkout -b "$branch"
-          git commit -am "$title"
-          git push -f origin "$branch"
-          if ! gh pr view "$branch" --json url -q .url 2>/dev/null; then
-            gh pr create --base master --head "$branch" --title "$title" --body "$body"
-          fi
+      id-token: write
+    uses: ./.github/workflows/infrastructure-release.yaml
+    with:
+      target: freedomstore
+      image_ref: ${{ needs.build-image.outputs.image_ref }}

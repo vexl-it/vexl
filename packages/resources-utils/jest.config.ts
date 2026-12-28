@@ -19,6 +19,7 @@ const config: JestConfigWithTsJest = {
         useESM: true,
         tsconfig: {
           module: 'ESNext',
+          isolatedModules: true,
           rootDir: '../..',
           allowJs: true,
         },

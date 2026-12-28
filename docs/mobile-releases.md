@@ -70,8 +70,8 @@ publishing. CI checks the syntax and protects existing history.
 
 Choose `beta-next` for a new version or `beta-rebuild` for another upload of
 the current version. Select `android`, `ios` or `both`, enter release notes
-and supply a TestFlight group alias for iOS. Use a short alias such as
-`team`. The repository records the alias, group ID and notes publicly.
+and use `czchampions` for the CZ champions TestFlight group on iOS.
+The repository records the alias, group ID and notes publicly.
 Keep tester names, contact details and confidential notes out of the PR.
 
 1. Prepare opens a PR with the version and `.github/mobile-beta.json`. Check
@@ -79,8 +79,10 @@ Keep tester names, contact details and confidential notes out of the PR.
    revision, including for internal testing. No staging uploads run here.
 2. **[Release] Publish approved mobile beta** verifies the merged PR before
    using production credentials. The selected builds use the real app and
-   production backend. Android goes only to Play internal testing. iOS goes
-   to the selected private TestFlight group. External testers may have to
+   production backend. Android goes only to Play internal testing. The workflow
+   assigns iOS builds to the selected TestFlight group. Anyone with the CZ
+   champions public link can join that group. Vexl devs may also receive
+   builds automatically through Apple. External testers may have to
    wait for Apple beta review. There is no APK, GitHub release, Zapstore,
    notarization or FreedomStore submission.
 3. After testing a successful `both` beta, choose `promote`, enter its exact
@@ -211,17 +213,18 @@ contents and pull request write access only on `freedomstore/freedomstore`.
 
 ## Beta setup
 
-- Define `TESTFLIGHT_GROUP_ID` (the production group UUID) and
-  `MOBILE_BETA_GROUPS` at **repository** scope. Use a JSON object mapping
-  aliases to private group UUIDs, for example
-  `{"team":"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"}`. Keep the production
-  group out of this map. Remove environment overrides. Changing a mapping
-  after preparation invalidates that candidate.
-- Configure the `mobile-apple` credentials for iOS beta even when public
-  distribution is off. Disable [automatic distribution](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)
-  on other groups. The workflow checks group access before upload and
-  assignment. It stops on a public link, unknown target or another group
-  with access to all builds. Keep EAS iOS submission groups empty.
+- Set the **repository** variable `TESTFLIGHT_GROUP_ID` to the UUID of
+  **Public link on website** for production. Set `MOBILE_BETA_GROUPS` to
+  `{"czchampions":"41b9871b-96be-478a-a555-3827ca0585bf"}`. Keep the production
+  group out of this map. Remove environment overrides. Changing the selected
+  mapping after preparation invalidates that candidate.
+- Configure the `mobile-apple` credentials even when production distribution
+  is off. Keep EAS iOS submission groups empty. Before upload and assignment,
+  [the Apple script](../.github/scripts/mobile/apple.sh) checks group IDs.
+  Only CZ champions can be a beta target with a public link. Only the internal
+  Vexl devs group can receive all builds via [automatic distribution](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)
+  alongside the selected group. Recreating either group requires updating
+  its ID in the script through a reviewed PR.
 - Android-only beta needs no Apple credentials. Configure the internal
   testing list in Play Console. Add a testing-only service account JSON
   to `mobile-play-internal` for localized notes on the exact internal build.

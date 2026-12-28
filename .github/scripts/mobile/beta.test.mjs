@@ -334,9 +334,11 @@ test('direct production still builds both stores and an APK after a beta', (t) =
   ])
 })
 
-test('TestFlight isolates the selected group and submits only external builds for review', (t) => {
+function testFlightFixture(t, alias, id) {
   const {run, read, write, cwd, env} = fixture(t)
-  run('prepare beta-rebuild', {TESTFLIGHT_GROUP: 'team'})
+  const mapping = {MOBILE_BETA_GROUPS: JSON.stringify({[alias]: id})}
+  run('prepare beta-rebuild', {...mapping, TESTFLIGHT_GROUP: alias})
+  run('authorize-beta', mapping)
   write(
     'apps/mobile/eas.json',
     '{"submit":{"production":{"ios":{"ascAppId":"123"}}}}'
@@ -353,11 +355,11 @@ case "$1 $2" in
 esac
 `
   )
-  function distribute(attributes, others = []) {
-    const data = [{id: group, attributes}, ...others]
-    execFileSync(
+  function distribute(attributes, others = [], mode = 'beta') {
+    const data = [{id, attributes}, ...others]
+    const result = execFileSync(
       'bash',
-      [fileURLToPath(new URL('./apple.sh', import.meta.url)), 'beta'],
+      [fileURLToPath(new URL('./apple.sh', import.meta.url)), mode],
       {
         cwd,
         stdio: 'pipe',
@@ -369,8 +371,49 @@ esac
         },
       }
     )
-    return read('assignment').trim()
+    return mode === 'check-group'
+      ? result.toString().trim()
+      : read('assignment').trim()
   }
+  return {distribute, read, run}
+}
+
+test('production assigns only the configured production TestFlight group', (t) => {
+  const {distribute, run} = testFlightFixture(t, 'team', group)
+  run('prepare rebuild')
+  assert.ok(
+    distribute({}, [], 'testflight').endsWith(
+      '--group ' + publicGroup + ' --submit --confirm'
+    )
+  )
+})
+
+test('CZ champions allows public enrollment and Vexl devs can receive builds automatically', (t) => {
+  const cz = '41b9871b-96be-478a-a555-3827ca0585bf'
+  const devs = '44b5be5c-ab50-4b88-bba1-cc341213a53f'
+  const {distribute} = testFlightFixture(t, 'czchampions', cz)
+  const linked = {isInternalGroup: false, publicLinkEnabled: true}
+  const automatic = {isInternalGroup: true, hasAccessToAllBuilds: true}
+  const others = [
+    {id: devs, attributes: automatic},
+    {id: publicGroup, attributes: linked},
+  ]
+  assert.equal(distribute(linked, others, 'check-group'), 'external')
+  assert.throws(() =>
+    distribute({isInternalGroup: false}, others, 'check-group')
+  )
+  assert.ok(
+    distribute(linked, others).endsWith('--group ' + cz + ' --submit --confirm')
+  )
+  for (const other of [
+    {id: group, attributes: automatic},
+    {id: devs, attributes: {...automatic, isInternalGroup: false}},
+  ])
+    assert.throws(() => distribute(linked, [other]), /automatic distribution/)
+})
+
+test('TestFlight checks group IDs even when the alias is czchampions', (t) => {
+  const {distribute, read} = testFlightFixture(t, 'czchampions', group)
   const external = {
     isInternalGroup: false,
     publicLinkEnabled: true,
@@ -390,7 +433,7 @@ esac
   )
   assert.throws(
     () => distribute({isInternalGroup: false, publicLinkEnabled: true}),
-    /private TestFlight/
+    /public TestFlight link/
   )
   for (const attributes of [
     {hasAccessToAllBuilds: true},

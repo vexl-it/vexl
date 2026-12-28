@@ -8,7 +8,7 @@ import {
   type ObjectionType,
 } from '@vexl-next/domain/src/general/feedback'
 import {FeedbackFormId} from '@vexl-next/rest-api/src/services/feedback/contracts'
-import {createScope, molecule} from 'bunshi/dist/react'
+import {createScope, molecule} from 'bunshi/react'
 import {Array, Effect, Schema} from 'effect'
 import {atom, type SetStateAction, type WritableAtom} from 'jotai'
 import {focusAtom} from 'jotai-optics'

@@ -1,6 +1,6 @@
 import {type TranslationKey} from '@vexl-next/localization/src/translations'
 import {Button, Stack, Typography} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Effect} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React from 'react'

@@ -45,10 +45,6 @@ const setAskedForNotificationsNow = (set: Setter): Effect.Effect<void> =>
     set(lastTimeNotificationsAskedAtom, unixMillisecondsNow())
   })
 
-const openSettings = Effect.sync(() => {
-  NotificationSetting.open()
-})
-
 const checkNotificationPermissionsAndAskIfPossibleActionAtom = atom(
   null,
   (get, set, {force}: {force: boolean} = {force: false}) =>
@@ -126,7 +122,9 @@ const checkNotificationPermissionsAndAskIfPossibleActionAtom = atom(
                     },
                     {
                       text: 'Open settings',
-                      onPress: () => openSettings,
+                      onPress: () => {
+                        NotificationSetting.open()
+                      },
                     },
                   ]
                 )

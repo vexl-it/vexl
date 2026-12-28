@@ -7,16 +7,22 @@ check_group() {
   [[ $group != "${TESTFLIGHT_GROUP_ID:?}" ]] || return 1
   asc api GET "/v1/apps/$app/betaGroups" --query 'limit=200' \
     --query 'fields[betaGroups]=isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled' |
-    jq -er --arg id "$group" '
-      def isolated:
-        .hasAccessToAllBuilds == false or
-        (.isInternalGroup == false and .hasAccessToAllBuilds == null);
-      if .links.next or any(.data[]; .id != $id and (.attributes | isolated | not))
-      then error("Cannot isolate beta. Check automatic distribution on other TestFlight groups")
+    jq -er --arg id "$group" \
+      --arg czChampions '41b9871b-96be-478a-a555-3827ca0585bf' \
+      --arg vexlDevs '44b5be5c-ab50-4b88-bba1-cc341213a53f' '
+      def allowed_other_group:
+        .attributes as $a |
+        $a.hasAccessToAllBuilds == false or
+        ($a.isInternalGroup == false and $a.hasAccessToAllBuilds == null) or
+        (.id == $vexlDevs and $a.isInternalGroup == true and $a.hasAccessToAllBuilds == true);
+      if .links.next or any(.data[]; .id != $id and (allowed_other_group | not))
+      then error("Check automatic distribution on other TestFlight groups")
       else .data[] | select(.id == $id) | .attributes |
         if .isInternalGroup == true then "internal"
-        elif .isInternalGroup == false and .publicLinkEnabled == false then "external"
-        else error("Expected a private TestFlight group") end
+        elif .isInternalGroup == false and
+          (.publicLinkEnabled == false or ($id == $czChampions and .publicLinkEnabled == true))
+        then "external"
+        else error("Only CZ champions may use a public TestFlight link for beta") end
       end'
 }
 

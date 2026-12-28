@@ -152,7 +152,7 @@ export function betaTarget(platform, group, groups, publicId) {
     !uuid.test(publicId) ||
     id.toLowerCase() === publicId.toLowerCase()
   )
-    throw new Error('Select one allowlisted private TestFlight group')
+    throw new Error('Select one allowlisted TestFlight beta group')
   return {platform, group, id}
 }
 

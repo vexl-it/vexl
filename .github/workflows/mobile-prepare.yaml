@@ -24,7 +24,7 @@ on:
         default: both
         required: true
       testflight_group:
-        description: Private group alias (required for iOS beta)
+        description: TestFlight group alias (required for iOS beta, e.g. czchampions)
         type: string
       beta_code:
         description: Tested build number (promotion only)

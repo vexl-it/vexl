@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [[ $PROFILE == staging ]]; then
+if [[ $PROFILE == staging && $PLATFORM != ios ]]; then
   mkdir -p credentials
-  printf '%s' "${GOOGLE_SERVICE_ACCOUNT:?}" > credentials/google.json
   trap 'rm -f credentials/google.json' EXIT
+  (umask 077; printf '%s' "${GOOGLE_SERVICE_ACCOUNT:?}" > credentials/google.json)
 fi
 unset GOOGLE_SERVICE_ACCOUNT
 
@@ -34,8 +34,10 @@ build() {
 
 case "$PROFILE" in
   staging)
-    build staging all --auto-submit
-    build stagingApk android
+    build staging "$PLATFORM" --auto-submit
+    if [[ ${INCLUDE_STAGING_APK:-false} == true ]]; then
+      build stagingApk android
+    fi
     ;;
   stagingApk|productionApk) build "$PROFILE" android ;;
   production)

@@ -149,10 +149,14 @@ Preparation can still upload staging builds and open PRs.
   its tree differs from the approved one. If a bot PR falls behind, close it
   and prepare a fresh candidate instead of pushing to the bot branch. This
   branch rule also applies to promotions even though they use a pinned commit.
-- Set repository variables `MOBILE_RELEASE_REVIEWERS` to comma-separated
-  human GitHub logins and `MOBILE_APK_SIGNER_SHA256` per [APK setup](zapstore.md).
-  The workflow independently checks approvals. A GitHub environment reviewer
-  list alone only requires one approval.
+- Keep the `mobile-release-reviewers` team and the protected
+  [reviewer list](../.github/scripts/mobile/reviewers.json) in sync. Use the
+  numeric GitHub user ID from `gh api users/LOGIN --jq .id`. Change the list
+  in a separate PR requiring two team approvals. Beta, production, sync and
+  emergency OTA check the current list on `main` each time they authorize a
+  release, including reruns. Two distinct listed users must approve the final
+  PR revision. Renaming a GitHub account does not change its ID.
+- Set the repository variable `MOBILE_APK_SIGNER_SHA256` per [APK setup](zapstore.md).
 - Restrict each release environment below to the `main` branch, disable admin
   bypass, and store privileged credentials only in the environment that uses
   them. Restrict release tag creation to the publisher App, block tag changes

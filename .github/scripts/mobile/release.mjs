@@ -53,14 +53,19 @@ export function versionFor(source, mode, date = new Date(), retries = 0) {
   }
 }
 
-export function checkReviews(reviews, head, reviewers) {
-  const allowed = new Set(
-    reviewers.split(',').map((name) => name.trim().toLowerCase())
+export function checkReviews(reviews, head, reviewerIds) {
+  if (
+    !Array.isArray(reviewerIds) ||
+    reviewerIds.length < 2 ||
+    !reviewerIds.every((id) => Number.isSafeInteger(id) && id > 0) ||
+    new Set(reviewerIds).size !== reviewerIds.length
   )
+    throw new Error(
+      'Expected at least two unique GitHub user IDs in reviewers.json'
+    )
   const approvals = new Set()
   for (const {user, state, commit_id} of reviews) {
-    if (user?.type !== 'User' || !allowed.has(user.login.toLowerCase()))
-      continue
+    if (user?.type !== 'User' || !reviewerIds.includes(user.id)) continue
     if (state === 'COMMENTED' || state === 'PENDING') continue
     if (state === 'APPROVED' && commit_id === head) approvals.add(user.id)
     else approvals.delete(user.id)
@@ -87,8 +92,7 @@ function authorize(path) {
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
     encoding: 'utf8',
   }).trim()
-  const {MOBILE_RELEASE_REVIEWERS, MOBILE_RELEASES_ENABLED} = process.env
-  if (MOBILE_RELEASES_ENABLED !== 'true')
+  if (process.env.MOBILE_RELEASES_ENABLED !== 'true')
     throw new Error('Mobile publishing is disabled')
   const pr = api('commits/' + sha + '/pulls').find(
     (p) =>
@@ -114,7 +118,11 @@ function authorize(path) {
     '--paginate',
     '--slurp'
   ).flat()
-  checkReviews(reviews, pr.head.sha, MOBILE_RELEASE_REVIEWERS)
+  // Sync and reruns may check out a release older than a reviewer revocation.
+  const reviewerIds = JSON.parse(
+    fileAt('.github/scripts/mobile/reviewers.json', 'refs/heads/main')
+  )
+  checkReviews(reviews, pr.head.sha, reviewerIds)
   if (ota) return
   const expected = new Set([path])
   if (path === marker) expected.add(changelog)

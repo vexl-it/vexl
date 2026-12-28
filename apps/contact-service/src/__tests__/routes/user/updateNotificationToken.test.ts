@@ -7,9 +7,6 @@ import {NodeTestingApp} from '../../utils/NodeTestingApp'
 import {runPromiseInMockedEnvironment} from '../../utils/runPromiseInMockedEnvironment'
 import {makeTestCommonAndSecurityHeaders} from '../contacts/utils'
 
-const keys = generatePrivateKey()
-const phoneNumber = Schema.decodeSync(E164PhoneNumber)('+420733333333')
-
 describe('updateNotificationToken (no-op kept for old clients)', () => {
   it('Returns success even when the user does not exist', async () => {
     await runPromiseInMockedEnvironment(

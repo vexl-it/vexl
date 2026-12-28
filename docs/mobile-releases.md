@@ -142,6 +142,10 @@ Leave `MOBILE_RELEASES_ENABLED` unset until the controls below are verified.
 This switch blocks auto-merge and both beta and production jobs.
 Preparation can still upload staging builds and open PRs.
 
+Private [diagnostic symbol uploads](mobile_diagnostics.md#resolving-stacks)
+are optional for betas and production. Leave `DIAGNOSTICS_BUCKET_URL` unset
+to skip uploads. Crash reports from these builds may lack source locations.
+
 - Fix the foreground service declaration for the staging app in Play Console.
   Confirm the staging profiles have the EAS variables they need. Both staging
   and production currently select the Expo production environment.

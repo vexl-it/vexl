@@ -4,10 +4,11 @@ set -euo pipefail
 case "${EAS_BUILD_PROFILE:-}" in
   development-simulator|build-and-maestro-test) exit 0 ;;
   production|productionApk)
-    : "${DIAGNOSTICS_BUCKET_URL:?Missing private symbol bucket}"
-    : "${DIAGNOSTICS_REGION:?Missing symbol bucket region}"
-    : "${DIAGNOSTICS_ACCESS_KEY:?Missing symbol upload credentials}"
-    : "${DIAGNOSTICS_SECRET_KEY:?Missing symbol upload credentials}"
+    if [[ -n "${DIAGNOSTICS_BUCKET_URL:-}" ]]; then
+      : "${DIAGNOSTICS_REGION:?Missing symbol bucket region}"
+      : "${DIAGNOSTICS_ACCESS_KEY:?Missing symbol upload credentials}"
+      : "${DIAGNOSTICS_SECRET_KEY:?Missing symbol upload credentials}"
+    fi
     ;;
 esac
 if [[ "$1" == preflight ]]; then exit 0; fi

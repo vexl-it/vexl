@@ -7,10 +7,14 @@ on:
       - main
 
 jobs:
-  build:
-    name: Lint code
+  check:
+    name: Run ${{ matrix.tasks }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        tasks: ["format lint", "typecheck"]
     steps:
       - name: Check out code
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
@@ -32,5 +36,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Run lint
-        run: pnpm turbo:check-code
+      - name: Run checks
+        run: pnpm turbo ${{ matrix.tasks }}
+
+  # Branch protection requires the "Lint code" check, so keep this name.
+  build:
+    name: Lint code
+    needs: check
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail unless every check passed
+        run: test "${{ needs.check.result }}" = "success"

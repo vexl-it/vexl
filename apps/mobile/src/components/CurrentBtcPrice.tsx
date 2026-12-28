@@ -8,13 +8,7 @@ import {
   type TypographyProps,
 } from '@vexl-next/ui'
 import {Option} from 'effect/index'
-import {
-  atom,
-  useAtomValue,
-  useSetAtom,
-  type Atom,
-  type PrimitiveAtom,
-} from 'jotai'
+import {atom, useAtomValue, useSetAtom, type Atom} from 'jotai'
 import React, {useEffect, useMemo} from 'react'
 import {TouchableOpacity} from 'react-native'
 import {
@@ -31,7 +25,7 @@ interface Props extends Omit<
   TypographyProps,
   'children' | 'color' | 'variant'
 > {
-  customBtcPriceAtom?: PrimitiveAtom<number> | undefined
+  customBtcPriceAtom?: Atom<number> | undefined
   currencyAtom: Atom<CurrencyCode | undefined>
   disabled?: boolean
   onPricePress?: () => void

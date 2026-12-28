@@ -101,14 +101,16 @@ export const otherSideDataAtom = atom((get) => {
   return getOtherSideData(chatData.chat)
 })
 
+export const checklistChatIdsAtom = atom<ChatIds | undefined>(undefined)
+
 export const setParentChatActionAtom = atom(
   null,
   (get, set, params: ChatIds) => {
-    const parentChatAtom = get(parentChatAtomAtom)
-    const parentChat = get(parentChatAtom)
+    const active = get(checklistChatIdsAtom)
+    if (active?.chatId === params.chatId && active.inboxKey === params.inboxKey)
+      return
 
-    if (parentChat?.chat.id === params.chatId) return
-
+    set(checklistChatIdsAtom, params)
     const newChatAtom = valueOrDefaultAtom({
       nullableAtom: focusChatWithMessagesAtom(params),
       dummyValue: dummyChatWithMessages,

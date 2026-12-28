@@ -7,7 +7,10 @@ import {
   type TradeChecklistStackParamsList,
 } from '../../navigationTypes'
 import * as fromChatAtoms from '../../state/tradeChecklist/atoms/fromChatAtoms'
-import {areThereUpdatesToBeSentAtom} from '../../state/tradeChecklist/atoms/updatesToBeSentAtom'
+import {
+  areThereUpdatesToBeSentAtom,
+  updatesToBeSentAtom,
+} from '../../state/tradeChecklist/atoms/updatesToBeSentAtom'
 import usePreventDiscardChangesWithConfirmation from '../../utils/usePreventDiscardChangesWithConfirmation'
 import {askAreYouSureAndClearUpdatesToBeSentActionAtom} from './atoms/updatesToBeSentAtom'
 import AgreeOnTradeDetailsScreen from './components/AgreeOnTradeDetailsScreen'
@@ -34,20 +37,24 @@ export default function TradeChecklistFlow({
   route: {
     params: {chatId, inboxKey},
   },
-}: Props): React.ReactElement {
+}: Props): React.ReactElement | null {
+  const activeChat = useAtomValue(fromChatAtoms.checklistChatIdsAtom)
   const setParentChat = useSetAtom(fromChatAtoms.setParentChatActionAtom)
-  const areThereUpdatesToBeSent = useAtomValue(areThereUpdatesToBeSentAtom)
+  const draft = useAtomValue(updatesToBeSentAtom)
+  const hasDraft = useAtomValue(areThereUpdatesToBeSentAtom)
+  const isActiveChat =
+    activeChat?.chatId === chatId && activeChat.inboxKey === inboxKey
   const askAreYouSureAndClearUpdatesToBeSent = useSetAtom(
     askAreYouSureAndClearUpdatesToBeSentActionAtom
   )
 
   const confirmLeave = useCallback(
-    async () => await askAreYouSureAndClearUpdatesToBeSent()(),
-    [askAreYouSureAndClearUpdatesToBeSent]
+    async () => await askAreYouSureAndClearUpdatesToBeSent(activeChat, draft)(),
+    [activeChat, askAreYouSureAndClearUpdatesToBeSent, draft]
   )
 
   usePreventDiscardChangesWithConfirmation({
-    enabled: areThereUpdatesToBeSent,
+    enabled: isActiveChat && hasDraft,
     confirmLeave,
   })
 
@@ -56,6 +63,8 @@ export default function TradeChecklistFlow({
       setParentChat({chatId, inboxKey})
     }, [chatId, inboxKey, setParentChat])
   )
+
+  if (!isActiveChat) return null
 
   return (
     <>

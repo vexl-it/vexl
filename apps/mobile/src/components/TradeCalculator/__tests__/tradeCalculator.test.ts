@@ -6,6 +6,7 @@ import {
 } from '@vexl-next/ui/src/components/normalizeLocalizedDecimalInput'
 import {Schema} from 'effect'
 import {
+  amountInputToBtc,
   calculateBtcFromFiat,
   calculateCalculatorBreakdown,
   calculateFiatFromBtc,
@@ -15,7 +16,6 @@ import {
   changeBtcUnit,
   changeFee,
   changeFiatInput,
-  formatSavedBtcAmountFromBtcUnit,
   normalizeInputString,
   recalculateOppositeSide,
   type CalculatorState,
@@ -41,6 +41,9 @@ describe('TradeCalculator domain transitions', () => {
   test('normalizes editable input without storing thousands separators', () => {
     expect(normalizeInputString('100 000')).toBe('100000')
     expect(normalizeInputString('1,25')).toBe('1.25')
+    expect(normalizeInputString('1,')).toBe('1.')
+    expect(normalizeInputString(',')).toBe('0.')
+    expect(normalizeInputString('000')).toBe('0')
   })
 
   test.each([
@@ -123,27 +126,61 @@ describe('TradeCalculator domain transitions', () => {
   })
 
   test.each([
-    {feeAmount: 10, input: '112.5', total: 113, feeValue: 13},
-    {feeAmount: -10, input: '88.25', total: 88, feeValue: -12},
+    {
+      feeAmount: 0,
+      input: '12',
+      sats: 1,
+      total: 12,
+      feeValue: 0,
+    },
+    {
+      feeAmount: 10,
+      input: '12',
+      sats: 1,
+      total: 12,
+      feeValue: 2,
+    },
+    {
+      feeAmount: 10,
+      input: '112.5',
+      sats: 5,
+      total: 113,
+      feeValue: 10,
+    },
+    {
+      feeAmount: -10,
+      input: '88.25',
+      sats: 5,
+      total: 88,
+      feeValue: -10,
+    },
   ])(
-    'uses the entered fiat total for $input at $feeAmount%',
-    ({feeAmount, input, total, feeValue}) => {
+    'keeps the entered total and computes the fee on whole sats for $input at $feeAmount%',
+    ({feeAmount, input, sats, total, feeValue}) => {
       const rate = 2_000_000_000
-      const state = changeFiatInput({...baseState, feeAmount}, input, rate)
-      expect(state.btcInput).toBe('0.00000005')
-      const amounts = {marketValue: 100, total, feeValue}
+      const state = changeFiatInput(
+        {...baseState, feeAmount, priceSource: 'your', fixedBtcPrice: rate},
+        input,
+        undefined
+      )
+      expect(state.btcInput).toBe(`0.0000000${sats}`)
+      const marketValue = sats * 20
+      const amounts = {marketValue, total, feeValue}
       expect(calculateCalculatorBreakdown(state, rate).amounts).toEqual(amounts)
       const inSats = changeBtcUnit(state, rate)
-      expect(inSats.btcInput).toBe('5')
+      expect(inSats.btcInput).toBe(String(sats))
       expect(inSats.fiatInput).toBe(input)
       expect(calculateCalculatorBreakdown(inSats, rate).amounts).toEqual(
         amounts
       )
-      const editedBtc = changeBtcInput(inSats, '5', rate)
-      expect(calculateCalculatorBreakdown(editedBtc, rate).amounts?.total).toBe(
-        Number(editedBtc.fiatInput)
-      )
-      expect(editedBtc.fiatInput).not.toBe(String(total))
+      const editedBtc = changeBtcInput(inSats, String(sats), rate)
+      const offeredTotal = marketValue + feeValue
+      expect(editedBtc.fiatInput).toBe(String(offeredTotal))
+      expect(calculateCalculatorBreakdown(editedBtc, rate).amounts).toEqual({
+        marketValue,
+        feeValue,
+        total: offeredTotal,
+      })
     }
   )
 
@@ -164,6 +201,82 @@ describe('TradeCalculator domain transitions', () => {
 
     expect(btcState.btcUnit).toBe('BTC')
     expect(btcState.btcInput).toBe('0.001')
+  })
+
+  test('BTC/SAT toggle preserves the entered fiat total and saved BTC amount', () => {
+    const state: CalculatorState = {
+      ...baseState,
+      btcInput: '0.00000002',
+      fiatInput: '12',
+      lastEditedSide: 'fiat',
+    }
+
+    const inSats = changeBtcUnit(state, 2_000_000_000)
+    expect(inSats).toEqual({...state, btcInput: '2', btcUnit: 'SAT'})
+    expect(changeBtcUnit(inSats, 2_000_000_000)).toEqual(state)
+  })
+
+  test.each<{btcUnit: BtcOrSat; input: string; expected: string}>([
+    {btcUnit: 'BTC', input: '0.000000015', expected: '0.00000002'},
+    {btcUnit: 'SAT', input: '1.5', expected: '2'},
+  ])(
+    'rounds an exact half sat up in $btcUnit',
+    ({btcUnit, input, expected}) => {
+      const rate = 200_000_000
+      const initialState = {...baseState, btcUnit}
+      const fromBtc = changeBtcInput(initialState, input, rate)
+      expect(fromBtc.btcInput).toBe(expected)
+      expect(fromBtc.fiatInput).toBe('4')
+      expect(amountInputToBtc(input, btcUnit)).toBe(0.00000002)
+      expect(changeFiatInput(initialState, '3', rate).btcInput).toBe(expected)
+    }
+  )
+
+  test('preserves editable BTC decimals and rounds excess precision to whole sats', () => {
+    const rate = 200_000_000
+    const editable = changeBtcInput(baseState, '0,', rate)
+    expect(editable.btcInput).toBe('0.')
+    expect(editable.fiatInput).toBe('0')
+
+    const rounded = changeBtcInput(editable, '0.000000014999999999999999', rate)
+    expect(rounded.btcInput).toBe('0.00000001')
+    expect(rounded.fiatInput).toBe('2')
+    expect(changeBtcUnit(rounded, rate).btcInput).toBe('1')
+  })
+
+  test.each(['-3', 'Infinity', 'NaN'])('rejects invalid amount %s', (input) => {
+    expect(changeFiatInput(baseState, input, liveUsdBtcPrice)).toMatchObject({
+      btcInput: '0',
+      fiatInput: '0',
+    })
+    expect(amountInputToBtc(input, 'BTC')).toBe(0)
+  })
+
+  test.each([0, -1, Infinity, NaN])('ignores invalid BTC rate %s', (rate) => {
+    const withBtc = changeBtcInput(baseState, '1', rate)
+    expect(withBtc.fiatInput).toBe('')
+    expect(changeFiatInput(baseState, '1', rate).btcInput).toBe('')
+    expect(calculateCalculatorBreakdown(withBtc, rate)).toEqual({
+      pricePerBtc: undefined,
+    })
+  })
+
+  test.each([-100, Infinity, NaN])(
+    'ignores an invalid adjusted price at %s%%',
+    (feeAmount) => {
+      const initialState = {...baseState, feeAmount}
+      expect(changeBtcInput(initialState, '1', liveUsdBtcPrice).fiatInput).toBe(
+        ''
+      )
+      expect(changeFiatInput(initialState, '1', liveUsdBtcPrice).btcInput).toBe(
+        ''
+      )
+    }
+  )
+
+  test('omits a fiat amount when the conversion exceeds the safe integer range', () => {
+    expect(changeBtcInput(baseState, '1', Number.MAX_VALUE).fiatInput).toBe('')
+    expect(changeFiatInput(baseState, '1', Number.MIN_VALUE).btcInput).toBe('')
   })
 
   test('fee change preserves fee-free fiat amount and reapplies new fee', () => {
@@ -206,7 +319,11 @@ describe('TradeCalculator domain transitions', () => {
       const rate = 100_550
       const state = changeBtcInput({...baseState, feeAmount}, '0.001', rate)
       const breakdown = calculateCalculatorBreakdown(state, rate)
-      expect(breakdown.amounts).toEqual({marketValue: 101, feeValue, total})
+      expect(breakdown.amounts).toEqual({
+        marketValue: 101,
+        feeValue,
+        total,
+      })
       expect(String(total)).toBe(calculateFiatFromBtc(state, rate))
       expect(
         calculateCalculatorBreakdown(changeBtcUnit(state, rate), rate)
@@ -221,6 +338,15 @@ describe('TradeCalculator domain transitions', () => {
     expect(
       calculatePriceBreakdown({btcPrice: undefined, feeAmount: 7, btcAmount: 1})
     ).toEqual({pricePerBtc: undefined})
+  })
+
+  test('rounds a whole-sat amount worth exactly half a fiat unit up', () => {
+    const state = changeBtcInput(
+      {...baseState, btcUnit: 'SAT'},
+      '375',
+      3_600_000
+    )
+    expect(state.fiatInput).toBe('14')
   })
 
   test.each([
@@ -330,7 +456,7 @@ describe('TradeCalculator domain transitions', () => {
   )
 
   test('saving SAT input stores BTC amount numerically', () => {
-    expect(formatSavedBtcAmountFromBtcUnit('100 000', 'SAT')).toBe(0.001)
+    expect(amountInputToBtc('100 000', 'SAT')).toBe(0.001)
   })
 
   test('manual price uses fixed price instead of live market price', () => {

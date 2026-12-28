@@ -4,13 +4,19 @@ import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'
 import {type TradeChecklistStackScreenProps} from '../../../../../../navigationTypes'
 import {tradeOrOriginOfferCurrencyAtom} from '../../../../../../state/tradeChecklist/atoms/fromChatAtoms'
+import {
+  formatQuoteBtc,
+  getQuoteTotalFiat,
+} from '../../../../../../state/tradeChecklist/utils/amount'
 import {useTranslation} from '../../../../../../utils/localization/I18nProvider'
-import {currencies} from '../../../../../../utils/localization/currency'
 import {formatInteger} from '../../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../../utils/localization/formattingLocaleAtom'
-import {localizedDecimalNumberActionAtom} from '../../../../../../utils/localization/localizedNumbersAtoms'
+import {getOfferFeeLabel} from '../../../../../../utils/offerAmountDetails'
 import {toastNotificationAtom} from '../../../../../ToastNotification/atom'
-import {applyFee, btcToSat} from '../../../../../TradeCalculator/helpers'
+import {
+  btcToAmountInput,
+  btcToSat,
+} from '../../../../../TradeCalculator/helpers'
 import {addAmountActionAtom} from '../../../../atoms/updatesToBeSentAtom'
 import {useTradeChecklistExitNavigation} from '../../../../useTradeChecklistExitNavigation'
 import {TradeChecklistItemPageLayout} from '../../../TradeChecklistItemPageLayout'
@@ -31,20 +37,16 @@ function ConfirmAmountScreen({
   const addAmount = useSetAtom(addAmountActionAtom)
   const tradeChecklistExitNavigation = useTradeChecklistExitNavigation()
   const setToastNotification = useSetAtom(toastNotificationAtom)
-  const formatDecimalNumber = useSetAtom(localizedDecimalNumberActionAtom)
 
-  const fiatAmount = applyFee(
-    amountData?.fiatAmount ?? 0,
-    amountData?.feeAmount ?? 0
-  )
-  const roundedFiatAmount = Math.round(fiatAmount)
-  const selectedCurrency =
+  const fiatAmount = getQuoteTotalFiat(amountData)
+  const fiatCurrency =
     amountData?.currency ?? tradeOrOriginOfferCurrency ?? 'EUR'
-  const fiatCurrency = currencies[selectedCurrency].code
-  const btcAmount = formatDecimalNumber({
-    number: amountData?.btcAmount ?? 0,
-    minimumFractionDigits:
-      amountData?.btcAmount?.toString().split('.')[1]?.length ?? 0,
+  const btcAmount = amountData?.btcAmount ?? 0
+  const btc = `${formatQuoteBtc(btcAmount, currentLocale)} BTC`
+  const fee = getOfferFeeLabel({
+    feeAmount: amountData?.feeAmount,
+    locale: currentLocale,
+    t,
   })
 
   const copyValueToClipboard = useCallback(
@@ -95,14 +97,14 @@ function ConfirmAmountScreen({
               color="$foregroundPrimary"
               textAlign="center"
             >
-              {`${formatInteger(roundedFiatAmount, currentLocale)} ${fiatCurrency}`}
+              {`${formatInteger(fiatAmount, currentLocale)} ${fiatCurrency}`}
             </Typography>
             <Typography
               variant="paragraphSmall"
               color="$foregroundSecondary"
               textAlign="center"
             >
-              {`${btcAmount} BTC`}
+              {fee ? `${btc} · ${fee}` : btc}
             </Typography>
           </YStack>
           <Button
@@ -115,13 +117,13 @@ function ConfirmAmountScreen({
           </Button>
         </YStack>
         <XStack flexWrap="wrap" gap="$3">
-          {!!amountData?.btcAmount && (
+          {!!btcAmount && (
             <Button
               flex={1}
               icon={Copy}
               minWidth="$13"
               onPress={() => {
-                copyValueToClipboard(`${amountData.btcAmount}`)
+                copyValueToClipboard(btcToAmountInput(btcAmount, 'BTC'))
               }}
               size="small"
               variant="secondary"
@@ -129,13 +131,13 @@ function ConfirmAmountScreen({
               BTC
             </Button>
           )}
-          {!!amountData?.btcAmount && (
+          {!!btcAmount && (
             <Button
               flex={1}
               icon={Copy}
               minWidth="$13"
               onPress={() => {
-                copyValueToClipboard(btcToSat(amountData.btcAmount ?? 0))
+                copyValueToClipboard(btcToSat(btcAmount))
               }}
               size="small"
               variant="secondary"
@@ -149,7 +151,7 @@ function ConfirmAmountScreen({
               icon={Copy}
               minWidth="$13"
               onPress={() => {
-                copyValueToClipboard(`${roundedFiatAmount}`)
+                copyValueToClipboard(String(fiatAmount))
               }}
               size="small"
               variant="secondary"

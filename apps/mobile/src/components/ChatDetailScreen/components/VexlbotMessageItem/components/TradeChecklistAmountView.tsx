@@ -6,19 +6,20 @@ import {Option} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'
 import {type ChatMessageWithState} from '../../../../../state/chat/domain'
-import {SATOSHIS_IN_BTC} from '../../../../../state/currentBtcPriceAtoms'
-import * as amount from '../../../../../state/tradeChecklist/utils/amount'
+import {
+  formatQuoteBtc,
+  getAmountMessageStatus,
+  getLatestAmountDataMessage,
+  getQuoteTotalFiat,
+} from '../../../../../state/tradeChecklist/utils/amount'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'
-import {currencies} from '../../../../../utils/localization/currency'
 import {formatInteger} from '../../../../../utils/localization/formatting'
 import {formattingLocaleAtom} from '../../../../../utils/localization/formattingLocaleAtom'
-import {
-  localizedDecimalNumberActionAtom,
-  localizedPercentActionAtom,
-} from '../../../../../utils/localization/localizedNumbersAtoms'
+import {getOfferFeeLabel} from '../../../../../utils/offerAmountDetails'
 import {toastNotificationAtom} from '../../../../ToastNotification/atom'
 import {
-  applyFee,
+  btcToAmountInput,
+  btcToSat,
   otherPersonPriceDifferenceText,
 } from '../../../../TradeCalculator/helpers'
 import {chatMolecule} from '../../../atoms'
@@ -46,59 +47,16 @@ function TradeChecklistAmountView({message}: Props): React.ReactElement | null {
   const lastTradeChecklistMessage = useAtomValue(lastTradeChecklistMessageAtom)
   const currentLocale = useAtomValue(formattingLocaleAtom)
   const amountData = useAtomValue(tradeChecklistAmountAtom)
-  const latestAmountDataMessage = amount.getLatestAmountDataMessage(amountData)
+  const latest = getLatestAmountDataMessage(amountData)
   const chatId = useAtomValue(chatIdAtom)
   const inboxKey = useAtomValue(publicKeyPemBase64Atom)
   const setToastNotification = useSetAtom(toastNotificationAtom)
   const btcPricePercentageDifference = useAtomValue(
     btcPricePercentageDifferenceToDisplayInVexlbotMessageAtom
   )
-  const btcTradePrice =
-    message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-      ? (message.message.tradeChecklistUpdate?.amount?.btcPrice ?? 0)
-      : 0
-  const btcAmount = useSetAtom(localizedDecimalNumberActionAtom)({
-    number:
-      message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-        ? (message.message.tradeChecklistUpdate?.amount?.btcAmount ?? 0)
-        : 0,
-    minimumFractionDigits:
-      message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-        ? (message.message.tradeChecklistUpdate?.amount?.btcAmount
-            ?.toString()
-            .split('.')[1]?.length ?? 0)
-        : 0,
-  })
-  const feeAmount = useSetAtom(localizedPercentActionAtom)({
-    number:
-      message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-        ? message.message.tradeChecklistUpdate?.amount?.feeAmount
-          ? message.message.tradeChecklistUpdate.amount.feeAmount / 100
-          : 0
-        : 0,
-  })
-
   const toastContent = t('common.copied')
   const copyActionGap = tokens.space[2].val
   const copyActionMinWidth = tokens.size[13].val
-
-  const onConfirmOrEditPress = useCallback(() => {
-    navigation.navigate('TradeChecklistFlow', {
-      screen: 'ConfirmAmount',
-      params: {
-        amountData: {
-          ...amountData.received,
-          // on the side of receiver we need to map the type to custom but preserve it on side of creator (for edit trade price purposes)
-          tradePriceType:
-            amountData.received?.tradePriceType === 'your'
-              ? 'custom'
-              : amountData.received?.tradePriceType,
-        },
-      },
-      chatId,
-      inboxKey,
-    })
-  }, [amountData.received, chatId, inboxKey, navigation])
 
   const copyValueToClipboard = useCallback(
     (value: string) => {
@@ -108,143 +66,130 @@ function TradeChecklistAmountView({message}: Props): React.ReactElement | null {
     [setToastNotification, toastContent]
   )
 
-  if (!latestAmountDataMessage?.amountData.btcAmount) return null
-
   if (
-    (message.state === 'sent' || message.state === 'received') &&
-    message.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-    message.message.tradeChecklistUpdate?.amount
-  ) {
-    const fiatAmount = applyFee(
-      message.message.tradeChecklistUpdate.amount.fiatAmount ?? 0,
-      message.message.tradeChecklistUpdate.amount.feeAmount ?? 0
-    )
-    const roundedFiatAmount = Math.round(fiatAmount)
+    !latest ||
+    message.message.messageType !== 'TRADE_CHECKLIST_UPDATE' ||
+    (message.state !== 'sent' && message.state !== 'received')
+  )
+    return null
 
-    const isMessageOutdated =
-      message.message.tradeChecklistUpdate.amount.timestamp !==
-      latestAmountDataMessage.amountData.timestamp
-    const introText =
-      latestAmountDataMessage.status === 'pending' &&
-      latestAmountDataMessage.by === 'them' &&
-      (latestAmountDataMessage.amountData.tradePriceType === 'custom' ||
-        latestAmountDataMessage.amountData.tradePriceType === 'your' ||
-        latestAmountDataMessage.amountData.tradePriceType === 'frozen')
-        ? otherPersonPriceDifferenceText({
-            t,
-            locale: currentLocale,
-            percentageDifference: btcPricePercentageDifference,
-          })
-        : undefined
-    const amountQuote = `${formatInteger(roundedFiatAmount, currentLocale)} ${currencies[tradeOrOriginOfferCurrency].code} = ${btcAmount} BTC`
-    const feeText = `${t('messages.fee')}${feeAmount}`
-    const exchangeRate = `${t('messages.exchangeRate')}${formatInteger(btcTradePrice, currentLocale)} ${currencies[tradeOrOriginOfferCurrency].code}`
+  const quote = message.message.tradeChecklistUpdate?.amount
+  if (!quote?.btcAmount) return null
 
-    const amountDescription = `${amountQuote}\n${feeText}\n${exchangeRate}`
+  const {btcAmount, btcPrice = 0, feeAmount} = quote
+  const fiatAmount = getQuoteTotalFiat(quote)
+  const currency = quote.currency ?? tradeOrOriginOfferCurrency
+  const status = getAmountMessageStatus(latest, quote, message.state)
+  const pendingReceived = status === 'pending' && message.state === 'received'
+  const introText =
+    pendingReceived && btcPricePercentageDifference !== undefined
+      ? otherPersonPriceDifferenceText({
+          t,
+          locale: currentLocale,
+          percentageDifference: btcPricePercentageDifference,
+        })
+      : undefined
+  const amountQuote = `${formatInteger(fiatAmount, currentLocale)} ${currency} = ${formatQuoteBtc(btcAmount, currentLocale)} BTC`
+  const feeText = getOfferFeeLabel({feeAmount, locale: currentLocale, t})
+  const exchangeRate = `${t('messages.exchangeRate')}${formatInteger(btcPrice, currentLocale)} ${currency}`
+  const amountDescription = `${amountQuote}\n${feeText ? `${feeText}\n` : ''}${exchangeRate}`
 
-    const pendingLabel =
-      message.state === 'received'
-        ? t('vexlbot.reactionRequired')
-        : t('vexlbot.waitingFor', {username: t('common.otherSide')})
-    const statusLabel = isMessageOutdated
+  const pendingLabel = pendingReceived
+    ? t('vexlbot.reactionRequired')
+    : t('vexlbot.waitingFor', {username: t('common.otherSide')})
+  const statusLabel =
+    status === 'outdated'
       ? t('common.outdated')
-      : latestAmountDataMessage.status === 'accepted'
+      : status === 'accepted'
         ? t('common.accepted')
         : pendingLabel
-    const statusVariant = isMessageOutdated
+  const statusVariant =
+    status === 'outdated'
       ? 'outdated'
-      : latestAmountDataMessage.status === 'accepted'
+      : status === 'accepted'
         ? 'waiting'
         : 'waitingForConfirmation'
 
-    return (
-      <>
-        <VexlbotActionCard
-          mt="$2"
-          description={introText ?? amountDescription}
-          details={introText ? [amountDescription] : undefined}
-          statusLabel={statusLabel}
-          statusVariant={statusVariant}
-          title={t('messages.confirmAmount')}
-        >
-          <YStack gap="$3">
-            {latestAmountDataMessage.status === 'accepted' && (
-              <XStack flexWrap="wrap" gap={copyActionGap}>
-                {!!message.message.tradeChecklistUpdate.amount.btcAmount && (
-                  <Button
-                    f={1}
-                    icon={Copy}
-                    minWidth={copyActionMinWidth}
-                    onPress={() => {
-                      copyValueToClipboard(
-                        `${message.message.tradeChecklistUpdate?.amount?.btcAmount}`
-                      )
-                    }}
-                    size="small"
-                    variant="secondary"
-                  >
-                    BTC
-                  </Button>
-                )}
-                {!!message.message.tradeChecklistUpdate.amount.btcAmount && (
-                  <Button
-                    f={1}
-                    icon={Copy}
-                    minWidth={copyActionMinWidth}
-                    onPress={() => {
-                      copyValueToClipboard(
-                        `${Math.round(Number(message.message.tradeChecklistUpdate?.amount?.btcAmount) * SATOSHIS_IN_BTC)}`
-                      )
-                    }}
-                    size="small"
-                    variant="secondary"
-                  >
-                    SAT
-                  </Button>
-                )}
-                {!!fiatAmount && (
-                  <Button
-                    f={1}
-                    icon={Copy}
-                    minWidth={copyActionMinWidth}
-                    onPress={() => {
-                      copyValueToClipboard(`${roundedFiatAmount}`)
-                    }}
-                    size="small"
-                    variant="secondary"
-                  >
-                    {currencies[tradeOrOriginOfferCurrency].code}
-                  </Button>
-                )}
-              </XStack>
-            )}
-            {!isMessageOutdated &&
-              latestAmountDataMessage.by === 'them' &&
-              latestAmountDataMessage.status === 'pending' && (
-                <XStack gap={copyActionGap}>
-                  <Button
-                    disabled={!amountData?.received}
-                    f={1}
-                    onPress={onConfirmOrEditPress}
-                    size="medium"
-                    variant="primary"
-                  >
-                    {t('messages.confirmOrEdit')}
-                  </Button>
-                </XStack>
+  return (
+    <>
+      <VexlbotActionCard
+        mt="$2"
+        description={introText ?? amountDescription}
+        details={introText ? [amountDescription] : undefined}
+        statusLabel={statusLabel}
+        statusVariant={statusVariant}
+        title={t('messages.confirmAmount')}
+      >
+        <YStack gap="$3">
+          {status === 'accepted' && (
+            <XStack flexWrap="wrap" gap={copyActionGap}>
+              <Button
+                f={1}
+                icon={Copy}
+                minWidth={copyActionMinWidth}
+                onPress={() => {
+                  copyValueToClipboard(btcToAmountInput(btcAmount, 'BTC'))
+                }}
+                size="small"
+                variant="secondary"
+              >
+                BTC
+              </Button>
+              <Button
+                f={1}
+                icon={Copy}
+                minWidth={copyActionMinWidth}
+                onPress={() => {
+                  copyValueToClipboard(btcToSat(btcAmount))
+                }}
+                size="small"
+                variant="secondary"
+              >
+                SAT
+              </Button>
+              {!!fiatAmount && (
+                <Button
+                  f={1}
+                  icon={Copy}
+                  minWidth={copyActionMinWidth}
+                  onPress={() => {
+                    copyValueToClipboard(String(fiatAmount))
+                  }}
+                  size="small"
+                  variant="secondary"
+                >
+                  {currency}
+                </Button>
               )}
-          </YStack>
-        </VexlbotActionCard>
-        {!isMessageOutdated &&
-          latestAmountDataMessage.status === 'accepted' &&
-          Option.isSome(lastTradeChecklistMessage) &&
-          lastTradeChecklistMessage.value.message.uuid ===
-            message.message.uuid && <VexlbotNextActionSuggestion />}
-      </>
-    )
-  }
-
-  return null
+            </XStack>
+          )}
+          {pendingReceived ? (
+            <XStack gap={copyActionGap}>
+              <Button
+                f={1}
+                onPress={() => {
+                  navigation.navigate('TradeChecklistFlow', {
+                    screen: 'ConfirmAmount',
+                    params: {amountData: latest.amountData},
+                    chatId,
+                    inboxKey,
+                  })
+                }}
+                size="medium"
+                variant="primary"
+              >
+                {t('messages.confirmOrEdit')}
+              </Button>
+            </XStack>
+          ) : null}
+        </YStack>
+      </VexlbotActionCard>
+      {status === 'accepted' &&
+        Option.isSome(lastTradeChecklistMessage) &&
+        lastTradeChecklistMessage.value.message.uuid ===
+          message.message.uuid && <VexlbotNextActionSuggestion />}
+    </>
+  )
 }
 
 export default TradeChecklistAmountView

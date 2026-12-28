@@ -78,8 +78,6 @@
   "notifications.CLUB_DEACTIVATED.OTHER.body": "Club {{name}} is gedeactiveerd.",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.title": "Vexl-contacten bijgewerkt",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.body": "We hebben een paar nummers uit je Vexl-contacten verwijderd omdat we ze niet meer kunnen vinden in het adresboek van je telefoon.",
-  "notifications.groupNotificationRequest.subtitle": "Je hebt nieuwe aanvragen voor je aanbiedingen",
-  "notifications.groupNotificationRequest.title": "Nieuwe aanvragen",
   "notifications.createOfferPrompt.title": "Maak uw aanbieding aan",
   "notifications.createOfferPrompt.body": "Aanbieding aanmaken om het beste uit Vexl te halen",
   "notifications.loggingOnDifferentDevice.title": "U probeert in te loggen op een ander toestel!",

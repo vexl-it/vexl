@@ -1,7 +1,7 @@
 {
   "name": "@vexl-next/expo-android-notification-presentation",
   "version": "0.0.0",
-  "description": "Android notification groups and conversation (MessagingStyle) rendering on top of expo-notifications",
+  "description": "Android conversation notifications and chat shortcuts for expo-notifications",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "scripts": {

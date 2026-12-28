@@ -10,37 +10,17 @@ import expo.modules.notifications.service.delegates.ExpoPresentationDelegate
 import org.json.JSONArray
 import org.json.JSONObject
 
-// Applies Android-only presentation read from the notification data (keys
-// written by src/index.ts) to the notification expo-notifications built:
-// notification groups and conversation (MessagingStyle) rendering.
 class VexlPresentationDelegate(context: Context) : ExpoPresentationDelegate(context) {
   override suspend fun createNotification(
     notification: expo.modules.notifications.notifications.model.Notification,
     notificationBehavior: NotificationBehaviorRecord?
   ): Notification {
     val built = super.createNotification(notification, notificationBehavior)
-    val data = notification.notificationRequest.content.body ?: return built
-    val groupId = data.optString(GROUP_ID_KEY)
-    val conversation = data.optJSONObject(CONVERSATION_KEY)
-    if (groupId.isEmpty() && conversation == null) return built
-
+    val request = notification.notificationRequest
+    val conversation = request.content.body?.optJSONObject(CONVERSATION_KEY) ?: return built
     val builder = Notification.Builder.recoverBuilder(context, built)
-    if (groupId.isNotEmpty()) applyGroup(builder, groupId, data.optBoolean(GROUP_SUMMARY_KEY))
-    if (conversation != null) {
-      applyConversation(builder, notification.notificationRequest.identifier, conversation)
-    }
+    applyConversation(builder, request.identifier, conversation)
     return builder.build()
-  }
-
-  @Suppress("DEPRECATION") // pre-O sound/vibrate setters
-  private fun applyGroup(builder: Notification.Builder, groupId: String, isSummary: Boolean) {
-    builder.setGroup(groupId).setGroupSummary(isSummary)
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-      builder.setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN)
-    } else if (isSummary) {
-      // Pre-O has no group alert behavior; keep the summary silent by hand.
-      builder.setSound(null).setVibrate(null).setDefaults(0)
-    }
   }
 
   private fun applyConversation(
@@ -104,8 +84,6 @@ class VexlPresentationDelegate(context: Context) : ExpoPresentationDelegate(cont
   }
 
   private companion object {
-    const val GROUP_ID_KEY = "androidGroupId"
-    const val GROUP_SUMMARY_KEY = "androidGroupSummary"
     const val CONVERSATION_KEY = "androidConversation"
     const val SENDER_NAME_KEY = "senderName"
     const val URL_KEY = "url"

@@ -1,7 +1,7 @@
 import {useFocusEffect} from '@react-navigation/native'
 import {type ChatMessageId} from '@vexl-next/domain/src/general/messaging'
 import {Screen, Stack} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Effect} from 'effect/index'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'

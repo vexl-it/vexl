@@ -1,5 +1,5 @@
 import {useIsFocused} from '@react-navigation/native'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Effect} from 'effect/index'
 import {useAtom, useSetAtom} from 'jotai'
 import {useEffect, useMemo} from 'react'

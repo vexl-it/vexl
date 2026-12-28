@@ -2,7 +2,7 @@ import {
   GetLocationSuggestionsResponse,
   type LocationSuggestion,
 } from '@vexl-next/rest-api/src/services/location/contracts'
-import {createScope, molecule, use} from 'bunshi/dist/react'
+import {createScope, molecule, use} from 'bunshi/react'
 import {randomUUID} from 'crypto'
 import {Effect, Schema} from 'effect/index'
 import {atom} from 'jotai'

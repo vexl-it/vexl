@@ -10,7 +10,7 @@ import {
   Typography,
 } from '@vexl-next/ui'
 import {ChevronLeft} from '@vexl-next/ui/src/icons'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Array, Effect, Option} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback, useLayoutEffect} from 'react'

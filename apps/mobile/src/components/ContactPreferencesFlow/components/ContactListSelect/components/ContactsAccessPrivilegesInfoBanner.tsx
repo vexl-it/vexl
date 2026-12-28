@@ -1,5 +1,5 @@
 import {Banner} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {useAtomValue, useSetAtom} from 'jotai'
 import {Linking} from 'react-native'
 import {useTranslation} from '../../../../../utils/localization/I18nProvider'

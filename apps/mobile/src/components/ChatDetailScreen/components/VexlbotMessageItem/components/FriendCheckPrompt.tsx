@@ -1,5 +1,5 @@
 import {Button} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Schema} from 'effect'
 import {useAtom, useAtomValue} from 'jotai'
 import React, {useMemo, useState} from 'react'

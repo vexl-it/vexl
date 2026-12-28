@@ -1,4 +1,4 @@
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Option} from 'effect'
 import {useAtomValue} from 'jotai'
 import {useMemo} from 'react'

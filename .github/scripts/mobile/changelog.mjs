@@ -130,7 +130,28 @@ export function finalize(current, snapshot, release, notes) {
   )
 }
 
-export function formatNotes(notes) {
+export function formatPreview(preview, github) {
+  const block = (text) => text.replace(/^/gm, '    ')
+  const sections = []
+  for (const [platform, store, other] of [
+    ['android', 'Google Play · Android', 'Zapstore'],
+    ['ios', 'TestFlight · iOS', 'FreedomStore'],
+  ]) {
+    if (!preview['en-US'][platform]) continue
+    sections.push('## ' + store)
+    for (const locale of locales) {
+      const label =
+        github && locale === 'en-US'
+          ? locale + ' · also used by ' + other
+          : locale
+      sections.push('### ' + label, block(preview[locale][platform]))
+    }
+  }
+  if (github) sections.push('## GitHub release', block(github))
+  return sections.join('\n\n')
+}
+
+function formatNotes(notes) {
   return locales
     .map((locale) => '### ' + locale + '\n\n' + notes[locale])
     .join('\n\n')

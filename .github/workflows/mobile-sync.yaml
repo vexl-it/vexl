@@ -47,7 +47,7 @@ jobs:
           MOBILE_RELEASE_REVIEWERS: ${{ vars.MOBILE_RELEASE_REVIEWERS }}
           MOBILE_RELEASES_ENABLED: ${{ vars.MOBILE_RELEASES_ENABLED }}
         run: |
-          node .github/scripts/mobile/release.mjs authorize
+          node .github/scripts/mobile/release.mjs authorize-sync
       - name: Skip existing catalog entries or PRs
         if: steps.source.outputs.sha
         id: pending

@@ -5,19 +5,26 @@ import {Effect} from 'effect'
 // number of one account (user_extra_number.hash), never both. The advisory
 // lock serializes concurrent writers of the same hash, so the EXISTS check
 // sees a racing transaction's row once it commits.
-export default Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql`
-    SET
-      LOCAL lock_timeout = '5s';
+export default Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
+  yield* sql`
+    SET
+      LOCAL lock_timeout = '5s'
+  `
+
+  yield* sql`
     CREATE TABLE user_extra_number (
       hash varchar NOT NULL CONSTRAINT pk_user_extra_number PRIMARY KEY,
       user_id bigint NOT NULL CONSTRAINT fk_user_extra_number_user REFERENCES users (id) ON DELETE CASCADE
-    );
+    )
+  `
 
-    CREATE INDEX user_extra_number_user_id_ix ON user_extra_number (user_id);
+  yield* sql`
+    CREATE INDEX user_extra_number_user_id_ix ON user_extra_number (user_id)
+  `
 
+  yield* sql`
     CREATE FUNCTION ensure_phone_hash_in_one_table () RETURNS trigger LANGUAGE plpgsql AS $$
     BEGIN
       IF TG_OP = 'UPDATE' AND NEW.hash IS NOT DISTINCT FROM OLD.hash THEN
@@ -40,14 +47,18 @@ export default Effect.flatMap(
 
       RETURN NEW;
     END;
-    $$;
+    $$
+  `
 
+  yield* sql`
     CREATE TRIGGER users_hash_not_extra_number
     BEFORE INSERT OR UPDATE OF hash ON users FOR EACH ROW
-    EXECUTE FUNCTION ensure_phone_hash_in_one_table ();
+    EXECUTE FUNCTION ensure_phone_hash_in_one_table ()
+  `
 
+  yield* sql`
     CREATE TRIGGER user_extra_number_hash_not_main_number
     BEFORE INSERT OR UPDATE OF hash ON user_extra_number FOR EACH ROW
-    EXECUTE FUNCTION ensure_phone_hash_in_one_table ();
+    EXECUTE FUNCTION ensure_phone_hash_in_one_table ()
   `
-)
+})

@@ -1,9 +1,10 @@
 import {SqlClient} from '@effect/sql'
 import {Effect} from 'effect'
 
-export default Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql`
+export default Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+
+  yield* sql`
     CREATE TABLE blog_posts (
       id varchar PRIMARY KEY,
       slug varchar NOT NULL UNIQUE,
@@ -24,8 +25,10 @@ export default Effect.flatMap(
         title_cs IS NOT NULL
         OR summary_cs IS NULL
       )
-    );
+    )
+  `
 
+  yield* sql`
     CREATE TABLE events (
       id varchar PRIMARY KEY,
       status varchar NOT NULL CHECK (status IN ('draft', 'published')),
@@ -38,6 +41,6 @@ export default Effect.flatMap(
       speakers jsonb NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now(),
       updated_at timestamptz NOT NULL DEFAULT now()
-    );
+    )
   `
-)
+})

@@ -242,7 +242,9 @@ const seedFixtures = Effect.gen(function* () {
         52.33,
         14.5
       );
+  `
 
+  yield* sql`
     INSERT INTO
       place_boundaries (
         id,
@@ -355,7 +357,9 @@ const seedFixtures = Effect.gen(function* () {
         'neighbourhood',
         5
       );
+  `
 
+  yield* sql`
     INSERT INTO
       place_boundary_geometries (boundary_id, part_index, geometry)
     VALUES

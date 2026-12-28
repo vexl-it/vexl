@@ -150,8 +150,7 @@ Preparation can still upload staging builds and open PRs.
   and prepare a fresh candidate instead of pushing to the bot branch. This
   branch rule also applies to promotions even though they use a pinned commit.
 - Set repository variables `MOBILE_RELEASE_REVIEWERS` to comma-separated
-  human GitHub logins, `MOBILE_RELEASE_BOT` to the preparation App login
-  including `[bot]`, and `MOBILE_APK_SIGNER_SHA256` per [APK setup](zapstore.md).
+  human GitHub logins and `MOBILE_APK_SIGNER_SHA256` per [APK setup](zapstore.md).
   The workflow independently checks approvals. A GitHub environment reviewer
   list alone only requires one approval.
 - Restrict each release environment below to the `main` branch, disable admin
@@ -165,20 +164,45 @@ Preparation can still upload staging builds and open PRs.
   production. Protect Expo credentials and channels. Separate accounts if
   the existing project cannot enforce that boundary.
 
-| GitHub environment     | Variables                                                                                 | Secrets                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `mobile-staging`       | `MOBILE_APP_CLIENT_ID`                                                                    | `MOBILE_APP_PRIVATE_KEY`, `EXPO_STAGING_TOKEN`, `GOOGLE_STAGING_SERVICE_ACCOUNT` |
-| `mobile-production`    | `MOBILE_PUBLISH_APP_CLIENT_ID`                                                            | `MOBILE_PUBLISH_APP_PRIVATE_KEY`, `EXPO_PRODUCTION_TOKEN`                        |
-| `zapstore-publishing`  |                                                                                           | `NSEC`                                                                           |
-| `mobile-play-internal` |                                                                                           | `PLAY_INTERNAL_SERVICE_ACCOUNT` (testing tracks only)                            |
-| `mobile-play`          |                                                                                           | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON)                            |
-| `mobile-apple`         |                                                                                           | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                             |
-| `mobile-freedomstore`  | `FREEDOMSTORE_APP_CLIENT_ID`, `MOBILE_ADP_ROLE`, `MOBILE_ADP_BUCKET`, `MOBILE_ADP_REGION` | `FREEDOMSTORE_APP_PRIVATE_KEY` and the three ASC secrets with read access        |
+| GitHub environment     | Variables                                                                                 | Secrets                                                                   |
+| ---------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| `mobile-staging`       |                                                                                           | `EXPO_STAGING_TOKEN`, `GOOGLE_STAGING_SERVICE_ACCOUNT`                    |
+| `mobile-production`    |                                                                                           | `EXPO_PRODUCTION_TOKEN`                                                   |
+| `zapstore-publishing`  |                                                                                           | `NSEC`                                                                    |
+| `mobile-play-internal` |                                                                                           | `PLAY_INTERNAL_SERVICE_ACCOUNT` (testing tracks only)                     |
+| `mobile-play`          |                                                                                           | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON)                     |
+| `mobile-apple`         |                                                                                           | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                      |
+| `mobile-freedomstore`  | `FREEDOMSTORE_APP_CLIENT_ID`, `MOBILE_ADP_ROLE`, `MOBILE_ADP_BUCKET`, `MOBILE_ADP_REGION` | `FREEDOMSTORE_APP_PRIVATE_KEY` and the three ASC secrets with read access |
 
-Use separate GitHub Apps. Preparation and catalog Apps need contents and
-pull request write access in their respective repositories. The publisher
-only needs contents write in Vexl. Check the EAS production submission
-credentials separately. Limit its Google account to testing tracks.
+Check the EAS production submission credentials separately. Limit its Google
+account to testing tracks.
+
+## GitHub App authentication
+
+Install both private Vexl Apps only on `vexl-it/vexl`. Each workflow uses the
+App's public client ID and exchanges a GitHub Actions OIDC token for a
+short-lived installation token. No Vexl App private keys or client ID variables
+are needed. Only the jobs that open or finalize PRs and publish the GitHub
+release have `id-token: write`. Staging builds run separately on the exact
+candidate commit for direct releases.
+
+For each App, configure a [workload federation policy](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/creating-a-workload-federation-policy-for-a-github-app)
+for `vexl-it/vexl` on `main`. Select only the listed event and require the
+matching environment.
+
+| App                                                                | Repository write permissions | Workflow                                | Event               | Environment         |
+| ------------------------------------------------------------------ | ---------------------------- | --------------------------------------- | ------------------- | ------------------- |
+| [vexl-mobile-prepare](https://github.com/apps/vexl-mobile-prepare) | Contents, pull requests      | `.github/workflows/mobile-prepare.yaml` | `workflow_dispatch` | `mobile-staging`    |
+| [vexl-mobile-publish](https://github.com/apps/vexl-mobile-publish) | Contents                     | `.github/workflows/mobile-publish.yaml` | `push`              | `mobile-production` |
+
+If the policy editor only offers `sub`, the current repository subject format
+is `repo:vexl-it/vexl:environment:<environment>`. Verify the saved conditions
+before enabling releases. Protect the trusted workflows, actions and scripts.
+The release checks pin the preparation bot's GitHub user ID and login.
+If the App is replaced, update these checks and the workflow client ID together.
+
+The separate FreedomStore catalog App still uses its own credentials and needs
+contents and pull request write access only on `freedomstore/freedomstore`.
 
 ## Beta setup
 

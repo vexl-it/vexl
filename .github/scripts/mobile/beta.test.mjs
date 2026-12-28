@@ -9,8 +9,8 @@ import {
   writeFileSync,
 } from 'node:fs'
 import {tmpdir} from 'node:os'
-import {fileURLToPath} from 'node:url'
 import test from 'node:test'
+import {fileURLToPath} from 'node:url'
 import {betaTarget} from './release.mjs'
 
 const group = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
@@ -37,6 +37,20 @@ const release = '.github/mobile-release.json'
 const changelog = 'apps/mobile/CHANGELOG.md'
 const initial = '# Changelog\n\n## [Unreleased]\n\n- A feature.\n'
 const sha = 'a'.repeat(40)
+const bot = {type: 'Bot', id: 374721416, login: 'vexl-mobile-prepare[bot]'}
+const releasePR = {
+  number: 1,
+  merged_at: 'date',
+  merge_commit_sha: 'merged',
+  base: {ref: 'main'},
+  head: {
+    repo: {full_name: 'vexl-it/vexl'},
+    ref: 'release/mobile-head',
+    sha: 'head',
+  },
+  user: bot,
+}
+
 function fixture(t) {
   const cwd = mkdtempSync(tmpdir() + '/mobile-')
   t.after(() => rmSync(cwd, {recursive: true, force: true}))
@@ -52,7 +66,7 @@ function fixture(t) {
     'gh',
     `#!/bin/sh
 case "$2" in
-  */pulls) echo '[{"number":1,"merged_at":"date","merge_commit_sha":"merged","base":{"ref":"main"},"head":{"repo":{"full_name":"vexl-it/vexl"},"ref":"release/mobile-head","sha":"head"},"user":{"type":"Bot","login":"app[bot]"}}]' ;;
+  */pulls) echo "$PULLS" ;;
   */reviews*) echo '[[{"commit_id":"head","state":"APPROVED","user":{"id":1,"login":"a","type":"User"}},{"commit_id":"head","state":"APPROVED","user":{"id":2,"login":"b","type":"User"}}]]' ;;
   */actions/runs/123/artifacts) echo "$ARTIFACTS" ;;
   */files) echo "$FILES" ;;
@@ -76,7 +90,7 @@ esac
     ARTIFACTS: JSON.stringify({
       artifacts: [{name: 'staging-apk-head', expired: false}],
     }),
-    MOBILE_RELEASE_BOT: 'app[bot]',
+    PULLS: JSON.stringify([releasePR]),
     MOBILE_RELEASE_REVIEWERS: 'a,b',
     MOBILE_RELEASES_ENABLED: 'true',
     MOBILE_BETA_GROUPS: groups,
@@ -110,6 +124,15 @@ esac
   }
   return {run, read, write, cwd, env}
 }
+
+test('only the registered preparation bot can author a release PR', (t) => {
+  const {run} = fixture(t)
+  run('prepare beta-rebuild', {PLATFORM: 'android'})
+  for (const change of [{id: 1}, {login: 'other[bot]'}, {type: 'User'}]) {
+    const PULLS = JSON.stringify([{...releasePR, user: {...bot, ...change}}])
+    assert.throws(() => run('authorize-beta', {PULLS}), /Expected the merged/)
+  }
+})
 
 test('Android beta changes only the beta marker and requires both reviews', (t) => {
   const {run, cwd, read} = fixture(t)

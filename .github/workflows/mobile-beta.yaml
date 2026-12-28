@@ -28,7 +28,6 @@ jobs:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          MOBILE_RELEASE_BOT: ${{ vars.MOBILE_RELEASE_BOT }}
           MOBILE_RELEASE_REVIEWERS: ${{ vars.MOBILE_RELEASE_REVIEWERS }}
           MOBILE_RELEASES_ENABLED: ${{ vars.MOBILE_RELEASES_ENABLED }}
           MOBILE_BETA_GROUPS: ${{ vars.MOBILE_BETA_GROUPS }}

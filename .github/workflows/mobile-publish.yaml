@@ -29,7 +29,6 @@ jobs:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          MOBILE_RELEASE_BOT: ${{ vars.MOBILE_RELEASE_BOT }}
           MOBILE_RELEASE_REVIEWERS: ${{ vars.MOBILE_RELEASE_REVIEWERS }}
           MOBILE_RELEASES_ENABLED: ${{ vars.MOBILE_RELEASES_ENABLED }}
         run: node .github/scripts/mobile/release.mjs authorize
@@ -65,6 +64,9 @@ jobs:
   github:
     if: vars.MOBILE_RELEASES_ENABLED == 'true'
     needs: [authorize, build]
+    permissions:
+      contents: read
+      id-token: write
     runs-on: ubuntu-24.04
     environment: mobile-production
     steps:
@@ -77,8 +79,7 @@ jobs:
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
         id: publisher
         with:
-          client-id: ${{ vars.MOBILE_PUBLISH_APP_CLIENT_ID }}
-          private-key: ${{ secrets.MOBILE_PUBLISH_APP_PRIVATE_KEY }}
+          client-id: Iv23livw3PVGLqnzIyZg # vexl-mobile-publish
           permission-contents: write
       - name: Verify and publish signed APK
         env:

@@ -87,7 +87,8 @@ jobs:
   infra-release-pr:
     name: Open infrastructure release PR
     runs-on: ubuntu-latest
-    if: ${{ inputs.create_infra_pr }}
+    environment: infrastructure-release
+    if: ${{ github.ref == 'refs/heads/main' && inputs.create_infra_pr }}
     needs:
       - build-image
     permissions:
@@ -96,7 +97,7 @@ jobs:
       - name: Checkout infrastructure repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
         with:
-          repository: vexl-it/${{ secrets.INFRASTRUCTURE_REPOSITORY }}
+          repository: vexl-it/${{ vars.INFRASTRUCTURE_REPOSITORY }}
           token: ${{ secrets.INFRASTRUCTURE_REPOSITORY_TOKEN }}
 
       - name: Update manifest image tag

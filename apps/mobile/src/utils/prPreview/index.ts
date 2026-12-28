@@ -10,11 +10,8 @@ import {enableHiddenFeatures} from '../environment'
 import {reportErrorE} from '../reportError'
 import {PreviewChannel, PreviewError} from './domain'
 
-// Loads preview bundles (published by pr-preview.yaml / main-preview.yaml as
-// EAS Updates on channels "pr-<number>" / "main") into the staging release
-// build by overriding the expo-channel-name request header at runtime. The
-// override is persisted natively across restarts, so the app keeps following
-// the preview channel until it is cleared from the debug screen.
+// The staging build overrides the expo-channel-name request header at runtime.
+// The override persists across restarts until cleared from the debug screen.
 //
 // All strings here are intentionally hardcoded English: every path that can
 // render them is limited to staging builds (same policy as DebugScreen).

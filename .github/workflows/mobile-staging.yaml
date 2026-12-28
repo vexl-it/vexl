@@ -17,7 +17,7 @@ jobs:
   staging:
     if: github.repository == 'vexl-it/vexl' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    environment: mobile-staging
+    environment: mobile-staging-build
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6

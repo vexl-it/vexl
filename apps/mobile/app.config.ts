@@ -238,8 +238,7 @@ export default {
     // Explicit registration to suppress the generated exp+vexl deep-link
     // scheme — when left to the auto-applied plugin, store builds register
     // it too and can hijack dev-client deep links (iOS scheme resolution
-    // between two apps is undefined). PR previews load into staging builds
-    // via a regular vexl deep link instead (see pr-preview.yaml).
+    // between two apps is undefined).
     ['expo-dev-client', {addGeneratedScheme: false}],
     ['react-native-libsodium', {}],
     'expo-background-task',

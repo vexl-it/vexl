@@ -84,7 +84,6 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.publisher.outputs.token }}
           SOURCE_SHA: ${{ needs.authorize.outputs.source }}
-          SIGNER_SHA256: ${{ vars.MOBILE_APK_SIGNER_SHA256 }}
           VERSION: ${{ needs.authorize.outputs.version }}
           VERSION_CODE: ${{ needs.authorize.outputs.code }}
           APK_PATH: vexl-production-${{ needs.authorize.outputs.version }}_${{ needs.authorize.outputs.code }}.apk
@@ -111,7 +110,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           SOURCE_SHA: ${{ needs.authorize.outputs.source }}
-          SIGNER_SHA256: ${{ vars.MOBILE_APK_SIGNER_SHA256 }}
           SIGN_WITH: ${{ secrets.NSEC }}
           VERSION: ${{ needs.authorize.outputs.version }}
           VERSION_CODE: ${{ needs.authorize.outputs.code }}

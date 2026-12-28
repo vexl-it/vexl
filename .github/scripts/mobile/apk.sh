@@ -12,9 +12,9 @@ repo="repos/$GITHUB_REPOSITORY"
 release=
 
 verify_apk() {
+  local -r expected_signer=84a7fbcd54a4ca60e52b25311862ce4715d50a62c203760dbcb91aefe8eb20d4
   [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $VERSION_CODE =~ ^[0-9]+$ ]] || fail "Invalid release version"
   [[ ${APK_PATH##*/} == "$asset" && -s $APK_PATH ]] || fail "Expected $asset"
-  [[ $SIGNER_SHA256 =~ ^[[:xdigit:]]{64}$ ]] || fail "Set MOBILE_APK_SIGNER_SHA256 to the production certificate digest"
   grep -q '[^[:space:]]' "$NOTES_PATH" || fail "Empty release notes"
 
   local tools certs signer badging
@@ -22,7 +22,7 @@ verify_apk() {
   certs=$("$tools/apksigner" verify --print-certs "$APK_PATH")
   # Build Tools 37 reports a signer per signature scheme (e.g. V3.0 Signer:).
   signer=$(sed -nE 's/^(V[0-9.]+ )?Signer( #[0-9]+|:) certificate SHA-256 digest: //p' <<< "$certs" | sort -u)
-  [[ $signer == "$(tr 'A-F' 'a-f' <<< "$SIGNER_SHA256")" ]] || fail "Unexpected APK signing certificate"
+  [[ $signer == "$expected_signer" ]] || fail "Unexpected APK signing certificate"
 
   badging=$("$tools/aapt2" dump badging "$APK_PATH")
   [[ $badging == "package: name='it.vexl.next' versionCode='$VERSION_CODE' versionName='$VERSION'"* ]] ||

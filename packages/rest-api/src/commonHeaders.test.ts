@@ -37,23 +37,7 @@ describe('Common headers decoding', () => {
     expect(decoded.language).toHaveProperty('_tag', 'None')
     expect(decoded.isDeveloper).toBe(false)
   })
-
-  // it('Decodes as none when user agent in bad format', () => {
-  //   const valueToDecode = {
-  //     'vexl-app-meta': '{asdfasdfhhhcn',
-  //   }
-
-  //   const decoded = Schema.decodeUnknownSync(CommonHeaders)(valueToDecode)
-
-  //   expect(decoded.appSourceOrNone).toHaveProperty('_tag', 'None')
-  //   expect(decoded.clientVersionOrNone).toHaveProperty('_tag', 'None')
-  //   expect(decoded.clientSemverOrNone).toHaveProperty('_tag', 'None')
-  //   expect(decoded.appSourceOrNone).toHaveProperty('_tag', 'None')
-  //   expect(decoded.language).toHaveProperty('_tag', 'None')
-  // })
 })
-
-describe('Common header encoding', () => {})
 
 describe('Common headers decoding - old version', () => {
   it('Decodes common headers properly', () => {

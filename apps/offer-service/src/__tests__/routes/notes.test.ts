@@ -13,6 +13,7 @@ import {unixMillisecondsFromNow} from '@vexl-next/domain/src/utility/UnixMillise
 import {
   CanNotDeletePrivatePartOfAuthor,
   DuplicatedPublicKeyError,
+  MissingOwnerPrivatePartError,
 } from '@vexl-next/rest-api/src/services/offer/contracts'
 import {
   InvalidNoteExpirationError,
@@ -196,7 +197,7 @@ describe('Create note and fetch it', () => {
           Effect.either
         )
 
-        expect(response._tag).toBe('Left')
+        expectErrorResponse(MissingOwnerPrivatePartError)(response)
       })
     )
   })

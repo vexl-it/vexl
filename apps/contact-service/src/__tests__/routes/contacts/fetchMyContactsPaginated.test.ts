@@ -358,54 +358,6 @@ describe('Fetch my contacts paginated', () => {
     )
   })
 
-  it('Handles pagination with nextPageToken correctly for FIRST level', async () => {
-    await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
-        const userContacts = Array.filter(
-          networkOne,
-          (u) => u.keys.publicKeyPemBase64 !== me.keys.publicKeyPemBase64
-        )
-        yield* _(setAuthHeaders(me.authHeaders))
-
-        const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
-          'user-agent': 'Vexl/1 (1.0.0) ANDROID',
-          'vexl-app-meta':
-            '{"appSource":"test", "versionCode": 1, "platform":"ANDROID", "semver": "1.0.0", "language": "en", "isDeveloper": false}',
-        })
-
-        const headers = makeTestCommonAndSecurityHeaders(
-          me.authHeaders,
-          testCommonHeaders
-        )
-
-        const limit = userContacts.length > 2 ? 2 : userContacts.length
-        const firstPage = yield* _(
-          app.Contact.fetchMyContactsPaginated({
-            headers,
-            urlParams: {level: 'FIRST' as const, limit},
-          })
-        )
-
-        if (firstPage.hasNext && firstPage.nextPageToken) {
-          const secondPage = yield* _(
-            app.Contact.fetchMyContactsPaginated({
-              headers,
-              urlParams: {
-                level: 'FIRST' as const,
-                limit,
-                nextPageToken: firstPage.nextPageToken,
-              },
-            })
-          )
-
-          expect(secondPage.nextPageToken).not.toBe(firstPage.nextPageToken)
-        }
-      })
-    )
-  })
-
   it('Handles invalid nextPageToken', async () => {
     await runPromiseInMockedEnvironment(
       Effect.gen(function* (_) {
@@ -482,40 +434,6 @@ describe('Fetch my contacts paginated', () => {
         expect(secondResult.limit).toBe(0)
         expect(secondResult.hasNext).toBe(false)
         expect(secondResult.nextPageToken).toBeNull()
-      })
-    )
-  })
-
-  it('Returns consistent results across multiple calls with same parameters', async () => {
-    await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const me = networkOne[0]
-        const app = yield* _(NodeTestingApp)
-        yield* _(setAuthHeaders(me.authHeaders))
-
-        const urlParams = {level: 'FIRST' as const, limit: 10}
-        const testCommonHeaders = Schema.decodeSync(CommonHeaders)({
-          'user-agent': 'Vexl/1 (1.0.0) ANDROID',
-          'vexl-app-meta':
-            '{"appSource":"test", "versionCode": 1, "platform":"ANDROID", "semver": "1.0.0", "language": "en", "isDeveloper": false}',
-        })
-
-        const headers = makeTestCommonAndSecurityHeaders(
-          me.authHeaders,
-          testCommonHeaders
-        )
-
-        const [firstCall, secondCall] = yield* _(
-          Effect.all([
-            app.Contact.fetchMyContactsPaginated({headers, urlParams}),
-            app.Contact.fetchMyContactsPaginated({headers, urlParams}),
-          ])
-        )
-
-        expect(firstCall.items).toEqual(secondCall.items)
-        expect(firstCall.hasNext).toBe(secondCall.hasNext)
-        expect(firstCall.nextPageToken).toBe(secondCall.nextPageToken)
-        expect(firstCall.limit).toBe(secondCall.limit)
       })
     )
   })

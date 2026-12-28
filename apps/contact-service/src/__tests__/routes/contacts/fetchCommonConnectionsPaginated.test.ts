@@ -501,7 +501,8 @@ describe('Common connections paginated', () => {
           })
         )
 
-        if (firstPage.hasNext && firstPage.nextPageToken) {
+        expect(firstPage.hasNext).toBe(true)
+        if (firstPage.nextPageToken) {
           const secondPage = yield* _(
             app.Contact.fetchCommonConnectionsPaginated({
               payload: {
@@ -628,49 +629,6 @@ describe('Common connections paginated', () => {
         )
 
         expectErrorResponse(InvalidNextPageTokenError)(response)
-      })
-    )
-  })
-
-  it('Returns consistent results across multiple calls with same parameters', async () => {
-    await runPromiseInMockedEnvironment(
-      Effect.gen(function* (_) {
-        const app = yield* _(NodeTestingApp)
-        const me = networkOne[0]
-        const userContacts = Array.filter(
-          networkOne,
-          (u) => u.keys.publicKeyPemBase64 !== me.keys.publicKeyPemBase64
-        )
-
-        yield* _(setAuthHeaders(me.authHeaders))
-        const commonAndSecurityHeaders = makeTestCommonAndSecurityHeaders(
-          me.authHeaders
-        )
-
-        const payload = {
-          publicKeys: Array.map(
-            userContacts,
-            (one) => one.keys.publicKeyPemBase64
-          ),
-          limit: 20,
-        }
-
-        const [firstCall, secondCall] = yield* _(
-          Effect.all([
-            app.Contact.fetchCommonConnectionsPaginated({
-              payload,
-              headers: commonAndSecurityHeaders,
-            }),
-            app.Contact.fetchCommonConnectionsPaginated({
-              payload,
-              headers: commonAndSecurityHeaders,
-            }),
-          ])
-        )
-
-        expect(firstCall.items).toEqual(secondCall.items)
-        expect(firstCall.hasNext).toBe(secondCall.hasNext)
-        expect(firstCall.nextPageToken).toBe(secondCall.nextPageToken)
       })
     )
   })

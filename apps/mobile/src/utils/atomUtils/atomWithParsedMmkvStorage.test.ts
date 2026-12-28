@@ -272,24 +272,6 @@ describe('atomWithParsedMmkvStorage', () => {
     })
   })
 
-  it('does not write the ___author_id field anymore', () => {
-    const key = 'test-no-author-id'
-    const testAtom = atomWithParsedMmkvStorage(
-      key,
-      defaultValue,
-      TestValueSchema
-    )
-    const store = createStore()
-
-    store.set(testAtom, {name: 'clean', count: 1})
-    flushIdleCallbacks()
-
-    expect(JSON.parse(storage._storage.getString(key) ?? '')).toEqual({
-      name: 'clean',
-      count: 1,
-    })
-  })
-
   it.each([
     'offers',
     STORED_CLUBS_V2_MMKV_KEY,

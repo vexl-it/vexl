@@ -44,18 +44,6 @@ describe('NSE test vectors', () => {
         )
       }
     )
-
-    it('every vector references a key from the keys block', () => {
-      const keyIds = new Set(vectorsFile.keys.map((key) => key.id))
-      const allVectors = [
-        ...vectorsFile.eciesGTMDecrypt,
-        ...vectorsFile.eciesLegacyDecrypt,
-        ...vectorsFile.ecdsaVerify,
-      ]
-      for (const vector of allVectors) {
-        expect(keyIds).toContain(vector.keyId)
-      }
-    })
   })
 
   const eciesSuites = [

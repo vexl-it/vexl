@@ -26,7 +26,7 @@ the audit ends at the tested commit, even if `main` has advanced. The agent
 sets `source_sha` to the audited commit so the workflow rejects a stale draft.
 The agent dispatches Prepare immediately after drafting the notes. Review
 the English and Czech previews in the release PR. Each selected platform
-shows the exact text sent to the store, including TestFlight instructions.
+shows the exact release notes sent to the store.
 Production PRs also identify the English text reused for Zapstore and
 FreedomStore and show the full GitHub release entry. No AI service or
 model credentials are used in Actions.
@@ -35,9 +35,8 @@ For manual preparation use the same inputs. `notes` and `notes_cs` are
 English and Czech bullet lists with matching platform prefixes in the same
 order. Shared bullets appear on both platforms. Each platform gets 1–500
 Unicode characters per language after removing prefixes and unrelated
-bullets, including line breaks. For TestFlight betas, supply both `test_en`
-and `test_cs` or leave both blank. Instructions are visible to all groups
-with that build. Use only public information.
+bullets, including line breaks. TestFlight shows the iOS release notes to
+all groups with that build. Use only public information.
 
 For an optional local preview of manual inputs, run
 `node .github/scripts/mobile/changelog.mjs preview inputs.json`.
@@ -59,13 +58,13 @@ and build number. The small `.github/mobile-release.json` file identifies
 that entry and triggers publication. Ordinary Unreleased edits never trigger
 publishing. CI checks the syntax and protects existing history.
 
-| Destination                                  | Copy                                                         |
-| -------------------------------------------- | ------------------------------------------------------------ |
-| Google Play internal beta and public rollout | Android bullets in English and Czech                         |
-| TestFlight                                   | iOS bullets in English and Czech, plus any beta instructions |
-| GitHub                                       | Full bilingual Markdown entry for the approved build         |
-| Zapstore                                     | English Android bullets                                      |
-| FreedomStore                                 | English iOS bullets                                          |
+| Destination                                  | Copy                                                 |
+| -------------------------------------------- | ---------------------------------------------------- |
+| Google Play internal beta and public rollout | Android bullets in English and Czech                 |
+| TestFlight                                   | iOS bullets in English and Czech                     |
+| GitHub                                       | Full bilingual Markdown entry for the approved build |
+| Zapstore                                     | English Android bullets                              |
+| FreedomStore                                 | English iOS bullets                                  |
 
 ## Beta and promotion
 

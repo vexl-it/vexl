@@ -205,13 +205,10 @@ function heading(version, code) {
 
 function prepare(mode, source) {
   const {RETRIES, PLATFORM, TESTFLIGHT_GROUP = '', BETA_CODE} = process.env
-  const {notes, testing, preview} = fromInputs({
-    mode,
+  const {notes, preview} = fromInputs({
     platform: PLATFORM,
     notes: process.env.RELEASE_NOTES,
     notes_cs: process.env.NOTES_CS,
-    test_en: process.env.TEST_EN,
-    test_cs: process.env.TEST_CS,
   })
   const expected = process.env.SOURCE_SHA
   const retries = Number(RETRIES || 0)
@@ -241,8 +238,7 @@ function prepare(mode, source) {
     const selected = target(PLATFORM, TESTFLIGHT_GROUP)
     writeFileSync(
       betaPath,
-      JSON.stringify({version, code, ...selected, notes, testing}, null, 2) +
-        '\n'
+      JSON.stringify({version, code, ...selected, notes}, null, 2) + '\n'
     )
     destination =
       'Beta · ' +
@@ -305,7 +301,7 @@ function authorizeBeta({version, code}) {
   const selected = target(beta.platform, beta.group || '')
   if (beta.version !== version || beta.code !== code || beta.id !== selected.id)
     throw new Error('Beta version or group changed')
-  render(beta.notes, beta.platform, beta.testing)
+  render(beta.notes, beta.platform)
   const platforms =
     selected.platform === 'both' ? ['ios', 'android'] : [selected.platform]
   output('platform', selected.platform)

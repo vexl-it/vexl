@@ -137,24 +137,21 @@ const bilingual = {
   NOTES_CS: '- Společné\n- [Android] Oznámení\n- [iOS] Face ID',
 }
 
-test('PR previews separate both languages by platform and keep beta instructions on TestFlight', (t) => {
+test('beta PR previews show only localized release notes for each platform', (t) => {
   const {run, read} = fixture(t)
   run('prepare beta-rebuild', {
     ...bilingual,
     TESTFLIGHT_GROUP: 'team',
-    TEST_EN: 'Try this',
-    TEST_CS: 'Zkuste toto',
   })
   const [android, ios] = read('body').split('## TestFlight · iOS')
   assert.match(android, /Google Play · Android/)
   assert.match(android, /- Shared\n    - Notifications/)
   assert.match(android, /- Společné\n    - Oznámení/)
-  assert.doesNotMatch(android, /Face ID|Try this|Zkuste toto/)
-  assert.match(ios, /- Shared\n    - Face ID/)
-  assert.match(ios, /- Společné\n    - Face ID/)
-  assert.match(ios, /What to test\n    Try this/)
-  assert.match(ios, /Co otestovat\n    Zkuste toto/)
-  assert.doesNotMatch(ios, /Notifications|Oznámení/)
+  assert.doesNotMatch(android, /Face ID/)
+  assert.equal(
+    ios.trim(),
+    '### en-US\n\n    - Shared\n    - Face ID\n\n### cs-CZ\n\n    - Společné\n    - Face ID'
+  )
   assert.doesNotMatch(
     read('body'),
     /\[Android\]|\[iOS\]|Zapstore|FreedomStore|GitHub release/

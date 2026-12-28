@@ -39,12 +39,6 @@ on:
       notes_cs:
         description: Matching Czech bullets (required except for staging)
         type: string
-      test_en:
-        description: Optional English TestFlight beta instructions
-        type: string
-      test_cs:
-        description: Matching Czech TestFlight instructions
-        type: string
       source_sha:
         description: Audited commit (main for builds, tested beta for promotion)
         type: string
@@ -79,8 +73,6 @@ jobs:
           MODE: ${{ inputs.mode }}
           RETRIES: ${{ inputs.retries }}
           NOTES_CS: ${{ inputs.notes_cs }}
-          TEST_EN: ${{ inputs.test_en }}
-          TEST_CS: ${{ inputs.test_cs }}
           SOURCE_SHA: ${{ inputs.source_sha }}
           RELEASE_NOTES: ${{ inputs.notes }}
         run: node .github/scripts/mobile/release.mjs prepare "$MODE"

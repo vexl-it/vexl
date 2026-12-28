@@ -139,20 +139,11 @@ const checkNotificationPermissionsAndAskIfPossibleActionAtom = atom(
               set(toastNotificationAtom, t('notificationPrompt.successMessage'))
             })
           ),
-          Effect.zipRight(Effect.succeed('asked' as const))
+          Effect.ignore,
+          Effect.as('asked' as const)
         )
       }
-    }).pipe(
-      Effect.flatMap((v) => {
-        if (v === 'asked') {
-          return Effect.fail({_tag: 'NotificationPrompted'} as const)
-        }
-        return Effect.void
-      }),
-      Effect.catchAll(() =>
-        Effect.fail({_tag: 'NotificationPrompted'} as const)
-      )
-    )
+    })
 )
 export const checkNotificationPermissionsAndAskIfPossibleTEActionAtom = atom(
   null,

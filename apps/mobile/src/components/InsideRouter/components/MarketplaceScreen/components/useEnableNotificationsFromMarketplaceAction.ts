@@ -50,10 +50,7 @@ export default function useEnableNotificationsFromMarketplaceAction(): () => voi
           return
         }
 
-        yield* _(
-          checkAndAskForNotificationPermissions({force: true}),
-          Effect.catchAll(() => Effect.void)
-        )
+        yield* _(checkAndAskForNotificationPermissions({force: true}))
 
         const status = yield* _(checkAreNotificationsEnabled())
 

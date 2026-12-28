@@ -1,9 +1,10 @@
 import {PgClient} from '@effect/sql-pg'
 import {Effect} from 'effect'
 
-export default Effect.flatMap(
-  PgClient.PgClient,
-  (sql) => sql`
+export default Effect.gen(function* () {
+  const sql = yield* PgClient.PgClient
+
+  yield* sql`
     CREATE TABLE IF NOT EXISTS backoffice_passkeys (
       id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
       label text NOT NULL,
@@ -14,21 +15,27 @@ export default Effect.flatMap(
       permissions jsonb NOT NULL,
       created_at timestamptz NOT NULL DEFAULT now(),
       last_used_at timestamptz
-    );
+    )
+  `
 
+  yield* sql`
     CREATE TABLE IF NOT EXISTS backoffice_sessions (
       token_hash text PRIMARY KEY,
       passkey_id uuid NOT NULL REFERENCES backoffice_passkeys (id) ON DELETE CASCADE,
       expires_at timestamptz NOT NULL
-    );
+    )
+  `
 
+  yield* sql`
     CREATE TABLE IF NOT EXISTS backoffice_invites (
       token_hash text PRIMARY KEY,
       label text NOT NULL,
       permissions jsonb NOT NULL,
       expires_at timestamptz NOT NULL
-    );
+    )
+  `
 
+  yield* sql`
     CREATE TABLE IF NOT EXISTS backoffice_webauthn_challenges (
       token_hash text PRIMARY KEY,
       challenge text NOT NULL,
@@ -36,6 +43,6 @@ export default Effect.flatMap(
       label text,
       invite_token_hash text,
       expires_at timestamptz NOT NULL
-    );
+    )
   `
-)
+})

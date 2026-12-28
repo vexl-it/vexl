@@ -1,12 +1,15 @@
 import {SqlClient} from '@effect/sql'
 import {Effect} from 'effect'
 
-export default Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql`
-    ALTER TABLE club
-    ADD COLUMN made_inactive_reason text DEFAULT NULL;
+export default Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
+  yield* sql`
+    ALTER TABLE club
+    ADD COLUMN made_inactive_reason text DEFAULT NULL
+  `
+
+  yield* sql`
     UPDATE club
     SET
       made_inactive_reason = CASE
@@ -15,6 +18,6 @@ export default Effect.flatMap(
         ELSE 'UNKNOWN'
       END
     WHERE
-      made_inactive_at IS NOT NULL;
+      made_inactive_at IS NOT NULL
   `
-)
+})

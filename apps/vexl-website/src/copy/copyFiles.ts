@@ -3,6 +3,7 @@ import {Array, Either, Record, Schema} from 'effect'
 import csAudit from '../../content/copy/cs/audit.json'
 import csBlog from '../../content/copy/cs/blog.json'
 import csBrand from '../../content/copy/cs/brand.json'
+import csCareers from '../../content/copy/cs/careers.json'
 import csCommunity from '../../content/copy/cs/community.json'
 import csDownload from '../../content/copy/cs/download.json'
 import csFaq from '../../content/copy/cs/faq.json'
@@ -12,6 +13,7 @@ import csShared from '../../content/copy/cs/shared.json'
 import enAudit from '../../content/copy/en/audit.json'
 import enBlog from '../../content/copy/en/blog.json'
 import enBrand from '../../content/copy/en/brand.json'
+import enCareers from '../../content/copy/en/careers.json'
 import enCommunity from '../../content/copy/en/community.json'
 import enDownload from '../../content/copy/en/download.json'
 import enFaq from '../../content/copy/en/faq.json'
@@ -29,6 +31,7 @@ const files = {
   shared: {en: enShared, cs: csShared},
   home: {en: enHome, cs: csHome},
   download: {en: enDownload, cs: csDownload},
+  careers: {en: enCareers, cs: csCareers},
   community: {en: enCommunity, cs: csCommunity},
   blog: {en: enBlog, cs: csBlog},
   faq: {en: enFaq, cs: csFaq},

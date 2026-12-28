@@ -113,6 +113,9 @@ export function FooterBar({
     <footer className="section is-footer-icon">
       <div className="container is-footer-icon">
         <div className="footer-legal-links">
+          <a href={localizedPath(locale, '/careers')} className="p terms-link">
+            {t('footer.careers')}
+          </a>
           <a href={legalPages.terms.path} className="p terms-link">
             {t('footer.terms')}
           </a>

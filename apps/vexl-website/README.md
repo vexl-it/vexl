@@ -43,6 +43,22 @@ server on port 3000. In the cluster, set
 internal port. The public port 3000 rate-limits by the `cf-connecting-ip` header,
 which in-cluster requests don't have.
 
+## Careers
+
+`/careers` and `/cs/careers` list public openings from [Vexl’s Ashby board](https://jobs.ashbyhq.com/vexl).
+The website includes all departments and needs no credentials to read listings.
+Each listed role has a detail page at `/careers/<title>-<first eight characters of id>`.
+The UI is localized. Titles, locations, and descriptions use the language
+published in Ashby.
+
+The server caches successful responses for ten minutes, including an empty
+board. Failed requests time out after five seconds and retry on the next visit.
+Publishing or closing a role in Ashby needs no website rebuild.
+
+Both Apply buttons open the role’s application URL on Vexl’s Ashby board in
+a new tab. Ashby collects all answers and résumés directly. The website only
+reads public job postings and needs no Ashby API key.
+
 ## Languages
 
 English is served at the root (`/faq`) and Czech under `/cs` (`/cs/faq`). The

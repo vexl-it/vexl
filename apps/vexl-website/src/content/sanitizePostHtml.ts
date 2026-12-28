@@ -106,10 +106,27 @@ function harden(tree: Root): void {
   }
 }
 
-const processor = unified()
-  .use(rehypeParse, {fragment: true})
+const parser = unified().use(rehypeParse, {fragment: true})
+const processor = parser()
   .use(rehypeSanitize, schema)
   .use(() => harden)
+
+const textOnly = parser()
+  .use(rehypeSanitize, {
+    ...schema,
+    tagNames: Array.difference(schema.tagNames ?? [], [
+      'img',
+      'iframe',
+      'figure',
+      'figcaption',
+    ]),
+  })
+  .use(() => harden)
+
+/** Job descriptions can link out but never load images or frames. */
+export function sanitizeJobHtml(html: string): Root {
+  return textOnly.runSync(textOnly.parse(html))
+}
 
 /** Keeps only the allowlist in a tree that didn't come from post HTML. */
 export function sanitizeTree(tree: Root): Root {

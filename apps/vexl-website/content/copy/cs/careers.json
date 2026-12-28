@@ -1,0 +1,22 @@
+{
+  "meta.title": "Kariéra | Vexl",
+  "meta.description": "Přidej se k týmu, který tvoří Vexl, open-source aplikaci pro obchodování s bitcoinem mezi přáteli a jejich přáteli. Projdi si volné pozice.",
+  "hero.title": "Tvoř Vexl\ns námi.",
+  "hero.text": "Vyvíjíme open-source aplikaci, díky které můžeš obchodovat s bitcoinem mezi přáteli svých přátel a nechat si osobní údaje pro sebe.",
+  "hero.cta": "Zobrazit volné pozice",
+  "hero.photo": "Pohled z pódia do plného sálu na meetupu Vexlu a SatoshiLabs",
+  "roles.heading": "Volné pozice",
+  "roles.empty": "Zrovna nikoho nehledáme. Do vývoje se ale můžeš [zapojit na GitHubu](https://github.com/vexl-it/vexl).",
+  "roles.error": "Volné pozice se nepodařilo načíst. [Zkus to znovu](/cs/careers).",
+  "roles.back": "Všechny pozice",
+  "roles.apply": "Přihlásit se přes Ashby",
+  "roles.handoff": "Přihlášku vyplníš na webu Ashby, který se otevře na nové kartě.",
+  "employment.FullTime": "Plný úvazek",
+  "employment.PartTime": "Částečný úvazek",
+  "employment.Contract": "Na smlouvu",
+  "employment.Intern": "Stáž",
+  "employment.Temporary": "Dočasná práce",
+  "workplace.Hybrid": "Hybridně",
+  "workplace.Remote": "Na dálku",
+  "workplace.OnSite": "V kanceláři"
+}

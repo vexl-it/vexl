@@ -181,3 +181,243 @@
 .legal-index-links a:hover {
   color: var(--gold);
 }
+
+/* Careers */
+.container.careers {
+  padding-block: max(6.5rem, 7em) 4rem;
+  overflow-wrap: anywhere;
+}
+.careers-hero {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  align-items: center;
+  gap: 5%;
+  background: var(--gold);
+  color: var(--black);
+  padding: 5% 7% 5% 5%;
+  border-radius: 2rem;
+}
+.careers-hero .h1 {
+  font-size: clamp(2rem, 5vw, 5.5rem);
+  line-height: 1.02;
+}
+.careers-hero p {
+  margin: 1.4rem 0 1.8rem;
+  font-size: clamp(1.05rem, 1.5vw, 1.4rem);
+  line-height: 1.4;
+  max-width: 24em;
+}
+.careers .button {
+  width: fit-content;
+  padding: 1rem 1.5rem;
+  color: var(--black);
+}
+.careers-hero .button {
+  color: white;
+  background: black;
+}
+.careers .button:hover {
+  background: white;
+  color: black;
+}
+.careers-down {
+  transform: rotate(135deg);
+}
+.careers-art {
+  position: relative;
+  transform: rotate(5deg);
+}
+.careers-photo {
+  width: 100%;
+  aspect-ratio: 1.42;
+  object-fit: cover;
+  border: clamp(6px, 0.75vw, 12px) solid white;
+  border-radius: 1.25rem;
+  box-shadow: 0 5px 0 #0002;
+}
+.careers-sticker {
+  position: absolute;
+  bottom: -7%;
+  right: -7%;
+  width: 27%;
+  aspect-ratio: 1;
+  background: var(--thistle);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  transform: rotate(-20deg);
+}
+.careers-sticker img {
+  width: 75%;
+}
+.careers-art svg {
+  position: absolute;
+  width: 12%;
+  top: -7%;
+  left: -9%;
+}
+.careers-roles {
+  padding-top: clamp(4.5rem, 6vw, 6.5rem);
+}
+.careers-heading,
+.job-row,
+.job-back {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.careers-heading.h3 {
+  margin-bottom: 1.75rem;
+  font-size: clamp(1.35rem, 2.6vw, 2.75rem);
+  letter-spacing: -0.035em;
+}
+.careers-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.75em;
+  height: 1.75em;
+  padding: 0.14em 0.32em 0;
+  color: var(--gold);
+  font-size: 0.65em;
+  line-height: 1;
+  letter-spacing: normal;
+  border: 1px solid currentColor;
+  border-radius: 2em;
+}
+.careers-roles ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.875rem;
+}
+.job-row {
+  border-radius: 1.25rem;
+  padding: 1.4rem 2rem;
+  gap: 1.5rem;
+  background: var(--black-ish);
+}
+.job-row img {
+  flex: none;
+  width: 4rem;
+  border-radius: 14%;
+}
+.job-row h3 {
+  font:
+    600 clamp(1.25rem, 2vw, 2rem)/1.2 TT Satoshi,
+    sans-serif;
+  margin: 0;
+}
+.job-meta {
+  color: var(--dark-sea-green);
+  font-size: 1.125rem;
+  margin: 0.4em 0 0;
+  line-height: 1.4;
+}
+.job-row .job-arrow {
+  margin-left: auto;
+  font-size: 1.5rem;
+  flex: none;
+  color: var(--gold);
+}
+.job-row:is(:hover, :focus-visible) {
+  background: var(--gold);
+  color: var(--black);
+}
+.job-row:is(:hover, :focus-visible) :is(.job-meta, .job-arrow) {
+  color: inherit;
+}
+.job-detail {
+  max-width: 48rem;
+  margin: 2em auto;
+}
+.job-back {
+  width: fit-content;
+  gap: 0.5rem;
+  font:
+    600 1.1rem/1.5 TT Satoshi,
+    sans-serif;
+}
+.careers-left {
+  transform: rotate(-135deg);
+}
+.job-back:hover,
+.careers-message a {
+  color: var(--gold);
+  text-decoration: underline;
+}
+.job-detail .h1 {
+  font-size: clamp(1.8rem, 4vw, 4rem);
+  line-height: 1.1;
+  margin: 3rem 0 1.25rem;
+}
+.job-apply {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.job-apply p {
+  flex: 1 1 15rem;
+  max-width: 22rem;
+  font-size: 0.95rem;
+  margin: 0;
+  color: #bbb;
+}
+.job-description.legal-document,
+.careers-message {
+  border-top: 1px solid var(--dim-grey);
+  padding-top: 2rem;
+  margin: 2rem 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+}
+.job-description.legal-document :is(h1, h2, h3, h4, h5, h6) {
+  font:
+    600 1.6rem/1.25 TT Satoshi,
+    sans-serif;
+  letter-spacing: normal;
+}
+@media (max-width: 767px) {
+  .container.careers {
+    padding-top: 5rem;
+  }
+  .careers-hero {
+    grid-template-columns: 1fr;
+    gap: 2.75rem;
+    padding: 2rem 1.5rem 2.5rem;
+    border-radius: 1.5rem;
+  }
+  .careers-hero .h1 {
+    font-size: min(9vw, 3.5rem);
+  }
+  .careers-hero p {
+    margin: 1rem 0 1.4rem;
+  }
+  .careers-art {
+    width: min(86%, 21rem);
+    margin-inline: auto;
+  }
+  .careers-roles {
+    padding-top: 4rem;
+  }
+  .careers-heading.h3 {
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+  }
+  .job-row {
+    gap: 0.8rem;
+    padding: 1rem;
+    border-radius: 1rem;
+  }
+  .job-row img {
+    width: 2.75rem;
+  }
+  .job-row .job-arrow {
+    font-size: 1rem;
+  }
+  .job-row .job-meta {
+    font-size: 0.95rem;
+  }
+}

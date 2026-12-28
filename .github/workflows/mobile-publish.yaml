@@ -1,0 +1,163 @@
+name: "[Release] Publish approved mobile release"
+on:
+  push:
+    branches: [main]
+    paths: [.github/mobile-release.md]
+
+concurrency: mobile-publish
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  authorize:
+    if: github.repository == 'vexl-it/vexl'
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.check.outputs.version }}
+      code: ${{ steps.check.outputs.code }}
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24.x
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOBILE_RELEASE_BOT: ${{ vars.MOBILE_RELEASE_BOT }}
+          MOBILE_RELEASE_REVIEWERS: ${{ vars.MOBILE_RELEASE_REVIEWERS }}
+          MOBILE_RELEASES_ENABLED: ${{ vars.MOBILE_RELEASES_ENABLED }}
+        run: node .github/scripts/mobile/release.mjs authorize
+
+  build:
+    if: vars.MOBILE_RELEASES_ENABLED == 'true'
+    needs: authorize
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    environment: mobile-production
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: ios, profile: production }
+          - { platform: android, profile: production }
+          - { platform: android, profile: productionApk }
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mobile-build
+        id: build
+        with:
+          profile: ${{ matrix.profile }}
+          platform: ${{ matrix.platform }}
+          token: ${{ secrets.EXPO_PRODUCTION_TOKEN }}
+      - if: matrix.profile == 'productionApk'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: production-apk
+          path: ${{ steps.build.outputs.apk }}
+          if-no-files-found: error
+
+  github:
+    if: vars.MOBILE_RELEASES_ENABLED == 'true'
+    needs: [authorize, build]
+    runs-on: ubuntu-24.04
+    environment: mobile-production
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: production-apk
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        id: publisher
+        with:
+          client-id: ${{ vars.MOBILE_PUBLISH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MOBILE_PUBLISH_APP_PRIVATE_KEY }}
+          permission-contents: write
+      - name: Verify and publish signed APK
+        env:
+          GH_TOKEN: ${{ steps.publisher.outputs.token }}
+          SIGNER_SHA256: ${{ vars.MOBILE_APK_SIGNER_SHA256 }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+          VERSION_CODE: ${{ needs.authorize.outputs.code }}
+          APK_PATH: vexl-production-${{ needs.authorize.outputs.version }}_${{ needs.authorize.outputs.code }}.apk
+          NOTES_PATH: .github/mobile-release.md
+        run: bash .github/scripts/mobile/publish-apk.sh
+
+  zapstore:
+    if: vars.MOBILE_RELEASES_ENABLED == 'true'
+    needs: [authorize, github]
+    environment: zapstore-publishing
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    concurrency: release-zapstore
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: production-apk
+      - name: Publish the verified GitHub asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SIGNER_SHA256: ${{ vars.MOBILE_APK_SIGNER_SHA256 }}
+          SIGN_WITH: ${{ secrets.NSEC }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+          VERSION_CODE: ${{ needs.authorize.outputs.code }}
+          APK_PATH: vexl-production-${{ needs.authorize.outputs.version }}_${{ needs.authorize.outputs.code }}.apk
+          NOTES_PATH: .github/mobile-release.md
+        run: bash .github/scripts/mobile/publish-zapstore.sh
+
+  play:
+    needs: [authorize, build]
+    if: vars.MOBILE_RELEASES_ENABLED == 'true' && vars.MOBILE_PLAY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: mobile-play
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          credentials_json: ${{ secrets.PLAY_PUBLISH_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+      - name: Promote the approved internal build to production
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          VERSION_CODE: ${{ needs.authorize.outputs.code }}
+        run: bash .github/scripts/mobile/play.sh
+
+  apple:
+    needs: [authorize, build]
+    if: vars.MOBILE_RELEASES_ENABLED == 'true' && vars.MOBILE_APPLE_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    environment: mobile-apple
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [testflight, notarize]
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - run: bash .github/scripts/mobile/install-asc.sh
+      - name: Distribute the approved build
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_B64: ${{ secrets.ASC_PRIVATE_KEY_B64 }}
+          TESTFLIGHT_GROUP_ID: ${{ vars.TESTFLIGHT_GROUP_ID }}
+          VERSION: ${{ needs.authorize.outputs.version }}
+          VERSION_CODE: ${{ needs.authorize.outputs.code }}
+        run: bash .github/scripts/mobile/apple.sh "${{ matrix.channel }}"

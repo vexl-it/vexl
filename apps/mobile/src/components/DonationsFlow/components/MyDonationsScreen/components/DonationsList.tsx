@@ -112,7 +112,9 @@ function DonationsList({onDonatePress}: Props): React.ReactElement {
         refreshControl={
           <RefreshControl
             refreshing={myDonationsRefreshing}
-            onRefresh={() => Effect.runFork(refreshMyDonations())}
+            onRefresh={() => {
+              Effect.runFork(refreshMyDonations())
+            }}
             tintColor={theme.foregroundTertiary.get()}
           />
         }

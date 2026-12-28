@@ -2,6 +2,7 @@
   "extends": "@vexl-next/tsconfig/generic-esm.json",
   "compilerOptions": {
     "jsx": "react-jsx",
+    "moduleResolution": "bundler",
     "rootDir": "./src",
     "outDir": "./dist"
   },

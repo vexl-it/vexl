@@ -1,12 +1,10 @@
 import {useEffect, useState} from 'react'
-import {AppState, type AppStateStatus} from 'react-native'
+import {AppState} from 'react-native'
 
 export function useAppState(
-  callback:
-    | ((state: AppStateStatus) => () => void)
-    | ((state: AppStateStatus) => void)
+  callback: ((state: string) => () => void) | ((state: string) => void)
 ): void {
-  const [appState, setAppState] = useState<AppStateStatus | null>(
+  const [appState, setAppState] = useState<string | null | undefined>(
     AppState.currentState
   )
 
@@ -18,7 +16,7 @@ export function useAppState(
   }, [])
 
   useEffect(() => {
-    if (appState === null) return
+    if (!appState) return
     const cleanup = callback(appState)
     if (cleanup) return cleanup
   }, [appState, callback])

@@ -1,13 +1,13 @@
 import {useFocusEffect} from '@react-navigation/native'
 import {useCallback} from 'react'
-import {Keyboard, type TextInput} from 'react-native'
+import {Keyboard, type TextInputInstance} from 'react-native'
 
 /**
  * Focuses the input when the screen gets focus and again whenever the
  * keyboard hides, unless `shouldSkipFocus` says otherwise.
  */
 export function useKeepInputFocused(
-  inputRef: React.RefObject<TextInput | null>,
+  inputRef: React.RefObject<TextInputInstance | null>,
   shouldSkipFocus: () => boolean
 ): void {
   useFocusEffect(

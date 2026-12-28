@@ -1,7 +1,7 @@
 import type {SetStateAction, WritableAtom} from 'jotai'
 import {useAtom} from 'jotai'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
-import type {TextInput} from 'react-native'
+import {Keyboard} from 'react-native'
 import {styled, useTheme} from 'tamagui'
 
 import {ChevronDown} from '../../icons/ChevronDown'
@@ -110,8 +110,6 @@ export function PriceRangeInput({
   const [maxText, setMaxText] = useState(
     maxValueAtLimit ? maxLabel : formatInteger(maxValue, locale)
   )
-  const minInputRef = useRef<TextInput>(null)
-  const maxInputRef = useRef<TextInput>(null)
   const minFocusRef = useRef(false)
   const maxFocusRef = useRef(false)
 
@@ -227,8 +225,7 @@ export function PriceRangeInput({
   // cleanly — otherwise the blur handler fires later and overwrites the
   // slider's value with the pre-drag text.
   const handleSliderInteractionStart = useCallback(() => {
-    minInputRef.current?.blur()
-    maxInputRef.current?.blur()
+    Keyboard.dismiss()
   }, [])
 
   return (
@@ -236,7 +233,6 @@ export function PriceRangeInput({
       <XStack gap="$3">
         <InputFrame>
           <NumberInput
-            ref={minInputRef}
             value={minText}
             onChangeText={handleMinChange}
             keyboardType="numeric"
@@ -250,7 +246,6 @@ export function PriceRangeInput({
         </SeparatorFrame>
         <InputFrame>
           <NumberInput
-            ref={maxInputRef}
             value={maxText}
             onChangeText={handleMaxChange}
             keyboardType="numeric"

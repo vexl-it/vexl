@@ -11,7 +11,7 @@ export async function shareReportFile(json: string): Promise<void> {
   folder.create({intermediates: true})
   const file = new File(folder, 'vexl-report.json')
   try {
-    file.write(json)
+    await file.write(json)
     await shareAsync(file.uri, {
       mimeType: 'application/json',
       UTI: 'public.json',

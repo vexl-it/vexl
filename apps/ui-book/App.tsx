@@ -18,6 +18,7 @@ import {
   ScrollView,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
+  type ScrollViewInstance,
 } from 'react-native'
 import {GestureHandlerRootView} from 'react-native-gesture-handler'
 import {KeyboardProvider} from 'react-native-keyboard-controller'
@@ -30,7 +31,7 @@ function ScreenNav(): React.JSX.Element {
   const {resolvedTheme, toggle} = useVexlTheme()
   const [activeScreen, setActiveScreen] = useState<ScreenEntry | null>(null)
   const [searchQuery, setSearchQuery] = useState('')
-  const catalogScrollViewRef = useRef<ScrollView | null>(null)
+  const catalogScrollViewRef = useRef<ScrollViewInstance | null>(null)
   const catalogScrollOffsetRef = useRef(0)
   const shouldRestoreCatalogScrollRef = useRef(false)
 

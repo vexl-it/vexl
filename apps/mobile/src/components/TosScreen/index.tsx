@@ -13,7 +13,7 @@ import {
   YStack,
 } from '@vexl-next/ui'
 import React, {useEffect, useRef, useState} from 'react'
-import {ScrollView, StyleSheet} from 'react-native'
+import {ScrollView, StyleSheet, type ScrollViewInstance} from 'react-native'
 import MarkdownDisplay from 'react-native-markdown-display'
 import {type RootStackScreenProps} from '../../navigationTypes'
 import {useTranslation} from '../../utils/localization/I18nProvider'
@@ -113,7 +113,7 @@ function TosScreen({route: {params}, navigation}: Props): React.ReactElement {
   const content = useContent()
   const {state, retry} = useLegalDocuments()
   const safeGoBack = useSafeGoBack()
-  const scrollViewRef = useRef<ScrollView>(null)
+  const scrollViewRef = useRef<ScrollViewInstance>(null)
   const [activeTab, setActiveTab] = useState<TabType>(
     params?.activeTab ?? 'termsOfUse'
   )

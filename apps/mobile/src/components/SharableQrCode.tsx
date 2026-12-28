@@ -19,7 +19,7 @@ const saveAndShareBase64Strig = async (base64String: string): Promise<void> => {
   if (!cacheDirectory) return
 
   const file = new File(cacheDirectory, `${generateUuid()}.png`)
-  file.write(base64String, {encoding: 'base64'})
+  file.writeSync(base64String, {encoding: 'base64'})
   await shareAsync(file.uri)
 }
 

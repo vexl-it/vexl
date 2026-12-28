@@ -7,7 +7,7 @@ import {parsePhoneNumber} from 'awesome-phonenumber'
 import {Effect, Either} from 'effect'
 import {useSetAtom} from 'jotai'
 import {useCallback, useRef, useState} from 'react'
-import {type TextInput} from 'react-native'
+import {type TextInputInstance} from 'react-native'
 import {useTranslation} from '../../utils/localization/I18nProvider'
 import useSafeGoBack from '../../utils/useSafeGoBack'
 import {globalDialogAtom} from '../GlobalDialog'
@@ -19,7 +19,7 @@ export const VERIFICATION_CODE_LENGTH = 6
 export interface VerificationCodeEntry {
   readonly code: string
   readonly onCodeChange: (code: string) => void
-  readonly inputRef: React.RefObject<TextInput | null>
+  readonly inputRef: React.RefObject<TextInputInstance | null>
   readonly errorMessage: string | undefined
   readonly canSubmit: boolean
   readonly submit: () => void
@@ -61,7 +61,7 @@ export function useVerificationCodeEntry<A>({
   const safeGoBack = useSafeGoBack()
   const showGlobalDialog = useSetAtom(globalDialogAtom)
   const loadingOverlay = useShowLoadingOverlay()
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
   const submitInProgressRef = useRef(false)
   const resendInProgressRef = useRef(false)
   const [verification, setVerification] = useState(

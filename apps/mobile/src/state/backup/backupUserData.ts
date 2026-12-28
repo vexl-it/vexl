@@ -69,7 +69,7 @@ const writeAvatar = (avatar: BackupAvatar): Option.Option<UriString> =>
     if (!directory.exists) directory.create({intermediates: true})
 
     const file = new File(directory, `${generateUuid()}.${avatar.extension}`)
-    file.write(avatar.base64, {encoding: 'base64'})
+    file.writeSync(avatar.base64, {encoding: 'base64'})
     return Schema.decodeSync(UriString)(file.uri)
   })()
 

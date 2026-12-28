@@ -4,7 +4,7 @@ import {Typography, XStack, YStack} from '@vexl-next/ui'
 import {Array, Option, pipe} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
-import {StyleSheet, TextInput} from 'react-native'
+import {StyleSheet, TextInput, type TextInputInstance} from 'react-native'
 import {getCountryByCca2, type ICountry} from 'react-native-country-select'
 import {runAfterKeyboardDismiss} from '../../utils/dismissKeyboardPromise'
 import InlineErrorText from '../InlineErrorText'
@@ -51,7 +51,7 @@ export default function PhoneNumberInput({
   onCountryPickerPress,
   refocusPausedRef,
 }: PhoneNumberInputProps): React.ReactElement {
-  const inputRef = useRef<TextInput>(null)
+  const inputRef = useRef<TextInputInstance>(null)
   const [selectedCountry, setSelectedCountry] = useState<ICountry | undefined>(
     DEFAULT_COUNTRY
   )

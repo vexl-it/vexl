@@ -243,9 +243,10 @@ export async function showChatNotification({
     return
   }
 
-  // iOS threads notifications by `threadIdentifier`; on Android only requests
+  // iOS threads notifications by `threadIdentifier`. On Android only requests
   // are grouped, by the data keys read by
-  // @vexl-next/expo-android-notification-presentation.
+  // @vexl-next/expo-android-notification-presentation. A `threadIdentifier`
+  // there would make expo-notifications group them too and add its own summary.
   const isRequest = type === 'REQUEST_MESSAGING'
   const groupId = isRequest ? REQUEST_GROUP_ID : conversation
   const data = {
@@ -272,7 +273,7 @@ export async function showChatNotification({
       body,
       data,
       priority: AndroidNotificationPriority.HIGH,
-      threadIdentifier: groupId,
+      threadIdentifier: Platform.OS === 'ios' ? groupId : undefined,
     },
   })
   await dismissNseEnrichedCopy()

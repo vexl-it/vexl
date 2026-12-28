@@ -26,7 +26,9 @@ patchedDependencies:
   "jotai@2.15.0": "patches/jotai-npm-2.15.0-960bc8cd61.patch"
   "msgpackr@1.11.2": "patches/msgpackr-npm-1.11.2-a21c5db6f8.patch"
   "react-native-draggable@3.3.0": "patches/react-native-draggable-npm-3.3.0-af52e9b617.patch"
-  "react-native-pager-view@8.0.2": "patches/react-native-pager-view@8.0.2.patch"
+  react-native-libsodium@1.7.0: patches/react-native-libsodium@1.7.0.patch
+  react-native-pager-view@9.0.7: patches/react-native-pager-view@9.0.7.patch
+  react-native-quick-crypto@0.7.17: patches/react-native-quick-crypto@0.7.17.patch
   "readable-stream@2.3.8": "patches/readable-stream-npm-2.3.8-67a94c2cb1.patch"
   "redlock@5.0.0-beta2": "patches/redlock-npm-5.0.0-beta2-4d0e335fe9.patch"
 
@@ -39,30 +41,3 @@ allowBuilds:
   "react-native-libsodium": true
   "sharp": true
   tree-sitter-python: false
-
-minimumReleaseAgeExclude:
-  - react-native-worklets@0.10.2
-  - '@expo/cli@57.0.17'
-  - '@expo/fingerprint@0.20.9'
-  - '@expo/local-build-cache-provider@57.0.7'
-  - '@expo/metro-config@57.0.9'
-  - '@expo/prebuild-config@57.0.13'
-  - '@expo/router-server@57.0.7'
-  - expo-asset@57.0.13
-  - expo-constants@57.0.13
-  - expo-file-system@57.0.5
-  - expo-modules-core@57.0.12
-  - expo-modules-jsi@57.0.5
-  - expo@57.0.15
-  - expo-background-task@57.0.12
-  - expo-build-properties@57.0.13
-  - expo-camera@57.0.4
-  - expo-dev-client@57.0.14
-  - expo-dev-launcher@57.0.14
-  - expo-dev-menu@57.0.14
-  - expo-image-picker@57.0.12
-  - expo-linking@57.0.7
-  - expo-notifications@57.0.13
-  - expo-sharing@57.0.14
-  - expo-task-manager@57.0.12
-  - expo-updates@57.0.16

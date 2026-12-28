@@ -1,13 +1,14 @@
 import {FlashList, type FlashListRef} from '@shopify/flash-list'
 import {type ChatMessageId} from '@vexl-next/domain/src/general/messaging'
 import {useScreenFooterHeight} from '@vexl-next/ui'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Array, Option, pipe} from 'effect'
 import {useAtomValue, useStore, type Atom} from 'jotai'
 import React, {useCallback, useLayoutEffect, useMemo, useRef} from 'react'
 import {
   useWindowDimensions,
   type LayoutChangeEvent,
+  type ScrollViewInstance,
   type ScrollViewProps,
 } from 'react-native'
 import {
@@ -26,6 +27,13 @@ import MessageItem, {type MessagesListItem} from './MessageItem'
 export const CHAT_INPUT_NATIVE_ID = 'chat-detail-input'
 
 const maintainVisibleContentPosition = {startRenderingFromBottom: true}
+
+// FlashList types its scroll view as the component instead of its instance.
+function getScrollView(
+  list: FlashListRef<Atom<MessagesListItem>> | null
+): ScrollViewInstance | undefined {
+  return list?.getScrollResponder()
+}
 
 function renderItem({
   item,
@@ -76,7 +84,7 @@ function MessagesList({
     if (!isFollowingEndRef.current) return
     runAfterAnimationFrame(() => {
       if (!isFollowingEndRef.current) return
-      listRef.current?.getNativeScrollRef()?.scrollToEnd({animated: true})
+      getScrollView(listRef.current)?.scrollToEnd({animated: true})
     })
   }, [])
 
@@ -111,7 +119,8 @@ function MessagesList({
     listHeightRef.current = height
     if (shrunkBy <= 0) return
     const list = listRef.current
-    list?.getNativeScrollRef()?.scrollTo({
+    if (!list) return
+    getScrollView(list)?.scrollTo({
       y: list.getAbsoluteLastScrollOffset() + shrunkBy,
       animated: false,
     })

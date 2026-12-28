@@ -14,7 +14,7 @@ import React, {
   useRef,
   useState,
 } from 'react'
-import {RefreshControl, type View, type ViewProps} from 'react-native'
+import {RefreshControl, type ViewInstance, type ViewProps} from 'react-native'
 import Animated, {
   LinearTransition,
   type AnimatedProps,
@@ -61,7 +61,7 @@ const OffersListCellAnimationContext =
   })
 
 const AnimatedCellContainer = React.forwardRef<
-  View,
+  ViewInstance,
   AnimatedProps<ViewProps> & {readonly index: number}
 >(function AnimatedCellContainer({index, style, ...props}, ref) {
   const {shouldAnimateLayout, exitingItemKey, getItemKey} = React.useContext(

@@ -12,14 +12,20 @@ import {
   Typography,
   XStack,
   YStack,
+  bodyFont,
   useTheme,
 } from '@vexl-next/ui'
 import {parsePhoneNumber} from 'awesome-phonenumber'
-import {useMolecule} from 'bunshi/dist/react'
+import {useMolecule} from 'bunshi/react'
 import {Effect, Option} from 'effect'
 import {atom, useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
-import {Platform, type LayoutChangeEvent} from 'react-native'
+import {
+  Platform,
+  TextInput,
+  type LayoutChangeEvent,
+  type TextInputInstance,
+} from 'react-native'
 import {getCountryByCca2} from 'react-native-country-select'
 import {type ContactPreferencesStackScreenProps} from '../../../../../navigationTypes'
 import {isOwnPhoneNumber} from '../../../../../state/contacts/atom/contactImportUtils'
@@ -103,7 +109,7 @@ export default function AddNewContactForm({
           .regionCode
   const footerHeightRef = useRef(0)
   const [footerHeight, setFooterHeight] = useState(0)
-  const phoneNumberInputRef = useRef<React.ComponentRef<typeof Input>>(null)
+  const phoneNumberInputRef = useRef<TextInputInstance>(null)
   const [phoneNumber, setPhoneNumber] = useState(initialPhoneNumber)
   const [contactName, setContactName] = useState(initialContactName)
   const [isSavingContact, setIsSavingContact] = useState(false)
@@ -297,16 +303,10 @@ export default function AddNewContactForm({
                 height="$11"
                 paddingHorizontal="$5"
               >
-                <Input
+                <TextInput
                   ref={phoneNumberInputRef}
-                  unstyled
                   autoFocus={Platform.OS === 'android'}
                   autoComplete="tel"
-                  color="$foregroundPrimary"
-                  flex={1}
-                  fontFamily="$body"
-                  fontSize="$4"
-                  fontWeight="500"
                   keyboardType="phone-pad"
                   onChangeText={setPhoneNumber}
                   placeholder={t(
@@ -314,6 +314,12 @@ export default function AddNewContactForm({
                   )}
                   placeholderTextColor={theme.foregroundTertiary.get()}
                   selectionColor={theme.accentYellowPrimary.get()}
+                  style={{
+                    color: theme.foregroundPrimary.get(),
+                    flex: 1,
+                    fontFamily: bodyFont.face[500].normal,
+                    fontSize: bodyFont.size[4],
+                  }}
                   value={phoneNumber}
                 />
               </XStack>

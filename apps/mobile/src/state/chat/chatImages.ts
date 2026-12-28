@@ -201,7 +201,7 @@ function startDownload({
           // Write next to the target first so an interrupted write never
           // leaves a broken file that counts as downloaded.
           const partialFile = new File(`${file.uri}.part`)
-          partialFile.write(bytes)
+          partialFile.writeSync(bytes)
           partialFile.moveSync(file)
         },
       })

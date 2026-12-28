@@ -1,5 +1,9 @@
-import React, {useCallback, useEffect, useMemo, useRef} from 'react'
-import {Gesture, GestureDetector, Pressable} from 'react-native-gesture-handler'
+import React, {useCallback, useEffect, useRef} from 'react'
+import {
+  GestureDetector,
+  Pressable,
+  usePanGesture,
+} from 'react-native-gesture-handler'
 import Swipeable, {
   type SwipeableMethods,
 } from 'react-native-gesture-handler/ReanimatedSwipeable'
@@ -281,21 +285,18 @@ export function SwipeableOfferCard({
     committedRef.current = false
   }, [])
 
-  const observerPan = useMemo(
-    () =>
-      Gesture.Pan()
-        .activeOffsetX([-10, 10])
-        .onStart(() => {
-          'worklet'
-          dragTranslation.set(0)
-          scheduleOnRN(resetCommitGuard)
-        })
-        .onUpdate((event) => {
-          'worklet'
-          dragTranslation.set(event.translationX)
-        }),
-    [dragTranslation, resetCommitGuard]
-  )
+  const observerPan = usePanGesture({
+    activeOffsetX: [-10, 10],
+    onActivate: () => {
+      'worklet'
+      dragTranslation.set(0)
+      scheduleOnRN(resetCommitGuard)
+    },
+    onUpdate: (event) => {
+      'worklet'
+      dragTranslation.set(event.translationX)
+    },
+  })
 
   const handleSwipeRelease = useCallback(() => {
     // Consume the latched distance on every open/close, not just when the
@@ -329,7 +330,7 @@ export function SwipeableOfferCard({
           ref={swipeableRef}
           friction={1}
           overshootFriction={1}
-          simultaneousWithExternalGesture={observerPan}
+          simultaneousWith={observerPan}
           renderLeftActions={(_, translation) => (
             <SwipeActionPanel
               side="left"

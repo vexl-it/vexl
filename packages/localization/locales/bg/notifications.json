@@ -78,8 +78,6 @@
   "notifications.CLUB_DEACTIVATED.OTHER.body": "Клуб {{name}} е бил деактивиран.",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.title": "Контактите във Vexl са обновени",
   "notifications.CONTACTS_REMOVED_FROM_PHONE.body": "Премахнахме няколко номера от контактите ти във Vexl, защото вече не ги намираме в списъка с контакти на телефона ти.",
-  "notifications.groupNotificationRequest.subtitle": "Имате нови искания към вашите оферти",
-  "notifications.groupNotificationRequest.title": "Нови искания",
   "notifications.createOfferPrompt.title": "Създай нова оферта",
   "notifications.createOfferPrompt.body": "Създай оферта да извлечеш максимума от Vexl",
   "notifications.loggingOnDifferentDevice.title": "Вие се опитвате да се влезете чрез различно устройство!",

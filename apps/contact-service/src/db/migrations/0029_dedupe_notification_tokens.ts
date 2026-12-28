@@ -1,9 +1,10 @@
 import {SqlClient} from '@effect/sql'
 import {Effect} from 'effect'
 
-export default Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql`
+export default Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
+
+  yield* sql`
     UPDATE users
     SET
       expo_token = NULL
@@ -29,8 +30,10 @@ export default Effect.flatMap(
           ) ranked
         WHERE
           rn > 1
-      );
+      )
+  `
 
+  yield* sql`
     UPDATE users
     SET
       vexl_notification_token = NULL
@@ -56,10 +59,14 @@ export default Effect.flatMap(
           ) ranked
         WHERE
           rn > 1
-      );
-
-    CREATE UNIQUE INDEX users_expo_token_unique_ix ON users (expo_token);
-
-    CREATE UNIQUE INDEX users_vexl_notification_token_unique_ix ON users (vexl_notification_token);
+      )
   `
-)
+
+  yield* sql`
+    CREATE UNIQUE INDEX users_expo_token_unique_ix ON users (expo_token)
+  `
+
+  yield* sql`
+    CREATE UNIQUE INDEX users_vexl_notification_token_unique_ix ON users (vexl_notification_token)
+  `
+})

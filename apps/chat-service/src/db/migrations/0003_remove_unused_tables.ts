@@ -1,15 +1,14 @@
 import {SqlClient} from '@effect/sql'
 import {Effect} from 'effect'
 
-export default Effect.flatMap(
-  SqlClient.SqlClient,
-  (sql) => sql`
-    DROP TABLE IF EXISTS stats;
+export default Effect.gen(function* () {
+  const sql = yield* SqlClient.SqlClient
 
-    DROP TABLE IF EXISTS "group";
+  yield* sql` DROP TABLE IF EXISTS stats `
 
-    DROP TABLE IF EXISTS databasechangelog;
+  yield* sql` DROP TABLE IF EXISTS "group" `
 
-    DROP TABLE IF EXISTS databasechangeloglock;
-  `
-)
+  yield* sql` DROP TABLE IF EXISTS databasechangelog `
+
+  yield* sql` DROP TABLE IF EXISTS databasechangeloglock `
+})

@@ -12,6 +12,8 @@ export const EventDbRecord = Schema.Struct({
   status: CmsStatus,
   name: Schema.String,
   venue: Schema.String,
+  organizer: Schema.NullOr(Schema.String),
+  note: Schema.NullOr(Schema.String),
   link: Schema.String,
   startDate: Schema.DateFromSelf,
   endDate: Schema.NullOr(Schema.DateFromSelf),
@@ -22,6 +24,8 @@ export type EventDbRecord = typeof EventDbRecord.Type
 
 export const eventFromDbRecord = (record: EventDbRecord): CmsEvent => ({
   ...record,
+  organizer: Option.fromNullable(record.organizer),
+  note: Option.fromNullable(record.note),
   endDate: Option.fromNullable(record.endDate),
 })
 
@@ -30,6 +34,8 @@ export const eventContentColumns = (
 ): {
   name: string
   venue: string
+  organizer: string | null
+  note: string | null
   link: string
   startDate: Date
   endDate: Date | null
@@ -38,6 +44,8 @@ export const eventContentColumns = (
 } => ({
   name: event.name,
   venue: event.venue,
+  organizer: Option.getOrNull(event.organizer),
+  note: Option.getOrNull(event.note),
   link: event.link,
   startDate: event.startDate,
   endDate: Option.getOrNull(event.endDate),

@@ -1,32 +1,26 @@
 import {type CmsEvent} from '@vexl-next/domain/src/general/cms'
-import {Array, Option, pipe} from 'effect'
+import {Array, Option} from 'effect'
 import React from 'react'
 import {type PageCopy} from '../../copy/pageCopy'
+import {type Locale} from '../../i18n/locales'
 import {formatEventDate, formatEventTime} from './events'
 
-function EventItem({event}: {readonly event: CmsEvent}): React.JSX.Element {
-  const {weekday, month, day} = formatEventDate(event.startDate)
-  const speakers = pipe(
-    event.speakers,
-    Array.map((speaker) => speaker.name),
-    Array.join(', ')
-  )
+interface EventContext {
+  readonly locale: Locale
+  readonly t: PageCopy<'community'>
+}
+
+function EventItem({
+  event,
+  locale,
+  t,
+}: EventContext & {readonly event: CmsEvent}): React.JSX.Element {
   return (
-    <div role="listitem" className="w-dyn-item">
-      <div className="past_event">
-        <div className="when">
-          <div className="date-place-upcomming">
-            <div className="info-event-past">{weekday}</div>
-            <div className="info-event-past">,</div>
-            <div className="info-event-past spacer" />
-            <div className="info-event-past">{month}</div>
-            <div className="info-event-past spacer" />
-            <div className="info-event-past">{day}</div>
-          </div>
-          <a
-            href={event.link}
-            className="date-place-upcomming name-and-link w-inline-block"
-          >
+    <div role="listitem" className="w-dyn-item past_event community-event">
+      <div className="event-summary">
+        <div className="event-date">{formatEventDate(event, locale)}</div>
+        <div className="event-heading">
+          <a href={event.link} className="event-link">
             {event.goldenGlasses ? (
               <img
                 src="/wf/67c6d9feb725232e1f3b3f16_Group-687.png"
@@ -34,10 +28,9 @@ function EventItem({event}: {readonly event: CmsEvent}): React.JSX.Element {
                 width={33}
                 height={15}
                 alt=""
-                className="image-22"
               />
             ) : null}
-            <div className="info-event-past">{event.name}</div>
+            {event.name}
             <img
               loading="lazy"
               src="/wf/668532e78fff0b7f7b36c433_external-link_White.svg"
@@ -45,35 +38,34 @@ function EventItem({event}: {readonly event: CmsEvent}): React.JSX.Element {
               className="image-18"
             />
           </a>
+          {Option.isSome(event.organizer) ? (
+            <span className="event-organizer">
+              {t('events.organizer')} {event.organizer.value}
+            </span>
+          ) : null}
         </div>
-        <div className="div-block-50">
-          <div className="div-block-49">
-            {speakers ? (
-              <div className="info-past">
-                <div className="event-past-text">{speakers}</div>
-              </div>
+        {Option.isSome(event.note) ? (
+          <div className="event-note">{event.note.value}</div>
+        ) : null}
+      </div>
+      <div className="event-details">
+        {Array.map(event.speakers, (speaker, index) => (
+          <div className="member-past" key={index}>
+            {Option.isSome(speaker.imageUrl) ? (
+              <img
+                className="event-speaker-photo"
+                src={speaker.imageUrl.value}
+                loading="lazy"
+                width={28}
+                height={28}
+                alt=""
+              />
             ) : null}
-            <div className="info-past">
-              <div className="event-past-text">{event.venue}</div>
-            </div>
-            <div className="info-past">
-              <div className="event-past-text">
-                {formatEventTime(event.startDate)}
-              </div>
-              {Option.match(event.endDate, {
-                onNone: () => null,
-                onSome: (endDate) => (
-                  <>
-                    <div className="event-past-text spacer">-</div>
-                    <div className="event-past-text">
-                      {formatEventTime(endDate)}
-                    </div>
-                  </>
-                ),
-              })}
-            </div>
+            {speaker.name}
           </div>
-        </div>
+        ))}
+        <div className="info-past">{event.venue}</div>
+        <div className="info-past">{formatEventTime(event)}</div>
       </div>
     </div>
   )
@@ -82,21 +74,21 @@ function EventItem({event}: {readonly event: CmsEvent}): React.JSX.Element {
 /** A Webflow CMS list of events with its empty state and pagination. */
 export function EventList({
   events,
+  locale,
   t,
   previousHref,
   nextHref,
-}: {
+}: EventContext & {
   readonly events: readonly CmsEvent[]
-  readonly t: PageCopy<'community'>
   readonly previousHref?: string
   readonly nextHref?: string
 }): React.JSX.Element {
   return (
     <div className="w-dyn-list">
-      {events.length > 0 ? (
+      {Array.isNonEmptyReadonlyArray(events) ? (
         <div role="list" className="w-dyn-items">
-          {events.map((event) => (
-            <EventItem key={event.id} event={event} />
+          {Array.map(events, (event) => (
+            <EventItem key={event.id} event={event} locale={locale} t={t} />
           ))}
         </div>
       ) : (

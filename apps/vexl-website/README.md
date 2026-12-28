@@ -89,7 +89,8 @@ Weglot translated.
   them. Responses are
   cached in memory for a minute. Posts are listed newest first by
   `publishedAt`, and a post is on the Czech site when it has Czech content.
-  Events starting today or later (Prague time) are upcoming.
+  Events stay upcoming through their last day (Prague time), or their start
+  day if no end is set.
 - **Post bodies** are HTML. `src/content/sanitizePostHtml.ts` parses them and
   keeps only an allowlist of tags and attributes before they are rendered,
   because anyone with an editor token can store any HTML.

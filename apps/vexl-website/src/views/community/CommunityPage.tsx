@@ -95,10 +95,11 @@ export function CommunityPage({
           className="w-layout-blockcontainer container-7 events w-container"
         >
           <h2 className="heading-3">{t('events.upcoming')}</h2>
-          <EventList events={events.upcoming} t={t} />
+          <EventList events={events.upcoming} locale={locale} t={t} />
           <h2 className="heading-3">{t('events.past')}</h2>
           <EventList
             events={events.past}
+            locale={locale}
             t={t}
             previousHref={
               events.previousPage === undefined

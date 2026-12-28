@@ -156,7 +156,8 @@ Preparation can still upload staging builds and open PRs.
   emergency OTA check the current list on `main` each time they authorize a
   release, including reruns. Two distinct listed users must approve the final
   PR revision. Renaming a GitHub account does not change its ID.
-- Set the repository variable `MOBILE_APK_SIGNER_SHA256` per [APK setup](zapstore.md).
+- Verify the [pinned APK signing certificate](zapstore.md) against a trusted
+  standalone production APK before publishing.
 - Restrict each release environment below to the `main` branch, disable admin
   bypass, and store privileged credentials only in the environment that uses
   them. Restrict release tag creation to the publisher App, block tag changes

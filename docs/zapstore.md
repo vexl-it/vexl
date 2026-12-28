@@ -9,10 +9,12 @@ build. After this check, Zapstore receives only the English Android bullets.
 
 ## One-time setup
 
-- Set the repository variable `MOBILE_APK_SIGNER_SHA256` to the 64 hex digits
-  of the production APK certificate fingerprint. Verify it against a known
-  good standalone APK with `apksigner verify --print-certs`. Google Play may
-  use a different signing key for its installs.
+- GitHub and Zapstore both use the SHA-256 certificate fingerprint pinned in
+  [apk.sh](../.github/scripts/mobile/apk.sh). Check it with
+  `apksigner verify --print-certs <trusted-standalone.apk>`. Google Play may
+  use a different signing key for its installs. When rotating the certificate,
+  update the pin and the [public fingerprints](../README.md#apk-signature-verification)
+  together in a PR approved by two release reviewers.
 - Restrict `mobile-production` and `zapstore-publishing` to `main`. Protect
   release tags and enable immutable releases. Keep release approval rules
   enforced on the release PR. GitHub only requires one of an environment's

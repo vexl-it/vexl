@@ -309,14 +309,6 @@ export default {
         },
         'android': {
           'enableMinifyInReleaseBuilds': false,
-          'packagingOptions': {
-            'pickFirst': [
-              'lib/x86/libcrypto.so',
-              'lib/x86_64/libcrypto.so',
-              'lib/armeabi-v7a/libcrypto.so',
-              'lib/arm64-v8a/libcrypto.so',
-            ],
-          },
         },
       },
     ],

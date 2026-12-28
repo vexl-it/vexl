@@ -23,7 +23,6 @@ patchedDependencies:
   react-native-draggable@3.3.0: 5509ed5b561b1f0b3c945fed545d1526101d31edd6ff4b0089b63858f5e070d5
   react-native-libsodium@1.7.0: 5a40ec12f7667e54b7a09af99ac30fd4a8645164d217fb5372a10cf4828377dc
   react-native-pager-view@9.0.7: 7afe6aa440d7e890c9ac12afd48e405d34b644e0d1552093339ba3a8b45542ba
-  react-native-quick-crypto@0.7.17: 4b23e9800cf045677478de6dbbb0b1f78e97f4fd58fc6af8a141214a386eb31b
   readable-stream@2.3.8: 2f794c8f173b7764934bbd986493dd28d5f2138f9395eea7064e2cf28363d5a2
   redlock@5.0.0-beta2: 6ec40d8db34c68c87ba0de3c57bb80c1a7e9dc1f9d39aab23dd48c0211190873
 
@@ -968,9 +967,6 @@ importers:
       '@vexl-next/expo-ios-backup-exclusion':
         specifier: 0.0.0
         version: link:../../packages/expo-ios-backup-exclusion
-      '@vexl-next/fix-brorand-for-expo':
-        specifier: 0.0.0
-        version: link:../../packages/fix-brorand-for-expo
       '@vexl-next/generic-utils':
         specifier: 0.0.0
         version: link:../../packages/generic-utils
@@ -998,9 +994,6 @@ importers:
       bunshi:
         specifier: ^2.1.5
         version: 2.2.0(react@19.3.0)
-      crypto-browserify:
-        specifier: 3.12.1
-        version: 3.12.1(patch_hash=db7003ce6b20e1b34669ab5ef6d7c035bd5616a27d62b41fb54921cb81197250)
       dayjs:
         specifier: ^1.11.11
         version: 1.11.21
@@ -1197,8 +1190,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       react-native-quick-crypto:
-        specifier: ^0.7.17
-        version: 0.7.17(patch_hash=4b23e9800cf045677478de6dbbb0b1f78e97f4fd58fc6af8a141214a386eb31b)(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+        specifier: ^1.1.12
+        version: 1.1.12(expo@58.1.5)(react-native-nitro-modules@0.36.5(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native-quick-base64@3.0.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       react-native-reanimated:
         specifier: 4.7.1
         version: 4.7.1(react-native-worklets@0.13.3(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
@@ -2139,8 +2132,6 @@ importers:
       typescript:
         specifier: ~6.0.3
         version: 6.0.3
-
-  packages/fix-brorand-for-expo: {}
 
   packages/generic-utils:
     dependencies:
@@ -11844,9 +11835,17 @@ packages:
       react: '*'
       react-native: '*'
 
-  react-native-quick-crypto@0.7.17:
-    resolution: {integrity: sha512-cJzp6oA/dM1lujt+Rwtn46Mgcs3w9F/0oQvNz1jcADc/AXktveAOUTzzKrDMxyg6YPziCYnoqMDzHBo6OLSU1g==}
-    deprecated: 'Security: secret keys are truncated at the first NUL byte, producing low-entropy derived keys. Upgrade to >=1.0.0. See GHSA-wrf3-fwx3-8jrv'
+  react-native-quick-crypto@1.1.12:
+    resolution: {integrity: sha512-7LX77OuHxLHx8+30QH51P2IsQdIRW5zoJ8BZA3A+FhIQlOy3i9Tksi4/cOQ+GivXhvaYmyBWUW0lFXLeXxreOg==}
+    peerDependencies:
+      expo: '>=48.0.0'
+      react: '*'
+      react-native: '*'
+      react-native-nitro-modules: '>=0.31.2'
+      react-native-quick-base64: '>=3.0.0'
+    peerDependenciesMeta:
+      expo:
+        optional: true
 
   react-native-reanimated@4.7.1:
     resolution: {integrity: sha512-HviDFSZ6V4KTRsrLS6hRbBJ4j63l/L8a5az0EoWdJwaMLYnBNyYISTDxwXpEYkMbAbLzCMCviIdiOxXHYQWcNA==}
@@ -24994,16 +24993,20 @@ snapshots:
       react: 19.3.0
       react-native: 0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0)
 
-  react-native-quick-crypto@0.7.17(patch_hash=4b23e9800cf045677478de6dbbb0b1f78e97f4fd58fc6af8a141214a386eb31b)(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
+  react-native-quick-crypto@1.1.12(expo@58.1.5)(react-native-nitro-modules@0.36.5(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native-quick-base64@3.0.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
     dependencies:
       '@craftzdog/react-native-buffer': 6.1.2(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       events: 3.3.0
+      react: 19.3.0
+      react-native: 0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0)
+      react-native-nitro-modules: 0.36.5(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
+      react-native-quick-base64: 3.0.0(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)
       readable-stream: 4.7.0
+      safe-buffer: 5.2.1
       string_decoder: 1.3.0
       util: 0.12.5
-    transitivePeerDependencies:
-      - react
-      - react-native
+    optionalDependencies:
+      expo: 58.1.5(@babel/core@7.29.7)(@expo/dom-webview@58.0.2)(expo-mcp@0.2.4)(react-dom@19.3.0(react@19.3.0))(react-native-web@0.21.4(react-dom@19.3.0(react@19.3.0))(react@19.3.0))(react-native-worklets@0.13.3(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)(typescript@6.0.3)
 
   react-native-reanimated@4.7.1(react-native-worklets@0.13.3(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0):
     dependencies:

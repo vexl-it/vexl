@@ -141,8 +141,9 @@ jobs:
         with:
           profile: ${{ inputs.mode == 'staging-apk' && 'stagingApk' || 'staging' }}
           platform: all
-          token: ${{ secrets.EXPO_STAGING_TOKEN }}
-          google: ${{ secrets.GOOGLE_STAGING_SERVICE_ACCOUNT }}
+          token: ${{ secrets.EXPO_TOKEN }}
+          google: ${{ inputs.mode != 'staging-apk' && secrets.GOOGLE_SERVICE_ACCOUNT || '' }}
+          include-staging-apk: "true"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: ${{ needs.prepare.outputs.artifact || 'staging-apk' }}

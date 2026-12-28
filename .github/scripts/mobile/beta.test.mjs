@@ -334,6 +334,59 @@ test('direct production still builds both stores and an APK after a beta', (t) =
   ])
 })
 
+test('staging submits only the requested stores and builds an APK only on request', (t) => {
+  const {cwd, env, read, write} = fixture(t)
+  write(
+    'pnpm',
+    `#!/bin/sh
+echo '{"version":"26.12.3","android":{"versionCode":261200300},"ios":{"buildNumber":"261200300"}}'
+`
+  )
+  write(
+    'eas',
+    `#!/bin/sh
+set -eu
+test "$ENV_PRESET" = stage
+if [ "$3" = ios ]; then test ! -f credentials/google.json; fi
+if [ "$5" = staging ] && [ "$3" != ios ]; then test -s credentials/google.json; fi
+echo "$*" >> calls
+jq -n --arg platform "$3" --arg profile "$5" '
+  (if $platform == "all" then ["android","ios"] else [$platform] end) |
+  map({platform:ascii_upcase, buildProfile:$profile, gitCommitHash:"merged", status:"FINISHED",
+       appVersion:"26.12.3", appBuildVersion:"261200300", artifacts:{buildUrl:"fixture"}})'
+`
+  )
+  write('curl', '#!/bin/sh\nexit 0\n')
+  function stage(platform, apk = false) {
+    write('calls', '')
+    execFileSync(
+      'bash',
+      [fileURLToPath(new URL('./build.sh', import.meta.url))],
+      {
+        cwd,
+        env: {
+          ...env,
+          GITHUB_STEP_SUMMARY: cwd + '/summary',
+          PROFILE: 'staging',
+          PLATFORM: platform,
+          GOOGLE_SERVICE_ACCOUNT: platform === 'ios' ? '' : '{}',
+          INCLUDE_STAGING_APK: String(apk),
+        },
+      }
+    )
+    assert.ok(!existsSync(cwd + '/credentials/google.json'))
+    return read('calls').trim().split('\n')
+  }
+  for (const platform of ['android', 'ios', 'all'])
+    assert.deepEqual(stage(platform), [
+      `build --platform ${platform} --profile staging --non-interactive --wait --json --auto-submit`,
+    ])
+  const calls = stage('all', true)
+  assert.equal(calls.length, 2)
+  assert.match(calls[1], /--profile stagingApk /)
+  assert.doesNotMatch(calls[1], /--auto-submit/)
+})
+
 function testFlightFixture(t, alias, id) {
   const {run, read, write, cwd, env} = fixture(t)
   const mapping = {MOBILE_BETA_GROUPS: JSON.stringify({[alias]: id})}

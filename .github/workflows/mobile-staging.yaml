@@ -1,0 +1,31 @@
+name: "[Release] Build and submit staging"
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: Staging store platforms
+        type: choice
+        options: [all, android, ios]
+        default: all
+        required: true
+
+permissions:
+  contents: read
+concurrency: mobile-prepare
+
+jobs:
+  staging:
+    if: github.repository == 'vexl-it/vexl' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: mobile-staging
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/mobile-build
+        with:
+          profile: staging
+          platform: ${{ inputs.platform }}
+          token: ${{ secrets.EXPO_TOKEN }}
+          google: ${{ inputs.platform != 'ios' && secrets.GOOGLE_SERVICE_ACCOUNT || '' }}

@@ -9,10 +9,14 @@ inputs:
     description: android, ios or all
   token:
     required: true
-    description: Expo robot token
+    description: Expo access token
   google:
     required: false
     description: Staging Play service account
+  include-staging-apk:
+    required: false
+    default: "false"
+    description: Build the standalone APK after staging store submissions
 outputs:
   apk:
     description: Local signed APK
@@ -38,4 +42,5 @@ runs:
         PROFILE: ${{ inputs.profile }}
         PLATFORM: ${{ inputs.platform }}
         GOOGLE_SERVICE_ACCOUNT: ${{ inputs.google }}
+        INCLUDE_STAGING_APK: ${{ inputs.include-staging-apk }}
       run: bash ../../.github/scripts/mobile/build.sh

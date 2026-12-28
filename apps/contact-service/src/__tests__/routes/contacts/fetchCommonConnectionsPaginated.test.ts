@@ -502,68 +502,70 @@ describe('Common connections paginated', () => {
         )
 
         expect(firstPage.hasNext).toBe(true)
-        if (firstPage.nextPageToken) {
-          const secondPage = yield* _(
-            app.Contact.fetchCommonConnectionsPaginated({
-              payload: {
-                publicKeys: Array.map(
-                  userContacts,
-                  (one) => one.keys.publicKeyPemBase64
-                ),
-                limit: LIMIT_PER_PAGE,
-                nextPageToken: firstPage.nextPageToken,
-              },
-              headers: commonAndSecurityHeaders,
-            })
-          )
+        const nextPageToken = yield* _(
+          Effect.fromNullable(firstPage.nextPageToken)
+        )
 
-          // No duplicates between pages
-          const firstPageKeys = Array.map(
-            firstPage.items,
-            (item) => item.publicKey
-          )
-          const secondPageKeys = Array.map(
-            secondPage.items,
-            (item) => item.publicKey
-          )
+        const secondPage = yield* _(
+          app.Contact.fetchCommonConnectionsPaginated({
+            payload: {
+              publicKeys: Array.map(
+                userContacts,
+                (one) => one.keys.publicKeyPemBase64
+              ),
+              limit: LIMIT_PER_PAGE,
+              nextPageToken,
+            },
+            headers: commonAndSecurityHeaders,
+          })
+        )
 
-          const intersection = Array.intersection(firstPageKeys, secondPageKeys)
-          expect(intersection.length).toBe(0)
+        // No duplicates between pages
+        const firstPageKeys = Array.map(
+          firstPage.items,
+          (item) => item.publicKey
+        )
+        const secondPageKeys = Array.map(
+          secondPage.items,
+          (item) => item.publicKey
+        )
 
-          expect(secondPage.nextPageToken).not.toBe(firstPage.nextPageToken)
+        const intersection = Array.intersection(firstPageKeys, secondPageKeys)
+        expect(intersection.length).toBe(0)
 
-          const resultConnections = [...firstPage.items, ...secondPage.items]
+        expect(secondPage.nextPageToken).not.toBe(firstPage.nextPageToken)
 
-          const resultKeys = pipe(
-            resultConnections,
-            Array.map((c) => c.publicKey),
+        const resultConnections = [...firstPage.items, ...secondPage.items]
+
+        const resultKeys = pipe(
+          resultConnections,
+          Array.map((c) => c.publicKey),
+          Array.sort(Order.string),
+          Array.join(', ')
+        )
+
+        expect(resultKeys).toBe(
+          pipe(
+            userContacts,
+            Array.map((o) => o.keys.publicKeyPemBase64),
             Array.sort(Order.string),
             Array.join(', ')
           )
+        )
 
-          expect(resultKeys).toBe(
-            pipe(
-              userContacts,
-              Array.map((o) => o.keys.publicKeyPemBase64),
-              Array.sort(Order.string),
-              Array.join(', ')
-            )
+        // Each friend should have other people as common friends
+        for (const {common, publicKey} of resultConnections) {
+          const otherFriendsHashes = pipe(
+            userContacts,
+            Array.filter((o) => o.keys.publicKeyPemBase64 !== publicKey),
+            Array.map((o) => o.serverHashedNumberForClient),
+            Array.sort(Order.string),
+            Array.join(',')
           )
 
-          // Each friend should have other people as common friends
-          for (const {common, publicKey} of resultConnections) {
-            const otherFriendsHashes = pipe(
-              userContacts,
-              Array.filter((o) => o.keys.publicKeyPemBase64 !== publicKey),
-              Array.map((o) => o.serverHashedNumberForClient),
-              Array.sort(Order.string),
-              Array.join(',')
-            )
-
-            expect(
-              pipe(common.hashes, Array.sort(Order.string), Array.join(','))
-            ).toEqual(otherFriendsHashes)
-          }
+          expect(
+            pipe(common.hashes, Array.sort(Order.string), Array.join(','))
+          ).toEqual(otherFriendsHashes)
         }
       })
     )

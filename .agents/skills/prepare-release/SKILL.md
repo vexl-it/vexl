@@ -1,6 +1,6 @@
 ---
 name: prepare-release
-description: Use this skill when developer asks you to prepare release. Audit Vexl mobile commits against the changelog, draft English and Czech beta or production notes, preview platform output, and dispatch an authorized release or promotion. For individual feature PRs use changelog.
+description: Use this skill when developer asks you to prepare release. Audit Vexl mobile commits against the changelog, draft English and Czech beta or production notes, and open the release PR with platform previews. For individual feature PRs use changelog.
 ---
 
 Read `docs/mobile-releases.md` for modes and approval rules. Do all writing
@@ -31,7 +31,7 @@ and translation locally. Keep GitHub Actions deterministic.
    by the script. Exclude all later changes on main, even if they have
    already been added to Unreleased. Confirm the successful beta run.
 
-## Prepare and preview
+## Open the release PR
 
 Write a temporary JSON object outside the checkout with the workflow input
 names in `.github/workflows/mobile-prepare.yaml`. Include `mode`, `platform`,
@@ -44,12 +44,14 @@ alias for iOS betas or the exact build number string for promotion.
   Unicode characters including bullets and line breaks. Avoid marketing.
 - For TestFlight betas add `test_en` and `test_cs` with concrete steps and
   expected outcomes. Keep instructions safe for every group on that build.
-- Run `node .github/scripts/mobile/changelog.mjs preview "$inputs"` where
-  `$inputs` is the temporary file. Fix errors, read the rendered texts and
-  show them with the commit range, destinations and audit findings.
-- Only dispatch when the user has authorized that specific release. Use
+- When asked to prepare a release, dispatch as soon as the inputs are
+  ready. Skip the local preview and confirmation round. If the user only
+  wants draft notes or a dry run, keep it local.
+- With `$inputs` pointing to the temporary file, run
   `gh workflow run mobile-prepare.yaml --repo vexl-it/vexl --ref main --json < "$inputs"`
-  or an equivalent authorized workflow tool. Check for an existing run
-  before retrying. Report the run or PR. If the audited source changed,
-  repeat the audit. Leave versioning, changelog finalization and PR creation
-  to the workflow. Never approve or merge the release on a reviewer's behalf.
+  or use an equivalent workflow tool. The workflow validates the notes and
+  opens the PR with both languages for each selected platform.
+- Return the PR link and audit findings. For direct production the PR
+  starts as a draft while staging runs. If preparation fails, check for an
+  existing run and PR before retrying. Repeat the audit if the source
+  changed. Leave both approvals and merging to the release process.

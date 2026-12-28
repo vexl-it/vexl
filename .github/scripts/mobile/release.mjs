@@ -6,7 +6,7 @@ import {
   changelog,
   marker,
   finalize,
-  formatNotes,
+  formatPreview,
   fromInputs,
   latest,
   render,
@@ -121,7 +121,7 @@ function authorize(path) {
     expected.size
   )
     throw new Error('Unexpected release PR files')
-  return {sha, promote}
+  return {sha, promote, head: pr.head.sha}
 }
 
 export function betaTarget(platform, group, groups, publicId) {
@@ -199,7 +199,7 @@ function heading(version, code) {
 
 function prepare(mode, source) {
   const {RETRIES, PLATFORM, TESTFLIGHT_GROUP = '', BETA_CODE} = process.env
-  const {notes, testing} = fromInputs({
+  const {notes, testing, preview} = fromInputs({
     mode,
     platform: PLATFORM,
     notes: process.env.RELEASE_NOTES,
@@ -229,7 +229,7 @@ function prepare(mode, source) {
   if (!promote && expected && expected !== process.env.GITHUB_SHA)
     throw new Error('main changed after the notes audit')
   const title = heading(version, code)
-  let body = formatNotes(notes)
+  let github
   let destination = 'Production'
   if (beta) {
     const selected = target(PLATFORM, TESTFLIGHT_GROUP)
@@ -238,8 +238,6 @@ function prepare(mode, source) {
       JSON.stringify({version, code, ...selected, notes, testing}, null, 2) +
         '\n'
     )
-    if (testing)
-      body += '\n\n## TestFlight instructions\n\n' + formatNotes(testing)
     destination =
       'Beta · ' +
       PLATFORM +
@@ -267,13 +265,17 @@ function prepare(mode, source) {
       if (file.encoding !== 'base64')
         throw new Error('Cannot read tested changelog')
       snapshot = Buffer.from(file.content, 'base64').toString('utf8')
+    } else {
+      release.stagingRun = process.env.GITHUB_RUN_ID
     }
     if (
       existsSync(marker) &&
       JSON.parse(readFileSync(marker, 'utf8')).code >= code
     )
       throw new Error('Build already released')
-    writeFileSync(changelog, finalize(current, snapshot, release, notes))
+    const finalized = finalize(current, snapshot, release, notes)
+    github = latest(finalized, release).github
+    writeFileSync(changelog, finalized)
     writeFileSync(marker, JSON.stringify(release, null, 2) + '\n')
   }
   if (!promote)
@@ -284,10 +286,12 @@ function prepare(mode, source) {
         'const VERSION_CODE = ' + code + "\nconst VERSION = '" + version + "'"
       )
     )
-  writeFileSync(
-    process.env.RUNNER_TEMP + '/body',
-    '## ' + title + '\n\n**' + destination + '**\n\n' + body + '\n'
-  )
+  const body = [
+    `## ${title}`,
+    `**${destination}**`,
+    formatPreview(preview, github),
+  ]
+  writeFileSync(process.env.RUNNER_TEMP + '/body', body.join('\n\n') + '\n')
   output('title', mode + ' ' + title)
   output('marker', beta ? betaPath : marker)
 }
@@ -305,8 +309,8 @@ function authorizeBeta({version, code}) {
   output('platforms', JSON.stringify(platforms))
 }
 
-function authorizeProduction({version, code}) {
-  const {sha, promote} = authorize(marker)
+function authorizeProduction({version, code}, publishing) {
+  const {sha, promote, head} = authorize(marker)
   const release = JSON.parse(readFileSync(marker, 'utf8'))
   if (release.version !== version || release.code !== code)
     throw new Error('Release version mismatch')
@@ -314,6 +318,13 @@ function authorizeProduction({version, code}) {
   const source = promote ? promotionSource(readBeta(), version, code, sha) : sha
   if (release.betaSha !== (promote ? source : undefined))
     throw new Error('Unexpected beta source')
+  if (publishing && !promote) {
+    if (!/^\d+$/.test(release.stagingRun))
+      throw new Error('Missing staging run')
+    const {artifacts} = api('actions/runs/' + release.stagingRun + '/artifacts')
+    if (!artifacts.some((a) => a.name === 'staging-apk-' + head && !a.expired))
+      throw new Error('Missing staging APK for the approved commit')
+  }
   const apk = {platform: 'android', profile: 'productionApk'}
   const stores = [
     {platform: 'ios', profile: 'production'},
@@ -331,7 +342,8 @@ if (import.meta.main) {
   } else {
     const current = versionFor(source, 'current')
     if (command === 'authorize-beta') authorizeBeta(current)
-    else if (command === 'authorize') authorizeProduction(current)
+    else if (command === 'authorize' || command === 'authorize-sync')
+      authorizeProduction(current, command === 'authorize')
     else if (command === 'authorize-ota') authorize('ota')
     else throw new Error('Unknown command')
     output('version', current.version)

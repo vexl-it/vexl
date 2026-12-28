@@ -54,6 +54,7 @@ function fixture(t) {
 case "$2" in
   */pulls) echo '[{"number":1,"merged_at":"date","merge_commit_sha":"merged","base":{"ref":"main"},"head":{"repo":{"full_name":"vexl-it/vexl"},"ref":"release/mobile-head","sha":"head"},"user":{"type":"Bot","login":"app[bot]"}}]' ;;
   */reviews*) echo '[[{"commit_id":"head","state":"APPROVED","user":{"id":1,"login":"a","type":"User"}},{"commit_id":"head","state":"APPROVED","user":{"id":2,"login":"b","type":"User"}}]]' ;;
+  */actions/runs/123/artifacts) echo "$ARTIFACTS" ;;
   */files) echo "$FILES" ;;
   */git/commits/*) echo '{"tree":{"sha":"same"}}' ;;
   */commits?sha=*) echo '[{"sha":"${sha}"}]' ;;
@@ -67,6 +68,10 @@ esac
     PATH: cwd + ':' + process.env.PATH,
     RUNNER_TEMP: cwd,
     GITHUB_OUTPUT: cwd + '/out',
+    GITHUB_RUN_ID: '123',
+    ARTIFACTS: JSON.stringify({
+      artifacts: [{name: 'staging-apk-head', expired: false}],
+    }),
     MOBILE_RELEASE_BOT: 'app[bot]',
     MOBILE_RELEASE_REVIEWERS: 'a,b',
     MOBILE_RELEASES_ENABLED: 'true',
@@ -103,8 +108,13 @@ esac
 }
 
 test('Android beta changes only the beta marker and requires both reviews', (t) => {
-  const {run, cwd} = fixture(t)
+  const {run, cwd, read} = fixture(t)
   run('prepare beta-rebuild', {PLATFORM: 'android'})
+  assert.match(read('body'), /Google Play · Android/)
+  assert.doesNotMatch(
+    read('body'),
+    /TestFlight|Zapstore|FreedomStore|GitHub release/
+  )
   assert.ok(!existsSync(cwd + '/' + release))
   assert.throws(
     () => run('authorize-beta', {MOBILE_RELEASE_REVIEWERS: 'a'}),
@@ -112,6 +122,46 @@ test('Android beta changes only the beta marker and requires both reviews', (t) 
   )
   assert.match(run('authorize-beta'), /platforms=\["android"\]/)
   assert.throws(() => run('authorize'), /Unexpected release PR files/)
+})
+
+const bilingual = {
+  RELEASE_NOTES: '- Shared\n- [Android] Notifications\n- [iOS] Face ID',
+  NOTES_CS: '- Společné\n- [Android] Oznámení\n- [iOS] Face ID',
+}
+
+test('PR previews separate both languages by platform and keep beta instructions on TestFlight', (t) => {
+  const {run, read} = fixture(t)
+  run('prepare beta-rebuild', {
+    ...bilingual,
+    TESTFLIGHT_GROUP: 'team',
+    TEST_EN: 'Try this',
+    TEST_CS: 'Zkuste toto',
+  })
+  const [android, ios] = read('body').split('## TestFlight · iOS')
+  assert.match(android, /Google Play · Android/)
+  assert.match(android, /- Shared\n    - Notifications/)
+  assert.match(android, /- Společné\n    - Oznámení/)
+  assert.doesNotMatch(android, /Face ID|Try this|Zkuste toto/)
+  assert.match(ios, /- Shared\n    - Face ID/)
+  assert.match(ios, /- Společné\n    - Face ID/)
+  assert.match(ios, /What to test\n    Try this/)
+  assert.match(ios, /Co otestovat\n    Zkuste toto/)
+  assert.doesNotMatch(ios, /Notifications|Oznámení/)
+  assert.doesNotMatch(
+    read('body'),
+    /\[Android\]|\[iOS\]|Zapstore|FreedomStore|GitHub release/
+  )
+})
+
+test('production preview identifies reused copy and shows the exact GitHub entry', (t) => {
+  const {run, read} = fixture(t)
+  run('prepare rebuild', bilingual)
+  const [stores, github] = read('body').split('## GitHub release\n\n')
+  assert.match(stores, /en-US · also used by Zapstore/)
+  assert.match(stores, /en-US · also used by FreedomStore/)
+  assert.doesNotMatch(stores, /\[Android\]|\[iOS\]/)
+  const entry = read(changelog).split('## [Unreleased]\n\n')[1]
+  assert.equal(github.replace(/^    /gm, ''), entry)
 })
 
 test('promotion rechecks the approved beta, requires fresh reviews and builds only an APK', (t) => {
@@ -151,6 +201,8 @@ test('promotion rechecks the approved beta, requires fresh reviews and builds on
     )
   )
   assert.match(read('body'), new RegExp(sha))
+  assert.match(read('body'), /## GitHub release/)
+  assert.doesNotMatch(read('body'), /Later change/)
   assert.throws(
     () => run('authorize', {...promotion, MOBILE_RELEASE_REVIEWERS: 'a'}),
     /Two current/
@@ -164,8 +216,10 @@ test('promotion rechecks the approved beta, requires fresh reviews and builds on
 })
 
 test('iOS-only beta cannot be promoted across both platforms', (t) => {
-  const {run} = fixture(t)
+  const {run, read} = fixture(t)
   run('prepare beta-rebuild', {PLATFORM: 'ios', TESTFLIGHT_GROUP: 'team'})
+  assert.match(read('body'), /TestFlight · iOS/)
+  assert.doesNotMatch(read('body'), /Google Play/)
   assert.match(run('authorize-beta'), /platforms=\["ios"\]/)
   assert.throws(
     () => run('prepare promote', {BETA_CODE: '261200301'}),
@@ -177,13 +231,20 @@ test('direct production still builds both stores and an APK after a beta', (t) =
   const {run} = fixture(t)
   run('prepare beta-rebuild', {PLATFORM: 'android'})
   run('prepare rebuild')
-  const result = run('authorize', {
+  const approval = {
     FILES: JSON.stringify([
       {filename: config},
       {filename: release},
       {filename: changelog},
     ]),
-  })
+  }
+  const missing = {
+    ...approval,
+    ARTIFACTS: JSON.stringify({artifacts: [{name: 'staging-apk-other'}]}),
+  }
+  assert.throws(() => run('authorize', missing), /Missing staging APK/)
+  assert.match(run('authorize-sync', missing), /source=merged/)
+  const result = run('authorize', approval)
   assert.match(result, /source=merged/)
   assert.match(result, /code=261200302/)
   assert.deepEqual(JSON.parse(result.match(/builds=(.*)/)[1]), [

@@ -24,7 +24,12 @@ changes in shared packages. It shows omissions and reverts separately,
 consolidates the confirmed changes and translates the result. For promotion
 the audit ends at the tested commit, even if `main` has advanced. The agent
 sets `source_sha` to the audited commit so the workflow rejects a stale draft.
-No AI service or model credentials are used in Actions.
+The agent dispatches Prepare immediately after drafting the notes. Review
+the English and Czech previews in the release PR. Each selected platform
+shows the exact text sent to the store, including TestFlight instructions.
+Production PRs also identify the English text reused for Zapstore and
+FreedomStore and show the full GitHub release entry. No AI service or
+model credentials are used in Actions.
 
 For manual preparation use the same inputs. `notes` and `notes_cs` are
 English and Czech bullet lists with matching platform prefixes in the same
@@ -34,7 +39,7 @@ bullets, including line breaks. For TestFlight betas, supply both `test_en`
 and `test_cs` or leave both blank. Instructions are visible to all groups
 with that build. Use only public information.
 
-Preview a JSON input file using
+For an optional local preview of manual inputs, run
 `node .github/scripts/mobile/changelog.mjs preview inputs.json`.
 For example, the following inputs prepare a production release.
 
@@ -47,7 +52,7 @@ For example, the following inputs prepare a production release.
 }
 ```
 
-After reviewing the preview, an authorized operator can dispatch with
+An authorized operator can dispatch with
 `gh workflow run mobile-prepare.yaml --ref main --json < inputs.json`.
 The bot commits the final release entry with version, UTC preparation date
 and build number. The small `.github/mobile-release.json` file identifies
@@ -102,9 +107,11 @@ month) or `rebuild` (same version, next upload number). Enter both localized
 bullet lists. Leave retries at zero
 unless a previous attempt consumed the proposed build number.
 
-1. Prepare commits the version and notes locally. It waits for both staging
-   submissions and the APK before opening a PR. The branch name records the
-   tested commit. Test the staging build linked from the PR.
+1. Prepare opens a draft PR with the notes and staging run link. It marks
+   the PR ready after both staging submissions and the APK upload succeed.
+   If staging fails, close the draft and prepare a fresh candidate. Test
+   the staging build linked from the PR before approving. Publication
+   requires the staging APK artifact for the exact approved commit.
 2. Two release team members approve that exact revision. Auto-merge uses
    rebase. If the merged tree differs from staging, publishing stops. Prepare
    a fresh candidate instead of editing the release branch.

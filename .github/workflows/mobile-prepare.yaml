@@ -94,8 +94,33 @@ jobs:
           git add apps/mobile/app.config.ts apps/mobile/CHANGELOG.md "$MARKER"
           git -c user.name='GitHub Actions' -c user.email='actions@github.com' commit -m "chore(mobile): $TITLE"
           git switch -c "release/mobile-$(git rev-parse HEAD)"
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        if: steps.candidate.outputs.title
+        id: bot
+        with:
+          client-id: ${{ vars.MOBILE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.MOBILE_APP_PRIVATE_KEY }}
+      - name: Open release PR with platform previews
+        id: pr
+        if: steps.candidate.outputs.title
+        env:
+          GH_TOKEN: ${{ steps.bot.outputs.token }}
+          TITLE: ${{ steps.candidate.outputs.title }}
+          STAGE: ${{ inputs.mode == 'next' || inputs.mode == 'rebuild' }}
+        run: |
+          gh auth setup-git
+          git push origin HEAD
+          args=(--base main --head "$(git branch --show-current)" --title "chore(mobile): $TITLE" --body-file "$RUNNER_TEMP/body")
+          if [[ $STAGE == true ]]; then
+            args+=(--draft)
+            echo "artifact=staging-apk-$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            printf '\n[Staging builds and APK](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$RUNNER_TEMP/body"
+          fi
+          pr=$(gh pr create "${args[@]}")
+          echo "url=$pr" >> "$GITHUB_OUTPUT"
+          echo "$pr" >> "$GITHUB_STEP_SUMMARY"
       - name: Build staging
-        if: startsWith(inputs.mode, 'staging-') || inputs.mode == 'next' || inputs.mode == 'rebuild'
+        if: startsWith(inputs.mode, 'staging-') || steps.pr.outputs.artifact
         id: apk
         uses: ./.github/actions/mobile-build
         with:
@@ -103,32 +128,26 @@ jobs:
           platform: all
           token: ${{ secrets.EXPO_STAGING_TOKEN }}
           google: ${{ secrets.GOOGLE_STAGING_SERVICE_ACCOUNT }}
-      - if: steps.apk.outputs.apk
+      - if: steps.apk.outcome == 'success'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: staging-apk
+          name: ${{ steps.pr.outputs.artifact || 'staging-apk' }}
           path: ${{ steps.apk.outputs.apk }}
           if-no-files-found: error
       - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
-        if: steps.candidate.outputs.title
-        id: bot
+        if: steps.pr.outputs.artifact
+        id: staged-bot
         with:
           client-id: ${{ vars.MOBILE_APP_CLIENT_ID }}
           private-key: ${{ secrets.MOBILE_APP_PRIVATE_KEY }}
-      - name: Open release PR for two reviewers
-        if: steps.candidate.outputs.title
+      - name: Mark ready for two reviews and enable auto-merge
+        if: steps.pr.outputs.url
         env:
-          GH_TOKEN: ${{ steps.bot.outputs.token }}
-          TITLE: ${{ steps.candidate.outputs.title }}
-          STAGED: ${{ steps.apk.outcome }}
+          GH_TOKEN: ${{ steps.staged-bot.outputs.token || steps.bot.outputs.token }}
+          PR: ${{ steps.pr.outputs.url }}
+          STAGED: ${{ steps.pr.outputs.artifact }}
         run: |
-          gh auth setup-git
-          git push origin HEAD
-          if [[ $STAGED == success ]]; then
-            printf '\n[Staging builds and APK](%s/%s/actions/runs/%s)\n' "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" >> "$RUNNER_TEMP/body"
-          fi
-          pr=$(gh pr create --base main --head "$(git branch --show-current)" --title "chore(mobile): $TITLE" --body-file "$RUNNER_TEMP/body")
-          echo "$pr" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n $STAGED ]]; then gh pr ready "$PR"; fi
           if [[ "${{ vars.MOBILE_RELEASES_ENABLED == 'true' }}" == true ]]; then
-            gh pr merge "$pr" --auto --rebase --match-head-commit "$(git rev-parse HEAD)"
+            gh pr merge "$PR" --auto --rebase --match-head-commit "$(git rev-parse HEAD)"
           fi

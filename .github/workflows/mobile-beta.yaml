@@ -77,7 +77,9 @@ jobs:
 
   play-notes:
     needs: [authorize, build]
-    if: needs.authorize.outputs.platform != 'ios'
+    if: >-
+      !cancelled() && needs.build.result == 'success' &&
+      needs.authorize.outputs.platform != 'ios'
     runs-on: ubuntu-24.04
     environment: mobile-play-internal
     timeout-minutes: 10

@@ -56,8 +56,11 @@ case "$2" in
   */reviews*) echo '[[{"commit_id":"head","state":"APPROVED","user":{"id":1,"login":"a","type":"User"}},{"commit_id":"head","state":"APPROVED","user":{"id":2,"login":"b","type":"User"}}]]' ;;
   */actions/runs/123/artifacts) echo "$ARTIFACTS" ;;
   */files) echo "$FILES" ;;
+  */git/commits/merged) echo "$MERGED" ;;
   */git/commits/*) echo '{"tree":{"sha":"same"}}' ;;
   */commits?sha=*) echo '[{"sha":"${sha}"}]' ;;
+  */contents/${release}?ref=head) echo "$APPROVED_MARKER" ;;
+  */contents/${changelog}?ref=head) echo "$APPROVED_LOG" ;;
   */contents/*) echo '{"encoding":"base64","content":"${Buffer.from(initial).toString('base64')}"}' ;;
   */mobile-beta.yaml/runs*) echo "$RUNS" ;;
   *) exit 99 ;;
@@ -69,6 +72,7 @@ esac
     RUNNER_TEMP: cwd,
     GITHUB_OUTPUT: cwd + '/out',
     GITHUB_RUN_ID: '123',
+    MERGED: '{"tree":{"sha":"same"}}',
     ARTIFACTS: JSON.stringify({
       artifacts: [{name: 'staging-apk-head', expired: false}],
     }),
@@ -121,6 +125,10 @@ test('Android beta changes only the beta marker and requires both reviews', (t) 
     /Two current/
   )
   assert.match(run('authorize-beta'), /platforms=\["android"\]/)
+  assert.throws(
+    () => run('authorize-beta', {MERGED: '{"tree":{"sha":"different"}}'}),
+    /Merged tree differs/
+  )
   assert.throws(() => run('authorize'), /Unexpected release PR files/)
 })
 
@@ -207,11 +215,34 @@ test('promotion rechecks the approved beta, requires fresh reviews and builds on
     () => run('authorize', {...promotion, MOBILE_RELEASE_REVIEWERS: 'a'}),
     /Two current/
   )
-  const output = run('authorize', promotion)
+  const snapshot = (path) =>
+    JSON.stringify({
+      encoding: 'base64',
+      content: Buffer.from(read(path)).toString('base64'),
+    })
+  const approved = {
+    ...promotion,
+    MERGED: '{"tree":{"sha":"different"}}',
+    APPROVED_MARKER: snapshot(release),
+    APPROVED_LOG: snapshot(changelog),
+  }
+  write(
+    changelog,
+    read(changelog).replace('Later change.', 'Even later change.')
+  )
+  const output = run('authorize', approved)
   assert.match(output, new RegExp('source=' + sha))
   assert.match(
     output,
     /builds=\[\{"platform":"android","profile":"productionApk"\}\]/
+  )
+  write(changelog, read(changelog).replace('A feature.', 'Unapproved.'))
+  assert.throws(() => run('authorize', approved), /Promotion differs/)
+  write(release, read(release) + ' ')
+  assert.throws(
+    () =>
+      run('authorize-sync', {...approved, APPROVED_LOG: snapshot(changelog)}),
+    /Promotion differs/
   )
 })
 
@@ -291,7 +322,16 @@ esac
     )
     return read('assignment').trim()
   }
-  assert.ok(distribute({isInternalGroup: true}).endsWith('--group ' + group))
+  const external = {
+    isInternalGroup: false,
+    publicLinkEnabled: true,
+    hasAccessToAllBuilds: null,
+  }
+  assert.ok(
+    distribute({isInternalGroup: true}, [
+      {id: publicGroup, attributes: external},
+    ]).endsWith('--group ' + group)
+  )
   assert.match(read('test-notes'), /--locale en-US --whats-new - A feature/)
   assert.match(read('test-notes'), /--locale cs --whats-new - Nová funkce/)
   assert.ok(
@@ -303,59 +343,87 @@ esac
     () => distribute({isInternalGroup: false, publicLinkEnabled: true}),
     /private TestFlight/
   )
-  assert.throws(
-    () =>
-      distribute({isInternalGroup: true}, [
-        {id: publicGroup, attributes: {hasAccessToAllBuilds: true}},
-      ]),
-    /automatic distribution/
-  )
+  for (const attributes of [
+    {hasAccessToAllBuilds: true},
+    {isInternalGroup: true},
+    {},
+  ])
+    assert.throws(
+      () =>
+        distribute({isInternalGroup: true}, [{id: publicGroup, attributes}]),
+      /automatic distribution/
+    )
 })
 
-test('Play beta notes update only the matching internal build and preserve other fields', (t) => {
-  const {run, read, write, cwd, env} = fixture(t)
-  run('prepare beta-rebuild', {PLATFORM: 'android'})
+function playFixture(t, mode) {
+  const {run, write, read, cwd, env} = fixture(t)
+  const beta = mode === 'beta'
+  if (beta) run('prepare beta-rebuild', {PLATFORM: 'android'})
+  else run('prepare rebuild')
   write(
     'curl',
     `#!/bin/sh
 case "$*" in
   */edits) echo '{"id":"edit"}' ;;
   *"-X PUT"*/tracks/internal) while [ "$1" != -d ]; do shift; done; printf '%s' "$2" > payload ;;
-  */tracks/internal) echo "$TRACK" ;;
+  */tracks/internal) echo "$INTERNAL" ;;
+  */tracks/production) echo "$PRODUCTION" ;;
   *":commit?"*) echo ok ;;
   *) exit 99 ;;
 esac
 `
   )
-  const update = (code) =>
+  const execute = (releases) =>
     execFileSync(
       'bash',
-      [fileURLToPath(new URL('./play.sh', import.meta.url)), 'beta'],
+      [fileURLToPath(new URL('./play.sh', import.meta.url)), mode],
       {
         cwd,
         stdio: 'pipe',
+        encoding: 'utf8',
         env: {
           ...env,
           PLAY_TOKEN: 'test',
           VERSION_CODE: '261200301',
-          TRACK: JSON.stringify({
-            track: 'internal',
-            releases: [
-              {name: 'Keep', versionCodes: [code], status: 'completed'},
-            ],
-          }),
+          INTERNAL: beta ? JSON.stringify({track: 'internal', releases}) : '{}',
+          PRODUCTION: JSON.stringify({track: 'production', releases}),
         },
       }
     )
+  return {execute, read, cwd}
+}
+
+test('Play beta notes update only the matching internal build and preserve other fields', (t) => {
+  const {execute, read, cwd} = playFixture(t, 'beta')
+  const draft = {status: 'draft', versionCodes: ['261200302']}
+  const update = (...codes) =>
+    execute([
+      draft,
+      ...codes.map((code) => ({
+        name: 'Keep',
+        versionCodes: [code],
+        status: 'completed',
+      })),
+    ])
   assert.throws(() => update('261200300'))
+  assert.throws(() => update('261200301', '261200301'))
   assert.ok(!existsSync(cwd + '/payload'))
   update('261200301')
-  const [build] = JSON.parse(read('payload')).releases
+  const [untouched, build] = JSON.parse(read('payload')).releases
+  assert.deepEqual(untouched, draft)
   assert.equal(build.name, 'Keep')
   assert.deepEqual(build.releaseNotes, [
     {language: 'en-US', text: '- A feature.'},
     {language: 'cs-CZ', text: '- Nová funkce.'},
   ])
+})
+
+test('only a completed Play rollout counts as already published', (t) => {
+  const {execute} = playFixture(t, 'production')
+  const publish = (status) => execute([{status, versionCodes: ['261200301']}])
+  assert.match(publish('completed'), /Already on the production track/)
+  for (const status of ['halted', 'inProgress', 'draft'])
+    assert.throws(() => publish(status))
 })
 
 test('stale commit audits cannot prepare a new beta or promotion', (t) => {

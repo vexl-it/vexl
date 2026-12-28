@@ -8,7 +8,10 @@ check_group() {
   asc api GET "/v1/apps/$app/betaGroups" --query 'limit=200' \
     --query 'fields[betaGroups]=isInternalGroup,hasAccessToAllBuilds,publicLinkEnabled' |
     jq -er --arg id "$group" '
-      if .links.next or any(.data[]; .id != $id and .attributes.hasAccessToAllBuilds != false)
+      def isolated:
+        .hasAccessToAllBuilds == false or
+        (.isInternalGroup == false and .hasAccessToAllBuilds == null);
+      if .links.next or any(.data[]; .id != $id and (.attributes | isolated | not))
       then error("Cannot isolate beta. Check automatic distribution on other TestFlight groups")
       else .data[] | select(.id == $id) | .attributes |
         if .isInternalGroup == true then "internal"

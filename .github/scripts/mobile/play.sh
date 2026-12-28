@@ -15,15 +15,16 @@ base="$edits/$edit"
 internal=$(api "$base/tracks/internal")
 if [[ $mode == beta ]]; then
   payload=$(jq -e --arg code "$VERSION_CODE" --argjson notes "$notes" '
-    select(.track == "internal" and (.releases | length) == 1 and
-      .releases[0].status == "completed" and .releases[0].versionCodes == [$code]) |
-    .releases[0].releaseNotes = $notes' <<< "$internal")
+    def target: .status == "completed" and .versionCodes == [$code];
+    select(.track == "internal" and ([.releases[]? | select(target)] | length) == 1) |
+    (.releases[] | select(target) | .releaseNotes) = $notes' <<< "$internal")
   api -X PUT -d "$payload" "$base/tracks/internal" >/dev/null
   api -X POST "$base:commit?changesNotSentForReview=true&changesInReviewBehavior=ERROR_IF_IN_REVIEW" >/dev/null
   exit
 fi
 production=$(api "$base/tracks/production")
-if jq -e --arg code "$VERSION_CODE" 'any(.releases[]?.versionCodes[]; . == $code)' <<< "$production" >/dev/null; then
+if jq -e --arg code "$VERSION_CODE" \
+  'any(.releases[]?; .status == "completed" and any(.versionCodes[]; . == $code))' <<< "$production" >/dev/null; then
   echo "Already on the production track"
   exit 0
 fi

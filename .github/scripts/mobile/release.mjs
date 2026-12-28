@@ -76,6 +76,12 @@ const api = (path, ...args) =>
     })
   )
 
+function fileAt(path, ref) {
+  const file = api('contents/' + path + '?ref=' + ref)
+  if (file.encoding !== 'base64') throw new Error('Cannot read ' + path)
+  return Buffer.from(file.content, 'base64').toString('utf8')
+}
+
 function authorize(path) {
   const ota = path === 'ota'
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
@@ -101,8 +107,10 @@ function authorize(path) {
           p.user.login === MOBILE_RELEASE_BOT)
   )
   if (!pr) throw new Error('Expected the merged, unmodified release PR')
+  const files = ota ? [] : api('pulls/' + pr.number + '/files')
+  const promote = path === marker && !files.some((f) => f.filename === config)
   const tree = (id) => api('git/commits/' + id).tree.sha
-  if (tree(sha) !== tree(pr.head.sha))
+  if (!promote && tree(sha) !== tree(pr.head.sha))
     throw new Error('Merged tree differs from approved revision')
   const reviews = api(
     'pulls/' + pr.number + '/reviews?per_page=100',
@@ -111,8 +119,6 @@ function authorize(path) {
   ).flat()
   checkReviews(reviews, pr.head.sha, MOBILE_RELEASE_REVIEWERS)
   if (ota) return
-  const files = api('pulls/' + pr.number + '/files')
-  const promote = path === marker && !files.some((f) => f.filename === config)
   const expected = new Set([path])
   if (path === marker) expected.add(changelog)
   if (!promote) expected.add(config)
@@ -261,10 +267,7 @@ function prepare(mode, source) {
       if (expected && expected !== sha)
         throw new Error('Beta changed after the notes audit')
       release.betaSha = sha
-      const file = api('contents/' + changelog + '?ref=' + sha)
-      if (file.encoding !== 'base64')
-        throw new Error('Cannot read tested changelog')
-      snapshot = Buffer.from(file.content, 'base64').toString('utf8')
+      snapshot = fileAt(changelog, sha)
     } else {
       release.stagingRun = process.env.GITHUB_RUN_ID
     }
@@ -311,10 +314,17 @@ function authorizeBeta({version, code}) {
 
 function authorizeProduction({version, code}, publishing) {
   const {sha, promote, head} = authorize(marker)
-  const release = JSON.parse(readFileSync(marker, 'utf8'))
+  const raw = readFileSync(marker, 'utf8')
+  const release = JSON.parse(raw)
   if (release.version !== version || release.code !== code)
     throw new Error('Release version mismatch')
-  latest(readFileSync(changelog, 'utf8'), release)
+  const entry = latest(readFileSync(changelog, 'utf8'), release).github
+  if (
+    promote &&
+    (fileAt(marker, head) !== raw ||
+      latest(fileAt(changelog, head), release).github !== entry)
+  )
+    throw new Error('Promotion differs from approved marker or release notes')
   const source = promote ? promotionSource(readBeta(), version, code, sha) : sha
   if (release.betaSha !== (promote ? source : undefined))
     throw new Error('Unexpected beta source')

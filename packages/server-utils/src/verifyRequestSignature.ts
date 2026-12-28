@@ -4,7 +4,10 @@ import {
   UnauthorizedError,
   UnexpectedServerError,
 } from '@vexl-next/domain/src/general/commonErrors'
-import {unixMillisecondsFromNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
+import {
+  unixMillisecondsFromNow,
+  unixMillisecondsNow,
+} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {
   CryptoBoxSignature,
   cryptoBoxVerifySignature,
@@ -53,8 +56,14 @@ export const verifyRequestSignature = ({
     const [timestamp, nonce, signature] = yield* Schema.decodeUnknown(
       SignatureParts
     )(header.split('.')).pipe(Effect.mapError(invalid))
-    if (Math.abs(Date.now() - Number(timestamp)) > maxClockSkewMs)
-      return yield* Effect.fail(invalid())
+    const now = unixMillisecondsNow()
+    if (Math.abs(now - Number(timestamp)) > maxClockSkewMs) {
+      return yield* new UnauthorizedError({
+        status: 401,
+        cause: 'Clock skew',
+        signatureServerTimeMs: now,
+      })
+    }
 
     // Effect's JSON decoder shares the cached text with the middleware.
     const message = requestSignatureMessage({
@@ -85,7 +94,8 @@ export const verifyRequestSignature = ({
       .setIfNotExists(Schema.Literal(true))(
         `request-v2:${sha256(publicKey + ':' + nonce)}`,
         true,
-        {expiresAt: unixMillisecondsFromNow(2 * maxClockSkewMs)}
+        // Cover the full window plus a little drift between Redis and the API.
+        {expiresAt: unixMillisecondsFromNow(2 * maxClockSkewMs + 5_000)}
       )
       .pipe(Effect.mapError(() => UnexpectedServerError.blindError()))
     if (!firstUse) return yield* Effect.fail(invalid())

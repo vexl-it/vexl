@@ -25,7 +25,10 @@ it('binds the JSON body and encoded query and accepts a signed request only once
         HttpClientRequest.appendUrlParam('q', 'a + b'),
         HttpClientRequest.bodyUnsafeJson(body),
         signRequest('test'),
-        Effect.provideService(RequestSigner, cryptoBoxSign(keys.privateKey))
+        Effect.provideService(RequestSigner, {
+          sign: cryptoBoxSign(keys.privateKey),
+          clockOffsetMs: 0,
+        })
       )
       const url = Option.getOrThrow(HttpClientRequest.toUrl(signed))
       const verify = (

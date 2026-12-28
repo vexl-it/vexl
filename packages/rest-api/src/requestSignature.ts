@@ -2,7 +2,7 @@ import {HttpClientError, HttpClientRequest} from '@effect/platform'
 import {getCrypto} from '@vexl-next/cryptography/src/getCrypto'
 import {sha256} from '@vexl-next/cryptography/src/operations/sha'
 import {type CryptoError} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
-import {Context, Effect, Option} from 'effect'
+import {Clock, Context, Effect, Option} from 'effect'
 import {
   HEADER_AUTHORIZATION,
   HEADER_HASH,
@@ -13,7 +13,10 @@ import {
 
 export class RequestSigner extends Context.Tag('VexlRequestSigner')<
   RequestSigner,
-  (message: string) => Effect.Effect<string, CryptoError>
+  {
+    sign: (message: string) => Effect.Effect<string, CryptoError>
+    clockOffsetMs: number
+  }
 >() {}
 
 export function requestSignatureMessage({
@@ -77,7 +80,9 @@ export const signRequest =
       ) {
         return yield* Effect.fail(error())
       }
-      const timestamp = String(Date.now())
+      const timestamp = String(
+        (yield* Clock.currentTimeMillis) + signer.value.clockOffsetMs
+      )
       const nonce = getCrypto().randomBytes(16).toString('hex')
       const message = requestSignatureMessage({
         service,
@@ -88,8 +93,8 @@ export const signRequest =
         timestamp,
         nonce,
       })
-      const signature = yield* signer
-        .value(message)
+      const signature = yield* signer.value
+        .sign(message)
         .pipe(Effect.mapError(error))
       return HttpClientRequest.setHeader(
         request,

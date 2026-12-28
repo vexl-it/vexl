@@ -1,0 +1,109 @@
+# Mobile releases
+
+Run **[Release] Prepare mobile** on `main`. Use `staging-apk` for a standalone
+APK or `staging-only` for an APK and both staging store submissions. These use
+the current version. Store uploads need an unused build number.
+
+For production, choose `next` (next patch or first version of the new UTC
+month) or `rebuild` (same version, next upload number). Enter up to 500
+characters of plain text release notes for all channels. Leave retries at zero
+unless a previous attempt consumed the proposed build number.
+
+1. Prepare commits the version and notes locally. It waits for both staging
+   submissions and the APK before opening a PR. The branch name records the
+   tested commit. Test the staging build linked from the PR.
+2. Two release team members approve that exact revision. Auto-merge uses
+   rebase. If the merged tree differs from staging, publishing stops. Prepare
+   a fresh candidate instead of editing the release branch.
+3. **[Release] Publish approved mobile release** verifies the merged PR, then
+   builds the production AAB, IPA and APK from the merge SHA. EAS submits to
+   Play internal and App Store Connect. Once all three jobs succeed, GitHub
+   publishes the signed APK and Zapstore verifies and publishes the same file.
+   Optional jobs promote to Play production, distribute via TestFlight and
+   submit for Apple notarization. Store review can take longer than the run.
+4. **[Release] Sync notarized mobile release** checks the newest release every
+   four hours or on dispatch. It rechecks approvals, waits for Apple and
+   AltStore processing, uploads the package and opens a FreedomStore PR.
+   Compare the carried-forward permissions with the actual iOS build before
+   merging. Verify the published version at https://source.freedomstore.io/.
+   Finish this step before starting the next release.
+
+## Before enabling production
+
+Leave `MOBILE_RELEASES_ENABLED` unset until the controls below are verified.
+This switch blocks auto-merge and production jobs. Preparation can still upload
+staging builds and open PRs.
+
+- Fix the foreground service declaration for the staging app in Play Console.
+  Confirm the staging profiles have the EAS variables they need. Both staging
+  and production currently select the Expo production environment.
+- Require two approvals from the release team on `main` for changes to
+  `.github/mobile-release.md`, release workflows, actions, scripts and signing
+  configuration. Require passing checks, dismiss stale approvals, disallow
+  force pushes and bypasses, and exclude automation from the team. Protect the
+  release branch namespace against changes by other writers. Allow the
+  preparation App to create its branches and enable auto-merge.
+- Set repository variables `MOBILE_RELEASE_REVIEWERS` to comma-separated
+  human GitHub logins, `MOBILE_RELEASE_BOT` to the preparation App login
+  including `[bot]`, and `MOBILE_APK_SIGNER_SHA256` per [APK setup](zapstore.md).
+  The workflow independently checks approvals. A GitHub environment reviewer
+  list alone only requires one approval.
+- Restrict each release environment below to the `main` branch, disable admin
+  bypass, and store privileged credentials only in the environment that uses
+  them. Restrict release tag creation to the publisher App, block tag changes
+  and enable immutable releases. Limit direct publishing privileges across
+  GitHub, Expo, Apple, Google and AWS.
+- Rotate any shared production-capable tokens. Keep the existing repository
+  `EXPO_TOKEN` limited to previews, remove the old `GOOGLE_SERVICE_ACCOUNT`
+  and verify that neither staging nor previews can sign, submit or update
+  production. Protect Expo credentials and channels. Separate accounts if
+  the existing project cannot enforce that boundary.
+
+| GitHub environment    | Variables                                                                                 | Secrets                                                                          |
+| --------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `mobile-staging`      | `MOBILE_APP_CLIENT_ID`                                                                    | `MOBILE_APP_PRIVATE_KEY`, `EXPO_STAGING_TOKEN`, `GOOGLE_STAGING_SERVICE_ACCOUNT` |
+| `mobile-production`   | `MOBILE_PUBLISH_APP_CLIENT_ID`                                                            | `MOBILE_PUBLISH_APP_PRIVATE_KEY`, `EXPO_PRODUCTION_TOKEN`                        |
+| `zapstore-publishing` |                                                                                           | `NSEC`                                                                           |
+| `mobile-play`         |                                                                                           | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON)                            |
+| `mobile-apple`        | `TESTFLIGHT_GROUP_ID`                                                                     | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                             |
+| `mobile-freedomstore` | `FREEDOMSTORE_APP_CLIENT_ID`, `MOBILE_ADP_ROLE`, `MOBILE_ADP_BUCKET`, `MOBILE_ADP_REGION` | `FREEDOMSTORE_APP_PRIVATE_KEY` and the three ASC secrets with read access        |
+
+Use separate GitHub Apps. Preparation and catalog Apps need contents and
+pull request write access in their respective repositories. The publisher
+only needs contents write in Vexl. Check the EAS production submission
+credentials separately. Limit its Google account to testing tracks.
+
+## Optional distribution jobs
+
+Enable each repository variable with the string `true` after testing the
+integration. With all three off, production stops at internal Play, App Store
+Connect, GitHub and Zapstore.
+
+- `MOBILE_PLAY_ENABLED` promotes the exact internal version to a **full
+  production rollout**. Keep it off for manual or phased rollouts. Check Play
+  Console for pending unrelated changes and managed publishing holds.
+- `MOBILE_APPLE_ENABLED` requires the existing external TestFlight group, beta
+  metadata, compliance answers and AltStore marketplace setup. Verify the
+  App Store Connect key can submit for beta review and notarization.
+- `MOBILE_FREEDOMSTORE_ENABLED` assumes AltStore marketplace notifications,
+  a ZIP package with the original manifest, signature and IPA assets, and an
+  S3 origin serving `https://releases.vexl.it/ios/<package-id>/`. Verify those
+  assumptions with a notarized build. Scope AWS OIDC trust to
+  `repo:vexl-it/vexl:environment:mobile-freedomstore` and restrict writes to
+  the iOS prefix. Require catalog validation and review in the other repo.
+
+## Recovery
+
+Re-run failed publication jobs only. Check EAS and the stores before retrying
+an upload. If a number was consumed, prepare a rebuild or increment retries
+on an unmerged candidate. Never replace a published APK or move its tag.
+If a catalog push succeeded but PR creation failed, open the PR from the
+existing `release/vexl-<code>` branch. Check the catalog deployment after merge
+because unrelated app URLs can fail the downstream check.
+
+Emergency OTA stays separate. The production dispatch requires a merged
+`release/ota-*` PR at the tip of `main` with the same two approvals, a reason
+and confirmation. Use environment-specific `EXPO_OTA_TOKEN` credentials in
+`ota-staging` and `ota-production`. Keep production OTA disabled until a
+separate signing path has been verified. This workflow does not provision
+the private key that also signs the analytics relay configuration.

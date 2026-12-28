@@ -1,29 +1,33 @@
-# Publishing to Zapstore
+# Publishing the mobile APK
 
-Run **[Release] Zapstore** from the `main` branch in GitHub Actions to publish the
-latest stable GitHub release containing a production APK. Dispatches from other
-branches or tags skip the publishing job. The publisher selects assets matching
-`vexl-production-*.apk` and uses the metadata in `apps/mobile/zapstore.yaml`.
-Drafts and prereleases are excluded.
+The approved mobile release publishes the signed production APK on GitHub, then
+passes the same artifact to Zapstore. Both jobs check the Android signing
+certificate, package name, version and build number. The tag
+`v<VERSION>_<VERSION_CODE>` must point to the build commit, and the release
+notes must match `.github/mobile-release.md`.
 
-The publishing job uses the `zapstore-publishing` environment and waits for its
-required approval before accessing the `NSEC` environment secret. Use an
-`nsec1...` or 64-character hex private key belonging to
-Vexl's Zapstore publisher identity. This signs the listing and release events;
-the APK keeps its existing Android signature.
+## One-time setup
 
-Configure the environment to allow only the `main` branch, require a publishing
-reviewer, prevent self-review, and disable administrator bypass. Store `NSEC`
-only in this environment; remove any repository-level copy so another workflow
-cannot access it without these protections.
+- Set the repository variable `MOBILE_APK_SIGNER_SHA256` to the 64 hex digits
+  of the production APK certificate fingerprint. Verify it against a known
+  good standalone APK with `apksigner verify --print-certs`. Google Play may
+  use a different signing key for its installs.
+- Restrict `mobile-production` and `zapstore-publishing` to `main`. Protect
+  release tags and enable immutable releases. Keep release approval rules
+  enforced on the release PR. GitHub only requires one of an environment's
+  listed reviewers to approve.
+- Store `NSEC` only in `zapstore-publishing`. Use the Vexl publisher's
+  `nsec1...` or 64-character hex private key. This signs the Zapstore listing
+  and release events. The Android signature stays intact.
 
-The workflow runs manually, serializes publishes, and requires only read access
-to GitHub contents. Uploads and signed events go to Zapstore's default CDN and
-relay. The pinned `zsp` binary is checked against its SHA-256 digest before use.
+## Recovery
 
-To check release discovery and APK parsing locally without publishing, install
-[zsp](https://github.com/zapstore/zsp) and run:
+Re-run failed jobs on the approved run. The GitHub job can resume an empty
+draft, finish a draft with the verified APK or accept an identical published
+release. It stops on conflicting tags, notes or assets. Investigate any
+mismatch before retrying.
 
-```sh
-zsp publish --check apps/mobile/zapstore.yaml
-```
+The Zapstore job verifies the published asset digest against the local APK
+and checks the pinned publisher binary before signing. It uses
+`apps/mobile/zapstore.yaml` for metadata and explicitly supplies the approved
+APK and notes, even if a newer GitHub release exists.

@@ -1,0 +1,144 @@
+name: "[Release] Sync notarized mobile release"
+on:
+  schedule:
+    - cron: "23 */4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+concurrency: mobile-freedomstore
+
+jobs:
+  sync:
+    if: >-
+      github.repository == 'vexl-it/vexl' && github.ref == 'refs/heads/main' &&
+      vars.MOBILE_RELEASES_ENABLED == 'true' && vars.MOBILE_FREEDOMSTORE_ENABLED == 'true'
+    environment: mobile-freedomstore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: read
+      id-token: write
+    steps:
+      - name: Find the latest release commit
+        id: source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits?sha=$GITHUB_SHA&path=.github/mobile-release.md&per_page=1" --jq '.[0].sha // empty')
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        if: steps.source.outputs.sha
+        with:
+          ref: ${{ steps.source.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24.x
+      - name: Check release approval
+        id: check
+        if: steps.source.outputs.sha
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MOBILE_RELEASE_BOT: ${{ vars.MOBILE_RELEASE_BOT }}
+          MOBILE_RELEASE_REVIEWERS: ${{ vars.MOBILE_RELEASE_REVIEWERS }}
+          MOBILE_RELEASES_ENABLED: ${{ vars.MOBILE_RELEASES_ENABLED }}
+        run: |
+          node .github/scripts/mobile/release.mjs authorize
+      - name: Skip existing catalog entries or PRs
+        if: steps.source.outputs.sha
+        id: pending
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CODE: ${{ steps.check.outputs.code }}
+        run: |
+          repo=freedomstore/freedomstore
+          latest=$(gh api "repos/$repo/contents/altstore-source.json" -H 'Accept: application/vnd.github.raw+json' |
+            jq -er '.apps[] | select(.bundleIdentifier=="it.vexl.next") | .versions[0].buildVersion')
+          [[ "$latest" =~ ^[0-9]+$ ]]
+          if (( latest >= CODE )); then exit 0; fi
+          branch="release/vexl-$CODE"
+          count=$(gh api "repos/$repo/pulls?state=open&head=freedomstore:$branch" --jq length)
+          if [[ $count == 0 ]]; then echo "branch=$branch" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.pending.outputs.branch
+        run: bash .github/scripts/mobile/install-asc.sh
+      - id: apple
+        if: steps.pending.outputs.branch
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          VERSION_CODE: ${{ steps.check.outputs.code }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY_B64: ${{ secrets.ASC_PRIVATE_KEY_B64 }}
+        run: bash .github/scripts/mobile/apple.sh package
+      - name: Download the processed AltStore package
+        id: download
+        if: steps.apple.outputs.package
+        env:
+          PACKAGE: ${{ steps.apple.outputs.package }}
+        run: |
+          url=$(curl -fsS --retry 3 "https://api.altstore.io/adps/$PACKAGE" | jq -r '.downloadURL // empty')
+          if [[ -z "$url" ]]; then echo 'Waiting for AltStore processing'; exit 0; fi
+          curl --proto '=https' -fsSL --retry 3 "$url" -o package.zip
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        if: steps.download.outputs.ready
+        with:
+          repository: freedomstore/freedomstore
+          path: catalog
+          persist-credentials: false
+      - name: Verify package identity and generate the catalog entry
+        if: steps.download.outputs.ready
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+          VERSION_CODE: ${{ steps.check.outputs.code }}
+          PUBLIC_URL: https://releases.vexl.it/ios/${{ steps.apple.outputs.package }}/
+        run: python3 .github/scripts/mobile/freedomstore.py catalog/altstore-source.json
+      - uses: aws-actions/configure-aws-credentials@254c19bd240aabef8777f48595e9d2d7b972184b # v6
+        if: steps.download.outputs.ready
+        with:
+          role-to-assume: ${{ vars.MOBILE_ADP_ROLE }}
+          aws-region: ${{ vars.MOBILE_ADP_REGION }}
+          output-env-credentials: false
+          output-credentials: true
+        id: aws
+      - name: Upload assets before the unmodified manifest
+        if: steps.download.outputs.ready
+        env:
+          AWS_ACCESS_KEY_ID: ${{ steps.aws.outputs.aws-access-key-id }}
+          AWS_SECRET_ACCESS_KEY: ${{ steps.aws.outputs.aws-secret-access-key }}
+          AWS_SESSION_TOKEN: ${{ steps.aws.outputs.aws-session-token }}
+          AWS_REGION: ${{ vars.MOBILE_ADP_REGION }}
+          BUCKET: ${{ vars.MOBILE_ADP_BUCKET }}
+          PACKAGE: ${{ steps.apple.outputs.package }}
+        run: |
+          target="s3://${BUCKET:?}/ios/$PACKAGE/"
+          aws s3 cp adp/ "$target" --recursive --exclude manifest.json --only-show-errors
+          aws s3 cp adp/manifest.json "$target" --content-type application/json
+          curl -fsS --retry 3 "https://releases.vexl.it/ios/$PACKAGE/manifest.json" | cmp adp/manifest.json -
+      - uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3
+        if: steps.download.outputs.ready
+        id: catalog
+        with:
+          client-id: ${{ vars.FREEDOMSTORE_APP_CLIENT_ID }}
+          private-key: ${{ secrets.FREEDOMSTORE_APP_PRIVATE_KEY }}
+          owner: freedomstore
+          repositories: freedomstore
+      - name: Open catalog PR for permission and manifest checks
+        if: steps.download.outputs.ready
+        working-directory: catalog
+        env:
+          GH_TOKEN: ${{ steps.catalog.outputs.token }}
+          BRANCH: ${{ steps.pending.outputs.branch }}
+          VERSION: ${{ steps.check.outputs.version }}
+          CODE: ${{ steps.check.outputs.code }}
+        run: |
+          gh auth setup-git
+          git switch -c "$BRANCH"
+          git add altstore-source.json
+          git -c user.name='GitHub Actions' -c user.email='actions@github.com' commit -m "Release Vexl $VERSION ($CODE)"
+          git push origin HEAD
+          gh pr create --base main --head "$BRANCH" --title "Release Vexl $VERSION ($CODE)" \
+            --body "Check the carried-forward app permissions against the notarized build before merging. Source: https://github.com/vexl-it/vexl/releases/tag/v${VERSION}_${CODE}"

@@ -90,7 +90,9 @@ Keep tester names, contact details and confidential notes out of the PR.
    approvals. Beta runs leave Unreleased intact. Promotion removes only
    entries present at the tested commit and keeps newer entries pending.
    If a tested bullet changed, reconcile it before retrying. The production
-   workflow rechecks the successful beta run, builds the standalone APK from
+   workflow checks that the approved marker and finalized notes still match
+   even if unrelated changes landed on `main` during review. It rechecks the
+   successful beta run, builds the standalone APK from
    that commit and tags it. Enabled store jobs reuse the exact Play and Apple
    builds without another upload. Check the production switches below before
    promoting.
@@ -143,6 +145,11 @@ Preparation can still upload staging builds and open PRs.
   force pushes and bypasses, and exclude automation from the team. Protect the
   release branch namespace against changes by other writers. Allow the
   preparation App to create its branches and enable auto-merge.
+- Require branches to be up to date before merging to `main`. Beta, direct
+  production and OTA build from the merged revision and refuse to publish if
+  its tree differs from the approved one. If a bot PR falls behind, close it
+  and prepare a fresh candidate instead of pushing to the bot branch. This
+  branch rule also applies to promotions even though they use a pinned commit.
 - Set repository variables `MOBILE_RELEASE_REVIEWERS` to comma-separated
   human GitHub logins, `MOBILE_RELEASE_BOT` to the preparation App login
   including `[bot]`, and `MOBILE_APK_SIGNER_SHA256` per [APK setup](zapstore.md).

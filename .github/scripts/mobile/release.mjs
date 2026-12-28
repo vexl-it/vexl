@@ -4,11 +4,11 @@ import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {
   betaPath,
   changelog,
-  marker,
   finalize,
   formatPreview,
   fromInputs,
   latest,
+  marker,
   render,
 } from './changelog.mjs'
 
@@ -87,11 +87,7 @@ function authorize(path) {
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
     encoding: 'utf8',
   }).trim()
-  const {
-    MOBILE_RELEASE_BOT,
-    MOBILE_RELEASE_REVIEWERS,
-    MOBILE_RELEASES_ENABLED,
-  } = process.env
+  const {MOBILE_RELEASE_REVIEWERS, MOBILE_RELEASES_ENABLED} = process.env
   if (MOBILE_RELEASES_ENABLED !== 'true')
     throw new Error('Mobile publishing is disabled')
   const pr = api('commits/' + sha + '/pulls').find(
@@ -104,7 +100,8 @@ function authorize(path) {
         ? p.head.ref.startsWith('release/ota-')
         : p.head.ref === 'release/mobile-' + p.head.sha &&
           p.user.type === 'Bot' &&
-          p.user.login === MOBILE_RELEASE_BOT)
+          p.user.id === 374721416 &&
+          p.user.login === 'vexl-mobile-prepare[bot]')
   )
   if (!pr) throw new Error('Expected the merged, unmodified release PR')
   const files = ota ? [] : api('pulls/' + pr.number + '/files')
@@ -249,7 +246,11 @@ function prepare(mode, source) {
   } else {
     const current = readFileSync(changelog, 'utf8')
     let snapshot = current
-    const release = {version, code, date: new Date().toISOString().slice(0, 10)}
+    const release = {
+      version,
+      code,
+      date: new Date().toISOString().slice(0, 10),
+    }
     if (promote) {
       if (BETA_CODE !== String(code))
         throw new Error('Enter the current beta build number')

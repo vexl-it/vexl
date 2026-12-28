@@ -37,6 +37,12 @@ const release = '.github/mobile-release.json'
 const changelog = 'apps/mobile/CHANGELOG.md'
 const initial = '# Changelog\n\n## [Unreleased]\n\n- A feature.\n'
 const sha = 'a'.repeat(40)
+const githubFile = (text) =>
+  JSON.stringify({
+    encoding: 'base64',
+    content: Buffer.from(text).toString('base64'),
+  })
+const reviewers = (ids) => githubFile(JSON.stringify(ids))
 const bot = {type: 'Bot', id: 374721416, login: 'vexl-mobile-prepare[bot]'}
 const releasePR = {
   number: 1,
@@ -73,9 +79,10 @@ case "$2" in
   */git/commits/merged) echo "$MERGED" ;;
   */git/commits/*) echo '{"tree":{"sha":"same"}}' ;;
   */commits?sha=*) echo '[{"sha":"${sha}"}]' ;;
+  */contents/.github/scripts/mobile/reviewers.json?ref=refs/heads/main) echo "$REVIEWERS" ;;
   */contents/${release}?ref=head) echo "$APPROVED_MARKER" ;;
   */contents/${changelog}?ref=head) echo "$APPROVED_LOG" ;;
-  */contents/*) echo '{"encoding":"base64","content":"${Buffer.from(initial).toString('base64')}"}' ;;
+  */contents/*) echo '${githubFile(initial)}' ;;
   */mobile-beta.yaml/runs*) echo "$RUNS" ;;
   *) exit 99 ;;
 esac
@@ -91,7 +98,7 @@ esac
       artifacts: [{name: 'staging-apk-head', expired: false}],
     }),
     PULLS: JSON.stringify([releasePR]),
-    MOBILE_RELEASE_REVIEWERS: 'a,b',
+    REVIEWERS: reviewers([1, 2]),
     MOBILE_RELEASES_ENABLED: 'true',
     MOBILE_BETA_GROUPS: groups,
     TESTFLIGHT_GROUP_ID: publicGroup,
@@ -134,6 +141,24 @@ test('only the registered preparation bot can author a release PR', (t) => {
   }
 })
 
+test('production OTA refuses removed reviewers and missing reviewer data', (t) => {
+  const {run} = fixture(t)
+  const ota = {
+    PULLS: JSON.stringify([
+      {...releasePR, head: {...releasePR.head, ref: 'release/ota-fix'}},
+    ]),
+  }
+  assert.match(run('authorize-ota', ota), /version=26.12.3/)
+  assert.throws(
+    () => run('authorize-ota', {...ota, REVIEWERS: reviewers([1, 3])}),
+    /Two current/
+  )
+  assert.throws(
+    () => run('authorize-ota', {...ota, REVIEWERS: '{}'}),
+    /Cannot read/
+  )
+})
+
 test('Android beta changes only the beta marker and requires both reviews', (t) => {
   const {run, cwd, read} = fixture(t)
   run('prepare beta-rebuild', {PLATFORM: 'android'})
@@ -144,7 +169,11 @@ test('Android beta changes only the beta marker and requires both reviews', (t) 
   )
   assert.ok(!existsSync(cwd + '/' + release))
   assert.throws(
-    () => run('authorize-beta', {MOBILE_RELEASE_REVIEWERS: 'a'}),
+    () =>
+      run('authorize-beta', {
+        REVIEWERS: reviewers([1, 3]),
+        MOBILE_RELEASE_REVIEWERS: 'a,b',
+      }),
     /Two current/
   )
   assert.match(run('authorize-beta'), /platforms=\["android"\]/)
@@ -232,14 +261,10 @@ test('promotion rechecks the approved beta, requires fresh reviews and builds on
   assert.match(read('body'), /## GitHub release/)
   assert.doesNotMatch(read('body'), /Later change/)
   assert.throws(
-    () => run('authorize', {...promotion, MOBILE_RELEASE_REVIEWERS: 'a'}),
+    () => run('authorize', {...promotion, REVIEWERS: reviewers([1, 3])}),
     /Two current/
   )
-  const snapshot = (path) =>
-    JSON.stringify({
-      encoding: 'base64',
-      content: Buffer.from(read(path)).toString('base64'),
-    })
+  const snapshot = (path) => githubFile(read(path))
   const approved = {
     ...promotion,
     MERGED: '{"tree":{"sha":"different"}}',
@@ -295,6 +320,10 @@ test('direct production still builds both stores and an APK after a beta', (t) =
   }
   assert.throws(() => run('authorize', missing), /Missing staging APK/)
   assert.match(run('authorize-sync', missing), /source=merged/)
+  assert.throws(
+    () => run('authorize-sync', {...approval, REVIEWERS: reviewers([1, 3])}),
+    /Two current/
+  )
   const result = run('authorize', approval)
   assert.match(result, /source=merged/)
   assert.match(result, /code=261200302/)

@@ -29,7 +29,6 @@ jobs:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
-          MOBILE_RELEASE_REVIEWERS: ${{ vars.MOBILE_RELEASE_REVIEWERS }}
           MOBILE_RELEASES_ENABLED: ${{ vars.MOBILE_RELEASES_ENABLED }}
         run: node .github/scripts/mobile/release.mjs authorize
 

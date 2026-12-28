@@ -21,31 +21,16 @@ import {
   type AppSource,
   type VexlAppMetaHeader,
 } from './commonHeaders'
-import {
-  HEADER_ADMIN_TOKEN,
-  HEADER_HASH,
-  HEADER_PUBLIC_KEY,
-  HEADER_SIGNATURE,
-} from './constants'
+import {sensitiveHeaders} from './constants'
+import {signRequest} from './requestSignature'
 import {type LoggingFunction} from './utils'
 
 function stripSensitiveHeaders(headers: Headers.Headers): Headers.Headers {
-  if (!headers) return headers
-
-  const {
-    [HEADER_ADMIN_TOKEN]: adminToken,
-    [HEADER_HASH]: h,
-    [HEADER_PUBLIC_KEY]: pk,
-    [HEADER_SIGNATURE]: sig,
-    ...rest
-  } = headers
-  return {
-    ...rest,
-    [HEADER_ADMIN_TOKEN]: adminToken != null ? '[stripped]' : 'undefined',
-    [HEADER_HASH]: h != null ? '[stripped]' : 'undefined',
-    [HEADER_PUBLIC_KEY]: pk != null ? '[stripped]' : 'undefined',
-    [HEADER_SIGNATURE]: sig != null ? '[stripped]' : 'undefined',
+  const redacted = {...headers}
+  for (const name of sensitiveHeaders) {
+    if (name in redacted) redacted[name] = '[stripped]'
   }
+  return redacted
 }
 
 function stripSensitiveUrlParams(params: unknown): string {
@@ -273,10 +258,11 @@ export function createClientInstance<
   }
 
   return HttpApiClient.make(api, {
-    baseUrl: url,
-    transformClient: makeClient({
-      loggingFunction,
-      vexlAppMetaHeader,
-    }),
+    transformClient: (client) =>
+      client.pipe(
+        makeClient({loggingFunction, vexlAppMetaHeader}),
+        HttpClient.mapRequest(HttpClientRequest.prependUrl(url)),
+        HttpClient.mapRequestEffect(signRequest(api.identifier))
+      ),
   })
 }

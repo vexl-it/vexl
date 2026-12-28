@@ -1,6 +1,6 @@
 import * as NodeHttpServer from '@effect/platform-node/NodeHttpServer'
 import {type HttpClient} from '@effect/platform/HttpClient'
-import {HttpApiBuilder} from '@effect/platform/index'
+import {HttpApiBuilder, type HttpServer} from '@effect/platform/index'
 import {type DashboardReportsService} from '@vexl-next/server-utils/src/DashboardReportsService'
 import {type MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
 import {type RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
@@ -28,6 +28,7 @@ export type MockedContexts =
   | DashboardReportsService
   | MetricsClientService
   | HttpClient
+  | HttpServer.HttpServer
   | TestRequestHeaders
   | RateLimitingService
   | VerificationStateDbService

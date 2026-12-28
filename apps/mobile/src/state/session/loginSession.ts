@@ -1,6 +1,7 @@
 import {type LoginSessionId} from '@vexl-next/domain/src/general/LoginSessionId.brand'
 import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {
+  cryptoBoxSign,
   ecdsaSignE,
   type CryptoError,
 } from '@vexl-next/generic-utils/src/effect-helpers/crypto'
@@ -8,6 +9,7 @@ import {
   loginSessionProofMessage,
   type LoginSessionProof,
 } from '@vexl-next/rest-api/src/services/contact/contracts'
+import {type GetUserSessionCredentials} from '@vexl-next/rest-api/src/UserSessionCredentials.brand'
 import {Effect} from 'effect'
 import {type SessionV2} from '../../brands/Session.brand'
 
@@ -37,3 +39,10 @@ export const loginSessionWithProof = (
       }))
     )
   })
+
+export const credentialsForSession = (
+  session: SessionV2
+): ReturnType<GetUserSessionCredentials> => ({
+  ...session.sessionCredentials,
+  signRequest: cryptoBoxSign(session.keyPairV2.privateKey),
+})

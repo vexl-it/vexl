@@ -6,6 +6,7 @@ import {Effect, Option} from 'effect'
 import {type Getter} from 'jotai'
 import {apiEnv, platform} from '.'
 import {type SessionV2} from '../brands/Session.brand'
+import {credentialsForSession} from '../state/session/loginSession'
 import {appSource, version, versionCode} from '../utils/environment'
 import {translationAtom} from '../utils/localization/I18nProvider'
 import {isDeveloperAtom} from '../utils/preferences'
@@ -25,7 +26,7 @@ export const contactApiForSession = (
       clientVersion: versionCode,
       clientSemver: version,
       url: apiEnv.contactMs,
-      getUserSessionCredentials: () => session.sessionCredentials,
+      getUserSessionCredentials: () => credentialsForSession(session),
       appSource,
       language: get(translationAtom).t('localeName'),
       isDeveloper: get(isDeveloperAtom),

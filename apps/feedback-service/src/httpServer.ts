@@ -13,7 +13,6 @@ import {RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
 import {rateLimitingMiddlewareLayer} from '@vexl-next/server-utils/src/RateLimiting/rateLimitngMiddlewareLayer'
 import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
-import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
 import {Layer} from 'effect'
 import {cryptoConfig, healthServerPortConfig} from './configs'
 import DbLayer from './db/layer'
@@ -29,7 +28,6 @@ const FeedbackLive = HttpApiBuilder.group(
 export const ApiLive = HttpApiBuilder.api(FeedbackApiSpecification).pipe(
   Layer.provide(FeedbackLive),
   Layer.provide(FeedbackDbService.Live),
-  Layer.provide(ServerSecurityMiddlewareLive),
   Layer.provide(rateLimitingMiddlewareLayer(FeedbackApiSpecification))
 )
 

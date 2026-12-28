@@ -14,13 +14,16 @@ import * as O from 'fp-ts/Option'
 import {atom} from 'jotai'
 import {apiAtom, apiEnv, platform} from '../../../api'
 import {contactApiForSession} from '../../../api/contactApiForSession'
-import {type Session, type SessionV2} from '../../../brands/Session.brand'
+import {type SessionV2} from '../../../brands/Session.brand'
 import {defaultCurrencyBaseOnCountryCodeActionAtom} from '../../../state/defaultCurrencyBaseOnCountryCodeActionAtom'
 import {initializeKeyDerivationCountersActionAtom} from '../../../state/keyDerivation'
 import {acceptLegalDocumentsAtLoginActionAtom} from '../../../state/legalDocumentsUpdate'
 import {createVexlSecretAndSessionTokenActionAtom} from '../../../state/notifications/actions/createVexlSecretAndSessionTokenActionAtom'
 import {sessionAtom} from '../../../state/session'
-import {loginSessionWithProof} from '../../../state/session/loginSession'
+import {
+  credentialsForSession,
+  loginSessionWithProof,
+} from '../../../state/session/loginSession'
 import {upgradeSession} from '../../../state/session/upgradeSession'
 import {
   reportExistingAccountActionAtom,
@@ -102,14 +105,14 @@ const handleUserCreationActionAtom = atom(
 
 const deleteUserAndResetFlowActionAtom = atom(
   null,
-  (get, set, {session}: {session: Session}) => {
+  (get, set, {session}: {session: SessionV2}) => {
     return user
       .api({
         platform,
         clientSemver: version,
         clientVersion: versionCode,
         url: apiEnv.userMs,
-        getUserSessionCredentials: () => session.sessionCredentials,
+        getUserSessionCredentials: () => credentialsForSession(session),
         isDeveloper: get(isDeveloperAtom),
         language: get(translationAtom).t('localeName'),
         appSource,

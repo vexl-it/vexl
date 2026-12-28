@@ -13,12 +13,14 @@ import {
   DUMMY_KEY,
   createDummyAuthHeaders,
 } from '@vexl-next/server-utils/src/tests/createDummyAuthHeaders'
-import {Effect} from 'effect'
+import {Clock, Effect} from 'effect'
 import {runPromiseInMockedEnvironment} from '../utils/runPromiseInMockedEnvironment'
 
 process.env.REQUIRE_SIGNATURE_V2 = 'true'
 
 it('requires the current key for enrollment and V2 for subsequent requests', async () => {
+  const phoneClock = Clock.make()
+  phoneClock.unsafeCurrentTimeMillis = () => Date.now() + 2 * 60 * 60 * 1000
   await runPromiseInMockedEnvironment(
     Effect.gen(function* () {
       const {address} = yield* HttpServer.HttpServer
@@ -40,7 +42,7 @@ it('requires the current key for enrollment and V2 for subsequent requests', asy
       }
       const keys = yield* generateV2KeyPair()
       const v1Sign = ecdsaSignE(DUMMY_KEY.privateKeyPemBase64)
-      const v2Sign = cryptoBoxSign(keys.privateKey)
+      const v2Sign = jest.fn(cryptoBoxSign(keys.privateKey))
       const enrollment = yield* api({
         ...options,
         platform: 'IOS',
@@ -54,7 +56,7 @@ it('requires the current key for enrollment and V2 for subsequent requests', asy
       const payload = {
         challenge,
         publicKeyV2,
-        signature: yield* v2Sign(challenge),
+        signature: yield* cryptoBoxSign(keys.privateKey)(challenge),
       }
       const unsigned = yield* api({
         ...options,
@@ -81,6 +83,8 @@ it('requires the current key for enrollment and V2 for subsequent requests', asy
       const read = client.getBackupPublicKey()
       const first = yield* read
       expect(yield* read).toEqual(first)
-    }).pipe(Effect.provide(FetchHttpClient.layer))
+      // One clock correction on the first read, then the same offset works.
+      expect(v2Sign).toHaveBeenCalledTimes(3)
+    }).pipe(Effect.provide(FetchHttpClient.layer), Effect.withClock(phoneClock))
   )
 })

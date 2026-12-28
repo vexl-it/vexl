@@ -52,6 +52,7 @@ export class UnauthorizedError extends Schema.TaggedError<UnauthorizedError>(
 )('UnauthorizedError', {
   cause: Schema.Unknown,
   status: Schema.Literal(401),
+  signatureServerTimeMs: Schema.optional(UnixMilliseconds),
   message: Schema.optionalWith(Schema.String, {
     default: () => 'Unauthorized error',
   }),

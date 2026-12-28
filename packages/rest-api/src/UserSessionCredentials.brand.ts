@@ -22,5 +22,5 @@ export const UserSessionCredentialsV2 = Schema.Struct({
 export type UserSessionCredentials = typeof UserSessionCredentials.Type
 
 export type GetUserSessionCredentials = () => UserSessionCredentials & {
-  signRequest?: typeof RequestSigner.Service
+  signRequest?: typeof RequestSigner.Service.sign
 }

@@ -7,7 +7,7 @@ import {
 } from '@vexl-next/domain/src/general/commonErrors'
 import {HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
 import {EcdsaSignature} from '@vexl-next/generic-utils/src/effect-helpers/EcdsaSignature.brand'
-import {Context, Effect, Schema} from 'effect'
+import {Clock, Context, Effect, Schema} from 'effect'
 import {CommonHeaders} from './commonHeaders'
 import {
   HEADER_AUTHORIZATION,
@@ -77,12 +77,12 @@ export const makeCommonAndSecurityHeaders = (
  * inside the returned effect instead of a synchronous exception in whatever
  * code builds the request.
  */
-export const makeRequestWithCommonAndSecurityHeaders =
-  (
-    getUserSessionCredentials: GetUserSessionCredentials,
-    commonHeaders: CommonHeaders
-  ) =>
-  <A, E, R>(
+export const makeRequestWithCommonAndSecurityHeaders = (
+  getUserSessionCredentials: GetUserSessionCredentials,
+  commonHeaders: CommonHeaders
+) => {
+  let clockOffsetMs = 0
+  return <A, E, R>(
     makeRequest: (
       headers: typeof CommonAndSecurityHeaders.Type
     ) => Effect.Effect<A, E, R>
@@ -97,7 +97,25 @@ export const makeRequestWithCommonAndSecurityHeaders =
           ...sensitiveHeaders,
         ])
       )
-      return credentials.signRequest
-        ? Effect.provideService(request, RequestSigner, credentials.signRequest)
-        : request
+      const sign = credentials.signRequest
+      if (!sign) return request
+
+      const send = (): Effect.Effect<A, E, R> =>
+        Effect.provideService(request, RequestSigner, {sign, clockOffsetMs})
+      return send().pipe(
+        Effect.catchAll((error) =>
+          Effect.gen(function* () {
+            // Only a clock rejection from middleware, before the handler ran, is safe to retry.
+            if (
+              !(error instanceof UnauthorizedError) ||
+              error.signatureServerTimeMs === undefined
+            )
+              return yield* Effect.fail(error)
+            clockOffsetMs =
+              error.signatureServerTimeMs - (yield* Clock.currentTimeMillis)
+            return yield* send()
+          })
+        )
+      )
     })
+}

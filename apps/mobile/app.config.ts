@@ -308,7 +308,6 @@ export default {
           'useFrameworks': 'static',
         },
         'android': {
-          'targetSdkVersion': 36,
           'enableMinifyInReleaseBuilds': false,
           'packagingOptions': {
             'pickFirst': [

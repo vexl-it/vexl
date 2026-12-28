@@ -10,9 +10,8 @@ export function rsaSha256Sign({
 }): string {
   const sign = getCrypto().createSign('SHA256')
   sign.update(Buffer.from(message, 'utf8'))
-  sign.end()
 
-  return sign.sign(Buffer.from(privateKeyPem, 'utf8')).toString('base64')
+  return sign.sign(privateKeyPem).toString('base64')
 }
 
 export function rsaSha256Verify({
@@ -26,10 +25,6 @@ export function rsaSha256Verify({
 }): boolean {
   const verify = getCrypto().createVerify('SHA256')
   verify.update(Buffer.from(message, 'utf8'))
-  verify.end()
 
-  return verify.verify(
-    Buffer.from(publicKeyPem, 'utf8'),
-    Buffer.from(signature, 'base64')
-  )
+  return verify.verify(publicKeyPem, Buffer.from(signature, 'base64'))
 }

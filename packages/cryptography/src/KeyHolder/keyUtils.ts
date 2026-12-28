@@ -23,14 +23,13 @@ function decodeBase64Url(string: string): Buffer {
   return Buffer.from(urlUnsafe, 'base64')
 }
 
-function base64pemKeyToUtf8(
+export function base64pemKeyToUtf8(
   key: PrivateKeyPemBase64 | PublicKeyPemBase64
 ): string {
   return Buffer.from(key, 'base64').toString('utf-8')
 }
 
-// On mobile createECDH comes from crypto-browserify (elliptic), which is far
-// slower on Hermes than noble.
+// Unlike createECDH on mobile, noble rejects private keys outside the curve order.
 export function publicRawFromPrivateRaw(
   privateKeyRaw: Buffer,
   curve: Curve

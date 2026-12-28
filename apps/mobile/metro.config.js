@@ -48,13 +48,11 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   }
 
   if (moduleName === 'crypto' || moduleName === 'node:crypto') {
-    // return require.resolve(path.resolve(projectRoot, 'merged-crypto'))
-
-    return {
-      filePath: path.resolve(projectRoot, 'merged-crypto.js'),
-      type: 'sourceFile',
-    }
-    // return require.resolve(path.resolve(projectRoot, 'merged-crypto'))
+    return context.resolveRequest(
+      context,
+      'react-native-quick-crypto',
+      platform
+    )
   }
 
   if (moduleName === 'stream') {
@@ -80,14 +78,6 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   //   return context.resolveRequest(
   //     context,
   //     '@craftzdog/react-native-buffer',
-  //     platform
-  //   )
-  // }
-
-  // if (moduleName === 'brorand') {
-  //   return context.resolveRequest(
-  //     context,
-  //     '@vexl-next/fix-brorand-for-expo',
   //     platform
   //   )
   // }

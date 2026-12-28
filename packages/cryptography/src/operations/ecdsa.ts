@@ -3,6 +3,7 @@ import {
   type PrivateKeyPemBase64,
   type PublicKeyPemBase64,
 } from '../KeyHolder/brands'
+import {base64pemKeyToUtf8} from '../KeyHolder/keyUtils'
 
 export function ecdsaSign({
   challenge,
@@ -14,9 +15,8 @@ export function ecdsaSign({
   const crypto = getCrypto()
   const sign = crypto.createSign('sha256')
   sign.update(Buffer.from(challenge, 'utf8'))
-  sign.end()
 
-  const signature = sign.sign(Buffer.from(privateKey, 'base64'))
+  const signature = sign.sign(base64pemKeyToUtf8(privateKey))
   return trimBase64Der(signature).toString('base64')
 }
 
@@ -32,10 +32,9 @@ export function ecdsaVerify({
   const crypto = getCrypto()
   const verify = crypto.createVerify('SHA256')
   verify.update(Buffer.from(challenge, 'utf8'))
-  verify.end()
 
   return verify.verify(
-    Buffer.from(pubKey, 'base64'),
+    base64pemKeyToUtf8(pubKey),
     trimBase64Der(Buffer.from(signature, 'base64'))
   )
 }

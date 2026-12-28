@@ -26,7 +26,7 @@ function bullets(text) {
     })
 }
 
-export function render(notes, platform = 'both', testing) {
+export function render(notes, platform = 'both') {
   if (!['android', 'ios', 'both'].includes(platform))
     throw new Error('Invalid platform')
   const result = {}
@@ -50,43 +50,16 @@ export function render(notes, platform = 'both', testing) {
         throw new Error(
           locale + ' ' + os + ' needs 1–500 characters after filtering'
         )
-      let body = summary
-      if (testing && os === 'iOS') {
-        if (!testing[locale]?.trim())
-          throw new Error('Provide testing instructions in both languages')
-        body +=
-          '\n\n' +
-          (locale === 'en-US' ? 'What to test' : 'Co otestovat') +
-          '\n' +
-          testing[locale].trim()
-        if ([...body].length > 4000)
-          throw new Error('TestFlight notes too long')
-      }
-      result[locale][os.toLowerCase()] = body
+      result[locale][os.toLowerCase()] = summary
     }
   }
   return result
 }
 
-export function fromInputs({
-  notes,
-  notes_cs,
-  test_en,
-  test_cs,
-  platform,
-  mode,
-}) {
+export function fromInputs({notes, notes_cs, platform}) {
   const normalize = (value) => value?.trim().replaceAll('\r\n', '\n')
   const localized = {'en-US': normalize(notes), 'cs-CZ': normalize(notes_cs)}
-  const testing =
-    test_en || test_cs ? {'en-US': test_en, 'cs-CZ': test_cs} : undefined
-  if (testing && (!mode.startsWith('beta-') || platform === 'android'))
-    throw new Error('Testing instructions are only for TestFlight betas')
-  return {
-    notes: localized,
-    testing,
-    preview: render(localized, platform, testing),
-  }
+  return {notes: localized, preview: render(localized, platform)}
 }
 
 function split(text) {
@@ -215,7 +188,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const beta = argument === 'beta' ? json(betaPath) : null
     const release = beta ? null : latest(read(changelog), json(marker))
     const localized = beta
-      ? render(beta.notes, beta.platform, beta.testing)
+      ? render(beta.notes, beta.platform)
       : release.localized
     if (
       (command === 'ios' || command === 'android') &&

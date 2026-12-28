@@ -8,7 +8,6 @@ import {
   betaPath,
   changelog,
   finalize,
-  fromInputs,
   latest,
   marker,
   render,
@@ -40,22 +39,6 @@ test('filters and strips platform prefixes before measuring the store limit', ()
     () => render({'en-US': '- [iOS] Hello', 'cs-CZ': '- [iOS] Ahoj'}),
     /Android/
   )
-})
-
-test('localized testing instructions only appear in the TestFlight beta preview', () => {
-  const inputs = {
-    notes: notes['en-US'],
-    notes_cs: notes['cs-CZ'],
-    mode: 'beta-next',
-    platform: 'both',
-    test_en: 'Try this',
-    test_cs: 'Zkuste toto',
-  }
-  const {preview} = fromInputs(inputs)
-  assert.match(preview['cs-CZ'].ios, /Co otestovat\nZkuste toto/)
-  assert.doesNotMatch(preview['en-US'].android, /Try this/)
-  assert.throws(() => fromInputs({...inputs, mode: 'promote'}))
-  assert.throws(() => fromInputs({...inputs, test_cs: ''}))
 })
 
 test('same-version rebuild retains the entire prior release and post-beta entries', () => {

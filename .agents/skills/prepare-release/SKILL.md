@@ -26,7 +26,7 @@ and translation locally. Keep GitHub Actions deterministic.
    personal data and sensitive implementation details out of every field.
 4. For a first beta or production, cover the whole production range. For
    repeat betas, also inspect the range since the previous successful beta
-   for each selected platform. Emphasize new changes and test scenarios
+   for each selected platform. Emphasize user-visible changes
    since that build. For promotion, use only the tested beta SHA reported
    by the script. Exclude all later changes on main, even if they have
    already been added to Unreleased. Confirm the successful beta run.
@@ -42,8 +42,7 @@ alias for iOS betas or the exact build number string for promotion.
   the same order. Keep identical `[Android]` and `[iOS]` prefixes. Use one
   `- ` bullet per line. Each filtered language and platform must fit 500
   Unicode characters including bullets and line breaks. Avoid marketing.
-- For TestFlight betas add `test_en` and `test_cs` with concrete steps and
-  expected outcomes. Keep instructions safe for every group on that build.
+- For TestFlight, include only release notes. Omit test steps.
 - When asked to prepare a release, dispatch as soon as the inputs are
   ready. Skip the local preview and confirmation round. If the user only
   wants draft notes or a dry run, keep it local.

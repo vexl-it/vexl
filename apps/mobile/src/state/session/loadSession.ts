@@ -30,6 +30,7 @@ import {isDeveloperAtom} from '../../utils/preferences'
 import {reportErrorE} from '../../utils/reportError'
 import {clearPersistentDataAboutReachAndImportedContactsActionAtom} from '../connections/atom/reachNumberWithoutClubsConnectionsMmkvAtom'
 import {initializeKeyDerivationCountersActionAtom} from '../keyDerivation'
+import {credentialsForSession} from './loginSession'
 import {upgradeSession, type UpgradeSessionError} from './upgradeSession'
 import {migrateClubsToV2Keys} from './utils/migrateClubsToV2Keys'
 import {migrateOwnerPrivatePartsToV2Keys} from './utils/migrateOwnerPrivatePartsToV2Keys'
@@ -211,7 +212,7 @@ const upgradeV1SessionAndWrite = (
       platform,
       clientVersion: versionCode,
       clientSemver: version,
-      getUserSessionCredentials: () => upgradedSession.sessionCredentials,
+      getUserSessionCredentials: () => credentialsForSession(upgradedSession),
       appSource,
       language: store.get(translationAtom).t('localeName'),
       isDeveloper: store.get(isDeveloperAtom),

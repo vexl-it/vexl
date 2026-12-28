@@ -14,7 +14,6 @@ import {RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
 import {rateLimitingMiddlewareLayer} from '@vexl-next/server-utils/src/RateLimiting/rateLimitngMiddlewareLayer'
 import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
-import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
 import {Layer} from 'effect'
 import {cryptoConfig, healthServerPortConfig} from './configs'
 import {GeocodingService} from './geocoding'
@@ -43,8 +42,7 @@ export const LocationApiLive = HttpApiBuilder.api(
   LocationApiSpecification
 ).pipe(
   Layer.provide(RootApiGroupLive),
-  Layer.provide(rateLimitingMiddlewareLayer(LocationApiSpecification)),
-  Layer.provide(ServerSecurityMiddlewareLive)
+  Layer.provide(rateLimitingMiddlewareLayer(LocationApiSpecification))
 )
 
 const ApiServerLive = HttpApiBuilder.serve(HttpMiddleware.logger).pipe(

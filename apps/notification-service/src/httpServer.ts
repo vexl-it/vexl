@@ -19,7 +19,6 @@ import {
   redisUrl,
 } from '@vexl-next/server-utils/src/commonConfigs'
 import {MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
-import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
 import {Layer} from 'effect'
 import {NotificationMetricsService} from './metrics'
 import {notificationRpcRouter} from './notificationRpcRouter'
@@ -78,8 +77,7 @@ const NotificationHttpApiLive = HttpLayerRouter.addHttpApi(
 ).pipe(
   Layer.provide(RootGroupLive),
   Layer.provide(NotificationTokenGroupLive),
-  Layer.provide(rateLimitingMiddlewareLayer(NotificationApiSpecification)),
-  Layer.provide(ServerSecurityMiddlewareLive)
+  Layer.provide(rateLimitingMiddlewareLayer(NotificationApiSpecification))
 )
 
 const ApiServerLive = HttpLayerRouter.serve(

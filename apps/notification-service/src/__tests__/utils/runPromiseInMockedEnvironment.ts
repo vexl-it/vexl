@@ -16,7 +16,6 @@ import {
 import {cryptoConfig} from '@vexl-next/server-utils/src/commonConfigs'
 import {type MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
 import {MqServiceError} from '@vexl-next/server-utils/src/mqService'
-import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
 import {mockedMetricsClientService} from '@vexl-next/server-utils/src/tests/mockedMetricsClientService'
 import {mockedRateLimitingLayer} from '@vexl-next/server-utils/src/tests/mockedRateLimitingLayer'
 import {mockedRedisLayer} from '@vexl-next/server-utils/src/tests/mockedRedisLayer'
@@ -122,8 +121,7 @@ const TestNotificationApiLive = HttpApiBuilder.api(
 ).pipe(
   Layer.provide(RootGroupLiveStub),
   Layer.provide(NotificationTokenGroupLive),
-  Layer.provide(rateLimitingMiddlewareLayer(NotificationApiSpecification)),
-  Layer.provide(ServerSecurityMiddlewareLive)
+  Layer.provide(rateLimitingMiddlewareLayer(NotificationApiSpecification))
 )
 
 const universalContext = Layer.mergeAll(ServerCrypto.layer(cryptoConfig))

@@ -16,12 +16,13 @@ import {
   type EnvPreset,
 } from '@vexl-next/rest-api'
 import {ServiceUrl} from '@vexl-next/rest-api/src/ServiceUrl.brand'
-import {type UserSessionCredentials} from '@vexl-next/rest-api/src/UserSessionCredentials.brand'
+import {type GetUserSessionCredentials} from '@vexl-next/rest-api/src/UserSessionCredentials.brand'
 import {Effect, Option, Schema} from 'effect'
 import {atom, getDefaultStore} from 'jotai'
 import {Platform} from 'react-native'
 import {sessionHolderAtom} from '../state/session'
 import {dummySession} from '../state/session/dummySesssion'
+import {credentialsForSession} from '../state/session/loginSession'
 import {
   apiPreset,
   appSource,
@@ -121,10 +122,11 @@ export class SessionNotReadyError extends Schema.TaggedError<SessionNotReadyErro
 // Called lazily per authenticated request, while the request effect runs (see
 // makeRequestWithCommonAndSecurityHeaders usages in packages/rest-api
 // services), so it always reads the current session state.
-function getUserSessionCredentials(): UserSessionCredentials {
+function getUserSessionCredentials(): ReturnType<GetUserSessionCredentials> {
   const session = getDefaultStore().get(sessionHolderAtom)
 
-  if (session.state === 'loggedIn') return session.session.sessionCredentials
+  if (session.state === 'loggedIn')
+    return credentialsForSession(session.session)
 
   if (session.state === 'loggedOut') {
     console.warn(

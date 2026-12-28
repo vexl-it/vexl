@@ -4,14 +4,18 @@ import {
   HttpMiddleware,
   HttpServer,
 } from '@effect/platform/index'
-import {UserApiSpecification} from '@vexl-next/rest-api/src/services/user/specification'
+import {
+  InitUpgradeAuthEndpoint,
+  SubmitUpgradeAuthEndpoint,
+  UserApiSpecification,
+} from '@vexl-next/rest-api/src/services/user/specification'
 import {healthServerLayer} from '@vexl-next/server-utils/src/HealthServer'
 import {NodeHttpServerLiveWithPortFromEnv} from '@vexl-next/server-utils/src/NodeHttpServerLiveWithPortFromEnv'
 import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
 import {RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
-import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
+import {serverSecurityMiddlewareLayer} from '@vexl-next/server-utils/src/serverSecurity'
 import {Layer} from 'effect'
 import {
   backupHmacKeyConfig,
@@ -104,7 +108,12 @@ export const UserApiLive = HttpApiBuilder.api(UserApiSpecification).pipe(
   Layer.provide(ExtraPhoneNumberApiGroupLive),
   Layer.provide(RootApiGroupLive),
   Layer.provide(rateLimitingMiddlewareLayer(UserApiSpecification)),
-  Layer.provide(ServerSecurityMiddlewareLive)
+  Layer.provide(
+    serverSecurityMiddlewareLayer(UserApiSpecification, [
+      InitUpgradeAuthEndpoint.path,
+      SubmitUpgradeAuthEndpoint.path,
+    ])
+  )
 )
 
 export const ApiServerLive = HttpApiBuilder.serve(HttpMiddleware.logger).pipe(

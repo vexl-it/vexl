@@ -1,4 +1,4 @@
-import {HttpApiMiddleware} from '@effect/platform'
+import {Headers, HttpApiMiddleware} from '@effect/platform'
 import {PublicKeyV2} from '@vexl-next/cryptography'
 import {PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/brands'
 import {
@@ -14,7 +14,9 @@ import {
   HEADER_HASH,
   HEADER_PUBLIC_KEY,
   HEADER_SIGNATURE,
+  sensitiveHeaders,
 } from './constants'
+import {RequestSigner} from './requestSignature'
 import {type GetUserSessionCredentials} from './UserSessionCredentials.brand'
 import {VexlAuthHeader} from './VexlAuthHeader'
 
@@ -85,8 +87,17 @@ export const makeRequestWithCommonAndSecurityHeaders =
       headers: typeof CommonAndSecurityHeaders.Type
     ) => Effect.Effect<A, E, R>
   ): Effect.Effect<A, E, R> =>
-    Effect.suspend(() =>
-      makeRequest(
-        makeCommonAndSecurityHeaders(getUserSessionCredentials, commonHeaders)
+    Effect.suspend(() => {
+      const credentials = getUserSessionCredentials()
+      const request = makeRequest(
+        makeCommonAndSecurityHeaders(() => credentials, commonHeaders)
+      ).pipe(
+        Effect.locallyWith(Headers.currentRedactedNames, (names) => [
+          ...names,
+          ...sensitiveHeaders,
+        ])
       )
-    )
+      return credentials.signRequest
+        ? Effect.provideService(request, RequestSigner, credentials.signRequest)
+        : request
+    })

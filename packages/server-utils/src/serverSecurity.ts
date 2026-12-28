@@ -1,4 +1,4 @@
-import {HttpServerRequest} from '@effect/platform'
+import {Headers, HttpRouter, HttpServerRequest} from '@effect/platform'
 import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder'
 import {type HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
 import {UnauthorizedError} from '@vexl-next/domain/src/general/commonErrors'
@@ -12,9 +12,20 @@ import {
   SecurityHeaders,
   ServerSecurityMiddleware,
 } from '@vexl-next/rest-api/src/apiSecurity'
-import {Effect, Layer, Option, pipe, Schema} from 'effect/index'
+import {sensitiveHeaders} from '@vexl-next/rest-api/src/constants'
+import {
+  Config,
+  type ConfigError,
+  Effect,
+  Layer,
+  Option,
+  pipe,
+  Schema,
+} from 'effect/index'
+import {RedisService} from './RedisService'
 import {ServerCrypto} from './ServerCrypto'
 import {makeMiddlewareEffect} from './makeMiddlewareEffect'
+import {verifyRequestSignature} from './verifyRequestSignature'
 
 export const verifyVexlAuthHeader = (
   vexlAuthHeader: VexlAuthHeader
@@ -151,31 +162,59 @@ export const verifyUserSecurity = ({
     }
   })
 
-export const ServerSecurityMiddlewareLive = Layer.effect(
+export const serverSecurityMiddlewareLayer = (
+  {identifier}: {identifier: string},
+  enrollmentPaths: readonly string[] = []
+): Layer.Layer<
   ServerSecurityMiddleware,
-  Effect.gen(function* () {
-    const crypto = yield* ServerCrypto
-    return Effect.gen(function* () {
-      const securityHeaders = yield* pipe(
-        HttpServerRequest.schemaHeaders(SecurityHeaders),
-        Effect.mapError(
-          () =>
-            new UnauthorizedError({
-              cause: new Error('Missing required headers'),
-              status: 401,
-            })
-        )
+  ConfigError.ConfigError,
+  ServerCrypto | RedisService
+> =>
+  Layer.effect(
+    ServerSecurityMiddleware,
+    Effect.gen(function* () {
+      const crypto = yield* ServerCrypto
+      const redis = yield* RedisService
+      const required = yield* Config.boolean('REQUIRE_SIGNATURE_V2').pipe(
+        Config.withDefault(false)
       )
+      return Effect.gen(function* () {
+        const securityHeaders = yield* pipe(
+          HttpServerRequest.schemaHeaders(SecurityHeaders),
+          Effect.mapError(
+            () =>
+              new UnauthorizedError({
+                cause: new Error('Missing required headers'),
+                status: 401,
+              })
+          )
+        )
 
-      return yield* verifyUserSecurity({
-        hash: securityHeaders.hash,
-        publicKey: securityHeaders['public-key'],
-        signature: securityHeaders.signature,
-        vexlAuthHeader: securityHeaders.authorization,
-      })
-    }).pipe(
-      Effect.provideService(ServerCrypto, crypto),
-      makeMiddlewareEffect(UnauthorizedError)
+        const user = yield* verifyUserSecurity({
+          hash: securityHeaders.hash,
+          publicKey: securityHeaders['public-key'],
+          signature: securityHeaders.signature,
+          vexlAuthHeader: securityHeaders.authorization,
+        })
+        const {route} = yield* HttpRouter.RouteContext
+        yield* verifyRequestSignature({
+          service: identifier,
+          user,
+          required,
+          enrollment: enrollmentPaths.includes(route.path),
+        })
+        return user
+      }).pipe(
+        Effect.provideService(RedisService, redis),
+        Effect.provideService(ServerCrypto, crypto),
+        makeMiddlewareEffect(UnauthorizedError)
+      )
+    })
+  ).pipe(
+    Layer.provide(
+      Layer.fiberRefLocallyScopedWith(Headers.currentRedactedNames, (names) => [
+        ...names,
+        ...sensitiveHeaders,
+      ])
     )
-  })
-)
+  )

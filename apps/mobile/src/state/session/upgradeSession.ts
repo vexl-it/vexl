@@ -2,7 +2,10 @@ import {FetchHttpClient} from '@effect/platform/index'
 import {type KeyPairV2} from '@vexl-next/cryptography/src/KeyHolder'
 import {generateLoginSessionId} from '@vexl-next/domain/src/general/LoginSessionId.brand'
 import {type MasterSeed} from '@vexl-next/domain/src/general/MasterSeed.brand'
-import {cryptoBoxSign} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
+import {
+  cryptoBoxSign,
+  ecdsaSignE,
+} from '@vexl-next/generic-utils/src/effect-helpers/crypto'
 import {deriveIdentityKeyPairV2} from '@vexl-next/resources-utils/src/keyDerivation/keyFactory'
 import {user} from '@vexl-next/rest-api/src'
 import {type VexlAuthHeader} from '@vexl-next/rest-api/src/VexlAuthHeader'
@@ -40,7 +43,11 @@ function fetchVexlAuthHeaderFromServer(
         clientVersion: versionCode,
         clientSemver: version,
         url: apiEnv.userMs,
-        getUserSessionCredentials: () => session.sessionCredentials,
+        // These two requests enroll the V2 key, so only V1 is trusted yet.
+        getUserSessionCredentials: () => ({
+          ...session.sessionCredentials,
+          signRequest: ecdsaSignE(session.privateKey.privateKeyPemBase64),
+        }),
         appSource,
         language: store.get(translationAtom).t('localeName'),
         isDeveloper: store.get(isDeveloperAtom),

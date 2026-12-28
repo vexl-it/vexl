@@ -15,7 +15,7 @@ import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnectio
 import {RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
 import {MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsClientService'
-import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
+import {serverSecurityMiddlewareLayer} from '@vexl-next/server-utils/src/serverSecurity'
 import {createChallenge} from '@vexl-next/server-utils/src/services/challenge/routes/createChalenge'
 import {createChallenges} from '@vexl-next/server-utils/src/services/challenge/routes/createChallenges'
 import {Layer} from 'effect'
@@ -138,7 +138,7 @@ export const ContactApiLive = HttpApiBuilder.api(ContactApiSpecification).pipe(
   Layer.provide(ClubsModeratorApiGroupLive),
   Layer.provide(ChallengeApiGroupLive),
   Layer.provide(rateLimitingMiddlewareLayer(ContactApiSpecification)),
-  Layer.provide(ServerSecurityMiddlewareLive)
+  Layer.provide(serverSecurityMiddlewareLayer(ContactApiSpecification))
 )
 
 export const ApiServerLive = HttpApiBuilder.serve(HttpMiddleware.logger).pipe(

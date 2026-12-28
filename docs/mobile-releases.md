@@ -1,8 +1,13 @@
 # Mobile releases
 
-Run **[Release] Prepare mobile** on `main`. Use `staging-apk` for a standalone
-APK or `staging-only` for an APK and both staging store submissions. These use
-the current version. Store uploads need an unused build number.
+For staging store uploads, run **[Release] Build and submit staging** on
+`main` and select `android`, `ios` or `all`. It runs EAS Build with the
+`staging` profile and automatic submission, without a release PR, version
+bump or standalone APK. Store uploads need an unused build number.
+
+Run **[Release] Prepare mobile** on `main` for releases. It also offers
+`staging-apk` for a standalone APK and `staging-only` for both staging store
+submissions plus the APK.
 
 ## Writing release notes
 
@@ -165,21 +170,22 @@ Preparation can still upload staging builds and open PRs.
   them. Restrict release tag creation to the publisher App, block tag changes
   and enable immutable releases. Limit direct publishing privileges across
   GitHub, Expo, Apple, Google and AWS.
-- Rotate any shared production-capable tokens. Keep the existing repository
-  `EXPO_TOKEN` limited to previews, remove the old `GOOGLE_SERVICE_ACCOUNT`
-  and verify that neither staging nor previews can sign, submit or update
-  production. Protect Expo credentials and channels. Separate accounts if
-  the existing project cannot enforce that boundary.
+- Staging uses the existing repository secrets `EXPO_TOKEN` (also used for
+  previews) and `GOOGLE_SERVICE_ACCOUNT` (staging Android store uploads only).
+  Check their permissions before rehearsal. Keep production credentials out
+  of these secrets. Restrict the Google account to testing on
+  `it.vexl.nextstaging` and verify staging and previews cannot sign, submit
+  or update production.
 
-| GitHub environment     | Variables                                                                                 | Secrets                                                                   |
-| ---------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
-| `mobile-staging`       |                                                                                           | `EXPO_STAGING_TOKEN`, `GOOGLE_STAGING_SERVICE_ACCOUNT`                    |
-| `mobile-production`    |                                                                                           | `EXPO_PRODUCTION_TOKEN`                                                   |
-| `zapstore-publishing`  |                                                                                           | `NSEC`                                                                    |
-| `mobile-play-internal` |                                                                                           | `PLAY_INTERNAL_SERVICE_ACCOUNT` (testing tracks only)                     |
-| `mobile-play`          |                                                                                           | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON)                     |
-| `mobile-apple`         |                                                                                           | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                      |
-| `mobile-freedomstore`  | `FREEDOMSTORE_APP_CLIENT_ID`, `MOBILE_ADP_ROLE`, `MOBILE_ADP_BUCKET`, `MOBILE_ADP_REGION` | `FREEDOMSTORE_APP_PRIVATE_KEY` and the three ASC secrets with read access |
+| GitHub environment     | Variables                    | Secrets                                               |
+| ---------------------- | ---------------------------- | ----------------------------------------------------- |
+| `mobile-staging`       |                              | Uses the repository secrets above                     |
+| `mobile-production`    |                              | `EXPO_PRODUCTION_TOKEN`                               |
+| `zapstore-publishing`  |                              | `NSEC`                                                |
+| `mobile-play-internal` |                              | `PLAY_INTERNAL_SERVICE_ACCOUNT` (testing tracks only) |
+| `mobile-play`          |                              | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON) |
+| `mobile-apple`         |                              | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`  |
+| `mobile-freedomstore`  | `FREEDOMSTORE_APP_CLIENT_ID` | `FREEDOMSTORE_APP_PRIVATE_KEY`                        |
 
 Check the EAS production submission credentials separately. Limit its Google
 account to testing tracks.
@@ -208,8 +214,21 @@ before enabling releases. Protect the trusted workflows, actions and scripts.
 The release checks pin the preparation bot's GitHub user ID and login.
 If the App is replaced, update these checks and the workflow client ID together.
 
-The separate FreedomStore catalog App still uses its own credentials and needs
-contents and pull request write access only on `freedomstore/freedomstore`.
+## FreedomStore catalog
+
+1. Register a private GitHub App under `freedomstore`, disable webhooks and
+   grant Contents and Pull requests read and write access. Install only on
+   `freedomstore/freedomstore`. Review the catalog PR before merging.
+2. In `vexl-it/vexl`, restrict `mobile-freedomstore` to the `main` branch,
+   disable administrator bypass and save the App client ID as an environment
+   variable and its PEM private key as an environment secret (names above).
+   The lookup job checks approvals and uses `mobile-apple` for notarization
+   status. Only the catalog job can request AWS credentials via OIDC.
+3. Confirm deployment of [the iOS upload role](https://github.com/vexl-it/infrastructure/pull/1820).
+   The workflow assumes `github_actions_ios_releases` for writes to
+   `s3://vexl-releases/ios/` in `eu-west-1`. Verify the served manifest
+   against the approved package and review the catalog permissions against
+   the previous build. Keep the FreedomStore switch off during setup.
 
 ## Beta setup
 

@@ -1,6 +1,6 @@
 ---
 name: prepare-release
-description: Audit Vexl mobile commits against the changelog, draft English and Czech beta or production notes, preview platform output, and dispatch an authorized release or promotion. For individual feature PRs use changelog.
+description: Use this skill when developer asks you to prepare release. Audit Vexl mobile commits against the changelog, draft English and Czech beta or production notes, preview platform output, and dispatch an authorized release or promotion. For individual feature PRs use changelog.
 ---
 
 Read `docs/mobile-releases.md` for modes and approval rules. Do all writing

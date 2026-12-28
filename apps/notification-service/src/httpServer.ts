@@ -9,8 +9,6 @@ import {NodeHttpServerLiveWithPortFromEnv} from '@vexl-next/server-utils/src/Nod
 import {RateLimitingService} from '@vexl-next/server-utils/src/RateLimiting'
 import {rateLimitingMiddlewareLayer} from '@vexl-next/server-utils/src/RateLimiting/rateLimitngMiddlewareLayer'
 
-import {RpcSerialization, RpcServer} from '@effect/rpc/index'
-import {Rpcs} from '@vexl-next/rest-api/src/services/notification/Rpcs'
 import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
 import {RedisService} from '@vexl-next/server-utils/src/RedisService'
 import {ServerCrypto} from '@vexl-next/server-utils/src/ServerCrypto'
@@ -24,6 +22,7 @@ import {MetricsClientService} from '@vexl-next/server-utils/src/metrics/MetricsC
 import {ServerSecurityMiddlewareLive} from '@vexl-next/server-utils/src/serverSecurity'
 import {Layer} from 'effect'
 import {NotificationMetricsService} from './metrics'
+import {notificationRpcRouter} from './notificationRpcRouter'
 import {issueNotifcationHandler} from './routes/issueNotificationHandler'
 import {issueStreamOnlyMessageHandler} from './routes/issueStreamOnlyMessageHandler'
 import {createNotificationSecretHandler} from './routes/notificationToken/createNotificationSecretHandler'
@@ -83,19 +82,10 @@ const NotificationHttpApiLive = HttpLayerRouter.addHttpApi(
   Layer.provide(ServerSecurityMiddlewareLive)
 )
 
-const RpcRouter = RpcServer.layerHttpRouter({
-  group: Rpcs,
-  path: '/rpc',
-  protocol: 'websocket',
-}).pipe(
-  Layer.provide(NotificationRpcsHandlers),
-  Layer.provide(RpcSerialization.layerNdjson)
-)
-
 const ApiServerLive = HttpLayerRouter.serve(
   Layer.mergeAll(
     NotificationHttpApiLive,
-    RpcRouter,
+    notificationRpcRouter.pipe(Layer.provide(NotificationRpcsHandlers)),
     HttpApiSwagger.layerHttpLayerRouter({
       api: NotificationApiSpecification,
       path: '/docs',

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Vexl Changelog"
+  short_description: "Record user-visible mobile changes in English"
+  default_prompt: "Use $changelog to review my diff and add any missing user-facing changes."

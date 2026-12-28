@@ -33,7 +33,9 @@ test('beta targets exactly one approved group for iOS and none for Android', () 
 
 const config = 'apps/mobile/app.config.ts'
 const beta = '.github/mobile-beta.json'
-const release = '.github/mobile-release.md'
+const release = '.github/mobile-release.json'
+const changelog = 'apps/mobile/CHANGELOG.md'
+const initial = '# Changelog\n\n## [Unreleased]\n\n- A feature.\n'
 const sha = 'a'.repeat(40)
 function fixture(t) {
   const cwd = mkdtempSync(tmpdir() + '/mobile-')
@@ -43,6 +45,7 @@ function fixture(t) {
   const write = (file, value) =>
     writeFileSync(cwd + '/' + file, value, {mode: 0o755})
   const read = (file) => readFileSync(cwd + '/' + file, 'utf8')
+  write(changelog, initial)
   write(config, "const VERSION_CODE = 261200300\nconst VERSION = '26.12.3'\n")
   write('git', '#!/bin/sh\necho merged\n')
   write(
@@ -54,6 +57,7 @@ case "$2" in
   */files) echo "$FILES" ;;
   */git/commits/*) echo '{"tree":{"sha":"same"}}' ;;
   */commits?sha=*) echo '[{"sha":"${sha}"}]' ;;
+  */contents/*) echo '{"encoding":"base64","content":"${Buffer.from(initial).toString('base64')}"}' ;;
   */mobile-beta.yaml/runs*) echo "$RUNS" ;;
   *) exit 99 ;;
 esac
@@ -69,7 +73,8 @@ esac
     MOBILE_BETA_GROUPS: groups,
     TESTFLIGHT_GROUP_ID: publicGroup,
     PLATFORM: 'both',
-    RELEASE_NOTES: 'Test this build',
+    RELEASE_NOTES: '- A feature.',
+    NOTES_CS: '- Nová funkce.',
     FILES: JSON.stringify([{filename: config}, {filename: beta}]),
     RUNS: JSON.stringify({
       workflow_runs: [
@@ -110,7 +115,7 @@ test('Android beta changes only the beta marker and requires both reviews', (t) 
 })
 
 test('promotion rechecks the approved beta, requires fresh reviews and builds only an APK', (t) => {
-  const {run, read} = fixture(t)
+  const {run, read, write} = fixture(t)
   run('prepare beta-rebuild', {TESTFLIGHT_GROUP: 'team'})
   assert.match(run('authorize-beta'), /platforms=\["ios","android"\]/)
   assert.throws(
@@ -123,6 +128,8 @@ test('promotion rechecks the approved beta, requires fresh reviews and builds on
       }),
     /group changed/
   )
+  assert.equal(read(changelog), initial)
+  write(changelog, initial + '- Later change.\n')
   const before = read(config)
   assert.throws(
     () => run('prepare promote', {BETA_CODE: '261200300'}),
@@ -130,7 +137,7 @@ test('promotion rechecks the approved beta, requires fresh reviews and builds on
   )
   const promotion = {
     BETA_CODE: '261200301',
-    FILES: JSON.stringify([{filename: release}]),
+    FILES: JSON.stringify([{filename: release}, {filename: changelog}]),
   }
   assert.throws(
     () => run('prepare promote', {...promotion, RUNS: '{"workflow_runs":[]}'}),
@@ -138,6 +145,11 @@ test('promotion rechecks the approved beta, requires fresh reviews and builds on
   )
   run('prepare promote', promotion)
   assert.equal(read(config), before)
+  assert.ok(
+    read(changelog).startsWith(
+      '# Changelog\n\n## [Unreleased]\n\n- Later change.\n\n## [26.12.3]'
+    )
+  )
   assert.match(read('body'), new RegExp(sha))
   assert.throws(
     () => run('authorize', {...promotion, MOBILE_RELEASE_REVIEWERS: 'a'}),
@@ -166,7 +178,11 @@ test('direct production still builds both stores and an APK after a beta', (t) =
   run('prepare beta-rebuild', {PLATFORM: 'android'})
   run('prepare rebuild')
   const result = run('authorize', {
-    FILES: JSON.stringify([{filename: config}, {filename: release}]),
+    FILES: JSON.stringify([
+      {filename: config},
+      {filename: release},
+      {filename: changelog},
+    ]),
   })
   assert.match(result, /source=merged/)
   assert.match(result, /code=261200302/)
@@ -189,7 +205,7 @@ test('TestFlight isolates the selected group and submits only external builds fo
     `#!/bin/sh
 case "$1 $2" in
   "api GET") echo "$GROUPS_RESPONSE" ;;
-  "builds test-notes") echo '{"data":[]}' ;;
+  "builds test-notes") echo "$*" >> test-notes; echo '{"data":[]}' ;;
   "builds add-groups") echo "$*" > assignment ;;
   "builds wait") ;;
   *) exit 99 ;;
@@ -215,6 +231,8 @@ esac
     return read('assignment').trim()
   }
   assert.ok(distribute({isInternalGroup: true}).endsWith('--group ' + group))
+  assert.match(read('test-notes'), /--locale en-US --whats-new - A feature/)
+  assert.match(read('test-notes'), /--locale cs --whats-new - Nová funkce/)
   assert.ok(
     distribute({isInternalGroup: false, publicLinkEnabled: false}).endsWith(
       '--group ' + group + ' --submit --confirm'
@@ -230,5 +248,69 @@ esac
         {id: publicGroup, attributes: {hasAccessToAllBuilds: true}},
       ]),
     /automatic distribution/
+  )
+})
+
+test('Play beta notes update only the matching internal build and preserve other fields', (t) => {
+  const {run, read, write, cwd, env} = fixture(t)
+  run('prepare beta-rebuild', {PLATFORM: 'android'})
+  write(
+    'curl',
+    `#!/bin/sh
+case "$*" in
+  */edits) echo '{"id":"edit"}' ;;
+  *"-X PUT"*/tracks/internal) while [ "$1" != -d ]; do shift; done; printf '%s' "$2" > payload ;;
+  */tracks/internal) echo "$TRACK" ;;
+  *":commit?"*) echo ok ;;
+  *) exit 99 ;;
+esac
+`
+  )
+  const update = (code) =>
+    execFileSync(
+      'bash',
+      [fileURLToPath(new URL('./play.sh', import.meta.url)), 'beta'],
+      {
+        cwd,
+        stdio: 'pipe',
+        env: {
+          ...env,
+          PLAY_TOKEN: 'test',
+          VERSION_CODE: '261200301',
+          TRACK: JSON.stringify({
+            track: 'internal',
+            releases: [
+              {name: 'Keep', versionCodes: [code], status: 'completed'},
+            ],
+          }),
+        },
+      }
+    )
+  assert.throws(() => update('261200300'))
+  assert.ok(!existsSync(cwd + '/payload'))
+  update('261200301')
+  const [build] = JSON.parse(read('payload')).releases
+  assert.equal(build.name, 'Keep')
+  assert.deepEqual(build.releaseNotes, [
+    {language: 'en-US', text: '- A feature.'},
+    {language: 'cs-CZ', text: '- Nová funkce.'},
+  ])
+})
+
+test('stale commit audits cannot prepare a new beta or promotion', (t) => {
+  const {run} = fixture(t)
+  const target = {TESTFLIGHT_GROUP: 'team', GITHUB_SHA: sha}
+  assert.throws(
+    () => run('prepare beta-rebuild', {...target, SOURCE_SHA: 'b'.repeat(40)}),
+    /main changed/
+  )
+  run('prepare beta-rebuild', {...target, SOURCE_SHA: sha})
+  assert.throws(
+    () =>
+      run('prepare promote', {
+        BETA_CODE: '261200301',
+        SOURCE_SHA: 'b'.repeat(40),
+      }),
+    /Beta changed/
   )
 })

@@ -34,7 +34,19 @@ on:
         type: number
         default: 0
       notes:
-        description: Release notes (required except for staging)
+        description: English bullets, one per line (required except for staging)
+        type: string
+      notes_cs:
+        description: Matching Czech bullets (required except for staging)
+        type: string
+      test_en:
+        description: Optional English TestFlight beta instructions
+        type: string
+      test_cs:
+        description: Matching Czech TestFlight instructions
+        type: string
+      source_sha:
+        description: Audited commit (main for builds, tested beta for promotion)
         type: string
 permissions:
   contents: read
@@ -67,6 +79,10 @@ jobs:
           BETA_CODE: ${{ inputs.beta_code }}
           MODE: ${{ inputs.mode }}
           RETRIES: ${{ inputs.retries }}
+          NOTES_CS: ${{ inputs.notes_cs }}
+          TEST_EN: ${{ inputs.test_en }}
+          TEST_CS: ${{ inputs.test_cs }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
           RELEASE_NOTES: ${{ inputs.notes }}
         run: node .github/scripts/mobile/release.mjs prepare "$MODE"
       - name: Commit candidate
@@ -75,7 +91,7 @@ jobs:
           TITLE: ${{ steps.candidate.outputs.title }}
           MARKER: ${{ steps.candidate.outputs.marker }}
         run: |
-          git add apps/mobile/app.config.ts "$MARKER"
+          git add apps/mobile/app.config.ts apps/mobile/CHANGELOG.md "$MARKER"
           git -c user.name='GitHub Actions' -c user.email='actions@github.com' commit -m "chore(mobile): $TITLE"
           git switch -c "release/mobile-$(git rev-parse HEAD)"
       - name: Build staging

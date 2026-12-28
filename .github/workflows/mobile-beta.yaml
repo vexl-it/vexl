@@ -75,6 +75,29 @@ jobs:
           platform: ${{ matrix.platform }}
           token: ${{ secrets.EXPO_PRODUCTION_TOKEN }}
 
+  play-notes:
+    needs: [authorize, build]
+    if: needs.authorize.outputs.platform != 'ios'
+    runs-on: ubuntu-24.04
+    environment: mobile-play-internal
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6
+        with:
+          persist-credentials: false
+      - id: auth
+        uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3
+        with:
+          credentials_json: ${{ secrets.PLAY_INTERNAL_SERVICE_ACCOUNT }}
+          create_credentials_file: false
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+      - name: Update notes for the approved internal build
+        env:
+          PLAY_TOKEN: ${{ steps.auth.outputs.access_token }}
+          VERSION_CODE: ${{ needs.authorize.outputs.code }}
+        run: bash .github/scripts/mobile/play.sh beta
+
   testflight:
     needs: [authorize, build]
     if: needs.authorize.outputs.platform != 'android'

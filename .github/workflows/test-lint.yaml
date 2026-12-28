@@ -46,6 +46,11 @@ jobs:
           cache: "pnpm"
           cache-dependency-path: pnpm-lock.yaml
 
+      - name: Validate mobile changelog and release scripts
+        run: |
+          node .github/scripts/mobile/changelog.mjs check HEAD^
+          node --test .github/scripts/mobile/*.test.mjs
+
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 

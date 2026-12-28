@@ -1,9 +1,18 @@
 import {execFileSync} from 'node:child_process'
 import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs'
 
+import {
+  betaPath,
+  changelog,
+  marker,
+  finalize,
+  formatNotes,
+  fromInputs,
+  latest,
+  render,
+} from './changelog.mjs'
+
 const config = 'apps/mobile/app.config.ts'
-const betaPath = '.github/mobile-beta.json'
-const notes = '.github/mobile-release.md'
 const versionPattern =
   /^const VERSION_CODE = (\d{9})\nconst VERSION = '(\d{2})\.([1-9]\d?)\.(0|[1-9]\d{0,2})'$/m
 
@@ -67,8 +76,8 @@ const api = (path, ...args) =>
     })
   )
 
-function authorize(marker) {
-  const ota = marker === 'ota'
+function authorize(path) {
+  const ota = path === 'ota'
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
     encoding: 'utf8',
   }).trim()
@@ -103,13 +112,13 @@ function authorize(marker) {
   checkReviews(reviews, pr.head.sha, MOBILE_RELEASE_REVIEWERS)
   if (ota) return
   const files = api('pulls/' + pr.number + '/files')
-  const promote = marker === notes && files.length === 1
+  const promote = path === marker && !files.some((f) => f.filename === config)
+  const expected = new Set([path])
+  if (path === marker) expected.add(changelog)
+  if (!promote) expected.add(config)
   if (
-    !files.some((f) => f.filename === marker) ||
-    (!promote && !files.some((f) => f.filename === config)) ||
-    files.some(
-      (f) => ![marker, config].includes(f.filename) || f.previous_filename
-    )
+    files.some((f) => f.previous_filename || !expected.delete(f.filename)) ||
+    expected.size
   )
     throw new Error('Unexpected release PR files')
   return {sha, promote}
@@ -189,16 +198,16 @@ function heading(version, code) {
 }
 
 function prepare(mode, source) {
-  const {
-    RELEASE_NOTES,
-    RETRIES,
-    PLATFORM,
-    TESTFLIGHT_GROUP = '',
-    BETA_CODE,
-  } = process.env
-  const body = RELEASE_NOTES?.trim()
-  if (!body || [...body].length > 500)
-    throw new Error('Provide 1–500 characters of release notes')
+  const {RETRIES, PLATFORM, TESTFLIGHT_GROUP = '', BETA_CODE} = process.env
+  const {notes, testing} = fromInputs({
+    mode,
+    platform: PLATFORM,
+    notes: process.env.RELEASE_NOTES,
+    notes_cs: process.env.NOTES_CS,
+    test_en: process.env.TEST_EN,
+    test_cs: process.env.TEST_CS,
+  })
+  const expected = process.env.SOURCE_SHA
   const retries = Number(RETRIES || 0)
   const beta = mode.startsWith('beta-')
   const promote = mode === 'promote'
@@ -217,14 +226,20 @@ function prepare(mode, source) {
     new Date(),
     retries
   )
+  if (!promote && expected && expected !== process.env.GITHUB_SHA)
+    throw new Error('main changed after the notes audit')
   const title = heading(version, code)
+  let body = formatNotes(notes)
   let destination = 'Production'
   if (beta) {
     const selected = target(PLATFORM, TESTFLIGHT_GROUP)
     writeFileSync(
       betaPath,
-      JSON.stringify({version, code, ...selected, notes: body}, null, 2) + '\n'
+      JSON.stringify({version, code, ...selected, notes, testing}, null, 2) +
+        '\n'
     )
+    if (testing)
+      body += '\n\n## TestFlight instructions\n\n' + formatNotes(testing)
     destination =
       'Beta · ' +
       PLATFORM +
@@ -232,6 +247,9 @@ function prepare(mode, source) {
         ? ' · TestFlight ' + selected.group + ' (' + selected.id + ')'
         : '')
   } else {
+    const current = readFileSync(changelog, 'utf8')
+    let snapshot = current
+    const release = {version, code, date: new Date().toISOString().slice(0, 10)}
     if (promote) {
       if (BETA_CODE !== String(code))
         throw new Error('Enter the current beta build number')
@@ -242,13 +260,21 @@ function prepare(mode, source) {
         process.env.GITHUB_SHA
       )
       destination = 'Promote beta to production · source ' + sha
-      if (
-        existsSync(notes) &&
-        readFileSync(notes, 'utf8').startsWith('## ' + title + '\n')
-      )
-        throw new Error('Beta already promoted')
+      if (expected && expected !== sha)
+        throw new Error('Beta changed after the notes audit')
+      release.betaSha = sha
+      const file = api('contents/' + changelog + '?ref=' + sha)
+      if (file.encoding !== 'base64')
+        throw new Error('Cannot read tested changelog')
+      snapshot = Buffer.from(file.content, 'base64').toString('utf8')
     }
-    writeFileSync(notes, '## ' + title + '\n\n' + body + '\n')
+    if (
+      existsSync(marker) &&
+      JSON.parse(readFileSync(marker, 'utf8')).code >= code
+    )
+      throw new Error('Build already released')
+    writeFileSync(changelog, finalize(current, snapshot, release, notes))
+    writeFileSync(marker, JSON.stringify(release, null, 2) + '\n')
   }
   if (!promote)
     writeFileSync(
@@ -263,7 +289,7 @@ function prepare(mode, source) {
     '## ' + title + '\n\n**' + destination + '**\n\n' + body + '\n'
   )
   output('title', mode + ' ' + title)
-  output('marker', beta ? betaPath : notes)
+  output('marker', beta ? betaPath : marker)
 }
 
 function authorizeBeta({version, code}) {
@@ -272,6 +298,7 @@ function authorizeBeta({version, code}) {
   const selected = target(beta.platform, beta.group || '')
   if (beta.version !== version || beta.code !== code || beta.id !== selected.id)
     throw new Error('Beta version or group changed')
+  render(beta.notes, beta.platform, beta.testing)
   const platforms =
     selected.platform === 'both' ? ['ios', 'android'] : [selected.platform]
   output('platform', selected.platform)
@@ -279,11 +306,14 @@ function authorizeBeta({version, code}) {
 }
 
 function authorizeProduction({version, code}) {
-  const {sha, promote} = authorize(notes)
-  const prefix = '## ' + heading(version, code) + '\n\n'
-  if (!readFileSync(notes, 'utf8').startsWith(prefix))
-    throw new Error('Release notes mismatch')
+  const {sha, promote} = authorize(marker)
+  const release = JSON.parse(readFileSync(marker, 'utf8'))
+  if (release.version !== version || release.code !== code)
+    throw new Error('Release version mismatch')
+  latest(readFileSync(changelog, 'utf8'), release)
   const source = promote ? promotionSource(readBeta(), version, code, sha) : sha
+  if (release.betaSha !== (promote ? source : undefined))
+    throw new Error('Unexpected beta source')
   const apk = {platform: 'android', profile: 'productionApk'}
   const stores = [
     {platform: 'ios', profile: 'production'},

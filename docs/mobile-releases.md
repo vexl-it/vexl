@@ -4,6 +4,64 @@ Run **[Release] Prepare mobile** on `main`. Use `staging-apk` for a standalone
 APK or `staging-only` for an APK and both staging store submissions. These use
 the current version. Store uploads need an unused build number.
 
+## Writing release notes
+
+Use `$changelog` in a feature PR. Add English bullets to
+[Unreleased](../apps/mobile/CHANGELOG.md). Leave out changes that people
+using Vexl will not notice. Keep each entry on one line.
+
+```md
+## [Unreleased]
+
+- Paste a club invitation into one field.
+- [Android] Fixed missing notifications.
+- [iOS] Fixed Face ID after a restart.
+```
+
+Ask your local agent to use `$prepare-release`. It checks commits and
+patches since the last published mobile tag against Unreleased, including
+changes in shared packages. It shows omissions and reverts separately,
+consolidates the confirmed changes and translates the result. For promotion
+the audit ends at the tested commit, even if `main` has advanced. The agent
+sets `source_sha` to the audited commit so the workflow rejects a stale draft.
+No AI service or model credentials are used in Actions.
+
+For manual preparation use the same inputs. `notes` and `notes_cs` are
+English and Czech bullet lists with matching platform prefixes in the same
+order. Shared bullets appear on both platforms. Each platform gets 1–500
+Unicode characters per language after removing prefixes and unrelated
+bullets, including line breaks. For TestFlight betas, supply both `test_en`
+and `test_cs` or leave both blank. Instructions are visible to all groups
+with that build. Use only public information.
+
+Preview a JSON input file using
+`node .github/scripts/mobile/changelog.mjs preview inputs.json`.
+For example, the following inputs prepare a production release.
+
+```json
+{
+  "mode": "next",
+  "platform": "both",
+  "notes": "- Paste a club invitation into one field.\n- [Android] Fixed missing notifications.",
+  "notes_cs": "- Pozvánku do klubu můžete vložit do jednoho pole.\n- [Android] Opravili jsme chybějící oznámení."
+}
+```
+
+After reviewing the preview, an authorized operator can dispatch with
+`gh workflow run mobile-prepare.yaml --ref main --json < inputs.json`.
+The bot commits the final release entry with version, UTC preparation date
+and build number. The small `.github/mobile-release.json` file identifies
+that entry and triggers publication. Ordinary Unreleased edits never trigger
+publishing. CI checks the syntax and protects existing history.
+
+| Destination                                  | Copy                                                         |
+| -------------------------------------------- | ------------------------------------------------------------ |
+| Google Play internal beta and public rollout | Android bullets in English and Czech                         |
+| TestFlight                                   | iOS bullets in English and Czech, plus any beta instructions |
+| GitHub                                       | Full bilingual Markdown entry for the approved build         |
+| Zapstore                                     | English Android bullets                                      |
+| FreedomStore                                 | English iOS bullets                                          |
+
 ## Beta and promotion
 
 Choose `beta-next` for a new version or `beta-rebuild` for another upload of
@@ -23,8 +81,10 @@ Keep tester names, contact details and confidential notes out of the PR.
    notarization or FreedomStore submission.
 3. After testing a successful `both` beta, choose `promote`, enter its exact
    nine-digit `beta_code` and production notes, leave retries at zero and the
-   group blank. The PR shows the original beta commit. It changes only
-   `.github/mobile-release.md` and requires two fresh approvals. The production
+   group blank. The PR shows the original beta commit. It requires two fresh
+   approvals. Beta runs leave Unreleased intact. Promotion removes only
+   entries present at the tested commit and keeps newer entries pending.
+   If a tested bullet changed, reconcile it before retrying. The production
    workflow rechecks the successful beta run, builds the standalone APK from
    that commit and tags it. Enabled store jobs reuse the exact Play and Apple
    builds without another upload. Check the production switches below before
@@ -38,8 +98,8 @@ confirm delivery to testers before promotion.
 ## Direct production release
 
 Choose `next` (next patch or first version of the new UTC
-month) or `rebuild` (same version, next upload number). Enter up to 500
-characters of plain text release notes for all channels. Leave retries at zero
+month) or `rebuild` (same version, next upload number). Enter both localized
+bullet lists. Leave retries at zero
 unless a previous attempt consumed the proposed build number.
 
 1. Prepare commits the version and notes locally. It waits for both staging
@@ -71,7 +131,7 @@ Preparation can still upload staging builds and open PRs.
   Confirm the staging profiles have the EAS variables they need. Both staging
   and production currently select the Expo production environment.
 - Require two approvals from the release team on `main` for changes to
-  `.github/mobile-release.md`, `.github/mobile-beta.json`, release workflows,
+  `.github/mobile-release.json`, `.github/mobile-beta.json`, release workflows,
   actions, scripts and signing configuration. Require passing checks, dismiss stale approvals, disallow
   force pushes and bypasses, and exclude automation from the team. Protect the
   release branch namespace against changes by other writers. Allow the
@@ -92,14 +152,15 @@ Preparation can still upload staging builds and open PRs.
   production. Protect Expo credentials and channels. Separate accounts if
   the existing project cannot enforce that boundary.
 
-| GitHub environment    | Variables                                                                                 | Secrets                                                                          |
-| --------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `mobile-staging`      | `MOBILE_APP_CLIENT_ID`                                                                    | `MOBILE_APP_PRIVATE_KEY`, `EXPO_STAGING_TOKEN`, `GOOGLE_STAGING_SERVICE_ACCOUNT` |
-| `mobile-production`   | `MOBILE_PUBLISH_APP_CLIENT_ID`                                                            | `MOBILE_PUBLISH_APP_PRIVATE_KEY`, `EXPO_PRODUCTION_TOKEN`                        |
-| `zapstore-publishing` |                                                                                           | `NSEC`                                                                           |
-| `mobile-play`         |                                                                                           | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON)                            |
-| `mobile-apple`        |                                                                                           | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                             |
-| `mobile-freedomstore` | `FREEDOMSTORE_APP_CLIENT_ID`, `MOBILE_ADP_ROLE`, `MOBILE_ADP_BUCKET`, `MOBILE_ADP_REGION` | `FREEDOMSTORE_APP_PRIVATE_KEY` and the three ASC secrets with read access        |
+| GitHub environment     | Variables                                                                                 | Secrets                                                                          |
+| ---------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `mobile-staging`       | `MOBILE_APP_CLIENT_ID`                                                                    | `MOBILE_APP_PRIVATE_KEY`, `EXPO_STAGING_TOKEN`, `GOOGLE_STAGING_SERVICE_ACCOUNT` |
+| `mobile-production`    | `MOBILE_PUBLISH_APP_CLIENT_ID`                                                            | `MOBILE_PUBLISH_APP_PRIVATE_KEY`, `EXPO_PRODUCTION_TOKEN`                        |
+| `zapstore-publishing`  |                                                                                           | `NSEC`                                                                           |
+| `mobile-play-internal` |                                                                                           | `PLAY_INTERNAL_SERVICE_ACCOUNT` (testing tracks only)                            |
+| `mobile-play`          |                                                                                           | `PLAY_PUBLISH_SERVICE_ACCOUNT` (service account JSON)                            |
+| `mobile-apple`         |                                                                                           | `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY_B64`                             |
+| `mobile-freedomstore`  | `FREEDOMSTORE_APP_CLIENT_ID`, `MOBILE_ADP_ROLE`, `MOBILE_ADP_BUCKET`, `MOBILE_ADP_REGION` | `FREEDOMSTORE_APP_PRIVATE_KEY` and the three ASC secrets with read access        |
 
 Use separate GitHub Apps. Preparation and catalog Apps need contents and
 pull request write access in their respective repositories. The publisher
@@ -120,7 +181,11 @@ credentials separately. Limit its Google account to testing tracks.
   assignment. It stops on a public link, unknown target or another group
   with access to all builds. Keep EAS iOS submission groups empty.
 - Android-only beta needs no Apple credentials. Configure the internal
-  testing list in Play Console. Keep the EAS submission account limited
+  testing list in Play Console. Add a testing-only service account JSON
+  to `mobile-play-internal` for localized notes on the exact internal build.
+  Enable English and Czech in Play Console and App Store Connect and verify
+  the locale IDs (`en-US`, Play `cs-CZ`, Apple `cs`) during rehearsal.
+  Keep the EAS submission account limited
   to testing tracks. The separate Play production account is never used
   for beta.
 

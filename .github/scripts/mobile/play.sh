@@ -1,14 +1,27 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Only promote the version EAS just submitted. Never pick the newest internal build.
+# Only touch the approved build number, even if a newer internal build exists.
 api() {
   curl --fail-with-body --silent --show-error -H "Authorization: Bearer $PLAY_TOKEN" \
     -H 'Content-Type: application/json' "$@"
 }
+mode=${1:-production}
+[[ $mode == production || $mode == beta ]]
+notes=$(node "$(dirname "$0")/changelog.mjs" android "$mode")
 edits=https://androidpublisher.googleapis.com/androidpublisher/v3/applications/it.vexl.next/edits
 edit=$(api -d '{}' "$edits" | jq -er .id)
 base="$edits/$edit"
+internal=$(api "$base/tracks/internal")
+if [[ $mode == beta ]]; then
+  payload=$(jq -e --arg code "$VERSION_CODE" --argjson notes "$notes" '
+    select(.track == "internal" and (.releases | length) == 1 and
+      .releases[0].status == "completed" and .releases[0].versionCodes == [$code]) |
+    .releases[0].releaseNotes = $notes' <<< "$internal")
+  api -X PUT -d "$payload" "$base/tracks/internal" >/dev/null
+  api -X POST "$base:commit?changesNotSentForReview=true&changesInReviewBehavior=ERROR_IF_IN_REVIEW" >/dev/null
+  exit
+fi
 production=$(api "$base/tracks/production")
 if jq -e --arg code "$VERSION_CODE" 'any(.releases[]?.versionCodes[]; . == $code)' <<< "$production" >/dev/null; then
   echo "Already on the production track"
@@ -17,10 +30,9 @@ fi
 jq -e --argjson code "$VERSION_CODE" '
   all(.releases[]?; .status == "completed" and all(.versionCodes[]; tonumber < $code))
 ' <<< "$production" >/dev/null || { echo "Conflicting production rollout"; exit 1; }
-api "$base/tracks/internal" | jq -e --arg code "$VERSION_CODE" \
-  'any(.releases[]?; .status == "completed" and .versionCodes == [$code])' >/dev/null
-payload=$(jq -n --arg code "$VERSION_CODE" --rawfile notes .github/mobile-release.md '
-  {track:"production", releases:[{status:"completed",versionCodes:[$code],
-    releaseNotes:[{language:"en-US",text:($notes | split("\n")[2:] | join("\n") | rtrimstr("\n"))}]}]}')
+jq -e --arg code "$VERSION_CODE" \
+  'any(.releases[]?; .status == "completed" and .versionCodes == [$code])' <<< "$internal" >/dev/null
+payload=$(jq -n --arg code "$VERSION_CODE" --argjson notes "$notes" '
+  {track:"production", releases:[{status:"completed",versionCodes:[$code],releaseNotes:$notes}]}')
 api -X PUT -d "$payload" "$base/tracks/production" >/dev/null
 api -X POST "$base:commit?changesInReviewBehavior=ERROR_IF_IN_REVIEW" >/dev/null

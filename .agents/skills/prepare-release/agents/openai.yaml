@@ -1,0 +1,4 @@
+interface:
+  display_name: "Prepare Vexl Release"
+  short_description: "Audit commits and prepare bilingual mobile notes"
+  default_prompt: "Use $prepare-release to audit commits and preview the next Vexl mobile release."

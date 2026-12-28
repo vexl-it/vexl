@@ -12,6 +12,8 @@ import {runPromiseInMockedEnvironment} from '../utils/runPromiseInMockedEnvironm
 const input: EventInput = {
   name: 'Vexl meetup',
   venue: 'Prague',
+  organizer: Option.some('Einundzwanzig'),
+  note: Option.some('Every other Tuesday'),
   link: 'https://vexl.it',
   startDate: new Date('2026-12-01T18:00:00.000Z'),
   endDate: Option.none(),
@@ -32,7 +34,7 @@ const publicEventNames = Effect.gen(function* (_) {
   const mobile = yield* _(app.Cms.getEvents({}))
   const website = yield* _(websiteApp.Website.getPublishedEvents({}))
   expect(mobile.events).toEqual(
-    Array.map(events, ({status, ...event}) => event)
+    Array.map(events, ({status, organizer, note, ...event}) => event)
   )
   expect(website.events).toEqual(events)
   return Array.map(events, (one) => one.name)
@@ -84,22 +86,26 @@ describe('events', () => {
         expect(created).toEqual({...input, id: created.id, status: 'draft'})
         expect(yield* _(publicEventNames)).not.toContain('Vexl meetup')
 
-        yield* _(internalApp.Cms.publishEvent({path: {id: created.id}}))
+        const published = yield* _(
+          internalApp.Cms.publishEvent({path: {id: created.id}})
+        )
+        expect(published).toEqual({...created, status: 'published'})
         expect(yield* _(publicEventNames)).toContain('Vexl meetup')
 
+        const changes: EventInput = {
+          ...input,
+          name: 'Renamed meetup',
+          organizer: Option.none(),
+          note: Option.some('Every month'),
+          speakers: [],
+        }
         const updated = yield* _(
           internalApp.Cms.updateEvent({
             path: {id: created.id},
-            payload: {...input, name: 'Renamed meetup', speakers: []},
+            payload: changes,
           })
         )
-        expect(updated).toEqual({
-          ...input,
-          id: created.id,
-          status: 'published',
-          name: 'Renamed meetup',
-          speakers: [],
-        })
+        expect(updated).toEqual({...published, ...changes})
 
         yield* _(internalApp.Cms.unpublishEvent({path: {id: created.id}}))
         expect(yield* _(publicEventNames)).not.toContain('Renamed meetup')

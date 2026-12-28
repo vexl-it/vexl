@@ -6,7 +6,8 @@ import {makeEndpointEffect} from '@vexl-next/server-utils/src/makeEndpointEffect
 import {Array, Effect} from 'effect'
 import {EventsDbService} from '../db/EventsDbService'
 
-const toMobileEvent = ({status, ...event}: CmsEvent): Event => event
+const toMobileEvent = ({status, organizer, note, ...event}: CmsEvent): Event =>
+  event
 
 const listPublishedEvents = EventsDbService.pipe(
   Effect.flatMap((db) => db.listPublishedEvents)

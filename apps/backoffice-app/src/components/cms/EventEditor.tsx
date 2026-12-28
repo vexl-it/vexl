@@ -28,6 +28,8 @@ interface SpeakerDraft {
 interface EventDraft {
   readonly name: string
   readonly venue: string
+  readonly organizer: string
+  readonly note: string
   readonly link: string
   readonly startDate: string
   readonly endDate: string
@@ -49,6 +51,8 @@ const draftFromEvent = (event: CmsEvent | null): EventDraft =>
     ? {
         name: '',
         venue: '',
+        organizer: '',
+        note: '',
         link: '',
         startDate: '',
         endDate: '',
@@ -58,6 +62,8 @@ const draftFromEvent = (event: CmsEvent | null): EventDraft =>
     : {
         name: event.name,
         venue: event.venue,
+        organizer: Option.getOrElse(event.organizer, () => ''),
+        note: Option.getOrElse(event.note, () => ''),
         link: event.link,
         startDate: toDateTimeLocal(event.startDate),
         endDate: Option.match(event.endDate, {
@@ -85,6 +91,8 @@ const toInput = (draft: EventDraft): Either.Either<EventInput, string> =>
     : Schema.decodeUnknownEither(EventInput)({
         name: draft.name.trim(),
         venue: draft.venue.trim(),
+        organizer: optional(draft.organizer),
+        note: optional(draft.note),
         link: draft.link.trim(),
         startDate: draft.startDate,
         endDate: optional(draft.endDate),
@@ -178,6 +186,28 @@ function EventDetails({draft, setDraft, uploadImage}: Fields) {
               />
             </Field>
           </div>
+          <Field
+            label="Organizer"
+            hint="Shown as a credit on the community page."
+          >
+            <Input
+              value={draft.organizer}
+              onChange={(e) => {
+                update({organizer: e.target.value})
+              }}
+            />
+          </Field>
+          <Field
+            label="Public note"
+            hint="For example, “We meet every other Tuesday.” Update the dates manually for each meetup."
+          >
+            <Input
+              value={draft.note}
+              onChange={(e) => {
+                update({note: e.target.value})
+              }}
+            />
+          </Field>
         </div>
       </Card>
 

@@ -181,3 +181,80 @@
 .legal-index-links a:hover {
   color: var(--gold);
 }
+
+/* Community events */
+.past_event.community-event {
+  height: auto;
+  padding: 18px 20px;
+  opacity: 1;
+  color: var(--white);
+  font-family:
+    TT Satoshi,
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.event-summary {
+  display: grid;
+  gap: 6px;
+}
+
+.event-date,
+.event-note {
+  color: var(--gainsboro);
+}
+
+.event-heading,
+.event-link,
+.event-details {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.event-heading,
+.event-details {
+  flex-wrap: wrap;
+}
+
+.event-link {
+  color: var(--white);
+  text-decoration: none;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.event-link:hover,
+.event-link:focus-visible {
+  color: var(--gold);
+}
+
+.event-organizer {
+  border-radius: 8px;
+  padding: 4px 8px;
+  color: var(--gold);
+  background: var(--brownest);
+  font-size: 14px;
+}
+
+.event-details {
+  justify-content: flex-end;
+}
+
+.event-details .member-past {
+  min-height: 38px;
+  padding-inline: 12px;
+}
+
+.event-speaker-photo {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+@media screen and (max-width: 991px) {
+  .event-details {
+    justify-content: flex-start;
+  }
+}

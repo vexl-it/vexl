@@ -1,6 +1,7 @@
 import {type CmsEvent} from '@vexl-next/domain/src/general/cms'
-import {Array, Order, pipe} from 'effect'
+import {Array, Option, Order, pipe} from 'effect'
 import {loadPublishedEvents} from '../../content/contentService'
+import {type Locale} from '../../i18n/locales'
 
 const PAGE_SIZE = 5
 /** The CMS stores instants; the live site showed them in Prague time. */
@@ -21,7 +22,7 @@ export function communityPagePath(page: number): string {
 }
 
 export interface Events {
-  /** Soonest first; events starting today count as upcoming. */
+  /** Soonest first; includes events still running today. */
   readonly upcoming: readonly CmsEvent[]
   /** Newest first. */
   readonly past: readonly CmsEvent[]
@@ -31,7 +32,7 @@ export async function loadEvents(): Promise<Events> {
   const today = pragueDay(new Date())
   const [past, upcoming] = Array.partition(
     await loadPublishedEvents(),
-    (event) => pragueDay(event.startDate) >= today
+    (event) => pragueDay(lastDay(event)) >= today
   )
   return {
     upcoming: Array.sort(upcoming, byStart),
@@ -56,26 +57,29 @@ export function eventsPage({upcoming, past}: Events, page: number): EventsPage {
   }
 }
 
-/** Webflow's date fields: `Fri`, `Oct`, `02`. */
-export function formatEventDate(date: Date): {
-  readonly weekday: string
-  readonly month: string
-  readonly day: string
-} {
-  const part = (options: Intl.DateTimeFormatOptions): string =>
-    date.toLocaleDateString('en-US', {...options, timeZone: TIME_ZONE})
-  return {
-    weekday: part({weekday: 'short'}),
-    month: part({month: 'short'}),
-    day: part({day: '2-digit'}),
-  }
+const lastDay = (event: CmsEvent): Date =>
+  Option.getOrElse(event.endDate, () => event.startDate)
+
+export function formatEventDate(event: CmsEvent, locale: Locale): string {
+  return new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: TIME_ZONE,
+  }).formatRange(event.startDate, lastDay(event))
 }
 
-/** `9:00` */
-export function formatEventTime(date: Date): string {
-  return date.toLocaleTimeString('cs-CZ', {
-    hour: 'numeric',
-    minute: '2-digit',
-    timeZone: TIME_ZONE,
+const time = new Intl.DateTimeFormat('cs-CZ', {
+  hour: 'numeric',
+  minute: '2-digit',
+  timeZone: TIME_ZONE,
+})
+
+export function formatEventTime(event: CmsEvent): string {
+  const start = time.format(event.startDate)
+  return Option.match(event.endDate, {
+    onNone: () => start,
+    onSome: (end) => `${start}–${time.format(end)}`,
   })
 }

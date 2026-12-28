@@ -7,6 +7,7 @@
   "hero.browseEvents": "Browse events",
   "hero.hostEvent": "Host event",
   "events.upcoming": "Upcoming events",
+  "events.organizer": "Hosted by",
   "events.past": "Past events",
   "events.empty": "No events yet",
   "events.showNewer": "Show newer evers",

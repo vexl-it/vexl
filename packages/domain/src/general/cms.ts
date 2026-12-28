@@ -52,6 +52,8 @@ export type Speaker = typeof Speaker.Type
 export const EventInput = Schema.Struct({
   name: Schema.String,
   venue: Schema.String,
+  organizer: Schema.optionalWith(Schema.NonEmptyTrimmedString, {as: 'Option'}),
+  note: Schema.optionalWith(Schema.NonEmptyTrimmedString, {as: 'Option'}),
   link: Schema.String,
   startDate: Schema.Date,
   endDate: Schema.optionalWith(Schema.Date, {as: 'Option'}),

@@ -8,6 +8,7 @@ import importWebflowSnapshotMigration from './migrations/0003_importWebflowSnaps
 import legalDocumentsMigration from './migrations/0004_legalDocuments'
 import importLegalDocumentsSnapshotMigration from './migrations/0005_importLegalDocumentsSnapshot'
 import legalDocumentsBannerMigration from './migrations/0006_legalDocumentsBanner'
+import eventDetailsMigration from './migrations/0007_eventDetails'
 
 const migrations = [
   {
@@ -39,6 +40,11 @@ const migrations = [
     id: 6,
     name: 'legalDocumentsBanner',
     migrationEffect: legalDocumentsBannerMigration,
+  },
+  {
+    id: 7,
+    name: 'eventDetails',
+    migrationEffect: eventDetailsMigration,
   },
 ]
 

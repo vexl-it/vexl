@@ -1,7 +1,8 @@
 import {execFileSync} from 'node:child_process'
-import {appendFileSync, readFileSync, writeFileSync} from 'node:fs'
+import {appendFileSync, existsSync, readFileSync, writeFileSync} from 'node:fs'
 
 const config = 'apps/mobile/app.config.ts'
+const betaPath = '.github/mobile-beta.json'
 const notes = '.github/mobile-release.md'
 const versionPattern =
   /^const VERSION_CODE = (\d{9})\nconst VERSION = '(\d{2})\.([1-9]\d?)\.(0|[1-9]\d{0,2})'$/m
@@ -66,7 +67,8 @@ const api = (path, ...args) =>
     })
   )
 
-function authorize(ota) {
+function authorize(marker) {
+  const ota = marker === 'ota'
   const sha = execFileSync('git', ['rev-parse', 'HEAD'], {
     encoding: 'utf8',
   }).trim()
@@ -89,38 +91,166 @@ function authorize(ota) {
           p.user.type === 'Bot' &&
           p.user.login === MOBILE_RELEASE_BOT)
   )
-  if (!pr) throw new Error('Expected the merged, unmodified staging PR')
+  if (!pr) throw new Error('Expected the merged, unmodified release PR')
   const tree = (id) => api('git/commits/' + id).tree.sha
   if (tree(sha) !== tree(pr.head.sha))
-    throw new Error('Merged tree differs from staging')
+    throw new Error('Merged tree differs from approved revision')
   const reviews = api(
     'pulls/' + pr.number + '/reviews?per_page=100',
     '--paginate',
     '--slurp'
   ).flat()
   checkReviews(reviews, pr.head.sha, MOBILE_RELEASE_REVIEWERS)
+  if (ota) return
+  const files = api('pulls/' + pr.number + '/files')
+  const promote = marker === notes && files.length === 1
+  if (
+    !files.some((f) => f.filename === marker) ||
+    (!promote && !files.some((f) => f.filename === config)) ||
+    files.some(
+      (f) => ![marker, config].includes(f.filename) || f.previous_filename
+    )
+  )
+    throw new Error('Unexpected release PR files')
+  return {sha, promote}
 }
 
-if (import.meta.main) {
-  const [, , command, argument] = process.argv
-  const source = readFileSync(config, 'utf8')
-  const {version, code} =
-    command === 'prepare'
-      ? versionFor(
-          source,
-          argument,
-          new Date(),
-          Number(process.env.RETRIES || 0)
-        )
-      : versionFor(source, 'current')
-  const heading = '## Vexl ' + version + ' (' + code + ')'
-  if (command === 'prepare') {
-    const body = process.env.RELEASE_NOTES?.trim()
-    if (!body || [...body].length > 500)
-      throw new Error(
-        'Provide 1–500 characters of release notes for Google Play'
+export function betaTarget(platform, group, groups, publicId) {
+  if (!['android', 'ios', 'both'].includes(platform))
+    throw new Error('Invalid beta platform')
+  if (platform === 'android') {
+    if (group) throw new Error('Android beta cannot select a TestFlight group')
+    return {platform}
+  }
+  const uuid = /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i
+  const id = JSON.parse(groups || '{}')[group]
+  if (
+    !group ||
+    !/^[a-z0-9_-]+$/i.test(group) ||
+    typeof id !== 'string' ||
+    !uuid.test(id) ||
+    !uuid.test(publicId) ||
+    id.toLowerCase() === publicId.toLowerCase()
+  )
+    throw new Error('Select one allowlisted private TestFlight group')
+  return {platform, group, id}
+}
+
+function target(platform, group) {
+  return betaTarget(
+    platform,
+    group,
+    process.env.MOBILE_BETA_GROUPS,
+    process.env.TESTFLIGHT_GROUP_ID
+  )
+}
+
+function output(key, value) {
+  appendFileSync(process.env.GITHUB_OUTPUT, key + '=' + value + '\n')
+}
+
+function readBeta() {
+  return existsSync(betaPath)
+    ? JSON.parse(readFileSync(betaPath, 'utf8'))
+    : null
+}
+
+function promotionSource(beta, version, code, ref) {
+  if (
+    beta?.platform !== 'both' ||
+    beta.version !== version ||
+    beta.code !== code
+  )
+    throw new Error('Promotion requires the current two-platform beta')
+  const [commit] = api(
+    'commits?sha=' + ref + '&path=' + betaPath + '&per_page=1'
+  )
+  const sha = commit?.sha
+  if (!/^[a-f0-9]{40}$/.test(sha)) throw new Error('Missing beta commit')
+  const runs = api(
+    'actions/workflows/mobile-beta.yaml/runs?branch=main&event=push&status=success&head_sha=' +
+      sha
+  )
+  if (
+    !runs.workflow_runs.some(
+      (run) =>
+        run.head_sha === sha &&
+        run.conclusion === 'success' &&
+        run.event === 'push' &&
+        run.head_branch === 'main'
+    )
+  )
+    throw new Error('Expected a successful approved beta run for ' + sha)
+  return sha
+}
+
+function heading(version, code) {
+  return 'Vexl ' + version + ' (' + code + ')'
+}
+
+function prepare(mode, source) {
+  const {
+    RELEASE_NOTES,
+    RETRIES,
+    PLATFORM,
+    TESTFLIGHT_GROUP = '',
+    BETA_CODE,
+  } = process.env
+  const body = RELEASE_NOTES?.trim()
+  if (!body || [...body].length > 500)
+    throw new Error('Provide 1–500 characters of release notes')
+  const retries = Number(RETRIES || 0)
+  const beta = mode.startsWith('beta-')
+  const promote = mode === 'promote'
+  if (!beta && (PLATFORM !== 'both' || TESTFLIGHT_GROUP))
+    throw new Error('Platform and group selection are for beta only')
+  if (promote ? retries !== 0 : BETA_CODE)
+    throw new Error(
+      'Use a beta code only for promotion and leave retries at zero'
+    )
+  const bump = mode.replace(/^beta-/, '')
+  if (!promote && !['next', 'rebuild'].includes(bump))
+    throw new Error('Invalid release mode')
+  const {version, code} = versionFor(
+    source,
+    promote ? 'current' : bump,
+    new Date(),
+    retries
+  )
+  const title = heading(version, code)
+  let destination = 'Production'
+  if (beta) {
+    const selected = target(PLATFORM, TESTFLIGHT_GROUP)
+    writeFileSync(
+      betaPath,
+      JSON.stringify({version, code, ...selected, notes: body}, null, 2) + '\n'
+    )
+    destination =
+      'Beta · ' +
+      PLATFORM +
+      (selected.id
+        ? ' · TestFlight ' + selected.group + ' (' + selected.id + ')'
+        : '')
+  } else {
+    if (promote) {
+      if (BETA_CODE !== String(code))
+        throw new Error('Enter the current beta build number')
+      const sha = promotionSource(
+        readBeta(),
+        version,
+        code,
+        process.env.GITHUB_SHA
       )
-    writeFileSync(notes, heading + '\n\n' + body + '\n')
+      destination = 'Promote beta to production · source ' + sha
+      if (
+        existsSync(notes) &&
+        readFileSync(notes, 'utf8').startsWith('## ' + title + '\n')
+      )
+        throw new Error('Beta already promoted')
+    }
+    writeFileSync(notes, '## ' + title + '\n\n' + body + '\n')
+  }
+  if (!promote)
     writeFileSync(
       config,
       source.replace(
@@ -128,15 +258,53 @@ if (import.meta.main) {
         'const VERSION_CODE = ' + code + "\nconst VERSION = '" + version + "'"
       )
     )
-  } else if (command === 'authorize') {
-    authorize(false)
-    if (!readFileSync(notes, 'utf8').startsWith(heading + '\n\n'))
-      throw new Error('Release notes mismatch')
-  } else if (command === 'authorize-ota') {
-    authorize(true)
-  } else throw new Error('Unknown command')
-  appendFileSync(
-    process.env.GITHUB_OUTPUT,
-    'version=' + version + '\ncode=' + code + '\n'
+  writeFileSync(
+    process.env.RUNNER_TEMP + '/body',
+    '## ' + title + '\n\n**' + destination + '**\n\n' + body + '\n'
   )
+  output('title', mode + ' ' + title)
+  output('marker', beta ? betaPath : notes)
+}
+
+function authorizeBeta({version, code}) {
+  authorize(betaPath)
+  const beta = readBeta()
+  const selected = target(beta.platform, beta.group || '')
+  if (beta.version !== version || beta.code !== code || beta.id !== selected.id)
+    throw new Error('Beta version or group changed')
+  const platforms =
+    selected.platform === 'both' ? ['ios', 'android'] : [selected.platform]
+  output('platform', selected.platform)
+  output('platforms', JSON.stringify(platforms))
+}
+
+function authorizeProduction({version, code}) {
+  const {sha, promote} = authorize(notes)
+  const prefix = '## ' + heading(version, code) + '\n\n'
+  if (!readFileSync(notes, 'utf8').startsWith(prefix))
+    throw new Error('Release notes mismatch')
+  const source = promote ? promotionSource(readBeta(), version, code, sha) : sha
+  const apk = {platform: 'android', profile: 'productionApk'}
+  const stores = [
+    {platform: 'ios', profile: 'production'},
+    {platform: 'android', profile: 'production'},
+  ]
+  output('source', source)
+  output('builds', JSON.stringify(promote ? [apk] : [...stores, apk]))
+}
+
+if (import.meta.main) {
+  const [, , command, argument] = process.argv
+  const source = readFileSync(config, 'utf8')
+  if (command === 'prepare') {
+    prepare(argument, source)
+  } else {
+    const current = versionFor(source, 'current')
+    if (command === 'authorize-beta') authorizeBeta(current)
+    else if (command === 'authorize') authorizeProduction(current)
+    else if (command === 'authorize-ota') authorize('ota')
+    else throw new Error('Unknown command')
+    output('version', current.version)
+    output('code', current.code)
+  }
 }

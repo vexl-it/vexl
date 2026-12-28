@@ -10,7 +10,7 @@ release=$(gh api "$repo/releases?per_page=100" --paginate --slurp |
     if length > 1 then error("Duplicate releases") else first end')
 
 if [[ $release == null ]]; then
-  release=$(gh api "$repo/releases" -f tag_name="$tag" -f target_commitish="$GITHUB_SHA" \
+  release=$(gh api "$repo/releases" -f tag_name="$tag" -f target_commitish="$SOURCE_SHA" \
     -f name="Vexl $VERSION" -F body="@$NOTES_PATH" -F draft=true)
 fi
 verify_release
@@ -30,7 +30,7 @@ verify_asset
 
 # GitHub ignores target_commitish when a tag already exists.
 gh api "$repo/git/matching-refs/tags/$tag" |
-  jq -e --arg ref "refs/tags/$tag" --arg sha "$GITHUB_SHA" \
+  jq -e --arg ref "refs/tags/$tag" --arg sha "$SOURCE_SHA" \
     'all(.[]; .ref != $ref or .object.sha == $sha)' >/dev/null || fail "Conflicting release tag"
 
 release=$(gh api "$repo/releases/$id" -X PATCH -F draft=false)

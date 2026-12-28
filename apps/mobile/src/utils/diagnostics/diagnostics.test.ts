@@ -12,6 +12,7 @@ import {
 import {askAboutErrorsAtom, sendReportAtom, startErrorPrompts} from './prompt'
 import {positions} from './stack'
 
+jest.mock('expo/fetch', () => ({fetch: jest.fn()}))
 jest.mock('../../api', () => ({
   sessionCountryPrefixAtom: jest
     .requireActual('jotai')
@@ -62,13 +63,13 @@ afterEach(() => {
 })
 it('only sends the exact reviewed fields after explicit approval, even with arbitrary caller data', async () => {
   const store = createStore()
-  const fetchMock = jest.fn().mockResolvedValue(
+  const {fetch: fetchMock} = jest.requireMock<{fetch: jest.Mock}>('expo/fetch')
+  fetchMock.mockResolvedValue(
     new Response(null, {
       status: 200,
       headers: {'content-type': 'message/ohttp-res'},
     })
   )
-  global.fetch = fetchMock
   startErrorPrompts(store)
   reportError('error', sensitive, extras)
   expect(store.get(pendingReportAtom)).toBeNull()
@@ -95,6 +96,7 @@ it('only sends the exact reviewed fields after explicit approval, even with arbi
   expect(url).toBe('https://relay.test/diagnostics')
   expect(init.headers).toEqual({'content-type': 'message/ohttp-req'})
   expect(init.credentials).toBe('omit')
+  expect(init.redirect).toBe('error')
   const plaintext = await Effect.runPromise(
     decapsulateRequest({
       gatewaySecrets: [

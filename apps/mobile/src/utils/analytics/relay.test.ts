@@ -15,6 +15,7 @@ const gatewaySecret = OhttpGatewaySecret.make(
   'CeylOk9mbEW54Sy1C0iAeeBZDmmbGeGrrRoedpa+0yIH'
 )
 
+jest.mock('expo/fetch', () => ({fetch: jest.fn()}))
 jest.mock('../../api', () => ({
   platform: 'IOS',
   sessionCountryPrefixAtom: jest
@@ -43,10 +44,9 @@ const state = Schema.decodeSync(AnalyticsStateUpsert)({
   payload: {step: 'opened'},
 })
 
-const fetchMock = jest.fn()
+const {fetch: fetchMock} = jest.requireMock<{fetch: jest.Mock}>('expo/fetch')
 beforeEach(() => {
   fetchMock.mockReset()
-  global.fetch = fetchMock
 })
 afterEach(() => {
   jest.useRealTimers()
@@ -90,6 +90,14 @@ describe('uploadAnalyticsStateAtom', () => {
   it('accepts an empty analytics success response without a content type', async () => {
     fetchMock.mockResolvedValue(new Response(null, {status: 200}))
     await Effect.runPromise(upload(state))
+  })
+
+  it('keeps a blocked redirect retryable without falling back to another request', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Redirect is not allowed'))
+
+    const error = await Effect.runPromise(Effect.flip(upload(state)))
+    expect(isRejectedByGateway(error)).toBe(false)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('fails with the response status when the relay does not accept', async () => {

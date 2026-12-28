@@ -2,7 +2,7 @@ name: "[Release] Publish approved mobile release"
 on:
   push:
     branches: [main]
-    paths: [.github/mobile-release.md]
+    paths: [.github/mobile-release.json]
 
 concurrency: mobile-publish
 permissions:
@@ -88,8 +88,10 @@ jobs:
           VERSION: ${{ needs.authorize.outputs.version }}
           VERSION_CODE: ${{ needs.authorize.outputs.code }}
           APK_PATH: vexl-production-${{ needs.authorize.outputs.version }}_${{ needs.authorize.outputs.code }}.apk
-          NOTES_PATH: .github/mobile-release.md
-        run: bash .github/scripts/mobile/publish-apk.sh
+          NOTES_PATH: ${{ runner.temp }}/release.md
+        run: |
+          node .github/scripts/mobile/changelog.mjs github > "$NOTES_PATH"
+          bash .github/scripts/mobile/publish-apk.sh
 
   zapstore:
     if: vars.MOBILE_RELEASES_ENABLED == 'true'
@@ -114,8 +116,10 @@ jobs:
           VERSION: ${{ needs.authorize.outputs.version }}
           VERSION_CODE: ${{ needs.authorize.outputs.code }}
           APK_PATH: vexl-production-${{ needs.authorize.outputs.version }}_${{ needs.authorize.outputs.code }}.apk
-          NOTES_PATH: .github/mobile-release.md
-        run: bash .github/scripts/mobile/publish-zapstore.sh
+          NOTES_PATH: ${{ runner.temp }}/release.md
+        run: |
+          node .github/scripts/mobile/changelog.mjs github > "$NOTES_PATH"
+          bash .github/scripts/mobile/publish-zapstore.sh
 
   play:
     needs: [authorize, build]

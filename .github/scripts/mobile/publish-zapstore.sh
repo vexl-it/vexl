@@ -20,7 +20,7 @@ chmod +x "$tmp/zsp"
 
 ln -s "$PWD/apps/mobile/assets" "$tmp/assets"
 ln -s "$(realpath "$APK_PATH")" "$tmp/$asset"
-ln -s "$(realpath "$NOTES_PATH")" "$tmp/notes.md"
+node .github/scripts/mobile/changelog.mjs zapstore > "$tmp/notes.md"
 {
   cat apps/mobile/zapstore.yaml
   echo "release_source: ./$asset"

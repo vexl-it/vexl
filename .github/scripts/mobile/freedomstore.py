@@ -66,7 +66,7 @@ if __name__ == "__main__":
     source = path.read_text()
     catalog = json.loads(source)
     update(catalog, data, version, code, os.environ["PUBLIC_URL"],
-           Path(".github/mobile-release.md").read_text())
+           Path(sys.argv[2]).read_text())
     # Preserve the other apps' formatting and verify that only our entry changed.
     app = next(a for a in catalog["apps"] if a["bundleIdentifier"] == "it.vexl.next")
     entry = json.dumps(app["versions"][0], indent=2, ensure_ascii=False)

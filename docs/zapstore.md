@@ -4,7 +4,8 @@ The approved mobile release publishes the signed production APK on GitHub, then
 passes the same artifact to Zapstore. Both jobs check the Android signing
 certificate, package name, version and build number. The tag
 `v<VERSION>_<VERSION_CODE>` must point to the build commit, and the release
-notes must match `.github/mobile-release.md`.
+notes must match the bilingual entry in `apps/mobile/CHANGELOG.md` for that
+build. After this check, Zapstore receives only the English Android bullets.
 
 ## One-time setup
 

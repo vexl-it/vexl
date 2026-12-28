@@ -37,21 +37,23 @@ case "$1" in
     if [[ $1 == beta ]]; then
       audience=$(check_group)
       group=$(jq -er .id .github/mobile-beta.json)
-      body=$(jq -er .notes .github/mobile-beta.json)
     else
       audience=external
       group=${TESTFLIGHT_GROUP_ID:?}
-      body=$(tail -n +3 .github/mobile-release.md)
     fi
     flags=(--group "$group")
     if [[ $audience == external ]]; then flags+=(--submit --confirm); fi
     asc builds wait "${build[@]}" --timeout 40m --fail-on-invalid
-    action=create
-    notes=$(asc builds test-notes list "${build[@]}" --locale en-US)
-    if jq -e '.data | length > 0' <<< "$notes" >/dev/null; then
-      action=update
-    fi
-    asc builds test-notes "$action" "${build[@]}" --locale en-US --whats-new "$body"
+    localized=$(node "$(dirname "$0")/changelog.mjs" ios "$1")
+    while read -r locale; do
+      body=$(jq -er --arg lang "$locale" '.[] | select(.language == $lang) | .text' <<< "$localized")
+      action=create
+      notes=$(asc builds test-notes list "${build[@]}" --locale "$locale")
+      if jq -e '.data | length > 0' <<< "$notes" >/dev/null; then
+        action=update
+      fi
+      asc builds test-notes "$action" "${build[@]}" --locale "$locale" --whats-new "$body"
+    done < <(jq -r '.[].language' <<< "$localized")
     asc builds add-groups "${build[@]}" "${flags[@]}"
     ;;
   notarize)

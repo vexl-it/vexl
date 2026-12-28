@@ -39,6 +39,13 @@ When changing any UI / UX in the mobile app or in the ui package you must read @
 - tooling/\* - shared tooling for the repo (esling, prettier, etc...)
 - tooling/location-db-updater - standalone OSM dataset refresh pipeline and dev seeder for the geocoding database. Builds the `ghcr.io/vexl-it/geocoding-refresh` Docker image. The dataset refresh (`pnpm refresh:geocoding`) is run manually from an operator's machine — never add server-side cron/updater infrastructure. Details in tooling/location-db-updater/README.md.
 
+## Mobile changelog
+
+For user-visible mobile changes, use the `changelog` skill to update
+`apps/mobile/CHANGELOG.md` under Unreleased in the same PR. Skip internal
+changes. Use `prepare-release` to check the commit history for omissions and
+draft bilingual release notes before triggering a mobile release.
+
 ## Mobile app versioning
 
 The mobile app uses CalVer (since 26.8.0). Both values live in apps/mobile/app.config.ts:

@@ -23,6 +23,10 @@ const config = {
     // ...and the AppleDouble entry for the build dir itself, which GNU tar
     // materializes as a literal file next to it.
     '**/node_modules/react-native-libsodium/**/._*',
+    // react-native-quick-crypto's podspec downloads OpenSSL here during pod
+    // install, so EAS iOS builds have it and CI runners publishing updates
+    // don't. The podspec pins its checksum and is still fingerprinted.
+    '**/node_modules/react-native-quick-crypto/ios/openssl/**',
   ],
   sourceSkips: [
     // `extra` carries commitHash (EAS_BUILD_GIT_COMMIT_HASH), which differs

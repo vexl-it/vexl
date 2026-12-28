@@ -1219,9 +1219,6 @@ importers:
       set-operations:
         specifier: ^2.0.2
         version: 2.0.2
-      stream-browserify:
-        specifier: ^3.0.0
-        version: 3.0.0
       tamagui:
         specifier: ^1.137.0
         version: 1.144.4(react-dom@19.3.0(react@19.3.0))(react-native@0.88.2(@babel/core@7.29.7)(@react-native/metro-config@0.88.2(@babel/core@7.29.7))(@types/react@19.3.4)(react@19.3.0))(react@19.3.0)

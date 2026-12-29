@@ -313,6 +313,19 @@ describe('trade plan', () => {
     expect(me.where.agreed).toBeUndefined()
   })
 
+  test('another place in the area cannot replace the agreed one alone', () => {
+    const pick = (where: DraftPlace): TradeChecklistUpdate =>
+      update({location: {timestamp: 2, data: where, pickedFromArea: true}})
+    const {me, them} = bothPhones([
+      ['me', suggest({where: aroundLetna})],
+      ['them', pick(letna)],
+      ['them', pick(nearLetna)],
+    ])
+    expect(me.where.agreed?.data).toEqual(letna)
+    expect(me.where.open?.by).toBe('them')
+    expect(them.where.open?.by).toBe('me')
+  })
+
   test('the pin of an area accepted by an older app is an exact place', () => {
     const {me} = bothPhones([
       ['me', suggest({where: aroundLetna})],
@@ -350,8 +363,11 @@ describe('trade plan', () => {
     expect(more.amount?.fiatAmount).toBe(11_000)
     const later = {...amount, btcPrice: 2_100_000, btcAmount: 0.0047619}
     expect(answer(them, {amount: later}).amount?.btcAmount).toBe(0.005)
-    const typed = {...amount, btcAmount: 0.0050001}
-    expect(answer(them, {amount: typed}).amount?.btcAmount).toBe(0.0050001)
+    const typed = {
+      amount: {...amount, btcAmount: 0.00500001},
+      isAmountInBtc: true,
+    }
+    expect(answer(them, typed).amount?.btcAmount).toBe(0.00500001)
   })
 
   test('an own price accepted by an older app is agreed', () => {

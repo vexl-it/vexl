@@ -150,7 +150,12 @@ function whereAfter(
     isSamePlace(term.agreed.data, {...value.data, note: term.agreed.data.note})
   )
     return {agreed: value}
-  if (offered && isLocationAccepted(offered, value))
+  // Picking from an area counts only while it is what I am asked about
+  const isAnswering = !!term.open && term.open.by !== by
+  if (
+    offered &&
+    isLocationAccepted(offered, isAnswering ? value : {data: value.data})
+  )
     return {
       agreed: offered.data.area
         ? value

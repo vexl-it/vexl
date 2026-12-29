@@ -55,6 +55,7 @@ import {
   upcomingOptions,
   type Day,
 } from '../../../../state/tradePlan/times'
+import {MAX_AMOUNT_EUR} from '../../../../utils/localization/currency'
 import {formattingLocaleAtom} from '../../../../utils/localization/formattingLocaleAtom'
 import {translationAtom} from '../../../../utils/localization/I18nProvider'
 import {shouldShowFeeLabelForListing} from '../../../../utils/offerAmountDetails'
@@ -178,8 +179,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       feeAmount = offerFee
     ): Draft['amount'] => {
       if (!btcPrice || value.value <= 0) return undefined
-      return maxAmount !== undefined &&
-        cashFor(value, btcPrice, feeAmount) > maxAmount
+      return cashFor(value, btcPrice, feeAmount) > (maxAmount ?? MAX_AMOUNT_EUR)
         ? undefined
         : amountAtLivePrice({btcPrice, currency, feeAmount, value})
     }
@@ -202,7 +202,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     const {where, amount} = get(offeredAtom)
     const {theirLast} = get(foldAtom)
     return {
-      where: where ?? theirLast.where,
+      where: where ?? (theirLast.where?.area ? undefined : theirLast.where),
       amount: amount ?? theirLast.amount,
     }
   })
@@ -274,6 +274,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
                 parsed.amount,
                 parsed.amount.premium
               ),
+              isAmountInBtc: parsed.amount.unit === 'btc',
             }
           : {}),
       },
@@ -300,6 +301,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       amount:
         tapped.amount ??
         (tapped.leftOut?.includes('amount') ? undefined : typed.amount),
+      isAmountInBtc: !tapped.amount && typed.isAmountInBtc,
       leftOut: tapped.leftOut,
     }
   })

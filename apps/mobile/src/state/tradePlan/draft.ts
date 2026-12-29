@@ -33,10 +33,11 @@ export interface Draft {
   readonly time?: TimeOfDay
   readonly where?: DraftPlace
   readonly amount?: AmountData
+  /** The words name the bitcoin, so not only the cash has to match. */
+  readonly isAmountInBtc?: boolean
   /** Their suggestions I do not want to answer yet. */
   readonly leftOut?: readonly TermKey[]
 }
-const SATOSHI = 1e-8
 export const EMPTY_DRAFT: Draft = {}
 
 export interface Reply {
@@ -82,26 +83,23 @@ export function isTaken({leftOut}: Draft, key: TermKey): boolean {
   return !leftOut?.includes(key)
 }
 
-/**
- * At a live price the bitcoin moves all the time, the cash is what counts. It is
- * rounded, so a slightly different amount of bitcoin has to be told apart.
- */
-function meansSameAmount(a: AmountData, b: AmountData): boolean {
+/** At a live price the bitcoin moves all the time, the cash is what counts. */
+function meansSameAmount(
+  a: AmountData,
+  b: AmountData,
+  isInBtc = false
+): boolean {
   if (
     a.tradePriceType !== 'live' ||
     b.tradePriceType !== 'live' ||
-    !a.btcAmount ||
-    !b.btcAmount ||
-    !a.btcPrice ||
-    !b.btcPrice
+    a.fiatAmount === undefined
   )
     return isSameAmount(a, b)
   return (
     a.currency === b.currency &&
     (a.feeAmount ?? 0) === (b.feeAmount ?? 0) &&
     a.fiatAmount === b.fiatAmount &&
-    Math.abs(a.btcAmount * a.btcPrice - b.btcAmount * b.btcPrice) <=
-      SATOSHI * Math.max(a.btcPrice, b.btcPrice)
+    (!isInBtc || a.btcAmount === b.btcAmount)
   )
 }
 
@@ -164,12 +162,12 @@ export function composeReply({
     !!amount &&
     !plan.amount.open &&
     !!plan.amount.agreed &&
-    meansSameAmount(amount, plan.amount.agreed)
+    meansSameAmount(amount, plan.amount.agreed, draft.isAmountInBtc)
   const agreesAmount =
     !!amount &&
     !!standing.amount &&
     !repeatsAmount &&
-    meansSameAmount(amount, standing.amount)
+    meansSameAmount(amount, standing.amount, draft.isAmountInBtc)
 
   return {
     agreeing: {

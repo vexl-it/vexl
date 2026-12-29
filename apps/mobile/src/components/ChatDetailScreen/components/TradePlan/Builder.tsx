@@ -184,7 +184,7 @@ export function Builder({
   )
 }
 
-/** Typed plans leave with their words, only an agreement gets its own button. */
+/** For everything that does not leave together with the typed words. */
 export function BuilderButton({
   isAsking,
   onSend,

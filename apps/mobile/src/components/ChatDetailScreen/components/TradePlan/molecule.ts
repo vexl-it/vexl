@@ -570,9 +570,12 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     (get) => get(isTypingPlanAtom) && get(isReplyReadyAtom)
   )
 
-  /** Agreeing takes a button that says so, a suggestion leaves with its words. */
+  /** Agreeing and words that say something else take a button of their own. */
   const isSentWithWordsAtom = atom(
-    (get) => get(isTypedPlanReadyAtom) && !hasValues(get(replyAtom).agreeing)
+    (get) =>
+      get(isTypedPlanReadyAtom) &&
+      !hasValues(get(replyAtom).agreeing) &&
+      !get(areWordsOutdatedAtom)
   )
 
   /** The network is up to the one who receives the bitcoin. */

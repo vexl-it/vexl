@@ -395,7 +395,7 @@ function ChatTextInput(): React.ReactElement | null {
                 selectionColor={theme.accentHighlightPrimary.get()}
               />
             </Stack>
-            {/* The button of an agreement sends these words as well */}
+            {/* Otherwise the panel has the button that sends */}
             {hasDraft && (!isTypedPlanReady || isSentWithWords) ? (
               <Animated.View entering={ZoomIn}>
                 <UiIconButton

@@ -1,5 +1,5 @@
 import {Array, Option, Order, pipe} from 'effect'
-import {daysFrom} from '../times'
+import {daysFrom, type TimeOfDay} from '../times'
 import {takeAmount, type PlanAmount} from './amount'
 import {createCalendar} from './calendar'
 import {fold} from './fold'
@@ -14,8 +14,7 @@ export {type PlanPlace} from './places'
 export interface ParsedPlan {
   /** Local calendar days, 'YYYY-MM-DD', sorted. */
   readonly days?: readonly string[]
-  /** Minutes since midnight. from === to means an exact time. */
-  readonly time?: {readonly from: number; readonly to: number}
+  readonly time?: TimeOfDay
   readonly placeId?: string
   /** The value of `btc` is in BTC, not in sats. */
   readonly amount?: PlanAmount

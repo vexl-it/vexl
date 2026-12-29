@@ -19,13 +19,13 @@ export interface PlanAmount {
 
 const SATS_IN_BTC = 1e8
 const BTC =
-  'btc|bitcoin~|біткоін~|биткоин~|биткойн~|بیتکوین|بیت کوین|ビットコイン|比特币|₿'
+  'btc|bitcoin~|биткоин~|биткойн~|بیتکوین|بیت کوین|ビットコイン|比特币|₿'
 const SATS = 'sats?|satosh~|satoš~|сат|сатош~|سات|ساتوشی|サトシ|聪|聰'
 const MILLION =
-  'million~|milion~|milión~|miljon~|miljoon~|miljoen~|millon~|milhão|milhões|mln|juta|jt|milyon~|میلیون|ملیون|млн|мільйон~|милион~|百万'
+  'million~|milion~|milión~|miljoen~|millon~|milhão|milhões|mln|میلیون|млн|милион~|百万'
 /** Says that a number like "5k" is money even without a currency. */
 const CASH =
-  'cash|on |v hotov~|hotov~|bar|in bar|en efectivo|en liquide|en cash|in contanti|em dinheiro|contant|kontant|käteis~|tunai|nakit|taslimu|w gotówce|gotówk~|готівк~|в брой|کاش|نقد~|現金|现金|btc|bitcoin~'
+  'cash|on |v hotov~|hotov~|bar|in bar|en efectivo|en liquide|en cash|in contanti|em dinheiro|contant|taslimu|w gotówce|gotówk~|в брой|کاش|نقد~|現金|现金|btc|bitcoin~'
 
 interface AmountRules {
   readonly money: RegExp

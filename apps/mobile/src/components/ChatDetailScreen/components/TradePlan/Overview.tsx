@@ -24,6 +24,7 @@ import {chatMolecule} from '../../atoms'
 import {tradePlanMolecule} from './molecule'
 import {ChipWrap, PlanChip} from './PlanChip'
 import {PlanRow} from './PlanRow'
+import {usePlanPickers} from './usePlanPickers'
 
 function NetworkChoice(): React.ReactElement | null {
   const {chooseNetworkActionAtom, networkChoicesAtom, planAtom, voiceAtom} =
@@ -83,6 +84,7 @@ export function Overview({
   const addEventToCalendar = useSetAtom(addEventToCalendarActionAtom)
   const setIsOpen = useSetAtom(isOverviewOpenAtom)
   const setToastNotification = useSetAtom(toastNotificationAtom)
+  const {showOnMap} = usePlanPickers()
   const theme = useTheme()
   const {t} = voice
 
@@ -126,6 +128,13 @@ export function Overview({
             t('tradePlan.notYet')
           }
           detail={details[term]}
+          onShowMap={
+            term === 'where' && values.where && !values.where.area
+              ? () => {
+                  if (values.where) showOnMap(values.where)
+                }
+              : undefined
+          }
           onChange={() => {
             onOpenPad(term)
           }}

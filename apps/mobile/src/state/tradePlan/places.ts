@@ -38,6 +38,19 @@ export function placeAround(
   }
 }
 
+/** Accepting their place stores it as sent by me too, but it stays theirs. */
+function isTheirPlace(
+  sent: MeetingLocationChatMessage,
+  received: MeetingLocationChatMessage | undefined
+): boolean {
+  return (
+    !!received &&
+    received.timestamp <= sent.timestamp &&
+    received.data.latitude === sent.data.latitude &&
+    received.data.longitude === sent.data.longitude
+  )
+}
+
 /** Places I suggested before, in any chat. They never leave this phone. */
 export function recentPlaces(
   chats: readonly ChatWithMessages[],
@@ -45,8 +58,10 @@ export function recentPlaces(
 ): readonly DraftPlace[] {
   return pipe(
     chats,
-    Array.filterMap(({tradeChecklist}) =>
-      Option.fromNullable(tradeChecklist.location.sent)
+    Array.filterMap(({tradeChecklist: {location}}) =>
+      location.sent && !isTheirPlace(location.sent, location.received)
+        ? Option.some(location.sent)
+        : Option.none()
     ),
     Array.filter(({data}) => !data.area),
     Array.sort(

@@ -16,9 +16,14 @@ export const clearTradePlanDraftActionAtom = atom(null, (_get, set) => {
   set(openPadAtom, undefined)
 })
 
-/** The map and the calculator stage an update, here it becomes part of my plan. */
+/**
+ * The map and the calculator stage an update, here it becomes part of my plan.
+ * Returns false when something else is staged, which has to be sent.
+ */
 export const moveStagedUpdatesToDraftActionAtom = atom(null, (get, set) => {
   const {location, amount} = get(updatesToBeSentAtom)
+  if (!location && !amount) return false
+
   set(tappedDraftAtom, (draft) => ({
     ...draft,
     ...(location ? {where: location.data} : {}),
@@ -26,4 +31,5 @@ export const moveStagedUpdatesToDraftActionAtom = atom(null, (get, set) => {
   }))
   set(openPadAtom, undefined)
   set(clearUpdatesToBeSentActionAtom)
+  return true
 })

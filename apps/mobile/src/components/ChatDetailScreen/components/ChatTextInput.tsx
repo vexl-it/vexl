@@ -76,8 +76,10 @@ function ChatTextInput(): React.ReactElement | null {
     checkNotificationPermissionsAndAskIfPossibleTEActionAtom
   )
 
-  const {isActiveAtom, setTypedTextActionAtom} = useMolecule(tradePlanMolecule)
+  const {isActiveAtom, isTypedPlanReadyAtom, setTypedTextActionAtom} =
+    useMolecule(tradePlanMolecule)
   const isTradePlanActive = useAtomValue(isActiveAtom)
+  const isTypedPlanReady = useAtomValue(isTypedPlanReadyAtom)
   const openPad = useAtomValue(openPadAtom)
   const setOpenPad = useSetAtom(openPadAtom)
   const setTypedText = useSetAtom(setTypedTextActionAtom)
@@ -348,7 +350,8 @@ function ChatTextInput(): React.ReactElement | null {
                 selectionColor={theme.accentHighlightPrimary.get()}
               />
             </Stack>
-            {!!hasDraft && (
+            {/* The button of the plan sends these words as well */}
+            {hasDraft && !isTypedPlanReady ? (
               <Animated.View entering={ZoomIn}>
                 <UiIconButton
                   backgroundColor="$accentYellowSecondary"
@@ -358,7 +361,7 @@ function ChatTextInput(): React.ReactElement | null {
                   <Send size={20} color={theme.accentHighlightPrimary.get()} />
                 </UiIconButton>
               </Animated.View>
-            )}
+            ) : null}
           </XStack>
         </YStack>
       </XStack>

@@ -16,7 +16,7 @@ import {
   type Draft,
   type DraftPlace,
 } from './draft'
-import {foldTradePlan, type TradePlan} from './plan'
+import {foldTradePlan, withoutPastMeeting, type TradePlan} from './plan'
 import {
   dayOf,
   exactTimeOf,
@@ -273,9 +273,32 @@ describe('trade plan', () => {
     expect(typed.dateAndTime?.picks?.dateTime).toBe(momentOf(friday, 18 * 60))
     expect(typed.amount).toBeUndefined()
   })
+
+  it('does not offer to keep a meeting that is over', () => {
+    const missed = suggest({days: [friday], time: at(18)})
+    const {me} = bothPhones([
+      ['me', missed],
+      ['them', answer(bothPhones([['me', missed]]).them, {})],
+      ['them', suggest({days: [saturday], time: at(18)})],
+    ])
+    const plan = withoutPastMeeting(me, momentOf(saturday, 9 * 60))
+    expect(me.when.agreed).toBe(momentOf(friday, 18 * 60))
+    expect(plan.when.agreed).toBeUndefined()
+    expect(plan.when.open?.by).toBe('them')
+  })
 })
 
 describe('times', () => {
+  it('sends the exact times of a range older apps would not see as one', () => {
+    const options = toOptions([friday], {from: 18 * 60, to: 18 * 60 + 30}, now)
+    expect(Array.map(options, ({from, to}) => [from, to])).toEqual(
+      Array.map([18 * 60, 18 * 60 + 30], (minutes) => [
+        momentOf(friday, minutes),
+        momentOf(friday, minutes),
+      ])
+    )
+  })
+
   test('exact times from the time picker of older checklists stay exact', () => {
     const options =
       update({

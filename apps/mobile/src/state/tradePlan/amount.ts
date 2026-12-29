@@ -1,5 +1,6 @@
 import {type CurrencyCode} from '@vexl-next/domain/src/general/currency.brand'
 import {type AmountData} from '@vexl-next/domain/src/general/tradeChecklist'
+import {Array} from 'effect'
 import {applyFee, cancelFee} from '../../components/TradeCalculator/helpers'
 import {DECIMALS_FOR_BTC_VALUE} from '../currentBtcPriceAtoms'
 
@@ -41,7 +42,8 @@ export function amountsToOffer(
   const middle = (bottomLimit + topLimit) / 2
   const magnitude = 10 ** Math.max(Math.floor(Math.log10(middle)) - 1, 0)
   const rounded = Math.round(middle / magnitude) * magnitude
-  return [...new Set([bottomLimit, rounded, topLimit])].filter(
+  return Array.filter(
+    Array.dedupe([bottomLimit, rounded, topLimit]),
     (amount) => amount > 0 && amount <= topLimit
   )
 }

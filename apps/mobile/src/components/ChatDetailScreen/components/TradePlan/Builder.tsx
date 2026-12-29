@@ -58,13 +58,19 @@ export function Builder({
   readonly onOpenPad: (term: TermKey) => void
   readonly openTerm: TermKey | undefined
 }): React.ReactElement {
-  const {blankTermsAtom, draftAtom, isReplyReadyAtom, voiceAtom} =
-    useMolecule(tradePlanMolecule)
+  const {
+    blankTermsAtom,
+    draftAtom,
+    isPlainTextAtom,
+    isReplyReadyAtom,
+    voiceAtom,
+  } = useMolecule(tradePlanMolecule)
   const blankTerms = useAtomValue(blankTermsAtom)
   const draft = useAtomValue(draftAtom)
   const isReplyReady = useAtomValue(isReplyReadyAtom)
   const {t} = useAtomValue(voiceAtom)
   const clearDraft = useSetAtom(clearTradePlanDraftActionAtom)
+  const setIsPlainText = useSetAtom(isPlainTextAtom)
   const setOpenPad = useSetAtom(openPadAtom)
   const theme = useTheme()
 
@@ -80,20 +86,16 @@ export function Builder({
             }}
           />
         </YStack>
-        {isTyping ? null : (
-          <IconButton
-            backgroundColor="transparent"
-            aria-label={t('tradePlan.startOver')}
-            onPress={() => {
-              clearDraft()
-            }}
-          >
-            <XmarkCancelClose
-              size={20}
-              color={theme.foregroundSecondary.get()}
-            />
-          </IconButton>
-        )}
+        <IconButton
+          backgroundColor="transparent"
+          aria-label={t(isTyping ? 'tradePlan.hide' : 'tradePlan.startOver')}
+          onPress={() => {
+            clearDraft()
+            setIsPlainText(isTyping)
+          }}
+        >
+          <XmarkCancelClose size={20} color={theme.foregroundSecondary.get()} />
+        </IconButton>
       </XStack>
       {openTerm ? <Pad term={openTerm} /> : null}
       {!isTyping &&

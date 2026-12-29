@@ -428,6 +428,7 @@ export type TradeChecklistStackParamsList = {
 
   LocationMapPreview: {
     readonly selectedLocation: MeetingLocationData
+    readonly isReadOnly?: boolean
   }
   LocationMapSelect:
     | {

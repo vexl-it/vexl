@@ -105,7 +105,11 @@ function MessagesScreen({
       >
         <Stack flex={1}>
           <MessagesScreenChatHeader />
-          {isPlanStarted ? <TradePlanLine /> : <StickyHeader />}
+          {isPlanStarted && canSendMessages ? (
+            <TradePlanLine />
+          ) : (
+            <StickyHeader />
+          )}
           <Stack f={1}>
             <MessagesList targetMessageId={targetMessageId} />
           </Stack>

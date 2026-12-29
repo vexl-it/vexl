@@ -198,6 +198,7 @@ export function Answer({
   const voice = useAtomValue(voiceAtom)
   const patchDraft = useSetAtom(patchDraftActionAtom)
   const leaveOut = useSetAtom(leaveOutActionAtom)
+  const {showOnMap} = usePlanPickers()
   const {t} = voice
 
   const isAlone =
@@ -236,6 +237,13 @@ export function Answer({
               else patchDraft(term, {})
             },
           })}
+      onShowMap={
+        values.where
+          ? () => {
+              if (values.where) showOnMap(values.where)
+            }
+          : undefined
+      }
       onChange={() => {
         onOpenPad(term)
       }}

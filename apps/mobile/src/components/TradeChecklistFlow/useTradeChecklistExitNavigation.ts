@@ -34,8 +34,7 @@ export function useTradeChecklistExitNavigation(
       return
     }
 
-    if (store.get(tradePlanEnabledAtom)) {
-      moveStagedUpdatesToDraft()
+    if (store.get(tradePlanEnabledAtom) && moveStagedUpdatesToDraft()) {
       navigation.popTo('ChatDetail', store.get(chatWithMessagesKeys))
       return
     }

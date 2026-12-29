@@ -22,7 +22,6 @@ export interface DayReading {
   readonly saidDays: boolean
   /** Some day was meant that we cannot tell for sure. */
   readonly unclear: boolean
-  readonly hasExceptions: boolean
   /** Days alone in a longer sentence are usually small talk. */
   readonly couldBeChatter: boolean
   readonly weekdayCount: number
@@ -317,7 +316,6 @@ export function readDays(
     days: isCertain ? days : [],
     saidDays: named.length > 0 || wide.length > 0 || excluded.size > 0,
     unclear,
-    hasExceptions: excluded.size > 0,
     couldBeChatter:
       textLength > (rules.dense ? 12 : 25) &&
       excluded.size === 0 &&

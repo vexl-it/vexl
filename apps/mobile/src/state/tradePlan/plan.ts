@@ -250,6 +250,14 @@ function applyUpdate(
   }
 }
 
+/** A meeting that is over is nothing to keep once a new time is suggested. */
+export function withoutPastMeeting(plan: TradePlan, now: number): TradePlan {
+  const {agreed, open} = plan.when
+  return open && agreed !== undefined && agreed <= now
+    ? {...plan, when: {open}}
+    : plan
+}
+
 /** Reads the plan from the messages, so both phones come to the same result. */
 export function foldTradePlan(messages: readonly ChatMessageWithState[]): {
   readonly plan: TradePlan

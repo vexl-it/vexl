@@ -10,6 +10,7 @@ import {tradePlanMolecule} from './molecule'
 /** Screens of the trade checklist that also fill in my plan. */
 export function usePlanPickers(): {
   openMap: (around?: DraftPlace) => void
+  showOnMap: (place: DraftPlace) => void
   openCalculator: (amountData: AmountData | undefined) => void
 } {
   const navigation =
@@ -23,6 +24,10 @@ export function usePlanPickers(): {
       | {
           screen: 'LocationMapSelect'
           params: {initialLocation: DraftPlace} | undefined
+        }
+      | {
+          screen: 'LocationMapPreview'
+          params: {selectedLocation: DraftPlace; isReadOnly: true}
         }
       | {
           screen: 'CalculateAmount'
@@ -42,6 +47,12 @@ export function usePlanPickers(): {
       openFlow({
         screen: 'LocationMapSelect',
         params: initialLocation ? {initialLocation} : undefined,
+      })
+    },
+    showOnMap: (place) => {
+      openFlow({
+        screen: 'LocationMapPreview',
+        params: {selectedLocation: place, isReadOnly: true},
       })
     },
     openCalculator: (amountData) => {

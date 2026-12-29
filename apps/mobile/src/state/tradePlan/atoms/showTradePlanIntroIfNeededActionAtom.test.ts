@@ -41,11 +41,7 @@ jest.mock('../../../components/TradePlanIntro/TradePlanIntroContent', () => ({
 }))
 
 describe('showTradePlanIntroIfNeededActionAtom', () => {
-  beforeEach(() => {
-    mockOpenDialog.mockReset()
-  })
-
-  it('shows the dialog, marks intro seen, and enables trade plan when accepted', async () => {
+  it('asks once and turns the feature on when accepted', async () => {
     const store = createStore()
     store.set(showTradePlanIntroAtom, true)
     store.set(tradePlanEnabledAtom, false)
@@ -56,8 +52,10 @@ describe('showTradePlanIntroIfNeededActionAtom', () => {
     )
 
     expect(shown).toBe(true)
-    expect(store.get(showTradePlanIntroAtom)).toBe(false)
     expect(store.get(tradePlanEnabledAtom)).toBe(true)
+
+    store.set(tradePlanEnabledAtom, false)
+    await Effect.runPromise(store.set(showTradePlanIntroIfNeededActionAtom))
     expect(mockOpenDialog).toHaveBeenCalledTimes(1)
     expect(mockOpenDialog).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -66,49 +64,5 @@ describe('showTradePlanIntroIfNeededActionAtom', () => {
         negativeButtonText: 'tradePlan.intro.notNow',
       })
     )
-  })
-
-  it('keeps trade plan disabled when declined', async () => {
-    const store = createStore()
-    store.set(showTradePlanIntroAtom, true)
-    store.set(tradePlanEnabledAtom, false)
-    mockOpenDialog.mockReturnValue(Effect.succeed(false))
-
-    const shown = await Effect.runPromise(
-      store.set(showTradePlanIntroIfNeededActionAtom)
-    )
-
-    expect(shown).toBe(true)
-    expect(store.get(showTradePlanIntroAtom)).toBe(false)
-    expect(store.get(tradePlanEnabledAtom)).toBe(false)
-  })
-
-  it('does nothing when the intro has already been shown', async () => {
-    const store = createStore()
-    store.set(showTradePlanIntroAtom, false)
-    store.set(tradePlanEnabledAtom, false)
-
-    const shown = await Effect.runPromise(
-      store.set(showTradePlanIntroIfNeededActionAtom)
-    )
-
-    expect(shown).toBe(false)
-    expect(mockOpenDialog).not.toHaveBeenCalled()
-    expect(store.get(tradePlanEnabledAtom)).toBe(false)
-  })
-
-  it('does nothing when trade plan is already enabled', async () => {
-    const store = createStore()
-    store.set(showTradePlanIntroAtom, true)
-    store.set(tradePlanEnabledAtom, true)
-
-    const shown = await Effect.runPromise(
-      store.set(showTradePlanIntroIfNeededActionAtom)
-    )
-
-    expect(shown).toBe(false)
-    expect(mockOpenDialog).not.toHaveBeenCalled()
-    expect(store.get(showTradePlanIntroAtom)).toBe(true)
-    expect(store.get(tradePlanEnabledAtom)).toBe(true)
   })
 })

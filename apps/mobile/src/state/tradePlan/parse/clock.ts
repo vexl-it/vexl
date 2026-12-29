@@ -1,4 +1,5 @@
 import {Array, Order, pipe} from 'effect'
+import {type TimeOfDay} from '../times'
 import {foldPattern, LETTER} from './fold'
 import {
   createHourRules,
@@ -14,20 +15,15 @@ import {type Vocabulary} from './vocabulary'
 const MIDNIGHT = 24 * 60
 const DAY_START = 8 * 60
 const DAY_END = 22 * 60
-const PART_TIMES: Readonly<Record<DayPart, TimeRange>> = {
+const PART_TIMES: Readonly<Record<DayPart, TimeOfDay>> = {
   morning: {from: DAY_START, to: 12 * 60},
   noon: {from: 12 * 60, to: 12 * 60},
   afternoon: {from: 12 * 60, to: 18 * 60},
   evening: {from: 18 * 60, to: 21 * 60},
 }
 
-export interface TimeRange {
-  readonly from: number
-  readonly to: number
-}
-
 export interface ClockReading {
-  readonly time: TimeRange | undefined
+  readonly time: TimeOfDay | undefined
   /** An hour or a part of the day was mentioned. */
   readonly saidTime: boolean
   readonly saidHour: boolean
@@ -129,7 +125,7 @@ function nearestPart(
 function toTimeRange(
   from: number | undefined,
   to: number | undefined
-): TimeRange | undefined {
+): TimeOfDay | undefined {
   if (from === undefined || to === undefined) return undefined
   const start = from > to && from >= 12 * 60 ? from - 12 * 60 : from
   return start <= to && start >= 0 && start < MIDNIGHT && to <= MIDNIGHT
@@ -147,7 +143,7 @@ export function readClock(
   rules: ClockRules,
   hasDays: boolean
 ): ClockReading {
-  const claims: TimeRange[] = []
+  const claims: TimeOfDay[] = []
   let isBroken = false
   const parts = rules.parts.flatMap(({part, pattern}) =>
     findAll(pattern, text).map((match): FoundPart => ({part, match}))
@@ -163,7 +159,7 @@ export function readClock(
   }
   const claim = (
     regex: RegExp,
-    toRange: (match: RegExpExecArray) => TimeRange | undefined
+    toRange: (match: RegExpExecArray) => TimeOfDay | undefined
   ): void => {
     findAll(regex, sentence.rest).forEach((match) => {
       const range = toRange(match)
@@ -173,7 +169,7 @@ export function readClock(
     })
   }
 
-  const readRange = (match: RegExpExecArray): TimeRange | undefined => {
+  const readRange = (match: RegExpExecArray): TimeOfDay | undefined => {
     const to = minutesOf(match, 'b')
     const from = minutesOf(match, 'a')
     const isHalfSaidOnce = match.groups?.bAmPm && !match.groups.aAmPm

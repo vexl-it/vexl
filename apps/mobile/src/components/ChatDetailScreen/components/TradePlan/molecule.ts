@@ -6,6 +6,7 @@ import {type TradeChecklistUpdate} from '@vexl-next/domain/src/general/tradeChec
 import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {molecule} from 'bunshi/react'
 import {Array, Effect, Option, pipe} from 'effect'
+import {deepEqual} from 'fast-equals'
 import {atom} from 'jotai'
 import allChatsAtom from '../../../../state/chat/atoms/allChatsAtom'
 import isNoteChatOrigin from '../../../../state/chat/utils/isNoteChatOrigin'
@@ -42,6 +43,7 @@ import {placeAround, recentPlaces} from '../../../../state/tradePlan/places'
 import {
   foldTradePlan,
   TERM_KEYS,
+  withoutPastMeeting,
   type TermKey,
 } from '../../../../state/tradePlan/plan'
 import {
@@ -120,7 +122,9 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   )
 
   const foldAtom = atom((get) => foldTradePlan(get(messagesAtom)))
-  const planAtom = atom((get) => get(foldAtom).plan)
+  const planAtom = atom((get) =>
+    withoutPastMeeting(get(foldAtom).plan, get(nowAtom))
+  )
   const eventsAtom = atom((get) => get(foldAtom).events)
 
   const offerFeeAtom = atom((get) => {
@@ -205,10 +209,13 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   })
 
   const typedTextAtom = atom('')
+  /** They want to send these words without the plan we found in them. */
+  const isPlainTextAtom = atom(false)
 
   const typedAtom = atom((get): {draft: Draft; isUnsure: boolean} => {
     const text = get(typedTextAtom)
-    if (!text.trim() || !get(isActiveAtom)) return {draft: {}, isUnsure: false}
+    if (!text.trim() || get(isPlainTextAtom) || !get(isActiveAtom))
+      return {draft: {}, isUnsure: false}
 
     const offer = get(offerAtom)
     const places = [...get(offerPlacesAtom), ...get(recentPlacesAtom)]
@@ -363,9 +370,10 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   const setTypedTextActionAtom = atom(null, (get, set, text: string) => {
     const before = get(typedAtom).draft
     set(typedTextAtom, text)
+    if (!text.trim()) set(isPlainTextAtom, false)
     const after = get(typedAtom).draft
     const isNew = (value: unknown, previous: unknown): boolean =>
-      value !== undefined && JSON.stringify(value) !== JSON.stringify(previous)
+      value !== undefined && !deepEqual(value, previous)
     const isNewWhen =
       isNew(after.days, before.days) || isNew(after.time, before.time)
     const isNewWhere = isNew(after.where, before.where)
@@ -423,6 +431,10 @@ export const tradePlanMolecule = molecule((getMolecule) => {
 
   const isReplyReadyAtom = atom((get) => !isReplyEmpty(get(replyAtom)))
 
+  const isTypedPlanReadyAtom = atom(
+    (get) => get(isTypingPlanAtom) && get(isReplyReadyAtom)
+  )
+
   /** The network is up to the one who receives the bitcoin. */
   const networkChoicesAtom = atom((get): readonly BtcNetwork[] => {
     const networks = get(offerAtom)?.btcNetwork ?? []
@@ -443,8 +455,10 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     isAnswerHiddenAtom,
     isInPersonAtom,
     isOverviewOpenAtom,
+    isPlainTextAtom,
     isReplyReadyAtom,
     isSettledAtom,
+    isTypedPlanReadyAtom,
     isTypingPlanAtom,
     keepAgreedActionAtom,
     leaveOutActionAtom,

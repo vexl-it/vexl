@@ -10,6 +10,7 @@ import {useMolecule} from 'bunshi/react'
 import {Array} from 'effect'
 import {useAtom, useAtomValue} from 'jotai'
 import React from 'react'
+import {Keyboard} from 'react-native'
 import {useTheme, XStack, YStack} from 'tamagui'
 import {capitalize, valuesLabel} from '../../../../state/tradePlan/labels'
 import {exactOption, upcomingOptions} from '../../../../state/tradePlan/times'
@@ -34,11 +35,17 @@ export function useIsPlanStarted(): boolean {
 
 /** Always under the header: what counts now and whose turn it is. */
 export function TradePlanLine(): React.ReactElement {
-  const {isOverviewOpenAtom, planAtom, termsAtom, voiceAtom} =
-    useMolecule(tradePlanMolecule)
+  const {
+    isAnswerHiddenAtom,
+    isOverviewOpenAtom,
+    planAtom,
+    termsAtom,
+    voiceAtom,
+  } = useMolecule(tradePlanMolecule)
   const plan = useAtomValue(planAtom)
   const terms = useAtomValue(termsAtom)
   const voice = useAtomValue(voiceAtom)
+  const [isAnswerHidden, setIsAnswerHidden] = useAtom(isAnswerHiddenAtom)
   const [isOverviewOpen, setIsOverviewOpen] = useAtom(isOverviewOpenAtom)
   const theme = useTheme()
   const {t} = voice
@@ -125,7 +132,9 @@ export function TradePlanLine(): React.ReactElement {
       backgroundColor="$backgroundSecondary"
       role="button"
       onPress={() => {
-        setIsOverviewOpen(!isOverviewOpen)
+        Keyboard.dismiss()
+        if (isMyTurn) setIsAnswerHidden(!isAnswerHidden)
+        else setIsOverviewOpen(!isOverviewOpen)
       }}
     >
       <YStack f={1} gap="$2">

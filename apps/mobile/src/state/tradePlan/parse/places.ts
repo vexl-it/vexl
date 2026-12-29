@@ -41,12 +41,11 @@ function wordPattern(word: string): string {
   }
   const stem = word.replace(/(?:um|[aeiouyаеиоуя])$/, '')
   if (stem.length < 4) return escapeRegex(word)
-  const finnish = `${escapeRegex(word)}(?:ss|st|ll|lt)[ae]|${escapeRegex(word)}lle`
   // "Letní" is no form of Letná, it means summer.
   const ending = word.endsWith('a')
     ? `(?!i)[${ALPHABET}]{0,3}`
     : `[${ALPHABET}]{0,3}`
-  return `(?:${finnish}|${bendStem(stem)}${ending})`
+  return `${bendStem(stem)}${ending}`
 }
 
 function namePattern(name: string): string | undefined {

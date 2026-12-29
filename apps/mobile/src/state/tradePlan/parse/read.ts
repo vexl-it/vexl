@@ -1,5 +1,6 @@
+import {type TimeOfDay} from '../times'
 import {type Calendar} from './calendar'
-import {readClock, type TimeRange} from './clock'
+import {readClock} from './clock'
 import {readDays} from './days'
 import {type Language} from './language'
 import {matches} from './regex'
@@ -10,7 +11,7 @@ export interface Reading {
   readonly language: Language
   /** Offsets from today. Empty when no day is certain. */
   readonly days: readonly number[]
-  readonly time: TimeRange | undefined
+  readonly time: TimeOfDay | undefined
   readonly unsure: boolean
   readonly isPast: boolean
   readonly covered: number
@@ -20,7 +21,7 @@ export interface Reading {
 /** "Today at 9" at ten o'clock was hardly meant. */
 function isOver(
   days: readonly number[],
-  time: TimeRange | undefined,
+  time: TimeOfDay | undefined,
   now: number
 ): boolean {
   const date = new Date(now)

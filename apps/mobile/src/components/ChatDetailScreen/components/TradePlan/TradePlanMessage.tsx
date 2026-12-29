@@ -1,6 +1,6 @@
 import {Checkmark, Typography} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
-import {Array} from 'effect'
+import {Array, Option} from 'effect'
 import {useAtomValue} from 'jotai'
 import React from 'react'
 import {useTheme, XStack, YStack} from 'tamagui'
@@ -52,8 +52,11 @@ export function TradePlanMessage({
   const suggested = merged('suggested')
   const agreed = merged('agreed')
   const kept = merged('kept')
-  const network = events.find((event) => event.network?.btcNetwork)?.network
-    ?.btcNetwork
+  const network = Array.last(
+    Array.filterMap(events, (event) =>
+      Option.fromNullable(event.network?.btcNetwork)
+    )
+  ).pipe(Option.getOrUndefined)
   const isMine = messages[0]?.state !== 'received'
 
   return (

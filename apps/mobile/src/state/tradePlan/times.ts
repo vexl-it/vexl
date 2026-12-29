@@ -101,7 +101,10 @@ export function exactOption(time: UnixMilliseconds): AvailableDateTimeOption {
   }
 }
 
-/** Leaves out what is already over. */
+/**
+ * Leaves out what is already over. Less than an hour is not a range for older
+ * apps, so its exact times are sent instead.
+ */
 export function toOptions(
   days: readonly Day[],
   {from, to}: TimeOfDay,
@@ -117,7 +120,24 @@ export function toOptions(
         to: momentOf(day, to),
       }
     }),
-    Array.filter((option) => option.to > now && option.from <= option.to)
+    Array.filter((option) => option.to > now && option.from <= option.to),
+    Array.flatMap((option) =>
+      option.to - option.from >= HOUR
+        ? [option]
+        : pipe(
+            pickTimes(option),
+            Array.append(option.to),
+            Array.dedupe,
+            Array.map(exactOption)
+          )
+    )
+  )
+}
+
+function pickTimes({from, to}: Slot): readonly UnixMilliseconds[] {
+  const step = PICK_STEP_MINUTES * 60 * 1000
+  return Array.makeBy(Math.floor((to - from) / step) + 1, (index) =>
+    toUnixMilliseconds(from + index * step)
   )
 }
 
@@ -132,15 +152,10 @@ export function timesToPick(
   day: Day,
   now: number
 ): readonly UnixMilliseconds[] {
-  const step = PICK_STEP_MINUTES * 60 * 1000
   return pipe(
     slotsOf(options),
     Array.filter(({from}) => dayOf(from) === day),
-    Array.flatMap(({from, to}) =>
-      Array.makeBy(Math.floor((to - from) / step) + 1, (index) =>
-        toUnixMilliseconds(from + index * step)
-      )
-    ),
+    Array.flatMap(pickTimes),
     Array.filter((time) => time > now),
     Array.dedupe
   )

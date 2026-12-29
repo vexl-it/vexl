@@ -2,6 +2,7 @@ import {
   Calendar,
   CheckboxFilled,
   IconButton,
+  Map,
   MoneyBankNotes,
   PencilWriteEdit,
   PinGeolocation,
@@ -26,6 +27,7 @@ export function PlanRow({
   onChange,
   onPress,
   onRemove,
+  onShowMap,
   term,
   value,
 }: {
@@ -35,6 +37,7 @@ export function PlanRow({
   readonly onChange?: () => void
   readonly onPress?: () => void
   readonly onRemove?: () => void
+  readonly onShowMap?: (() => void) | undefined
   readonly term: TermKey
   readonly value: string
 }): React.ReactElement {
@@ -74,6 +77,15 @@ export function PlanRow({
           ) : null}
         </YStack>
       </XStack>
+      {onShowMap ? (
+        <IconButton
+          backgroundColor="transparent"
+          aria-label={t('marketplace.showOnMap')}
+          onPress={onShowMap}
+        >
+          <Map size={20} color={theme.foregroundSecondary.get()} />
+        </IconButton>
+      ) : null}
       {onChange ? (
         <IconButton
           backgroundColor="transparent"

@@ -72,6 +72,37 @@ it('separates restored messages from live ones', () => {
   ).toEqual(['r1', 'r2', 'divider', 'live'])
 })
 
+it('knows whether the words of a plan follow it', () => {
+  const words = message({text: 'Tomorrow, 5000 Kč?', minute: 0})
+  const plan: ChatMessageWithState = {
+    state: 'received',
+    message: {
+      ...message({text: '-', minute: 0}).message,
+      messageType: 'TRADE_CHECKLIST_UPDATE',
+      tradeChecklistUpdate: {
+        amount: {fiatAmount: 5000, timestamp: words.message.time},
+      },
+    },
+  }
+  const hasWords = (messages: ChatMessageWithState[]): boolean[] =>
+    pipe(
+      buildMessagesListData(
+        messages,
+        HashSet.empty(),
+        createEmptyTradeChecklistInState(),
+        undefined,
+        true
+      ),
+      Array.filterMap((item) =>
+        item.type === 'tradePlan' ? Option.some(item.hasWords) : Option.none()
+      )
+    )
+
+  expect(hasWords([plan, words])).toEqual([true])
+  expect(hasWords([plan, message({text: 'hi', minute: 1})])).toEqual([false])
+  expect(hasWords([plan])).toEqual([false])
+})
+
 it('separates messages by the time that passed between them', () => {
   const items = buildMessagesListData(
     [

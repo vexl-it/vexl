@@ -28,12 +28,14 @@ function Note({children}: {readonly children: string}): React.ReactElement {
 }
 
 /**
- * Updates one side sent together, told in the language of this phone. Quiet,
- * because the words they typed usually say the same.
+ * Updates one side sent together, told in the language of this phone. Typed
+ * words already say what they suggest.
  */
 export function TradePlanMessage({
+  hasWords,
   messages,
 }: {
+  readonly hasWords: boolean
   readonly messages: readonly ChatMessageWithState[]
 }): React.ReactElement {
   const {eventsAtom, voiceAtom} = useMolecule(tradePlanMolecule)
@@ -72,7 +74,7 @@ export function TradePlanMessage({
           {t('tradePlan.message.kept', {items: valuesLabel(kept, voice)})}
         </Note>
       ) : null}
-      {hasValues(suggested) ? (
+      {hasValues(suggested) && !hasWords ? (
         <XStack
           ai="center"
           gap="$2"

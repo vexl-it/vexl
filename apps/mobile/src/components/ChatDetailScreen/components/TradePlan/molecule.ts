@@ -20,6 +20,7 @@ import {
 import {
   clearTradePlanDraftActionAtom,
   openPadAtom,
+  openQuestionAtom,
   tappedDraftAtom,
 } from '../../../../state/tradePlan/atoms/draftAtoms'
 import {
@@ -28,6 +29,7 @@ import {
   hasValues,
   isDraftEmpty,
   isReplyEmpty,
+  isTaken,
   keepAgreedUpdate,
   offeredToMe,
   replyToUpdate,
@@ -51,6 +53,7 @@ import {
 } from '../../../../state/tradePlan/plan'
 import {
   dayOf,
+  exactTimeOf,
   slotsOf,
   upcomingOptions,
   type Day,
@@ -331,6 +334,24 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     })
   )
 
+  /** One at a time: what they leave up to me and I have not picked yet. */
+  const questionAtom = atom((get): TermKey | undefined => {
+    const openQuestion = get(openQuestionAtom)
+    if (openQuestion) return openQuestion
+    const draft = get(draftAtom)
+    const {when, where} = get(offeredAtom)
+    if (
+      when &&
+      exactTimeOf(when) === undefined &&
+      isTaken(draft, 'when') &&
+      !draftOptions(draft, get(nowAtom))
+    )
+      return 'when'
+    return where?.area && isTaken(draft, 'where') && !draft.where
+      ? 'where'
+      : undefined
+  })
+
   /** Terms nobody has agreed on or suggested something that is still possible. */
   const blankTermsAtom = atom((get) => {
     const plan = get(planAtom)
@@ -352,6 +373,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
         ...patch,
         leftOut: Array.filter(tapped.leftOut ?? [], (one) => one !== key),
       }))
+      if (patch.time || patch.where) set(openQuestionAtom, undefined)
     }
   )
 
@@ -377,6 +399,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       ...(key === 'amount' ? {} : {amount}),
       leftOut: Array.dedupe([...leftOut, key]),
     }))
+    set(openQuestionAtom, undefined)
   })
 
   const isSettledAtom = atom((get) => {
@@ -472,6 +495,11 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     (get) => get(isTypingPlanAtom) && get(isReplyReadyAtom)
   )
 
+  /** Agreeing takes a button that says so, a suggestion leaves with its words. */
+  const isSentWithWordsAtom = atom(
+    (get) => get(isTypedPlanReadyAtom) && !hasValues(get(replyAtom).agreeing)
+  )
+
   /** The network is up to the one who receives the bitcoin. */
   const networkChoicesAtom = atom((get): readonly BtcNetwork[] => {
     const networks = get(offerAtom)?.btcNetwork ?? []
@@ -503,6 +531,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     isOverviewOpenAtom,
     isPlainTextAtom,
     isReplyReadyAtom,
+    isSentWithWordsAtom,
     isSettledAtom,
     isTypedPlanReadyAtom,
     isTypingPlanAtom,
@@ -514,6 +543,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     openNextPadActionAtom,
     patchDraftActionAtom,
     planAtom,
+    questionAtom,
     recentPlacesAtom,
     replyAtom,
     sendReplyActionAtom,

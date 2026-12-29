@@ -103,7 +103,10 @@ function areMessagesListItemsEquivalent(
   if (prev.type === 'message' && next.type === 'message')
     return prev.message === next.message && prev.isLatest === next.isLatest
   if (prev.type === 'tradePlan' && next.type === 'tradePlan')
-    return messagesEquivalence(prev.messages, next.messages)
+    return (
+      prev.hasWords === next.hasWords &&
+      messagesEquivalence(prev.messages, next.messages)
+    )
   if (prev.type === 'time' && next.type === 'time')
     return prev.time.toMillis() === next.time.toMillis()
   if (prev.type === 'vexlBot' && next.type === 'vexlBot')

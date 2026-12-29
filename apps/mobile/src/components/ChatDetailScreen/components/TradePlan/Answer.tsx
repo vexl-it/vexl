@@ -1,46 +1,41 @@
-import {
-  Button,
-  ChevronDown,
-  IconButton,
-  Map,
-  PlusAdd,
-  Typography,
-  useTheme,
-  XStack,
-  YStack,
-} from '@vexl-next/ui'
+import {Button, Map, PlusAdd, Typography, XStack, YStack} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array, pipe} from 'effect'
-import {useAtomValue, useSetAtom} from 'jotai'
+import {useAtom, useAtomValue, useSetAtom} from 'jotai'
 import React from 'react'
 import {isLocationAccepted} from '../../../../state/tradeChecklist/utils/location'
+import {openQuestionAtom} from '../../../../state/tradePlan/atoms/draftAtoms'
 import {
   agreedInsteadOfChanges,
-  hasChoices,
   hasValues,
   isTaken,
 } from '../../../../state/tradePlan/draft'
 import {
-  amountDetail,
   capitalize,
   dayLabel,
-  placeLabel,
+  detailLabel,
   placeName,
   shortValuesLabel,
   timeLabel,
   valuesLabel,
 } from '../../../../state/tradePlan/labels'
-import {type PlanValues, type TermKey} from '../../../../state/tradePlan/plan'
+import {
+  TERM_KEYS,
+  type PlanValues,
+  type TermKey,
+} from '../../../../state/tradePlan/plan'
 import {
   dayOf,
   exactTimeOf,
   exactTimeOn,
   slotsOf,
+  timeOfDayOf,
   timesToPick,
 } from '../../../../state/tradePlan/times'
 import {tradePlanMolecule} from './molecule'
 import {ChipScroll, ChipWrap, PlanChip} from './PlanChip'
 import {PlanRow} from './PlanRow'
+import {QuietButton} from './QuietButton'
 import {usePlanPickers} from './usePlanPickers'
 
 function WhenChoices({
@@ -67,15 +62,7 @@ function WhenChoices({
 
   return (
     <YStack gap="$3">
-      {offeredDays.length === 1 && day ? (
-        <Typography
-          variant="paragraphSmallBold"
-          color="$foregroundPrimary"
-          px="$5"
-        >
-          {capitalize(dayLabel(day, voice), voice)}
-        </Typography>
-      ) : (
+      {offeredDays.length > 1 ? (
         <ChipScroll>
           {Array.map(offeredDays, (one) => (
             <PlanChip
@@ -97,7 +84,7 @@ function WhenChoices({
             />
           ))}
         </ChipScroll>
-      )}
+      ) : null}
       <ChipScroll>
         {day
           ? pipe(
@@ -145,45 +132,32 @@ function PlaceChoices({
   )
 
   return (
-    <YStack gap="$3">
-      <Typography
-        variant="paragraphSmallBold"
-        color="$foregroundPrimary"
-        px="$5"
-      >
-        {capitalize(placeLabel(area, voice), voice)}
-      </Typography>
-      <ChipWrap>
-        {Array.map(inside, (place) => (
-          <PlanChip
-            key={place.address}
-            label={placeName(place)}
-            selected={where?.address === place.address}
-            onPress={() => {
-              patchDraft('where', {where: place})
-            }}
-          />
-        ))}
+    <ChipWrap>
+      {Array.map(inside, (place) => (
         <PlanChip
-          icon={Map}
-          label={voice.t('tradePlan.pickPlace')}
+          key={place.address}
+          label={placeName(place)}
+          selected={where?.address === place.address}
           onPress={() => {
-            openMap(area)
+            patchDraft('where', {where: place})
           }}
         />
-      </ChipWrap>
-    </YStack>
+      ))}
+      <PlanChip
+        icon={Map}
+        label={voice.t('tradePlan.pickPlace')}
+        onPress={() => {
+          openMap(area)
+        }}
+      />
+    </ChipWrap>
   )
 }
 
-/** Answers what they suggest: a few good picks and one button that says it all. */
+/** What they suggest, line by line, with one question open at a time. */
 export function Answer({
-  onHide,
-  onKeep,
   onOpenPad,
 }: {
-  readonly onHide: () => void
-  readonly onKeep: () => void
   readonly onOpenPad: (term: TermKey) => void
 }): React.ReactElement {
   const {
@@ -192,123 +166,205 @@ export function Answer({
     offeredAtom,
     patchDraftActionAtom,
     planAtom,
+    questionAtom,
     replyAtom,
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
   const draft = useAtomValue(draftAtom)
   const offered = useAtomValue(offeredAtom)
   const plan = useAtomValue(planAtom)
-  const {suggesting} = useAtomValue(replyAtom)
+  const question = useAtomValue(questionAtom)
+  const {agreeing, suggesting} = useAtomValue(replyAtom)
   const voice = useAtomValue(voiceAtom)
   const patchDraft = useSetAtom(patchDraftActionAtom)
   const leaveOut = useSetAtom(leaveOutActionAtom)
-  const {showOnMap} = usePlanPickers()
-  const theme = useTheme()
+  const [openQuestion, setOpenQuestion] = useAtom(openQuestionAtom)
   const {t} = voice
 
-  const isAlone =
-    Array.filter(Object.values(offered), (value) => !!value).length === 1
+  const only = (values: PlanValues, term: TermKey): PlanValues => ({
+    [term]: values[term],
+  })
+  const label = (values: PlanValues): string =>
+    capitalize(valuesLabel(values, voice), voice)
+  const agreed = agreedInsteadOfChanges(plan)
 
-  const mine = (values: PlanValues, term: TermKey): React.ReactElement => (
-    <PlanRow
-      term={term}
-      value={capitalize(valuesLabel(values, voice), voice)}
-      detail={values.amount ? amountDetail(values.amount, voice) : undefined}
-      onChange={() => {
-        onOpenPad(term)
-      }}
-      onRemove={() => {
-        patchDraft(
-          term,
-          term === 'when'
-            ? {days: undefined, time: undefined}
-            : {[term]: undefined}
-        )
-      }}
-    />
-  )
+  const row = (term: TermKey): React.ReactElement => {
+    const isQuestion =
+      term === 'when'
+        ? !!offered.when && exactTimeOf(offered.when) === undefined
+        : term === 'where' && !!offered.where?.area
+    const isLeftOpen = !isTaken(draft, term)
+    const mine = only(suggesting, term)
+    const answer = hasValues(mine) ? mine : only(agreeing, term)
+    const insteadOf = hasValues(mine) ? only(offered, term) : only(agreed, term)
+    const shown = hasValues(answer) ? answer : only(offered, term)
 
-  const theirs = (values: PlanValues, term: TermKey): React.ReactElement => (
-    <PlanRow
-      term={term}
-      value={capitalize(valuesLabel(values, voice), voice)}
-      detail={values.amount ? amountDetail(values.amount, voice) : undefined}
-      {...(isAlone
-        ? {}
-        : {
-            checked: isTaken(draft, term),
-            onPress: () => {
-              if (isTaken(draft, term)) leaveOut(term)
-              else patchDraft(term, {})
-            },
-          })}
-      onShowMap={
-        values.where
-          ? () => {
-              if (values.where) showOnMap(values.where)
-            }
-          : undefined
-      }
-      onChange={() => {
-        onOpenPad(term)
-      }}
-    />
-  )
+    if (question === term)
+      return (
+        <YStack key={term} pb="$3">
+          <XStack ai="center">
+            <Typography
+              f={1}
+              pl="$5"
+              variant="paragraphSmall"
+              color="$foregroundSecondary"
+              onPress={
+                openQuestion
+                  ? () => {
+                      setOpenQuestion(undefined)
+                    }
+                  : undefined
+              }
+            >
+              {label(only(offered, term))}
+            </Typography>
+            <QuietButton
+              onPress={() => {
+                leaveOut(term)
+              }}
+            >
+              {t('tradePlan.leaveOpen')}
+            </QuietButton>
+          </XStack>
+          {term === 'when' && offered.when ? (
+            <WhenChoices
+              options={offered.when}
+              onOther={() => {
+                onOpenPad('when')
+              }}
+            />
+          ) : offered.where ? (
+            <PlaceChoices area={offered.where} />
+          ) : null}
+        </YStack>
+      )
 
-  const {when, where, amount} = offered
-  const kept = agreedInsteadOfChanges(plan)
+    return (
+      <PlanRow
+        key={term}
+        value={label(shown)}
+        isSet={hasValues(answer)}
+        detail={
+          isLeftOpen ? t('tradePlan.leftOpen') : detailLabel(shown, voice)
+        }
+        note={
+          !hasValues(insteadOf)
+            ? undefined
+            : t(
+                hasValues(mine)
+                  ? 'tradePlan.yourSuggestion'
+                  : 'tradePlan.insteadOf',
+                {value: valuesLabel(insteadOf, voice)}
+              )
+        }
+        onPress={() => {
+          if (isQuestion && !hasValues(mine)) {
+            patchDraft(term, {})
+            setOpenQuestion(term)
+          } else if (isLeftOpen) patchDraft(term, {})
+          else onOpenPad(term)
+        }}
+      />
+    )
+  }
 
   return (
-    <YStack gap="$4">
-      <XStack ai="center" pl="$5" pr="$3">
-        <Typography f={1} variant="description" color="$foregroundSecondary">
-          {hasChoices(offered)
-            ? t('tradePlan.answer.choose')
-            : t('tradePlan.answer.exact')}
-        </Typography>
-        <IconButton
-          backgroundColor="transparent"
-          aria-label={t('tradePlan.hide')}
-          onPress={onHide}
-        >
-          <ChevronDown size={20} color={theme.foregroundSecondary.get()} />
-        </IconButton>
-      </XStack>
-      {!when ? null : suggesting.when ? (
-        mine({when: suggesting.when}, 'when')
-      ) : exactTimeOf(when) !== undefined ? (
-        theirs({when}, 'when')
-      ) : (
-        <WhenChoices
-          options={when}
-          onOther={() => {
-            onOpenPad('when')
-          }}
-        />
+    <YStack>
+      {pipe(
+        TERM_KEYS,
+        Array.filter((term) => !!offered[term]),
+        Array.map(row)
       )}
-      {!where ? null : draft.where ? (
-        mine({where: draft.where}, 'where')
-      ) : where.area ? (
-        <PlaceChoices area={where} />
-      ) : (
-        theirs({where}, 'where')
-      )}
-      {!amount
-        ? null
-        : suggesting.amount
-          ? mine({amount: suggesting.amount}, 'amount')
-          : theirs({amount}, 'amount')}
-      {hasValues(kept) ? (
+    </YStack>
+  )
+}
+
+/** Short names next to each other, so nobody mixes up the old and the new. */
+function useChangeLabels(): {agree: string | undefined; keep: string} {
+  const {offeredAtom, planAtom, replyAtom, voiceAtom} =
+    useMolecule(tradePlanMolecule)
+  const {agreeing} = useAtomValue(replyAtom)
+  const offered = useAtomValue(offeredAtom)
+  const kept = agreedInsteadOfChanges(useAtomValue(planAtom))
+  const voice = useAtomValue(voiceAtom)
+  const {t} = voice
+
+  const [term, ...others] = Array.filter(TERM_KEYS, (key) => !!offered[key])
+  if (!term || others.length > 0 || term === 'where')
+    return {agree: undefined, keep: t('tradePlan.keepAgreed')}
+
+  const days = pipe(
+    slotsOf([...(kept.when ?? []), ...(offered.when ?? [])]),
+    Array.map(({from}) => dayOf(from)),
+    Array.dedupe
+  )
+  const name = (values: PlanValues): string => {
+    const [slot] = slotsOf(values.when ?? [])
+    return slot && days.length === 1
+      ? timeLabel(timeOfDayOf(slot), voice)
+      : shortValuesLabel(values, voice)
+  }
+  return {
+    agree: hasValues(agreeing)
+      ? t('tradePlan.agree', {items: name(agreeing)})
+      : undefined,
+    keep: t('tradePlan.keep', {items: name(kept)}),
+  }
+}
+
+export function AnswerButtons({
+  onKeep,
+  onSend,
+}: {
+  readonly onKeep: () => void
+  readonly onSend: () => void
+}): React.ReactElement | null {
+  const {
+    isReplyReadyAtom,
+    offeredAtom,
+    planAtom,
+    questionAtom,
+    replyAtom,
+    voiceAtom,
+  } = useMolecule(tradePlanMolecule)
+  const isReplyReady = useAtomValue(isReplyReadyAtom)
+  const offered = useAtomValue(offeredAtom)
+  const plan = useAtomValue(planAtom)
+  const question = useAtomValue(questionAtom)
+  const {agreeing, suggesting} = useAtomValue(replyAtom)
+  const voice = useAtomValue(voiceAtom)
+  const {t} = voice
+  const changeLabels = useChangeLabels()
+
+  const isChange = hasValues(agreedInsteadOfChanges(plan))
+  const isReady = isReplyReady && !question
+  if (!isReady && !isChange) return null
+
+  const isPartial = TERM_KEYS.some((term) => offered[term] && !agreeing[term])
+  const label = hasValues(suggesting)
+    ? t(hasValues(agreeing) ? 'tradePlan.agreeAndSuggest' : 'tradePlan.suggest')
+    : isPartial
+      ? t('tradePlan.agree', {items: shortValuesLabel(agreeing, voice)})
+      : ((isChange ? changeLabels.agree : undefined) ?? t('tradePlan.agreeAll'))
+
+  return (
+    <XStack flexWrap="wrap" gap="$3" px="$5" pt="$3">
+      {isChange ? (
         <Button
-          mx="$5"
+          flexGrow={1}
           size="medium"
           variant="secondary"
           numberOfLines={2}
           onPress={onKeep}
         >
-          {t('tradePlan.keep', {items: shortValuesLabel(kept, voice)})}
+          {changeLabels.keep}
         </Button>
       ) : null}
-    </YStack>
+      {isReady ? (
+        <Button flexGrow={1} size="medium" numberOfLines={2} onPress={onSend}>
+          {label}
+        </Button>
+      ) : null}
+    </XStack>
   )
 }

@@ -31,6 +31,8 @@ export type MessagesListItem =
   | {
       type: 'tradePlan'
       messages: readonly ChatMessageWithState[]
+      /** The words it was read from come right after and say the same. */
+      hasWords: boolean
       key: string
     }
   | {
@@ -197,19 +199,37 @@ function isTradePlanUpdate({message, state}: ChatMessageWithState): boolean {
 
 function wereSentTogether(
   a: ChatMessageWithState,
-  b: ChatMessageWithState
+  b: ChatMessageWithState,
+  maxGap = 1000
 ): boolean {
-  return a.state === b.state && Math.abs(a.message.time - b.message.time) < 1000
+  return (
+    a.state === b.state && Math.abs(a.message.time - b.message.time) < maxGap
+  )
 }
+
+// The words wait until the plan is delivered
+const MAX_GAP_BEFORE_WORDS = 5000
 
 /** A plan is sent as one message per item, in the chat it reads as one. */
 function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
   const result: MessagesListItem[] = []
   for (const item of items) {
     const previous = result.at(-1)
-    if (item.type !== 'message' || !isTradePlanUpdate(item.message))
+    if (item.type !== 'message' || !isTradePlanUpdate(item.message)) {
+      if (
+        item.type === 'message' &&
+        item.message.message.messageType === 'MESSAGE' &&
+        previous?.type === 'tradePlan' &&
+        previous.messages[0] &&
+        wereSentTogether(
+          previous.messages[0],
+          item.message,
+          MAX_GAP_BEFORE_WORDS
+        )
+      )
+        result[result.length - 1] = {...previous, hasWords: true}
       result.push(item)
-    else if (
+    } else if (
       previous?.type === 'tradePlan' &&
       previous.messages[0] &&
       wereSentTogether(previous.messages[0], item.message)
@@ -219,7 +239,12 @@ function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
         messages: [...previous.messages, item.message],
       }
     else
-      result.push({type: 'tradePlan', key: item.key, messages: [item.message]})
+      result.push({
+        type: 'tradePlan',
+        key: item.key,
+        messages: [item.message],
+        hasWords: false,
+      })
   }
   return result
 }

@@ -149,7 +149,7 @@ export function TradePlanLine(): React.ReactElement {
             {status}
           </Typography>
         </XStack>
-        {values.length > 0 ? (
+        {values.length > 0 && (!isOpen || isChange) ? (
           <Typography variant="description" color="$foregroundSecondary">
             {pipe(
               values,

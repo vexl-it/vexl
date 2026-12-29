@@ -1,19 +1,13 @@
 import {
   Calendar,
-  CheckboxFilled,
-  IconButton,
-  Map,
+  ChevronDown,
+  ChevronRight,
   MoneyBankNotes,
-  PencilWriteEdit,
   PinGeolocation,
-  SquareOutline,
   Typography,
-  XmarkCancelClose,
 } from '@vexl-next/ui'
 import React from 'react'
 import {useTheme, XStack, YStack} from 'tamagui'
-import {type TermKey} from '../../../../state/tradePlan/plan'
-import {useTranslation} from '../../../../utils/localization/I18nProvider'
 
 export const TERM_ICONS = {
   when: Calendar,
@@ -21,88 +15,64 @@ export const TERM_ICONS = {
   amount: MoneyBankNotes,
 }
 
+/** One line of the plan. All of it can be tapped, what is inside opens then. */
 export function PlanRow({
-  checked,
   detail,
-  onChange,
+  isExpanded = false,
+  isSet = true,
+  note,
   onPress,
-  onRemove,
-  onShowMap,
-  term,
   value,
 }: {
-  /** Set when the row can be left out of the answer. */
-  readonly checked?: boolean
   readonly detail?: string | undefined
-  readonly onChange?: () => void
-  readonly onPress?: () => void
-  readonly onRemove?: () => void
-  readonly onShowMap?: (() => void) | undefined
-  readonly term: TermKey
+  readonly isExpanded?: boolean
+  /** Black is what the button below sends or what counts, the rest is grey. */
+  readonly isSet?: boolean
+  readonly note?: string | undefined
+  readonly onPress?: (() => void) | undefined
   readonly value: string
 }): React.ReactElement {
-  const {t} = useTranslation()
   const theme = useTheme()
-  const Icon =
-    checked === undefined
-      ? TERM_ICONS[term]
-      : checked
-        ? CheckboxFilled
-        : SquareOutline
+  const Chevron = isExpanded ? ChevronDown : ChevronRight
 
   return (
-    <XStack ai="center" gap="$3" px="$5">
-      <XStack
-        f={1}
-        ai="center"
-        gap="$4"
-        onPress={onPress}
-        role={checked === undefined ? undefined : 'checkbox'}
-        aria-checked={checked}
-      >
-        <Icon size={24} color={theme.foregroundPrimary.get()} />
-        <YStack f={1} gap="$1">
+    <XStack
+      ai="center"
+      gap="$3"
+      px="$5"
+      py="$3"
+      minHeight="$9.5"
+      {...(onPress
+        ? {onPress, role: 'button', pressStyle: {opacity: 0.7}}
+        : {})}
+    >
+      <YStack f={1}>
+        <XStack ai="center" jc="space-between" flexWrap="wrap" columnGap="$4">
           <Typography
-            variant="paragraphSmallBold"
-            color={
-              checked === false ? '$foregroundSecondary' : '$foregroundPrimary'
-            }
+            variant={isSet ? 'paragraphSmallBold' : 'paragraphSmall'}
+            color={isSet ? '$foregroundPrimary' : '$foregroundSecondary'}
+            flexShrink={1}
           >
             {value}
           </Typography>
           {detail ? (
-            <Typography variant="description" color="$foregroundSecondary">
+            <Typography
+              variant="description"
+              color="$foregroundSecondary"
+              flexShrink={1}
+            >
               {detail}
             </Typography>
           ) : null}
-        </YStack>
-      </XStack>
-      {onShowMap ? (
-        <IconButton
-          backgroundColor="transparent"
-          aria-label={t('marketplace.showOnMap')}
-          onPress={onShowMap}
-        >
-          <Map size={20} color={theme.foregroundSecondary.get()} />
-        </IconButton>
-      ) : null}
-      {onChange ? (
-        <IconButton
-          backgroundColor="transparent"
-          aria-label={`${t('common.change')}: ${value}`}
-          onPress={onChange}
-        >
-          <PencilWriteEdit size={20} color={theme.foregroundSecondary.get()} />
-        </IconButton>
-      ) : null}
-      {onRemove ? (
-        <IconButton
-          backgroundColor="transparent"
-          aria-label={t('tradePlan.remove')}
-          onPress={onRemove}
-        >
-          <XmarkCancelClose size={20} color={theme.foregroundSecondary.get()} />
-        </IconButton>
+        </XStack>
+        {note ? (
+          <Typography variant="description" color="$foregroundPrimary">
+            {note}
+          </Typography>
+        ) : null}
+      </YStack>
+      {onPress ? (
+        <Chevron size={20} color={theme.foregroundSecondary.get()} />
       ) : null}
     </XStack>
   )

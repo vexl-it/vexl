@@ -159,10 +159,14 @@ function hasOfferPrice(
   return tradePriceType === 'live' && feeAmount === offerFee
 }
 
-function btcLabel(btcAmount: number, {locale}: PlanVoice): string {
-  return `${formatDecimal(btcAmount, locale, {
+function btcLabel(
+  btcAmount: number,
+  {locale}: PlanVoice,
+  precision: Intl.NumberFormatOptions = {
     maximumFractionDigits: DECIMALS_FOR_BTC_VALUE,
-  })} BTC`
+  }
+): string {
+  return `${formatDecimal(btcAmount, locale, precision)} BTC`
 }
 
 export function cashLabel(
@@ -195,7 +199,9 @@ export function amountDetail(amount: AmountData, voice: PlanVoice): string {
   return pipe(
     [
       amount.btcAmount
-        ? `${amount.tradePriceType === 'live' ? '≈ ' : ''}${btcLabel(amount.btcAmount, voice)}`
+        ? amount.tradePriceType === 'live'
+          ? `≈ ${btcLabel(amount.btcAmount, voice, {maximumSignificantDigits: 4})}`
+          : btcLabel(amount.btcAmount, voice)
         : undefined,
       hasOfferPrice(amount, voice) ? priceLabel(amount, voice) : undefined,
     ],
@@ -217,6 +223,25 @@ export function valuesLabel(
     Array.filter((label) => label !== undefined),
     Array.join(voice.t('tradePlan.listSeparator'))
   )
+}
+
+/** The part of the address that is not in its name. */
+function addressDetail(
+  place: NonNullable<PlanValues['where']>
+): string | undefined {
+  const name = placeName(place)
+  return place.area || !place.address.startsWith(name)
+    ? undefined
+    : place.address.slice(name.length).replace(/^,\s*/, '') || undefined
+}
+
+/** What stands next to a single item of the plan. */
+export function detailLabel(
+  {where, amount}: PlanValues,
+  voice: PlanVoice
+): string | undefined {
+  if (where) return addressDetail(where)
+  return amount && amountDetail(amount, voice)
 }
 
 /** Without the note, for buttons and the header. */

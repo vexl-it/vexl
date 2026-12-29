@@ -1,28 +1,41 @@
-import {Button, IconButton, Typography, XmarkCancelClose} from '@vexl-next/ui'
+import {
+  Button,
+  IconButton,
+  Typography,
+  XmarkCancelClose,
+  XStack,
+  YStack,
+} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
+import {Array} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React from 'react'
-import {useTheme, XStack, YStack} from 'tamagui'
+import {useTheme} from 'tamagui'
 import {
   clearTradePlanDraftActionAtom,
   openPadAtom,
 } from '../../../../state/tradePlan/atoms/draftAtoms'
-import {hasChoices, isDraftEmpty} from '../../../../state/tradePlan/draft'
-import {shortValuesLabel, valuesLabel} from '../../../../state/tradePlan/labels'
-import {type TermKey} from '../../../../state/tradePlan/plan'
+import {hasChoices, hasValues} from '../../../../state/tradePlan/draft'
+import {
+  capitalize,
+  daysLabel,
+  detailLabel,
+  timeLabel,
+  valuesLabel,
+} from '../../../../state/tradePlan/labels'
+import {type PlanValues, type TermKey} from '../../../../state/tradePlan/plan'
 import {exactOption} from '../../../../state/tradePlan/times'
 import {tradePlanMolecule} from './molecule'
 import {Pad} from './Pads'
-import {PlanChip} from './PlanChip'
-import {TERM_ICONS} from './PlanRow'
-import {Sentence} from './Sentence'
+import {PlanRow} from './PlanRow'
 
 /** Says what still counts, or what will happen when they answer. */
-function Footnote(): React.ReactElement | null {
+function useFootnote(): string {
   const {planAtom, replyAtom, voiceAtom} = useMolecule(tradePlanMolecule)
   const {when, where, amount} = useAtomValue(planAtom)
-  const {suggesting} = useAtomValue(replyAtom)
+  const {agreeing, suggesting} = useAtomValue(replyAtom)
   const voice = useAtomValue(voiceAtom)
+  const {t} = voice
 
   const stillCounts = valuesLabel(
     {
@@ -35,20 +48,14 @@ function Footnote(): React.ReactElement | null {
     },
     voice
   )
-  const text = stillCounts
-    ? voice.t('tradePlan.stillCounts', {items: stillCounts})
-    : hasChoices(suggesting)
-      ? voice.t('tradePlan.anyPickCounts')
-      : undefined
-
-  return text ? (
-    <Typography variant="description" color="$foregroundSecondary" px="$5">
-      {text}
-    </Typography>
-  ) : null
+  if (stillCounts) return t('tradePlan.stillCounts', {items: stillCounts})
+  if (hasChoices(suggesting)) return t('tradePlan.anyPickCounts')
+  return hasValues(suggesting) && !hasValues(agreeing)
+    ? t('tradePlan.oneTapToAgree')
+    : t('tradePlan.yourAnswer')
 }
 
-/** What I am putting together, as one sentence with the keyboard to fill it. */
+/** What I am putting together, with the keyboard to fill it. */
 export function Builder({
   isTyping,
   onOpenPad,
@@ -63,29 +70,76 @@ export function Builder({
     draftAtom,
     isPlainTextAtom,
     isReplyReadyAtom,
+    offeredAtom,
+    replyAtom,
+    termsAtom,
+    typedAtom,
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
   const blankTerms = useAtomValue(blankTermsAtom)
   const draft = useAtomValue(draftAtom)
   const isReplyReady = useAtomValue(isReplyReadyAtom)
-  const {t} = useAtomValue(voiceAtom)
+  const offered = useAtomValue(offeredAtom)
+  const {agreeing, suggesting} = useAtomValue(replyAtom)
+  const terms = useAtomValue(termsAtom)
+  const {isUnsure} = useAtomValue(typedAtom)
+  const voice = useAtomValue(voiceAtom)
+  const {t} = voice
   const clearDraft = useSetAtom(clearTradePlanDraftActionAtom)
   const setIsPlainText = useSetAtom(isPlainTextAtom)
   const setOpenPad = useSetAtom(openPadAtom)
+  const footnote = useFootnote()
   const theme = useTheme()
 
+  const names = {
+    when: t('tradePlan.time'),
+    where: t('tradePlan.place'),
+    amount: t('tradePlan.amount'),
+  }
+  const question = {
+    when: t('tradePlan.askWhen'),
+    where: '',
+    amount: t('tradePlan.askAmount'),
+  }[openTerm ?? 'when']
+  const hasDays = !!draft.days?.length
+  const isSaid = {
+    when: hasDays || !!draft.time || isUnsure,
+    where: !!draft.where,
+    amount: !!draft.amount,
+  }
+  const shown = Array.filter(
+    terms,
+    (term) => isSaid[term] || term === openTerm || blankTerms.includes(term)
+  )
+
+  const sayWhen = (): {value: string; detail?: string} => {
+    const days = draft.days?.length ? daysLabel(draft.days, voice) : undefined
+    const time = draft.time && timeLabel(draft.time, voice)
+    if (days && time) return {value: t('tradePlan.whenLabel', {days, time})}
+    if (days)
+      return {value: days, detail: capitalize(t('tradePlan.blank.time'), voice)}
+    if (time)
+      return {value: time, detail: capitalize(t('tradePlan.blank.days'), voice)}
+    return {value: names.when}
+  }
+  const say = (term: TermKey): {value: string; detail?: string} => {
+    if (term === 'when') return sayWhen()
+    const values: PlanValues =
+      term === 'where' ? {where: draft.where} : {amount: draft.amount}
+    return hasValues(values)
+      ? {
+          value: valuesLabel(values, voice),
+          detail: detailLabel(values, voice),
+        }
+      : {value: names[term]}
+  }
+
   return (
-    <YStack gap="$4">
-      <XStack ai="flex-start" gap="$3" px="$5">
-        <YStack f={1}>
-          <Sentence
-            openTerm={openTerm}
-            onPressTerm={(term) => {
-              if (term === openTerm) setOpenPad(undefined)
-              else onOpenPad(term)
-            }}
-          />
-        </YStack>
+    <YStack>
+      <XStack ai="center" gap="$3" pl="$5" pr="$3">
+        <Typography f={1} variant="description" color="$foregroundSecondary">
+          {isReplyReady ? footnote : question}
+        </Typography>
         <IconButton
           backgroundColor="transparent"
           aria-label={t(isTyping ? 'tradePlan.hide' : 'tradePlan.startOver')}
@@ -97,84 +151,78 @@ export function Builder({
           <XmarkCancelClose size={20} color={theme.foregroundSecondary.get()} />
         </IconButton>
       </XStack>
-      {openTerm ? <Pad term={openTerm} /> : null}
-      {!isTyping &&
-      !openTerm &&
-      !draft.amount &&
-      blankTerms.includes('amount') ? (
-        <XStack px="$5">
-          <PlanChip
-            icon={TERM_ICONS.amount}
-            label={t('tradePlan.amount')}
-            onPress={() => {
-              onOpenPad('amount')
-            }}
-          />
-        </XStack>
-      ) : null}
-      {isReplyReady && !openTerm ? <Footnote /> : null}
+      {Array.map(shown, (term) => {
+        const {detail, value} = say(term)
+        const insteadOf = {[term]: suggesting[term] && offered[term]}
+        return (
+          <YStack key={term} pb={term === openTerm ? '$3' : '$0'}>
+            <PlanRow
+              value={capitalize(value, voice)}
+              detail={detail}
+              isSet={term === 'when' ? hasDays && !!draft.time : isSaid[term]}
+              isExpanded={term === openTerm}
+              note={
+                hasValues(agreeing) && hasValues(insteadOf)
+                  ? t('tradePlan.yourSuggestion', {
+                      value: valuesLabel(insteadOf, voice),
+                    })
+                  : undefined
+              }
+              onPress={() => {
+                if (term === openTerm) setOpenPad(undefined)
+                else onOpenPad(term)
+              }}
+            />
+            {term === openTerm ? <Pad term={term} /> : null}
+          </YStack>
+        )
+      })}
     </YStack>
   )
 }
 
-export function SendButton({
+/** Typed plans leave with their words, only an agreement gets its own button. */
+export function BuilderButton({
   isAsking,
-  onPress,
+  onSend,
 }: {
   /** A question is still open above, so sending is not the main thing yet. */
   readonly isAsking: boolean
-  readonly onPress: () => void
+  readonly onSend: () => void
 }): React.ReactElement | null {
   const {
     blankTermsAtom,
-    draftAtom,
     isReplyReadyAtom,
-    offeredAtom,
-    planAtom,
+    isSentWithWordsAtom,
     replyAtom,
-    termsAtom,
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
   const blankTerms = useAtomValue(blankTermsAtom)
-  const draft = useAtomValue(draftAtom)
   const isReplyReady = useAtomValue(isReplyReadyAtom)
-  const offered = useAtomValue(offeredAtom)
-  const plan = useAtomValue(planAtom)
+  const isSentWithWords = useAtomValue(isSentWithWordsAtom)
   const {agreeing, suggesting} = useAtomValue(replyAtom)
-  const terms = useAtomValue(termsAtom)
-  const voice = useAtomValue(voiceAtom)
-  const {t} = voice
+  const {t} = useAtomValue(voiceAtom)
 
-  const agreed = shortValuesLabel(agreeing, voice)
-  const suggested = shortValuesLabel(suggesting, voice)
-  // The sentence above says all of a new plan, an answer has to be said here
-  const isNewPlan =
-    !agreed && terms.every((term) => !plan[term].open && !plan[term].agreed)
-  const isHalfTime = !suggesting.when && (!!draft.days?.length || !!draft.time)
-  const label =
-    isNewPlan && !isHalfTime
-      ? suggesting.when && !suggesting.where && blankTerms.includes('where')
-        ? t('tradePlan.sendWithoutPlace')
-        : t('common.send')
-      : agreed && suggested
-        ? t('tradePlan.agreeAndSuggest', {agreed, suggested})
-        : agreed
-          ? t('tradePlan.agree', {items: agreed})
-          : t('tradePlan.suggest', {items: suggested})
-  const isPartial =
-    (!!offered.when && !agreeing.when && !suggesting.when) ||
-    (!!offered.where && !agreeing.where && !suggesting.where)
-  // Agreeing on the rest is no answer before they picked anything
-  const hasPicked =
-    !isDraftEmpty({...draft, days: undefined}) || !!draft.leftOut?.length
-  if (!isReplyReady || (isPartial && !hasPicked)) return null
+  if (!isReplyReady || isSentWithWords) return null
+
+  const label = hasValues(agreeing)
+    ? t(
+        hasValues(suggesting)
+          ? 'tradePlan.agreeAndSuggest'
+          : 'tradePlan.agreeAll'
+      )
+    : suggesting.when && !suggesting.where && blankTerms.includes('where')
+      ? t('tradePlan.sendWithoutPlace')
+      : t('common.send')
 
   return (
     <Button
       mx="$5"
-      variant={isPartial || isAsking ? 'secondary' : 'primary'}
+      mt="$3"
+      size="medium"
+      variant={isAsking ? 'secondary' : 'primary'}
       numberOfLines={2}
-      onPress={onPress}
+      onPress={onSend}
     >
       {label}
     </Button>

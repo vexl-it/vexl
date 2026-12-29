@@ -11,9 +11,13 @@ export const tappedDraftAtom = atom<Draft>(EMPTY_DRAFT)
 
 export const openPadAtom = atom<TermKey | undefined>(undefined)
 
+/** A question of theirs I opened myself, otherwise the first open one shows. */
+export const openQuestionAtom = atom<TermKey | undefined>(undefined)
+
 export const clearTradePlanDraftActionAtom = atom(null, (_get, set) => {
   set(tappedDraftAtom, EMPTY_DRAFT)
   set(openPadAtom, undefined)
+  set(openQuestionAtom, undefined)
 })
 
 /**
@@ -30,6 +34,7 @@ export const moveStagedUpdatesToDraftActionAtom = atom(null, (get, set) => {
     ...(amount ? {amount} : {}),
   }))
   set(openPadAtom, undefined)
+  set(openQuestionAtom, undefined)
   set(clearUpdatesToBeSentActionAtom)
   return true
 })

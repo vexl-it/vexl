@@ -274,7 +274,9 @@ function MessageItem({
   }
 
   if (item.type === 'tradePlan')
-    return <TradePlanMessage messages={item.messages} />
+    return (
+      <TradePlanMessage hasWords={item.hasWords} messages={item.messages} />
+    )
 
   if (item.type === 'vexlBot') {
     return (

@@ -15,11 +15,12 @@ import {
   YStack,
 } from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
-import {Array} from 'effect'
+import {Array, Effect} from 'effect'
 import {useAtom, useAtomValue, useSetAtom, useStore} from 'jotai'
 import truncate from 'just-truncate'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
 import {
+  Keyboard,
   Platform,
   TextInput as RNTextInput,
   View,
@@ -80,13 +81,19 @@ function ChatTextInput(): React.ReactElement | null {
   )
 
   const {
+    areWordsOutdatedAtom,
     isActiveAtom,
     isInputFocusedAtom,
+    isSentWithWordsAtom,
     isTypedPlanReadyAtom,
+    isTypingPlanAtom,
+    sendReplyActionAtom,
     setTypedTextActionAtom,
   } = useMolecule(tradePlanMolecule)
   const isTradePlanActive = useAtomValue(isActiveAtom)
   const isTypedPlanReady = useAtomValue(isTypedPlanReadyAtom)
+  const isSentWithWords = useAtomValue(isSentWithWordsAtom)
+  const sendReply = useSetAtom(sendReplyActionAtom)
   const openPad = useAtomValue(openPadAtom)
   const setOpenPad = useSetAtom(openPadAtom)
   const setTypedText = useSetAtom(setTypedTextActionAtom)
@@ -243,6 +250,28 @@ function ChatTextInput(): React.ReactElement | null {
 
   useEffect(() => clearPendingIosSendTimeout, [clearPendingIosSendTimeout])
 
+  const sendPlan = useCallback(() => {
+    const isTypingPlan = store.get(isTypingPlanAtom)
+    const areWordsOutdated = store.get(areWordsOutdatedAtom)
+    Keyboard.dismiss()
+    // The words stay in the message box until the plan is delivered
+    sendReply().pipe(
+      Effect.tap((sent) => {
+        if (!sent || !isTypingPlan) return
+        if (areWordsOutdated) clearTextInput()
+        sendDraftImmediately()
+      }),
+      Effect.runFork
+    )
+  }, [
+    areWordsOutdatedAtom,
+    clearTextInput,
+    isTypingPlanAtom,
+    sendDraftImmediately,
+    sendReply,
+    store,
+  ])
+
   const inputStyles = {
     minHeight: 21,
     maxHeight: 110,
@@ -255,15 +284,7 @@ function ChatTextInput(): React.ReactElement | null {
 
   return (
     <YStack>
-      {isTradePlanActive ? (
-        <TradePlanPanel
-          onSent={(areWordsOutdated) => {
-            const text = latestValueRef.current
-            clearTextInput()
-            if (!areWordsOutdated && text.trim()) sendChatMessages([{text}])
-          }}
-        />
-      ) : null}
+      {isTradePlanActive ? <TradePlanPanel onSend={sendPlan} /> : null}
       {!!replyToMessage && (
         <Animated.View
           entering={SlideInDown.duration(180)}
@@ -364,15 +385,26 @@ function ChatTextInput(): React.ReactElement | null {
                 selectionColor={theme.accentHighlightPrimary.get()}
               />
             </Stack>
-            {/* The button of the plan sends these words as well */}
-            {hasDraft && !isTypedPlanReady ? (
+            {/* The button of an agreement sends these words as well */}
+            {hasDraft && (!isTypedPlanReady || isSentWithWords) ? (
               <Animated.View entering={ZoomIn}>
                 <UiIconButton
-                  backgroundColor="$accentYellowSecondary"
+                  backgroundColor={
+                    isSentWithWords
+                      ? '$accentYellowPrimary'
+                      : '$accentYellowSecondary'
+                  }
                   aria-label={t('common.send')}
-                  onPress={sendDraft}
+                  onPress={isSentWithWords ? sendPlan : sendDraft}
                 >
-                  <Send size={20} color={theme.accentHighlightPrimary.get()} />
+                  <Send
+                    size={20}
+                    color={
+                      isSentWithWords
+                        ? theme.black100.get()
+                        : theme.accentHighlightPrimary.get()
+                    }
+                  />
                 </UiIconButton>
               </Animated.View>
             ) : null}

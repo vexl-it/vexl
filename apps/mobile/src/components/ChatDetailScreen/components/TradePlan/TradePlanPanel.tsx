@@ -1,10 +1,9 @@
-import {ChevronLeft, IconButton, Typography} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Effect} from 'effect'
 import {useAtom, useAtomValue, useSetAtom} from 'jotai'
 import React, {useEffect, useRef} from 'react'
 import {Keyboard, ScrollView, useWindowDimensions} from 'react-native'
-import {useTheme, XStack, YStack} from 'tamagui'
+import {YStack} from 'tamagui'
 import {refreshBtcPriceActionAtom} from '../../../../state/currentBtcPriceAtoms'
 import {
   openPadAtom,
@@ -18,11 +17,11 @@ import {
 import {type TermKey} from '../../../../state/tradePlan/plan'
 import {currencies} from '../../../../utils/localization/currency'
 import {chatMolecule} from '../../atoms'
-import {Answer} from './Answer'
-import {Builder, SendButton} from './Builder'
+import {Answer, AnswerButtons} from './Answer'
+import {Builder, BuilderButton} from './Builder'
 import {tradePlanMolecule} from './molecule'
 import {Overview} from './Overview'
-import {Pad} from './Pads'
+import {PadScreen} from './PadScreen'
 import {Starters} from './Starters'
 
 /** Small screens and large text keep some of the chat and the button in sight. */
@@ -45,13 +44,11 @@ function PanelScroll({
 
 /** Sits on the message box and always shows only the one thing that is next. */
 export function TradePlanPanel({
-  onSent,
+  onSend,
 }: {
-  /** The plan came from the typed words, which are not sent yet. */
-  readonly onSent: (areWordsOutdated: boolean) => void
+  readonly onSend: () => void
 }): React.ReactElement | null {
   const {
-    areWordsOutdatedAtom,
     blankTermsAtom,
     draftAtom,
     isAnswerHiddenAtom,
@@ -62,14 +59,12 @@ export function TradePlanPanel({
     isTypingPlanAtom,
     keepAgreedActionAtom,
     offeredAtom,
-    sendReplyActionAtom,
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
   const {tradeOrOriginOfferCurrencyAtom} = useMolecule(chatMolecule)
-  const areWordsOutdated = useAtomValue(areWordsOutdatedAtom)
   const blankTerms = useAtomValue(blankTermsAtom)
   const draft = useAtomValue(draftAtom)
-  const [isAnswerHidden, setIsAnswerHidden] = useAtom(isAnswerHiddenAtom)
+  const isAnswerHidden = useAtomValue(isAnswerHiddenAtom)
   const isInputFocused = useAtomValue(isInputFocusedAtom)
   const [isOverviewOpen, setIsOverviewOpen] = useAtom(isOverviewOpenAtom)
   const isSettled = useAtomValue(isSettledAtom)
@@ -79,12 +74,9 @@ export function TradePlanPanel({
   const offered = useAtomValue(offeredAtom)
   const voice = useAtomValue(voiceAtom)
   const keepAgreed = useSetAtom(keepAgreedActionAtom)
-  const sendReply = useSetAtom(sendReplyActionAtom)
   const [openTerm, setOpenTerm] = useAtom(openPadAtom)
   const setTappedDraft = useSetAtom(tappedDraftAtom)
   const refreshBtcPrice = useSetAtom(refreshBtcPriceActionAtom)
-  const theme = useTheme()
-  const {t} = voice
 
   useEffect(() => {
     void refreshBtcPrice(tradeOrOriginOfferCurrencyAtom)()
@@ -107,98 +99,36 @@ export function TradePlanPanel({
     if (!draftOptions(draft, voice.now))
       setTappedDraft(({days, time, ...rest}) => rest)
   }
-  const send = (): void => {
-    Keyboard.dismiss()
-    // The words stay in the message box until the plan is delivered
-    sendReply().pipe(
-      Effect.tap((sent) => {
-        if (sent && isTyping) onSent(areWordsOutdated)
-      }),
-      Effect.runFork
-    )
-  }
-  const names = {
-    when: t('tradePlan.otherTime'),
-    where: t('tradePlan.otherPlace'),
-    amount: t('tradePlan.otherAmount'),
-  }
 
   const isAnswering = hasValues(offered) && !isTyping
   const content = ((): React.ReactElement | null => {
-    if (isAnswering && openTerm)
-      return (
-        <YStack gap="$3">
-          <XStack ai="center" gap="$2" px="$3">
-            <IconButton
-              backgroundColor="transparent"
-              aria-label={t('common.back')}
-              onPress={closePad}
-            >
-              <ChevronLeft size={24} color={theme.foregroundPrimary.get()} />
-            </IconButton>
-            <Typography
-              f={1}
-              variant="paragraphSmallBold"
-              color="$foregroundPrimary"
-            >
-              {names[openTerm]}
-            </Typography>
-          </XStack>
-          <Pad term={openTerm} />
-        </YStack>
-      )
+    // Changing one thing of a plan, there is nothing else to put together
+    const isLooking =
+      isAnswering || (isDraftEmpty(draft) && !blankTerms.includes('when'))
+    if (openTerm && isLooking)
+      return <PadScreen key={openTerm} term={openTerm} onClose={closePad} />
 
-    if (isAnswering && (isAnswerHidden || isInputFocused))
-      return (
-        <XStack
-          ai="center"
-          gap="$3"
-          px="$5"
-          minHeight="$9"
-          role="button"
-          pressStyle={{opacity: 0.7}}
-          onPress={() => {
-            Keyboard.dismiss()
-            setIsAnswerHidden(false)
-          }}
-        >
-          <Typography
-            f={1}
-            variant="paragraphSmallBold"
-            color="$foregroundPrimary"
-          >
-            {t('tradePlan.status.yourTurn')}
-          </Typography>
-          <Typography
-            variant="paragraphSmallBold"
-            color="$accentHighlightPrimary"
-          >
-            {t('tradePlan.showAnswer')}
-          </Typography>
-        </XStack>
-      )
+    // The header line opens it again
+    if (isAnswering && (isAnswerHidden || isInputFocused)) return null
 
     if (isAnswering)
       return (
-        <YStack gap="$4">
+        <>
           <PanelScroll>
-            <Answer
-              onHide={() => {
-                setIsAnswerHidden(true)
-              }}
-              onOpenPad={openPad}
-              onKeep={() => {
-                Effect.runFork(keepAgreed())
-              }}
-            />
+            <Answer onOpenPad={openPad} />
           </PanelScroll>
-          <SendButton isAsking={false} onPress={send} />
-        </YStack>
+          <AnswerButtons
+            onKeep={() => {
+              Effect.runFork(keepAgreed())
+            }}
+            onSend={onSend}
+          />
+        </>
       )
 
     if (openTerm || isTyping || !isDraftEmpty(draft))
       return (
-        <YStack gap="$4">
+        <>
           <PanelScroll>
             <Builder
               isTyping={isTyping}
@@ -206,8 +136,8 @@ export function TradePlanPanel({
               onOpenPad={openPad}
             />
           </PanelScroll>
-          <SendButton isAsking={!!openTerm} onPress={send} />
-        </YStack>
+          <BuilderButton isAsking={!!openTerm} onSend={onSend} />
+        </>
       )
 
     if (isInputFocused) return null
@@ -225,7 +155,7 @@ export function TradePlanPanel({
       backgroundColor="$backgroundSecondary"
       borderTopWidth="$0.5"
       borderTopColor="$backgroundTertiary"
-      pt="$4"
+      pt="$3"
       pb={openTerm ? '$4' : '$0'}
     >
       {content}

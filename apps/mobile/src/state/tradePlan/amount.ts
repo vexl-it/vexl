@@ -62,6 +62,6 @@ export function amountsToOffer(
   const rounded = Math.round(middle / magnitude) * magnitude
   return Array.filter(
     Array.dedupe([bottomLimit, rounded, topLimit]),
-    (amount) => amount > 0 && amount <= topLimit
+    (amount) => amount > 0 && amount >= bottomLimit && amount <= topLimit
   )
 }

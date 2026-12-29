@@ -26,6 +26,7 @@ import {
   dayLabel,
   placeLabel,
   placeName,
+  shortValuesLabel,
   timeLabel,
   valuesLabel,
 } from '../../../../state/tradePlan/labels'
@@ -307,7 +308,7 @@ export function Answer({
           numberOfLines={2}
           onPress={onKeep}
         >
-          {t('tradePlan.keep', {items: valuesLabel(kept, voice)})}
+          {t('tradePlan.keep', {items: shortValuesLabel(kept, voice)})}
         </Button>
       ) : null}
     </YStack>

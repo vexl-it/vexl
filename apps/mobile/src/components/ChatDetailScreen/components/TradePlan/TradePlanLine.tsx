@@ -13,7 +13,7 @@ import {useAtom, useAtomValue} from 'jotai'
 import React from 'react'
 import {Keyboard} from 'react-native'
 import {useTheme, XStack, YStack} from 'tamagui'
-import {capitalize, valuesLabel} from '../../../../state/tradePlan/labels'
+import {capitalize, shortValuesLabel} from '../../../../state/tradePlan/labels'
 import {exactOption, upcomingOptions} from '../../../../state/tradePlan/times'
 import {tradePlanMolecule} from './molecule'
 
@@ -99,7 +99,7 @@ export function TradePlanLine(): React.ReactElement {
     return {
       term,
       isAgreed,
-      label: valuesLabel(
+      label: shortValuesLabel(
         {
           when:
             term !== 'when'

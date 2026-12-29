@@ -33,7 +33,10 @@ import Animated, {
 } from 'react-native-reanimated'
 import {useTheme} from 'tamagui'
 import {useSessionAssumeLoggedIn} from '../../../state/session'
-import {openPadAtom} from '../../../state/tradePlan/atoms/draftAtoms'
+import {
+  clearTradePlanDraftActionAtom,
+  openPadAtom,
+} from '../../../state/tradePlan/atoms/draftAtoms'
 import {version} from '../../../utils/environment'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import {checkNotificationPermissionsAndAskIfPossibleTEActionAtom} from '../../../utils/notifications/checkAndAskForPermissionsActionAtom'
@@ -83,11 +86,15 @@ function ChatTextInput(): React.ReactElement | null {
   const openPad = useAtomValue(openPadAtom)
   const setOpenPad = useSetAtom(openPadAtom)
   const setTypedText = useSetAtom(setTypedTextActionAtom)
+  const clearTradePlanDraft = useSetAtom(clearTradePlanDraftActionAtom)
   const [isFocused, setIsFocused] = useState(false)
 
   useEffect(() => {
     setTypedText(value)
   }, [setTypedText, value])
+
+  // Leaving the chat forgets typed words, so tapped parts must not stay alone
+  useEffect(() => clearTradePlanDraft, [clearTradePlanDraft])
 
   usePeriodicTypingIndication(!!value.trim())
   const hasDraft =
@@ -247,7 +254,10 @@ function ChatTextInput(): React.ReactElement | null {
       {isTradePlanActive ? (
         <TradePlanPanel
           isInputFocused={isFocused}
-          sendTypedText={sendDraftImmediately}
+          onSent={(areWordsOutdated) => {
+            if (areWordsOutdated) clearTextInput()
+            sendDraftImmediately()
+          }}
         />
       ) : null}
       {!!replyToMessage && (

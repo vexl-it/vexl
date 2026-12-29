@@ -290,6 +290,16 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     }
   })
 
+  /** The typed words no longer say what the plan says. */
+  const areWordsOutdatedAtom = atom((get) => {
+    const {draft: typed} = get(typedAtom)
+    const draft = get(draftAtom)
+    return Array.some(
+      ['days', 'time', 'where', 'amount'] as const,
+      (key) => typed[key] !== undefined && !deepEqual(typed[key], draft[key])
+    )
+  })
+
   const replyAtom = atom((get) =>
     composeReply({
       draft: get(draftAtom),
@@ -452,6 +462,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
 
   return {
     amountChoicesAtom,
+    areWordsOutdatedAtom,
     blankTermsAtom,
     chooseNetworkActionAtom,
     draftAtom,

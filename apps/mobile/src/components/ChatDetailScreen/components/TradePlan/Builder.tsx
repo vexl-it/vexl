@@ -8,7 +8,7 @@ import {
   openPadAtom,
 } from '../../../../state/tradePlan/atoms/draftAtoms'
 import {hasChoices, isDraftEmpty} from '../../../../state/tradePlan/draft'
-import {valuesLabel} from '../../../../state/tradePlan/labels'
+import {shortValuesLabel, valuesLabel} from '../../../../state/tradePlan/labels'
 import {type TermKey} from '../../../../state/tradePlan/plan'
 import {exactOption} from '../../../../state/tradePlan/times'
 import {tradePlanMolecule} from './molecule'
@@ -145,8 +145,8 @@ export function SendButton({
   const voice = useAtomValue(voiceAtom)
   const {t} = voice
 
-  const agreed = valuesLabel(agreeing, voice)
-  const suggested = valuesLabel(suggesting, voice)
+  const agreed = shortValuesLabel(agreeing, voice)
+  const suggested = shortValuesLabel(suggesting, voice)
   // The sentence above says all of a new plan, an answer has to be said here
   const isNewPlan =
     !agreed && terms.every((term) => !plan[term].open && !plan[term].agreed)

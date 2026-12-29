@@ -180,6 +180,7 @@ export function AmountPad(): React.ReactElement {
   const {
     amountChoicesAtom,
     draftAtom,
+    leaveOutActionAtom,
     offeredAtom,
     openNextPadActionAtom,
     patchDraftActionAtom,
@@ -192,26 +193,33 @@ export function AmountPad(): React.ReactElement {
   const choices = useAtomValue(amountChoicesAtom)
   const voice = useAtomValue(voiceAtom)
   const patchDraft = useSetAtom(patchDraftActionAtom)
+  const leaveOut = useSetAtom(leaveOutActionAtom)
   const openNextPad = useSetAtom(openNextPadActionAtom)
   const {openCalculator} = usePlanPickers()
 
   return (
     <YStack gap="$3">
       <ChipWrap>
-        {Array.map(choices, (choice) => (
-          <PlanChip
-            key={choice.fiatAmount}
-            label={cashLabel(choice, voice)}
-            selected={
-              choice.fiatAmount === amount?.fiatAmount &&
-              choice.feeAmount === amount?.feeAmount
-            }
-            onPress={() => {
-              patchDraft('amount', {amount: choice})
-              openNextPad()
-            }}
-          />
-        ))}
+        {Array.map(choices, (choice) => {
+          const isSelected =
+            choice.fiatAmount === amount?.fiatAmount &&
+            choice.feeAmount === amount?.feeAmount
+          return (
+            <PlanChip
+              key={choice.fiatAmount}
+              label={cashLabel(choice, voice)}
+              selected={isSelected}
+              onPress={() => {
+                if (isSelected) {
+                  leaveOut('amount')
+                  return
+                }
+                patchDraft('amount', {amount: choice})
+                openNextPad()
+              }}
+            />
+          )
+        })}
         <PlanChip
           icon={MathCalculate}
           label={voice.t('tradePlan.otherAmount')}

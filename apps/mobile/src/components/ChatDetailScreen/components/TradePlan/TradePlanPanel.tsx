@@ -46,12 +46,13 @@ function PanelScroll({
 /** Sits on the message box and always shows only the one thing that is next. */
 export function TradePlanPanel({
   isInputFocused,
-  sendTypedText,
+  onSent,
 }: {
   readonly isInputFocused: boolean
-  readonly sendTypedText: () => void
+  readonly onSent: (areWordsOutdated: boolean) => void
 }): React.ReactElement | null {
   const {
+    areWordsOutdatedAtom,
     blankTermsAtom,
     draftAtom,
     isAnswerHiddenAtom,
@@ -65,6 +66,7 @@ export function TradePlanPanel({
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
   const {tradeOrOriginOfferCurrencyAtom} = useMolecule(chatMolecule)
+  const areWordsOutdated = useAtomValue(areWordsOutdatedAtom)
   const blankTerms = useAtomValue(blankTermsAtom)
   const draft = useAtomValue(draftAtom)
   const [isAnswerHidden, setIsAnswerHidden] = useAtom(isAnswerHiddenAtom)
@@ -108,7 +110,7 @@ export function TradePlanPanel({
     // The words stay in the message box until the plan is delivered
     sendReply().pipe(
       Effect.tap((sent) => {
-        if (sent) sendTypedText()
+        if (sent) onSent(areWordsOutdated)
       }),
       Effect.runFork
     )

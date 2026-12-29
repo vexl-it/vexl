@@ -215,6 +215,22 @@ function valueLabels(
   ]
 }
 
+/** Without the note and the price, for buttons and the header. */
+export function shortValuesLabel(
+  {when, where, amount}: PlanValues,
+  voice: PlanVoice
+): string {
+  return pipe(
+    [
+      when && whenLabel(when, voice),
+      where && placeLabel({...where, note: undefined}, voice),
+      amount && cashLabel(amount, voice),
+    ],
+    Array.filter((label) => label !== undefined),
+    Array.join(voice.t('tradePlan.listSeparator'))
+  )
+}
+
 export function valuesLabel(values: PlanValues, voice: PlanVoice): string {
   return valueLabels(values, voice).join(voice.t('tradePlan.listSeparator'))
 }

@@ -274,7 +274,6 @@ export const tradePlanMolecule = molecule((getMolecule) => {
                 parsed.amount,
                 parsed.amount.premium
               ),
-              isAmountInBtc: parsed.amount.unit === 'btc',
             }
           : {}),
       },
@@ -301,7 +300,6 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       amount:
         tapped.amount ??
         (tapped.leftOut?.includes('amount') ? undefined : typed.amount),
-      isAmountInBtc: !tapped.amount && typed.isAmountInBtc,
       leftOut: tapped.leftOut,
     }
   })

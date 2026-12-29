@@ -318,10 +318,10 @@ describe('trade plan', () => {
       update({location: {timestamp: 2, data: where, pickedFromArea: true}})
     const {me, them} = bothPhones([
       ['me', suggest({where: aroundLetna})],
-      ['them', pick(letna)],
       ['them', pick(nearLetna)],
+      ['them', suggest({where: letna})],
     ])
-    expect(me.where.agreed?.data).toEqual(letna)
+    expect(me.where.agreed?.data).toEqual(nearLetna)
     expect(me.where.open?.by).toBe('them')
     expect(them.where.open?.by).toBe('me')
   })
@@ -361,13 +361,17 @@ describe('trade plan', () => {
     const {them} = bothPhones([['me', suggest({amount})]])
     const more = answer(them, {amount: {...amount, fiatAmount: 11_000}})
     expect(more.amount?.fiatAmount).toBe(11_000)
-    const later = {...amount, btcPrice: 2_100_000, btcAmount: 0.0047619}
-    expect(answer(them, {amount: later}).amount?.btcAmount).toBe(0.005)
-    const typed = {
-      amount: {...amount, btcAmount: 0.00500001},
-      isAmountInBtc: true,
+    const later = {
+      ...amount,
+      btcPrice: 2_100_000,
+      btcAmount: 0.0047619,
+      isCash: true,
     }
-    expect(answer(them, typed).amount?.btcAmount).toBe(0.00500001)
+    expect(answer(them, {amount: later}).amount?.btcAmount).toBe(0.005)
+    const typed = {...amount, btcAmount: 0.00500001}
+    expect(answer(them, {amount: typed}).amount?.btcAmount).toBe(0.00500001)
+    const fraction = {...amount, btcAmount: 0.0050001, isCash: true}
+    expect(answer(them, {amount: fraction}).amount?.btcAmount).toBe(0.0050001)
   })
 
   test('an own price accepted by an older app is agreed', () => {

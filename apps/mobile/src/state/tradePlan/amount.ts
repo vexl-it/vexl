@@ -4,6 +4,12 @@ import {Array} from 'effect'
 import {applyFee, cancelFee} from '../../components/TradeCalculator/helpers'
 import {DECIMALS_FOR_BTC_VALUE} from '../currentBtcPriceAtoms'
 
+/** An amount I chose, before it is sent. */
+export interface DraftAmount extends AmountData {
+  /** I named the cash, so the bitcoin may move with the live price. */
+  readonly isCash?: boolean
+}
+
 interface SaidAmount {
   readonly unit: 'fiat' | 'btc'
   readonly value: number
@@ -29,7 +35,7 @@ export function amountAtLivePrice({
   readonly currency: CurrencyCode
   readonly feeAmount: number
   readonly value: SaidAmount
-}): AmountData {
+}): DraftAmount {
   const btcAmount =
     value.unit === 'btc'
       ? value.value
@@ -42,6 +48,7 @@ export function amountAtLivePrice({
     feeAmount,
     fiatAmount: Math.round(cancelFee(cash, feeAmount)),
     tradePriceType: 'live',
+    isCash: value.unit === 'fiat',
   }
 }
 

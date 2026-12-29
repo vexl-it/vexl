@@ -150,11 +150,12 @@ function whereAfter(
     isSamePlace(term.agreed.data, {...value.data, note: term.agreed.data.note})
   )
     return {agreed: value}
-  // Picking from an area counts only while it is what I am asked about
+  // An area is answered only while it is the open question
   const isAnswering = !!term.open && term.open.by !== by
   if (
     offered &&
-    isLocationAccepted(offered, isAnswering ? value : {data: value.data})
+    (isAnswering || !offered.data.area) &&
+    isLocationAccepted(offered, value)
   )
     return {
       agreed: offered.data.area

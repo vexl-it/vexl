@@ -5,8 +5,9 @@ import {
   type TradeChecklistUpdate,
 } from '@vexl-next/domain/src/general/tradeChecklist'
 import {type UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
-import {Array} from 'effect'
+import {Array, Struct} from 'effect'
 import {isLocationAccepted} from '../tradeChecklist/utils/location'
+import {type DraftAmount} from './amount'
 import {
   isPlaceKept,
   isSameAmount,
@@ -32,12 +33,11 @@ export interface Draft {
   readonly days?: readonly Day[]
   readonly time?: TimeOfDay
   readonly where?: DraftPlace
-  readonly amount?: AmountData
-  /** The words name the bitcoin, so not only the cash has to match. */
-  readonly isAmountInBtc?: boolean
+  readonly amount?: DraftAmount
   /** Their suggestions I do not want to answer yet. */
   readonly leftOut?: readonly TermKey[]
 }
+const SATOSHI = 1e-8
 export const EMPTY_DRAFT: Draft = {}
 
 export interface Reply {
@@ -83,23 +83,26 @@ export function isTaken({leftOut}: Draft, key: TermKey): boolean {
   return !leftOut?.includes(key)
 }
 
-/** At a live price the bitcoin moves all the time, the cash is what counts. */
-function meansSameAmount(
-  a: AmountData,
-  b: AmountData,
-  isInBtc = false
-): boolean {
+/** At a live price the same cash is a bit more or less bitcoin every minute. */
+function meansSameAmount(a: DraftAmount, b: AmountData): boolean {
   if (
     a.tradePriceType !== 'live' ||
     b.tradePriceType !== 'live' ||
-    a.fiatAmount === undefined
+    !a.btcAmount ||
+    !b.btcAmount ||
+    !a.btcPrice ||
+    !b.btcPrice
   )
     return isSameAmount(a, b)
   return (
     a.currency === b.currency &&
     (a.feeAmount ?? 0) === (b.feeAmount ?? 0) &&
     a.fiatAmount === b.fiatAmount &&
-    (!isInBtc || a.btcAmount === b.btcAmount)
+    (a.isCash
+      ? // The stored cash is rounded, this one is exact up to one satoshi
+        Math.abs(a.btcAmount * a.btcPrice - b.btcAmount * b.btcPrice) <=
+        SATOSHI * Math.max(a.btcPrice, b.btcPrice)
+      : a.btcAmount === b.btcAmount)
   )
 }
 
@@ -157,17 +160,18 @@ export function composeReply({
       {data: where, pickedFromArea: true}
     )
 
-  const amount = draft.amount ?? (takes('amount') ? offered.amount : undefined)
+  const amount: DraftAmount | undefined =
+    draft.amount ?? (takes('amount') ? offered.amount : undefined)
   const repeatsAmount =
     !!amount &&
     !plan.amount.open &&
     !!plan.amount.agreed &&
-    meansSameAmount(amount, plan.amount.agreed, draft.isAmountInBtc)
+    meansSameAmount(amount, plan.amount.agreed)
   const agreesAmount =
     !!amount &&
     !!standing.amount &&
     !repeatsAmount &&
-    meansSameAmount(amount, standing.amount, draft.isAmountInBtc)
+    meansSameAmount(amount, standing.amount)
 
   return {
     agreeing: {
@@ -179,7 +183,10 @@ export function composeReply({
     suggesting: {
       when: agreesWhen || repeatsWhen ? undefined : when,
       where: agreesWhere || repeatsWhere ? undefined : where,
-      amount: agreesAmount || repeatsAmount ? undefined : amount,
+      amount:
+        !amount || agreesAmount || repeatsAmount
+          ? undefined
+          : Struct.omit(amount, 'isCash'),
     },
   }
 }

@@ -210,12 +210,14 @@ export function AmountPad(): React.ReactElement {
               label={cashLabel(choice, voice)}
               selected={isSelected}
               onPress={() => {
-                if (isSelected) {
+                if (!isSelected) {
+                  patchDraft('amount', {amount: choice})
+                  openNextPad()
+                } else if (offered.amount) {
+                  patchDraft('amount', {amount: undefined})
+                } else {
                   leaveOut('amount')
-                  return
                 }
-                patchDraft('amount', {amount: choice})
-                openNextPad()
               }}
             />
           )

@@ -74,6 +74,10 @@ export function restOfWeek(now: number): readonly Day[] {
   return daysFrom(now, 8 - DateTime.fromMillis(now).weekday)
 }
 
+function haveRanges(options: readonly AvailableDateTimeOption[]): boolean {
+  return Array.some(options, ({from, to}) => to - from >= HOUR)
+}
+
 /**
  * Only options of an hour or more are time ranges. The time picker of the
  * checklist sends each exact time as `to`, with `from` at the start of the hour.
@@ -81,10 +85,10 @@ export function restOfWeek(now: number): readonly Day[] {
 export function slotsOf(
   options: readonly AvailableDateTimeOption[]
 ): readonly Slot[] {
-  const haveRanges = Array.some(options, ({from, to}) => to - from >= HOUR)
+  const areRanges = haveRanges(options)
   return pipe(
     options,
-    Array.map(({from, to}): Slot => ({from: haveRanges ? from : to, to})),
+    Array.map(({from, to}): Slot => ({from: areRanges ? from : to, to})),
     Array.sort(Order.mapInput(Order.number, ({from}: Slot) => from))
   )
 }
@@ -138,15 +142,15 @@ export function exactOption(time: UnixMilliseconds): AvailableDateTimeOption {
 }
 
 /**
- * Leaves out what is already over. Less than an hour is not a range for older
- * apps, so its exact times are sent instead.
+ * Leaves out what is already over. Older apps see no range in less than an hour,
+ * unless there is a longer one, so exact times are sent instead.
  */
 export function toOptions(
   days: readonly Day[],
   {from, to}: TimeOfDay,
   now: number
 ): readonly AvailableDateTimeOption[] {
-  return pipe(
+  const options = pipe(
     days,
     Array.map((day): AvailableDateTimeOption => {
       const start = momentOf(day, from)
@@ -156,18 +160,18 @@ export function toOptions(
         to: momentOf(day, to),
       }
     }),
-    Array.filter((option) => option.to > now && option.from <= option.to),
-    Array.flatMap((option) =>
-      option.to - option.from >= HOUR
-        ? [option]
-        : pipe(
-            pickTimes(option),
-            Array.append(option.to),
-            Array.dedupe,
-            Array.map(exactOption)
-          )
-    )
+    Array.filter((option) => option.to > now && option.from <= option.to)
   )
+  return haveRanges(options)
+    ? options
+    : Array.flatMap(options, (option) =>
+        pipe(
+          pickTimes(option),
+          Array.append(option.to),
+          Array.dedupe,
+          Array.map(exactOption)
+        )
+      )
 }
 
 function pickTimes({from, to}: Slot): readonly UnixMilliseconds[] {

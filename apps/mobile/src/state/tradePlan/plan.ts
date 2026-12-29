@@ -18,7 +18,7 @@ import {
 import {isLocationAccepted} from '../tradeChecklist/utils/location'
 import {exactOption, exactTimeOf, isInside, possibleOptions} from './times'
 
-export type Side = 'me' | 'them'
+type Side = 'me' | 'them'
 export type TermKey = 'when' | 'where' | 'amount'
 export const TERM_KEYS = ['when', 'where', 'amount'] as const
 
@@ -26,19 +26,13 @@ export const TERM_KEYS = ['when', 'where', 'amount'] as const
  * `agreed` keeps counting while a change of it is `open`. The latest suggestion
  * replaces the previous one, so there is always exactly one side to answer.
  */
-export interface Term<Agreed, Suggested> {
+interface Term<Agreed, Suggested> {
   readonly agreed?: Agreed
   readonly open?: {readonly by: Side; readonly value: Suggested}
 }
-export type WhenTerm = Term<
-  UnixMilliseconds,
-  readonly AvailableDateTimeOption[]
->
-export type WhereTerm = Term<
-  MeetingLocationChatMessage,
-  MeetingLocationChatMessage
->
-export type AmountTerm = Term<AmountChatMessage, AmountChatMessage>
+type WhenTerm = Term<UnixMilliseconds, readonly AvailableDateTimeOption[]>
+type WhereTerm = Term<MeetingLocationChatMessage, MeetingLocationChatMessage>
+type AmountTerm = Term<AmountChatMessage, AmountChatMessage>
 
 export interface TradePlan {
   readonly when: WhenTerm
@@ -54,7 +48,7 @@ export interface PlanValues {
 }
 
 /** What one message changed, for showing it in the chat. */
-export interface PlanEvent {
+interface PlanEvent {
   readonly suggested: PlanValues
   readonly agreed: PlanValues
   /** Repeated what was agreed, which turns down a change. */
@@ -73,12 +67,9 @@ interface FoldState {
   readonly last: Readonly<Record<Side, LastValues>>
 }
 
-export type PlanEvents = ReadonlyMap<
-  ChatMessageId | ChatTransientMessageId,
-  PlanEvent
->
+type PlanEvents = ReadonlyMap<ChatMessageId | ChatTransientMessageId, PlanEvent>
 
-export const EMPTY_PLAN: TradePlan = {when: {}, where: {}, amount: {}}
+const EMPTY_PLAN: TradePlan = {when: {}, where: {}, amount: {}}
 const INITIAL_STATE: FoldState = {
   plan: EMPTY_PLAN,
   last: {me: {}, them: {}},

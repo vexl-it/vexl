@@ -15,7 +15,7 @@ export interface DateRules {
   readonly listAfter: RegExp
 }
 
-export interface FoundDate {
+interface FoundDate {
   readonly start: number
   readonly end: number
   /** Undefined when it is a date, but not clear which one. */

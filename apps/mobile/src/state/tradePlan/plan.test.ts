@@ -383,6 +383,13 @@ describe('times', () => {
     )
   })
 
+  test('what is left of today stays a range next to a longer one', () => {
+    const today = dayOf(now)
+    const lateNow = momentOf(today, 21 * 60 + 10)
+    const time = {from: 18 * 60, to: 22 * 60}
+    expect(toOptions([today, friday], time, lateNow)).toHaveLength(2)
+  })
+
   test('exact times from the time picker of older checklists stay exact', () => {
     const options =
       update({

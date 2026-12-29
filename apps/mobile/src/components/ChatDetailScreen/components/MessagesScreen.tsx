@@ -7,7 +7,6 @@ import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'
 import {KeyboardController} from 'react-native-keyboard-controller'
 import {fetchAndStoreMessagesForInboxHandleNotificationsActionAtom} from '../../../state/chat/atoms/fetchNewMessagesActionAtom'
-import isNoteChatOrigin from '../../../state/chat/utils/isNoteChatOrigin'
 import {useStatusBarStyleForScreen} from '../../../state/statusBarStyleAtom'
 import * as fromChatAtoms from '../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {showTradePlanIntroIfNeededActionAtom} from '../../../state/tradePlan/atoms/showTradePlanIntroIfNeededActionAtom'
@@ -21,6 +20,7 @@ import MessageActionsOverlay from './MessageActionsOverlay'
 import MessagesList from './MessagesList'
 import {MessagesScreenChatHeader} from './MessagesScreenChatHeader'
 import StickyHeader from './StickyHeader'
+import {tradePlanMolecule} from './TradePlan/molecule'
 import {TradePlanLine, useIsPlanStarted} from './TradePlan/TradePlanLine'
 
 function MessagesScreen({
@@ -28,23 +28,13 @@ function MessagesScreen({
 }: {
   targetMessageId?: ChatMessageId | undefined
 }): React.ReactElement {
-  const {
-    canSendMessagesAtom,
-    chatAtom,
-    chatIdAtom,
-    otherSideSupportsTradingChecklistAtom,
-    publicKeyPemBase64Atom,
-  } = useMolecule(chatMolecule)
+  const {canSendMessagesAtom, chatIdAtom, publicKeyPemBase64Atom} =
+    useMolecule(chatMolecule)
   useStatusBarStyleForScreen('secondary')
   const canSendMessages = useAtomValue(canSendMessagesAtom)
-  const otherSideSupportsTradingChecklist = useAtomValue(
-    otherSideSupportsTradingChecklistAtom
-  )
-  const {origin} = useAtomValue(chatAtom)
-  const canPlanTrade =
-    canSendMessages &&
-    !!otherSideSupportsTradingChecklist &&
-    !isNoteChatOrigin(origin)
+  const {isChatAboutTradeAtom} = useMolecule(tradePlanMolecule)
+  const isChatAboutTrade = useAtomValue(isChatAboutTradeAtom)
+  const canPlanTrade = canSendMessages && isChatAboutTrade
   const isPlanStarted = useIsPlanStarted()
   const showTradePlanIntroIfNeeded = useSetAtom(
     showTradePlanIntroIfNeededActionAtom

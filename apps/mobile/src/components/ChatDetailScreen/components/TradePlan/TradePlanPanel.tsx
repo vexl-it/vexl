@@ -108,6 +108,7 @@ export function TradePlanPanel({
       setTappedDraft(({days, time, ...rest}) => rest)
   }
   const send = (): void => {
+    Keyboard.dismiss()
     // The words stay in the message box until the plan is delivered
     sendReply().pipe(
       Effect.tap((sent) => {
@@ -210,7 +211,12 @@ export function TradePlanPanel({
       )
 
     if (isInputFocused) return null
-    if (isOverviewOpen) return <Overview onOpenPad={openPad} />
+    if (isOverviewOpen)
+      return (
+        <PanelScroll>
+          <Overview onOpenPad={openPad} />
+        </PanelScroll>
+      )
     return blankTerms.length > 0 ? <Starters onOpenPad={openPad} /> : null
   })()
 

@@ -31,18 +31,18 @@ import {formattingLocaleAtom} from '../../utils/localization/formattingLocaleAto
 import {useTranslation} from '../../utils/localization/I18nProvider'
 import {defaultCurrencyAtom} from '../../utils/preferences'
 
-const LOOP = 11_000
+const LOOP = 10_000
 const FADE = 350
 const FADED_OUT = LOOP - 300
 /** When each part appears. One thing happens at a time. */
 const SHOW = {
   messageBox: 0,
-  words: [600, 1200, 1800],
-  sent: 3000,
-  answer: 4000,
-  tap: 5000,
-  agree: 5500,
-  agreed: 7000,
+  words: [0, 500, 1000],
+  sent: 2000,
+  answer: 3000,
+  tap: 4000,
+  agree: 4500,
+  agreed: 6000,
 }
 const DEMO_AMOUNT_IN_EUR = 200
 const TIMES = Array.map([14, 15, 16], (hour) => ({

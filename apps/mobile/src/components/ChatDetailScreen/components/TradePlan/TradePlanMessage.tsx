@@ -43,7 +43,7 @@ export function TradePlanMessage({
   const {t} = voice
 
   const events = Array.filterMap(messages, ({message}) =>
-    Array.head(Array.filter([allEvents.get(message.uuid)], (event) => !!event))
+    Option.fromNullable(allEvents.get(message.uuid))
   )
   const merged = (key: 'suggested' | 'agreed' | 'kept'): PlanValues =>
     Array.reduce(events, {}, (values: PlanValues, event) => ({

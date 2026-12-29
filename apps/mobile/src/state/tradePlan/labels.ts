@@ -159,7 +159,7 @@ function hasOfferPrice(
   return tradePriceType === 'live' && feeAmount === offerFee
 }
 
-export function btcLabel(btcAmount: number, {locale}: PlanVoice): string {
+function btcLabel(btcAmount: number, {locale}: PlanVoice): string {
   return `${formatDecimal(btcAmount, locale, {
     maximumFractionDigits: DECIMALS_FOR_BTC_VALUE,
   })} BTC`
@@ -204,17 +204,6 @@ export function amountDetail(amount: AmountData, voice: PlanVoice): string {
   )
 }
 
-function valueLabels(
-  {when, where, amount}: PlanValues,
-  voice: PlanVoice
-): readonly string[] {
-  return [
-    ...(when ? [whenLabel(when, voice)] : []),
-    ...(where ? [placeLabel(where, voice)] : []),
-    ...(amount ? [amountLabel(amount, voice)] : []),
-  ]
-}
-
 /** Without the note and the price, for buttons and the header. */
 export function shortValuesLabel(
   {when, where, amount}: PlanValues,
@@ -231,6 +220,17 @@ export function shortValuesLabel(
   )
 }
 
-export function valuesLabel(values: PlanValues, voice: PlanVoice): string {
-  return valueLabels(values, voice).join(voice.t('tradePlan.listSeparator'))
+export function valuesLabel(
+  {when, where, amount}: PlanValues,
+  voice: PlanVoice
+): string {
+  return pipe(
+    [
+      when && whenLabel(when, voice),
+      where && placeLabel(where, voice),
+      amount && amountLabel(amount, voice),
+    ],
+    Array.filter((label) => label !== undefined),
+    Array.join(voice.t('tradePlan.listSeparator'))
+  )
 }

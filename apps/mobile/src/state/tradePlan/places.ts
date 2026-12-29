@@ -38,16 +38,21 @@ export function placeAround(
   }
 }
 
-/** Accepting their place stores it as sent by me too, but it stays theirs. */
-function isTheirPlace(
-  sent: MeetingLocationChatMessage,
-  received: MeetingLocationChatMessage | undefined
+/** Accepting their place sends it back, but it stays theirs. */
+function isMyPlace(
+  {latitude, longitude}: DraftPlace,
+  messages: ChatWithMessages['messages']
 ): boolean {
-  return (
-    !!received &&
-    received.timestamp <= sent.timestamp &&
-    received.data.latitude === sent.data.latitude &&
-    received.data.longitude === sent.data.longitude
+  return pipe(
+    messages,
+    Array.findFirst(({message}) => {
+      const place =
+        message.messageType === 'TRADE_CHECKLIST_UPDATE'
+          ? message.tradeChecklistUpdate?.location?.data
+          : undefined
+      return place?.latitude === latitude && place.longitude === longitude
+    }),
+    Option.exists(({state}) => state === 'sent')
   )
 }
 
@@ -58,12 +63,12 @@ export function recentPlaces(
 ): readonly DraftPlace[] {
   return pipe(
     chats,
-    Array.filterMap(({tradeChecklist: {location}}) =>
-      location.sent && !isTheirPlace(location.sent, location.received)
-        ? Option.some(location.sent)
-        : Option.none()
+    Array.filterMap(({messages, tradeChecklist}) =>
+      pipe(
+        Option.fromNullable(tradeChecklist.location.sent),
+        Option.filter(({data}) => !data.area && isMyPlace(data, messages))
+      )
     ),
-    Array.filter(({data}) => !data.area),
     Array.sort(
       Order.reverse(
         Order.mapInput(

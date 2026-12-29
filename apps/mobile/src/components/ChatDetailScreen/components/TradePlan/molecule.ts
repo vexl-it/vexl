@@ -103,11 +103,13 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     tradeOrOriginOfferCurrencyAtom,
   } = getMolecule(chatMolecule)
 
-  const isActiveAtom = atom(
+  const isChatAboutTradeAtom = atom(
     (get) =>
-      get(tradePlanEnabledAtom) &&
       !!get(otherSideSupportsTradingChecklistAtom) &&
       !isNoteChatOrigin(get(chatAtom).origin)
+  )
+  const isActiveAtom = atom(
+    (get) => get(tradePlanEnabledAtom) && get(isChatAboutTradeAtom)
   )
 
   const offerAtom = atom((get) => get(offerForChatAtom)?.offerInfo.publicPart)
@@ -473,6 +475,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     eventsAtom,
     isActiveAtom,
     isAnswerHiddenAtom,
+    isChatAboutTradeAtom,
     isInPersonAtom,
     isNetworkMissingAtom,
     isOverviewOpenAtom,

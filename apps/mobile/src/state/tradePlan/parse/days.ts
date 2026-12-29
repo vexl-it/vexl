@@ -16,7 +16,7 @@ interface Mention {
   readonly days: readonly number[]
 }
 
-export interface DayReading {
+interface DayReading {
   /** Offsets from today, sorted. Empty when nothing is certain. */
   readonly days: readonly number[]
   readonly saidDays: boolean

@@ -22,7 +22,7 @@ const PART_TIMES: Readonly<Record<DayPart, TimeOfDay>> = {
   evening: {from: 18 * 60, to: 21 * 60},
 }
 
-export interface ClockReading {
+interface ClockReading {
   readonly time: TimeOfDay | undefined
   /** An hour or a part of the day was mentioned. */
   readonly saidTime: boolean

@@ -349,6 +349,12 @@ it.each([
   ['tomorrow 5pm. Bring ID', 'en', true],
   ['zítra v 17, vezmi drobné', 'cs', true],
   ['明天下午5点，请带零钱', 'zh', true],
+  ['30.12. 17:00, 5000 Kč +2%', 'cs', undefined],
+  ['tomorrow 5pm, 5000', 'en', true],
+  ['tomorrow 5pm, 777 123 456', 'en', true],
+  ['tomorrow 5pm, 4000-6000 Kč', 'en', true],
+  ['tomorrow 5pm, 200 EUR', 'en', true],
+  ['tomorrow 5pm, Letka/Karlovo náměstí', 'en', true],
 ])('knows whether "%s" says more than a plan', (text, language, saysMore) => {
   const plan = parsePlan(text, {...defaultContext, languages: [language]})
   expect(plan.saysMore).toBe(saysMore)

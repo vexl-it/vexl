@@ -88,6 +88,7 @@ function ChatTextInput(): React.ReactElement | null {
     isSentWithWordsAtom,
     isTypedPlanReadyAtom,
     isTypingPlanAtom,
+    isWhenUnfinishedAtom,
     sendReplyActionAtom,
     setTypedTextActionAtom,
     typedAtom,
@@ -255,7 +256,8 @@ function ChatTextInput(): React.ReactElement | null {
   const sendPlan = useCallback(() => {
     const isTypingPlan = store.get(isTypingPlanAtom)
     const areWordsOutdated = store.get(areWordsOutdatedAtom)
-    const {saysMore} = store.get(typedAtom)
+    const saysMore =
+      store.get(typedAtom).saysMore || store.get(isWhenUnfinishedAtom)
     Keyboard.dismiss()
     // The words stay in the message box until the plan is delivered
     sendReply().pipe(
@@ -276,6 +278,7 @@ function ChatTextInput(): React.ReactElement | null {
     clearTextInput,
     isPlainTextAtom,
     isTypingPlanAtom,
+    isWhenUnfinishedAtom,
     sendDraftImmediately,
     sendReply,
     store,

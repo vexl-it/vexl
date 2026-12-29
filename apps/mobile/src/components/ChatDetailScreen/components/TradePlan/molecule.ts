@@ -281,11 +281,22 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       parsed.days ??
       (parsed.time && knownDay && !parsed.unsure ? [knownDay] : undefined)
 
+    const hasWhen = terms.includes('when')
+    const amount =
+      terms.includes('amount') && parsed.amount
+        ? get(createAmountAtom)(parsed.amount, parsed.amount.premium)
+        : undefined
+    const saysMeeting =
+      !!parsed.days || !!parsed.time || parsed.placeId !== undefined
+
     return {
-      isUnsure: parsed.unsure && terms.includes('when'),
-      saysMore: !!parsed.saysMore,
+      isUnsure: parsed.unsure && hasWhen,
+      saysMore:
+        !!parsed.saysMore ||
+        (saysMeeting && !hasWhen) ||
+        (!!parsed.amount && !amount),
       draft: {
-        ...(terms.includes('when')
+        ...(hasWhen
           ? {
               days,
               time: parsed.time,
@@ -295,14 +306,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
                   : get(planPlacesAtom)[Number(parsed.placeId)],
             }
           : {}),
-        ...(terms.includes('amount') && parsed.amount
-          ? {
-              amount: get(createAmountAtom)(
-                parsed.amount,
-                parsed.amount.premium
-              ),
-            }
-          : {}),
+        ...(amount && {amount}),
       },
     }
   })

@@ -301,7 +301,7 @@ function useChangeLabels(): {agree: string | undefined; keep: string} {
   )
   const name = (values: PlanValues): string => {
     const [slot] = slotsOf(values.when ?? [])
-    return slot && days.length === 1
+    return slot && term === 'when' && days.length === 1
       ? timeLabel(timeOfDayOf(slot), voice)
       : shortValuesLabel(values, voice)
   }
@@ -358,12 +358,7 @@ export function AnswerButtons({
         </Button>
       ) : null}
       {isReady ? (
-        <Button
-          f={1}
-          height="$11"
-          numberOfLines={2}
-          onPress={onSend}
-        >
+        <Button f={1} height="$11" numberOfLines={2} onPress={onSend}>
           {label}
         </Button>
       ) : null}

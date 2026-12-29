@@ -23,7 +23,7 @@ export interface ParsedPlan {
    * guess.
    */
   readonly unsure: boolean
-  /** Some words are not part of the plan, such as "please bring change". */
+  /** Some of it is not in the plan, such as "bring change" or "4000-6000 Kč". */
   readonly saysMore?: true
 }
 
@@ -78,8 +78,12 @@ export function parsePlan(text: string, context: PlanContext): ParsedPlan {
   )
   const sentence: Sentence = {rest: folded, covered: 0}
   const placeId = takePlace(sentence, places)
-  const amount = takeAmount(sentence, currency, languages, codes.join(' '))
   const hasPlace = placeId !== undefined
+  const coveredByPlaces = sentence.covered
+  const amount = takeAmount(sentence, currency, languages, codes.join(' '))
+  const isUnclear =
+    (!hasPlace && coveredByPlaces > 0) ||
+    (!amount && sentence.covered > coveredByPlaces)
 
   const calendar = createCalendar(now)
   const readings = Array.map(languages, (language) =>
@@ -117,6 +121,6 @@ export function parsePlan(text: string, context: PlanContext): ParsedPlan {
     ...(hasPlace && isAnswer && {placeId}),
     ...(amount && {amount}),
     unsure,
-    ...(isAnswer && /\p{L}/u.test(rest) && {saysMore: true}),
+    ...(isAnswer && (isUnclear || /[\p{L}\d]/u.test(rest)) && {saysMore: true}),
   }
 }

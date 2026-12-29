@@ -8,6 +8,7 @@ import {
 } from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array, pipe} from 'effect'
+import {deepEqual} from 'fast-equals'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React from 'react'
 import {useTheme} from 'tamagui'
@@ -28,7 +29,12 @@ import {
   valuesLabel,
 } from '../../../../state/tradePlan/labels'
 import {type PlanValues, type TermKey} from '../../../../state/tradePlan/plan'
-import {dayOf, exactOption, slotsOf} from '../../../../state/tradePlan/times'
+import {
+  dayOf,
+  exactOption,
+  slotsOf,
+  timeOfDayOf,
+} from '../../../../state/tradePlan/times'
 import {tradePlanMolecule} from './molecule'
 import {Pad} from './Pads'
 import {PlanRow} from './PlanRow'
@@ -120,15 +126,22 @@ export function Builder({
   )
 
   const sayWhen = (): {value: string; detail?: string} => {
-    // A day whose time is over does not leave with the others
-    const sent = pipe(
-      slotsOf(draftOptions(draft, voice.now) ?? []),
+    // Days and hours that are over do not leave with the others
+    const sent = slotsOf(draftOptions(draft, voice.now) ?? [])
+    const sentDays = pipe(
+      sent,
       Array.map(({from}) => dayOf(from)),
       Array.dedupe
     )
-    const picked = sent.length > 0 ? sent : (draft.days ?? [])
+    const [sentTime, ...otherTimes] = pipe(
+      sent,
+      Array.map(timeOfDayOf),
+      Array.dedupeWith(deepEqual)
+    )
+    const picked = sentDays.length > 0 ? sentDays : (draft.days ?? [])
     const days = picked.length > 0 ? daysLabel(picked, voice) : undefined
-    const time = draft.time && timeLabel(draft.time, voice)
+    const said = otherTimes.length > 0 ? draft.time : (sentTime ?? draft.time)
+    const time = said && timeLabel(said, voice)
     if (days && time) return {value: t('tradePlan.whenLabel', {days, time})}
     if (days)
       return {value: days, detail: capitalize(t('tradePlan.blank.time'), voice)}

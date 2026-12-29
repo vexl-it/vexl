@@ -151,9 +151,9 @@ export async function showChatNotification({
   }
 
   const reactionEmoji =
-    newMessage.state === 'receivedButRequiresNewerVersion'
-      ? undefined
-      : newMessage.message.reaction?.emoji
+    newMessage.message.messageType === 'REACTION'
+      ? newMessage.message.reaction.emoji
+      : undefined
   // Removing a reaction is silent.
   if (type === 'REACTION' && reactionEmoji === undefined) return
 

@@ -4,7 +4,7 @@ import {
 } from '@vexl-next/cryptography/src/KeyHolder'
 import {
   toServerVisibleMessageType,
-  type ChatMessage,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {toError, type BasicError} from '@vexl-next/domain/src/utility/errors'
 import {type SignedChallenge} from '@vexl-next/rest-api/src/challenges/contracts'
@@ -19,7 +19,6 @@ import * as A from 'fp-ts/Array'
 import * as O from 'fp-ts/Option'
 import * as TE from 'fp-ts/TaskEither'
 import {taskEitherToEffect} from '../effect-helpers/TaskEitherConverter'
-import {type JsonStringifyError} from '../utils/parsing'
 import {type ErrorEncryptingMessage} from './utils/chatCrypto'
 import {
   generateSignedChallengeBatch,
@@ -29,7 +28,7 @@ import {messageToNetwork} from './utils/messageIO'
 import {messagePreviewToNetwork} from './utils/messagePreviewIO'
 
 export interface MessageInInbox {
-  readonly message: ChatMessage
+  readonly message: SendableChatMessage
   readonly receiverPublicKey: PublicKeyPemBase64
 }
 
@@ -41,11 +40,8 @@ export interface Inbox {
 function createMessageInBatch({
   message,
   receiverPublicKey,
-}: {
-  message: ChatMessage
-  receiverPublicKey: PublicKeyPemBase64
-}): TE.TaskEither<
-  JsonStringifyError | ParseResult.ParseError | ErrorEncryptingMessage,
+}: MessageInInbox): TE.TaskEither<
+  ParseResult.ParseError | ErrorEncryptingMessage,
   MessageInBatch
 > {
   return pipe(
@@ -87,10 +83,9 @@ function createInboxInBatch(
     publicKey: PublicKeyPemBase64
   }>
 ): (args: {
-  messages: Array<{message: ChatMessage; receiverPublicKey: PublicKeyPemBase64}>
+  messages: MessageInInbox[]
   senderPublicKey: PublicKeyPemBase64
 }) => TE.TaskEither<
-  | JsonStringifyError
   | ParseResult.ParseError
   | ErrorEncryptingMessage
   | ErrorNoChallengeForPublicKey,
@@ -130,7 +125,6 @@ export default function sendMessagesBatch({
 }): Effect.Effect<
   readonly ServerMessageWithId[],
   | ErrorGeneratingSignedChallengeBatch
-  | JsonStringifyError
   | ParseResult.ParseError
   | ErrorEncryptingMessage
   | ErrorNoChallengeForPublicKey

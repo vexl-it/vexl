@@ -69,10 +69,10 @@ export default function TradeChecklistDateAndTimeView({
   if (
     (message.state === 'sent' || message.state === 'received') &&
     message.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-    message.message.tradeChecklistUpdate?.dateAndTime
+    message.message.tradeChecklistUpdate.dateAndTime
   ) {
     const isMessageOutdated =
-      message.message.tradeChecklistUpdate.dateAndTime?.timestamp !==
+      message.message.tradeChecklistUpdate.dateAndTime.timestamp !==
       latestDateAndTimeDataMessageTimestamp
 
     const pick = message.message.tradeChecklistUpdate.dateAndTime.picks

@@ -1,6 +1,6 @@
 import {
   generateChatMessageId,
-  type ChatMessage,
+  type TradeChecklistChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {
   type RevealStatus,
@@ -15,7 +15,6 @@ import sendMessage, {
   type SendMessageApiErrors,
 } from '@vexl-next/resources-utils/src/chat/sendMessage'
 import {type ErrorEncryptingMessage} from '@vexl-next/resources-utils/src/chat/utils/chatCrypto'
-import {type JsonStringifyError} from '@vexl-next/resources-utils/src/utils/parsing'
 import {
   Array,
   Effect,
@@ -55,10 +54,7 @@ export default function createSubmitChecklistUpdateActionAtom(
   [TradeChecklistUpdate],
   Effect.Effect<
     ChatMessageWithState[],
-    | SendMessageApiErrors
-    | ErrorEncryptingMessage
-    | JsonStringifyError
-    | ParseResult.ParseError
+    SendMessageApiErrors | ErrorEncryptingMessage | ParseResult.ParseError
   >
 > {
   return atom(null, (get, set, update: TradeChecklistUpdate) => {
@@ -74,7 +70,7 @@ export default function createSubmitChecklistUpdateActionAtom(
           withoutDataWhenDeclined(update.identity)
         )
 
-      const toSend: ChatMessage[] = updateKeys.map((key) => ({
+      const toSend: TradeChecklistChatMessage[] = updateKeys.map((key) => ({
         text: 'Checklist updated',
         messageType: 'TRADE_CHECKLIST_UPDATE',
         tradeChecklistUpdate:
@@ -120,10 +116,7 @@ export default function createSubmitChecklistUpdateActionAtom(
       const successMessages: ChatMessageWithState[] = Array.map(
         sentMessages,
         ({message, serverMessage}) => ({
-          message: {
-            ...message,
-            tradeChecklistUpdate: message.tradeChecklistUpdate,
-          },
+          message,
           state: 'sent',
           receivedByServerAt: serverMessage.receivedByServerAt,
         })

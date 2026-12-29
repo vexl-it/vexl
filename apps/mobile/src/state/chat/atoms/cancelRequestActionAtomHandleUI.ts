@@ -7,7 +7,6 @@ import {
   type ApiErrorRequestMessaging,
 } from '@vexl-next/resources-utils/src/chat/sendCancelMessagingRequest'
 import {type ErrorEncryptingMessage} from '@vexl-next/resources-utils/src/chat/utils/chatCrypto'
-import {type JsonStringifyError} from '@vexl-next/resources-utils/src/utils/parsing'
 import {Effect, type ParseResult} from 'effect'
 import {atom} from 'jotai'
 import {Alert} from 'react-native'
@@ -37,7 +36,6 @@ const cancelRequestActionAtomHandleUI = atom(
     | ChatNotFoundError
     | ApiErrorRequestMessaging
     | UserDeclinedError
-    | JsonStringifyError
     | ParseResult.ParseError
     | ErrorEncryptingMessage
   > => {

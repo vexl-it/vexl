@@ -1,5 +1,5 @@
 import {toError, type BasicError} from '@vexl-next/domain/src/utility/errors'
-import {Effect, Either, Schema} from 'effect'
+import {Effect, Schema} from 'effect'
 import * as E from 'fp-ts/Either'
 
 export type JsonParseError = BasicError<'JsonParseError'>
@@ -13,15 +13,6 @@ export class JsonStringifyError extends Schema.TaggedError<JsonStringifyError>(
 )('JsonStringifyError', {
   cause: Schema.Unknown,
 }) {}
-
-export function stringifyToJson(
-  data: unknown
-): Either.Either<string, JsonStringifyError> {
-  return Either.try({
-    try: () => JSON.stringify(data),
-    catch: (e) => new JsonStringifyError({cause: e}),
-  })
-}
 
 export function stringifyE(
   data: unknown,

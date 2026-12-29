@@ -6,8 +6,8 @@ import {type ClubUuid} from '@vexl-next/domain/src/general/clubs'
 import {type HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
 import {
   generateChatMessageId,
-  type ChatMessage,
   type ChatRecoveryProof,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {
@@ -22,7 +22,6 @@ import {type VersionString} from '@vexl-next/domain/src/utility/VersionString.br
 import {type ChatApi} from '@vexl-next/rest-api/src/services/chat'
 import {type NotificationApi} from '@vexl-next/rest-api/src/services/notification'
 import {Effect, type ParseResult} from 'effect'
-import {type JsonStringifyError} from '../utils/parsing'
 import sendMessage, {type SendMessageApiErrors} from './sendMessage'
 import {type ErrorEncryptingMessage} from './utils/chatCrypto'
 
@@ -46,7 +45,7 @@ function createRequestChatMessage({
   commonFriends?: readonly HashedPhoneNumber[]
   verifiedCommonFriends?: readonly HashedPhoneNumber[]
   friendLevel?: readonly FriendLevel[]
-}): ChatMessage {
+}): SendableChatMessage {
   return {
     uuid: generateChatMessageId(),
     messageType: 'REQUEST_MESSAGING',
@@ -66,7 +65,7 @@ function createRequestChatMessage({
 export type ApiErrorRequestMessaging = SendMessageApiErrors
 
 export interface SentMessagingRequest {
-  message: ChatMessage
+  message: SendableChatMessage
   receivedByServerAt?: UnixMilliseconds
 }
 
@@ -103,10 +102,7 @@ export function sendMessagingRequest({
   recoveryProof?: ChatRecoveryProof | undefined
 }): Effect.Effect<
   SentMessagingRequest,
-  | ApiErrorRequestMessaging
-  | JsonStringifyError
-  | ParseResult.ParseError
-  | ErrorEncryptingMessage
+  ApiErrorRequestMessaging | ParseResult.ParseError | ErrorEncryptingMessage
 > {
   return Effect.gen(function* () {
     const requestChatMessage = createRequestChatMessage({

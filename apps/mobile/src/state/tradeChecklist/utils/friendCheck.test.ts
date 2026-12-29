@@ -1,6 +1,7 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {
+  ChatMessage,
   generateChatMessageId,
   type MessageType,
 } from '@vexl-next/domain/src/general/messaging'
@@ -32,14 +33,14 @@ function message(
 ): ChatMessageWithState {
   return {
     state,
-    message: {
+    message: Schema.decodeUnknownSync(ChatMessage)({
       uuid: generateChatMessageId(),
       text,
       messageType,
       image,
       senderPublicKey: sender.publicKeyPemBase64,
       time: Schema.decodeSync(UnixMilliseconds)(0),
-    },
+    }),
   }
 }
 

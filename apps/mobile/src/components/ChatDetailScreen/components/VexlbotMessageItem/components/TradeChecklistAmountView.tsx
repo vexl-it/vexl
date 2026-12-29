@@ -53,29 +53,18 @@ function TradeChecklistAmountView({message}: Props): React.ReactElement | null {
   const btcPricePercentageDifference = useAtomValue(
     btcPricePercentageDifferenceToDisplayInVexlbotMessageAtom
   )
-  const btcTradePrice =
+  const sharedAmount =
     message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-      ? (message.message.tradeChecklistUpdate?.amount?.btcPrice ?? 0)
-      : 0
+      ? message.message.tradeChecklistUpdate.amount
+      : undefined
+  const btcTradePrice = sharedAmount?.btcPrice ?? 0
   const btcAmount = useSetAtom(localizedDecimalNumberActionAtom)({
-    number:
-      message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-        ? (message.message.tradeChecklistUpdate?.amount?.btcAmount ?? 0)
-        : 0,
+    number: sharedAmount?.btcAmount ?? 0,
     minimumFractionDigits:
-      message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-        ? (message.message.tradeChecklistUpdate?.amount?.btcAmount
-            ?.toString()
-            .split('.')[1]?.length ?? 0)
-        : 0,
+      sharedAmount?.btcAmount?.toString().split('.')[1]?.length ?? 0,
   })
   const feeAmount = useSetAtom(localizedPercentActionAtom)({
-    number:
-      message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-        ? message.message.tradeChecklistUpdate?.amount?.feeAmount
-          ? message.message.tradeChecklistUpdate.amount.feeAmount / 100
-          : 0
-        : 0,
+    number: (sharedAmount?.feeAmount ?? 0) / 100,
   })
 
   const toastContent = t('common.copied')
@@ -112,18 +101,16 @@ function TradeChecklistAmountView({message}: Props): React.ReactElement | null {
 
   if (
     (message.state === 'sent' || message.state === 'received') &&
-    message.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-    message.message.tradeChecklistUpdate?.amount
+    sharedAmount
   ) {
     const fiatAmount = applyFee(
-      message.message.tradeChecklistUpdate.amount.fiatAmount ?? 0,
-      message.message.tradeChecklistUpdate.amount.feeAmount ?? 0
+      sharedAmount.fiatAmount ?? 0,
+      sharedAmount.feeAmount ?? 0
     )
     const roundedFiatAmount = Math.round(fiatAmount)
 
     const isMessageOutdated =
-      message.message.tradeChecklistUpdate.amount.timestamp !==
-      latestAmountDataMessage.amountData.timestamp
+      sharedAmount.timestamp !== latestAmountDataMessage.amountData.timestamp
     const introText =
       latestAmountDataMessage.status === 'pending' &&
       latestAmountDataMessage.by === 'them' &&
@@ -170,15 +157,13 @@ function TradeChecklistAmountView({message}: Props): React.ReactElement | null {
           <YStack gap="$3">
             {latestAmountDataMessage.status === 'accepted' && (
               <XStack flexWrap="wrap" gap={copyActionGap}>
-                {!!message.message.tradeChecklistUpdate.amount.btcAmount && (
+                {!!sharedAmount.btcAmount && (
                   <Button
                     f={1}
                     icon={Copy}
                     minWidth={copyActionMinWidth}
                     onPress={() => {
-                      copyValueToClipboard(
-                        `${message.message.tradeChecklistUpdate?.amount?.btcAmount}`
-                      )
+                      copyValueToClipboard(`${sharedAmount.btcAmount}`)
                     }}
                     size="small"
                     variant="secondary"
@@ -186,14 +171,14 @@ function TradeChecklistAmountView({message}: Props): React.ReactElement | null {
                     BTC
                   </Button>
                 )}
-                {!!message.message.tradeChecklistUpdate.amount.btcAmount && (
+                {!!sharedAmount.btcAmount && (
                   <Button
                     f={1}
                     icon={Copy}
                     minWidth={copyActionMinWidth}
                     onPress={() => {
                       copyValueToClipboard(
-                        `${Math.round(Number(message.message.tradeChecklistUpdate?.amount?.btcAmount) * SATOSHIS_IN_BTC)}`
+                        `${Math.round(Number(sharedAmount.btcAmount) * SATOSHIS_IN_BTC)}`
                       )
                     }}
                     size="small"

@@ -24,7 +24,9 @@ export function isHiddenMetadataMessage(
 ): boolean {
   return (
     isMetadataOnlyMessage(message) &&
-    (message.state === 'receivedButRequiresNewerVersion' ||
-      !message.message.forceShow)
+    !(
+      message.message.messageType === 'VERSION_UPDATE' &&
+      message.message.forceShow
+    )
   )
 }

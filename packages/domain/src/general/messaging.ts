@@ -9,11 +9,10 @@ import {UriString} from '../utility/UriString.brand'
 import {generateUuid} from '../utility/Uuid.brand'
 import {VersionString} from '../utility/VersionString.brand'
 import {DeanonymizedUser} from './DeanonymizedUser'
-import {E164PhoneNumber} from './E164PhoneNumber.brand'
 import {HashedPhoneNumber} from './HashedPhoneNumber.brand'
-import {UserName} from './UserName.brand'
 import {RevealedRealLifeInfo} from './UserNameAndAvatar.brand'
 import {ClubUuid} from './clubs'
+import {LegacyRevealedUser} from './legacyIdentityReveal'
 import {NoteId, OneNoteInState} from './notes'
 import {
   isVexlNotificationToken,
@@ -77,6 +76,10 @@ export type ChatUserIdentity = typeof ChatUserIdentity.Type
 export const ChatMessageId = Schema.UUID.pipe(Schema.brand('ChatMessageId'))
 export type ChatMessageId = typeof ChatMessageId.Type
 
+export function generateChatMessageId(): ChatMessageId {
+  return Schema.decodeSync(ChatMessageId)(generateUuid())
+}
+
 // Derived from the sender's master seed for one chat, see
 // `deriveChatRecoveryProof`. Sent only into open chats, so after a backup
 // restore it tells a real chat partner apart from anyone who knows the key.
@@ -124,125 +127,280 @@ export const MessageReaction = Schema.Struct({
 })
 export type MessageReaction = typeof MessageReaction.Type
 
-export const ChatHistoryMessageType = MessageType.pipe(
-  Schema.pickLiteral(
-    'MESSAGE',
-    'REQUEST_REVEAL',
-    'APPROVE_REVEAL',
-    'DISAPPROVE_REVEAL',
-    'REQUEST_MESSAGING',
-    'APPROVE_MESSAGING',
-    'DISAPPROVE_MESSAGING',
-    'CANCEL_REQUEST_MESSAGING',
-    'APPROVE_CONTACT_REVEAL',
-    'DISAPPROVE_CONTACT_REVEAL',
-    'REQUEST_CONTACT_REVEAL',
-    'TRADE_CHECKLIST_UPDATE'
-  )
+/**
+ * Chat messages are discriminated by `messageType` and exist in three forms:
+ * - `ChatMessage` is held in the app and stored on this device.
+ * - `ChatMessagePayload` is encrypted and sent to the other side.
+ * - `ChatHistoryMessage` is a message of the chat inside of a HISTORY message.
+ *
+ * Content of a message type shared by the forms is defined once below. Fields
+ * listed only in `ChatMessage` never leave this device.
+ */
+const textContent = {
+  imageAttachment: Schema.optional(ChatImageAttachment),
+  repliedTo: Schema.optional(RepliedToData),
+}
+
+const messagingRequestContent = {
+  goldenAvatarType: Schema.optional(GoldenAvatarType),
+  senderClubsUuids: Schema.optional(Schema.Array(ClubUuid)),
+  commonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
+  verifiedCommonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
+  friendLevel: Schema.optional(Schema.Array(FriendLevel)),
+}
+
+const contactRevealContent = {
+  deanonymizedUser: Schema.optional(DeanonymizedUser),
+}
+
+const identityRevealContent = {
+  deanonymizedUser: Schema.optional(DeanonymizedUser),
+  image: Schema.optional(UriString),
+}
+
+const tradeChecklistContent = {
+  // Older apps accepted and stored messages without the update
+  tradeChecklistUpdate: Schema.optionalWith(TradeChecklistUpdate, {
+    default: () => ({}),
+  }),
+}
+
+const versionUpdateContent = {
+  lastReceivedVersion: Schema.optional(VersionString),
+}
+
+const reactionContent = {reaction: MessageReaction}
+
+const ContactRevealType = Schema.Literal(
+  'REQUEST_CONTACT_REVEAL',
+  'APPROVE_CONTACT_REVEAL'
 )
-export type ChatHistoryMessageType = typeof ChatHistoryMessageType.Type
+const IdentityRevealType = Schema.Literal('REQUEST_REVEAL', 'APPROVE_REVEAL')
+
+const historyMessageFields = {
+  uuid: ChatMessageId,
+  // Relative to the HISTORY sender
+  author: Schema.Literal('me', 'them'),
+  text: Schema.String,
+  time: UnixMilliseconds,
+}
 
 /**
  * One message of a chat as stored by the sender of a HISTORY message. Chat
  * images travel as their original attachments, revealed identity photos as
- * base64 data uris. `author` is relative to the HISTORY sender.
+ * base64 data uris.
  */
-export const ChatHistoryMessage = Schema.Struct({
-  uuid: ChatMessageId,
-  author: Schema.Literal('me', 'them'),
-  messageType: ChatHistoryMessageType,
-  text: Schema.String,
-  time: UnixMilliseconds,
-  imageAttachment: Schema.optional(ChatImageAttachment),
-  // Photo of a reveal sent before the trade checklist
-  image: Schema.optional(UriString),
-  imageUnavailable: Schema.optional(Schema.Boolean),
-  repliedTo: Schema.optional(RepliedToData),
-  tradeChecklistUpdate: Schema.optional(TradeChecklistUpdate),
-  deanonymizedUser: Schema.optional(DeanonymizedUser),
-})
+export const ChatHistoryMessage = Schema.Union(
+  Schema.Struct({
+    ...historyMessageFields,
+    messageType: Schema.Literal('MESSAGE'),
+    ...textContent,
+    imageUnavailable: Schema.optional(Schema.Boolean),
+  }),
+  Schema.Struct({
+    ...historyMessageFields,
+    messageType: IdentityRevealType,
+    ...identityRevealContent,
+  }),
+  Schema.Struct({
+    ...historyMessageFields,
+    messageType: ContactRevealType,
+    ...contactRevealContent,
+  }),
+  Schema.Struct({
+    ...historyMessageFields,
+    messageType: Schema.Literal('TRADE_CHECKLIST_UPDATE'),
+    ...tradeChecklistContent,
+  }),
+  Schema.Struct({
+    ...historyMessageFields,
+    messageType: Schema.Literal(
+      'REQUEST_MESSAGING',
+      'APPROVE_MESSAGING',
+      'DISAPPROVE_MESSAGING',
+      'CANCEL_REQUEST_MESSAGING',
+      'DISAPPROVE_REVEAL',
+      'DISAPPROVE_CONTACT_REVEAL'
+    ),
+  })
+)
 export type ChatHistoryMessage = typeof ChatHistoryMessage.Type
 
-export const ChatMessagePayload = Schema.Struct({
-  uuid: ChatMessageId,
-  text: Schema.optional(Schema.String),
-  imageAttachment: Schema.optional(ChatImageAttachment),
-  repliedTo: Schema.optional(RepliedToData),
-  time: UnixMilliseconds,
-  messageType: MessageType,
-  lastReceivedVersion: Schema.optional(VersionString),
-  myVersion: Schema.optional(VersionString),
-  goldenAvatarType: Schema.optional(GoldenAvatarType),
-  tradeChecklistUpdate: Schema.optional(TradeChecklistUpdate),
-  reaction: Schema.optional(MessageReaction),
-  minimalRequiredVersion: Schema.optional(VersionString),
-  deanonymizedUser: Schema.optional(
-    Schema.Struct({
-      name: UserName,
-      imageBase64: Schema.optional(Base64String),
-      partialPhoneNumber: Schema.optional(Schema.String),
-      fullPhoneNumber: Schema.optional(E164PhoneNumber),
-    })
-  ),
-  // Wire key kept from the cypher era; it carries the vexl notification token.
-  myFcmCypher: Schema.optional(VexlNotificationToken),
-  senderClubsUuids: Schema.optional(Schema.Array(ClubUuid)),
-  commonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
-  verifiedCommonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
-  friendLevel: Schema.optional(Schema.Array(FriendLevel)),
-  history: Schema.optional(Schema.Array(ChatHistoryMessage)),
-  recoveryProof: Schema.optional(ChatRecoveryProof),
+const historyContent = {
+  history: Schema.Array(ChatHistoryMessage),
+  // The receiver's proof, showing the history comes from someone the receiver
+  // chatted with
   historyRecoveryProof: Schema.optional(ChatRecoveryProof),
-})
-export type ChatMessagePayload = typeof ChatMessagePayload.Type
-
-export function generateChatMessageId(): ChatMessageId {
-  return Schema.decodeSync(ChatMessageId)(generateUuid())
 }
 
-export const ChatMessage = Schema.Struct({
+const MessageTypeWithoutContent = Schema.Literal(
+  'APPROVE_MESSAGING',
+  'DISAPPROVE_MESSAGING',
+  'CANCEL_REQUEST_MESSAGING',
+  'DISAPPROVE_REVEAL',
+  'DISAPPROVE_CONTACT_REVEAL',
+  'DELETE_CHAT',
+  'BLOCK_CHAT',
+  'OFFER_DELETED',
+  'INBOX_DELETED',
+  'FCM_CYPHER_UPDATE',
+  'MESSAGE_READ',
+  'REQUEST_HISTORY'
+)
+
+const commonMessageFields = {
   uuid: ChatMessageId,
-  text: Schema.String,
-  minimalRequiredVersion: Schema.optional(VersionString),
   time: UnixMilliseconds,
   myVersion: Schema.optional(VersionString),
-  goldenAvatarType: Schema.optional(GoldenAvatarType),
-
-  /**
-   * Used only for messages  of type `VERSION_UPDATE`
-   */
-  lastReceivedVersion: Schema.optional(VersionString),
-  forceShow: Schema.optional(Schema.Boolean),
-
-  /**
-   * Local-only image uri. Holds the revealed identity photo, a picked chat
-   * image until it is uploaded as `imageAttachment`, or a chat image received
-   * before images moved to `imageAttachment`.
-   */
-  image: Schema.optional(UriString),
-  imageAttachment: Schema.optional(ChatImageAttachment),
-  // Local-only. A restored chat image that exists only on the other device.
-  imageUnavailable: Schema.optional(Schema.Boolean),
-  repliedTo: Schema.optional(RepliedToData),
-  tradeChecklistUpdate: Schema.optional(TradeChecklistUpdate),
-  reaction: Schema.optional(MessageReaction),
-  deanonymizedUser: Schema.optional(DeanonymizedUser),
-  senderPublicKey: PublicKeyPemBase64,
-  messageType: MessageType,
-  myVexlToken: Schema.optional(VexlNotificationToken),
-  senderClubsUuids: Schema.optional(Schema.Array(ClubUuid)),
-  commonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
-  verifiedCommonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
-  friendLevel: Schema.optional(Schema.Array(FriendLevel)),
-  // Used only for messages of type `HISTORY`
-  history: Schema.optional(Schema.Array(ChatHistoryMessage)),
+  minimalRequiredVersion: Schema.optional(VersionString),
   // The sender's proof for this chat
   recoveryProof: Schema.optional(ChatRecoveryProof),
-  // Used only for messages of type `HISTORY`: the receiver's proof, showing
-  // the history comes from someone the receiver chatted with
-  historyRecoveryProof: Schema.optional(ChatRecoveryProof),
+}
+
+const payloadFields = {
+  ...commonMessageFields,
+  text: Schema.optionalWith(Schema.String, {default: () => '-'}),
+  // Wire key kept from the cypher era; it carries the vexl notification token.
+  myVexlToken: Schema.optional(VexlNotificationToken).pipe(
+    Schema.fromKey('myFcmCypher')
+  ),
+}
+
+/**
+ * Other people run older and newer apps, so a change here must keep the
+ * encoded form readable by them. See `chatMessageCompatibility.test.ts`.
+ */
+export const ChatMessagePayload = Schema.Union(
+  Schema.Struct({
+    ...payloadFields,
+    messageType: Schema.Literal('MESSAGE'),
+    ...textContent,
+  }),
+  Schema.Struct({
+    ...payloadFields,
+    messageType: Schema.Literal('REQUEST_MESSAGING'),
+    ...messagingRequestContent,
+  }),
+  Schema.Struct({
+    ...payloadFields,
+    messageType: IdentityRevealType,
+    deanonymizedUser: Schema.optional(LegacyRevealedUser),
+  }),
+  Schema.Struct({
+    ...payloadFields,
+    messageType: ContactRevealType,
+    ...contactRevealContent,
+  }),
+  Schema.Struct({
+    ...payloadFields,
+    messageType: Schema.Literal('TRADE_CHECKLIST_UPDATE'),
+    ...tradeChecklistContent,
+  }),
+  Schema.Struct({
+    ...payloadFields,
+    messageType: Schema.Literal('VERSION_UPDATE'),
+    ...versionUpdateContent,
+  }),
+  Schema.Struct({
+    ...payloadFields,
+    messageType: Schema.Literal('REACTION'),
+    ...reactionContent,
+  }),
+  Schema.Struct({
+    ...payloadFields,
+    messageType: Schema.Literal('HISTORY'),
+    ...historyContent,
+  }),
+  Schema.Struct({...payloadFields, messageType: MessageTypeWithoutContent})
+)
+export type ChatMessagePayload = typeof ChatMessagePayload.Type
+
+const chatMessageFields = {
+  ...commonMessageFields,
+  text: Schema.String,
+  myVexlToken: Schema.optional(VexlNotificationToken),
+  senderPublicKey: PublicKeyPemBase64,
+}
+
+export const TextChatMessage = Schema.Struct({
+  ...chatMessageFields,
+  messageType: Schema.Literal('MESSAGE'),
+  ...textContent,
+  // A picked image until it is uploaded as `imageAttachment`, or an image
+  // received before images moved to `imageAttachment`
+  image: Schema.optional(UriString),
+  // A restored chat image that exists only on the other device
+  imageUnavailable: Schema.optional(Schema.Boolean),
 })
+export type TextChatMessage = typeof TextChatMessage.Type
+
+export const MessagingRequestChatMessage = Schema.Struct({
+  ...chatMessageFields,
+  messageType: Schema.Literal('REQUEST_MESSAGING'),
+  ...messagingRequestContent,
+})
+export type MessagingRequestChatMessage =
+  typeof MessagingRequestChatMessage.Type
+
+const IdentityRevealMessage = Schema.Struct({
+  ...chatMessageFields,
+  messageType: IdentityRevealType,
+  ...identityRevealContent,
+})
+
+export const TradeChecklistChatMessage = Schema.Struct({
+  ...chatMessageFields,
+  messageType: Schema.Literal('TRADE_CHECKLIST_UPDATE'),
+  ...tradeChecklistContent,
+})
+export type TradeChecklistChatMessage = typeof TradeChecklistChatMessage.Type
+
+const InactivityReminderMessage = Schema.Struct({
+  ...chatMessageFields,
+  messageType: Schema.Literal('INACTIVITY_REMINDER'),
+})
+
+/**
+ * Stored on the device, so every message stored by an older app must stay
+ * decodable: a single one that isn't resets the whole messaging state.
+ */
+export const ChatMessage = Schema.Union(
+  TextChatMessage,
+  MessagingRequestChatMessage,
+  IdentityRevealMessage,
+  Schema.Struct({
+    ...chatMessageFields,
+    messageType: ContactRevealType,
+    ...contactRevealContent,
+  }),
+  TradeChecklistChatMessage,
+  Schema.Struct({
+    ...chatMessageFields,
+    messageType: Schema.Literal('VERSION_UPDATE'),
+    ...versionUpdateContent,
+    // Shows the otherwise hidden message in the chat
+    forceShow: Schema.optional(Schema.Boolean),
+  }),
+  Schema.Struct({
+    ...chatMessageFields,
+    messageType: Schema.Literal('REACTION'),
+    ...reactionContent,
+  }),
+  Schema.Struct({
+    ...chatMessageFields,
+    messageType: Schema.Literal('HISTORY'),
+    ...historyContent,
+  }),
+  InactivityReminderMessage,
+  Schema.Struct({...chatMessageFields, messageType: MessageTypeWithoutContent})
+)
 export type ChatMessage = typeof ChatMessage.Type
+
+// Reminders are local only, identity is now revealed in the trade checklist.
+export type SendableChatMessage = Exclude<
+  ChatMessage,
+  typeof InactivityReminderMessage.Type | typeof IdentityRevealMessage.Type
+>
 
 export const Inbox = Schema.Struct({
   privateKey: PrivateKeyHolder,
@@ -363,14 +521,6 @@ export const ChatMessageRequiringNewerVersion = Schema.Struct({
   senderPublicKey: PublicKeyPemBase64,
   messageParsed: Schema.optional(Schema.Unknown),
   text: Schema.Literal('-'),
-  deanonymizedUser: Schema.optional(Schema.Undefined),
-  image: Schema.optional(Schema.Undefined),
-  imageAttachment: Schema.optional(Schema.Undefined),
-  imageUnavailable: Schema.optional(Schema.Undefined),
-  myVexlToken: Schema.optional(VexlNotificationToken),
-  commonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
-  verifiedCommonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
-  friendLevel: Schema.optional(Schema.Array(FriendLevel)),
 })
 export type ChatMessageRequiringNewerVersion =
   typeof ChatMessageRequiringNewerVersion.Type

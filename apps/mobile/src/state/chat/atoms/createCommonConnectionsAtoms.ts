@@ -1,4 +1,5 @@
 import {type HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
+import {type MessagingRequestChatMessage} from '@vexl-next/domain/src/general/messaging'
 import {type OneNoteInState} from '@vexl-next/domain/src/general/notes'
 import {type OneOfferInState} from '@vexl-next/domain/src/general/offers'
 import {Array, Option, pipe} from 'effect'
@@ -11,14 +12,15 @@ import {
   deriveVisibleCommonFriendsForOffer,
 } from '../../marketplace/utils/visibleCommonFriends'
 import {noteForChatOriginAtom} from '../../notes/atoms/notesState'
-import {type ChatMessageWithState, type ChatWithMessages} from '../domain'
+import {type ChatWithMessages} from '../domain'
+import receivedMessagingRequest from '../utils/receivedMessagingRequest'
 
 export function createCommonConnectionsAtoms(
   chatWithMessagesAtom: Atom<ChatWithMessages>
 ): {
   offerForChatAtom: Atom<OneOfferInState | null | undefined>
   noteForChatAtom: Atom<OneNoteInState | undefined>
-  requestMessageAtom: Atom<Option.Option<ChatMessageWithState>>
+  requestMessageAtom: Atom<Option.Option<MessagingRequestChatMessage>>
   commonConnectionsHashesAtom: Atom<readonly HashedPhoneNumber[]>
   verifiedConnectionsHashesAtom: Atom<readonly HashedPhoneNumber[]>
 } {
@@ -39,14 +41,7 @@ export function createCommonConnectionsAtoms(
   })
 
   const requestMessageAtom = atom((get) =>
-    pipe(
-      get(messagesAtom),
-      Array.findFirst(
-        (message) =>
-          message.state === 'received' &&
-          message.message.messageType === 'REQUEST_MESSAGING'
-      )
-    )
+    Array.findFirst(get(messagesAtom), receivedMessagingRequest)
   )
 
   const commonConnectionsHashesAtom = atom((get) => {
@@ -55,15 +50,13 @@ export function createCommonConnectionsAtoms(
     const requestMessage = get(requestMessageAtom)
     const commonFriendsForMyOffer = pipe(
       requestMessage,
-      Option.flatMap((message) =>
-        Option.fromNullable(message.message.commonFriends)
-      ),
+      Option.flatMap((message) => Option.fromNullable(message.commonFriends)),
       Option.getOrElse(() => [])
     )
     const verifiedCommonFriendsForMyOffer = pipe(
       requestMessage,
       Option.flatMap((message) =>
-        Option.fromNullable(message.message.verifiedCommonFriends)
+        Option.fromNullable(message.verifiedCommonFriends)
       ),
       Option.getOrElse(() => [])
     )
@@ -106,7 +99,7 @@ export function createCommonConnectionsAtoms(
     const verifiedCommonFriendsForMyOffer = pipe(
       get(requestMessageAtom),
       Option.flatMap((message) =>
-        Option.fromNullable(message.message.verifiedCommonFriends)
+        Option.fromNullable(message.verifiedCommonFriends)
       ),
       Option.getOrElse(() => [])
     )

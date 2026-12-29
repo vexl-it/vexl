@@ -54,7 +54,7 @@ function eventFromMessage(
 
   const tradeChecklistContact =
     message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-      ? message.message.tradeChecklistUpdate?.contact
+      ? message.message.tradeChecklistUpdate.contact
       : undefined
 
   if (tradeChecklistContact?.status) {

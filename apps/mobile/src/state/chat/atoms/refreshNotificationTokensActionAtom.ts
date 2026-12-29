@@ -1,7 +1,7 @@
 import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder'
 import {
   generateChatMessageId,
-  type ChatMessage,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {now} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
@@ -31,7 +31,7 @@ const FCM_TOKEN_UPDATE_MESSAGE_MINIMAL_VERSION =
 function createFcmCypherUpdateMessage(
   senderPublicKey: PublicKeyPemBase64,
   vexlToken?: VexlNotificationToken
-): ChatMessage {
+): SendableChatMessage {
   return {
     uuid: generateChatMessageId(),
     myVexlToken: vexlToken,
@@ -57,7 +57,7 @@ export const sendMessageWithMyVexlTokenActionAtom = atom(
       chatWithMessages: ChatWithMessages
       createMessage: (
         vexlToken: VexlNotificationToken | undefined
-      ) => ChatMessage
+      ) => SendableChatMessage
       failure?: {lvl: LogLvl; message: string}
     }
   ): T.Task<boolean> =>

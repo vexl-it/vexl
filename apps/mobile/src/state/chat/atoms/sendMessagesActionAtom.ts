@@ -1,7 +1,7 @@
 import {
   generateChatMessageId,
   type ChatId,
-  type ChatMessage,
+  type TextChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {
   now,
@@ -25,7 +25,7 @@ import {type ChatMessageWithState, type ChatWithMessages} from '../domain'
 import addMessageToChat from '../utils/addMessageToChat'
 
 type SendMessagesAtom = ActionAtomType<
-  [Array.NonEmptyReadonlyArray<ChatMessage>],
+  [Array.NonEmptyReadonlyArray<TextChatMessage>],
   void
 >
 
@@ -59,7 +59,7 @@ export default function sendMessagesActionAtom(
   return atom(null, (get, set, messages) => {
     const api = get(apiAtom)
 
-    const showAsSending = (message: ChatMessage): void => {
+    const showAsSending = (message: TextChatMessage): void => {
       set(chatWithMessagesAtom, addMessageToChat({state: 'sending', message}))
     }
 
@@ -89,16 +89,18 @@ export default function sendMessagesActionAtom(
       (one) => one.message.messageType === 'MESSAGE'
     )
 
-    const sendingMessages = (): readonly ChatMessage[] =>
+    const sendingMessages = (): readonly TextChatMessage[] =>
       Array.filterMap(get(chatWithMessagesAtom).messages, (one) =>
-        one.state === 'sending' ? Option.some(one.message) : Option.none()
+        one.state === 'sending' && one.message.messageType === 'MESSAGE'
+          ? Option.some(one.message)
+          : Option.none()
       )
 
     // Current versions of the batch messages that still wait to be sent.
     // Empty once the chat is deleted, so the rest of its batch is not sent.
     const stillSending = (
-      batch: readonly ChatMessage[]
-    ): readonly ChatMessage[] =>
+      batch: readonly TextChatMessage[]
+    ): readonly TextChatMessage[] =>
       Array.filter(sendingMessages(), (message) =>
         Array.some(batch, (one) => one.uuid === message.uuid)
       )
@@ -106,7 +108,7 @@ export default function sendMessagesActionAtom(
     // Sent messages are ordered by server time, which is later than the
     // client time of the messages queued after it, so move those after it.
     const moveQueuedAfter = (
-      sent: ChatMessage,
+      sent: TextChatMessage,
       receivedByServerAt: UnixMilliseconds
     ): void => {
       pipe(
@@ -124,7 +126,7 @@ export default function sendMessagesActionAtom(
     }
 
     const markAsFailed = (
-      batch: readonly ChatMessage[],
+      batch: readonly TextChatMessage[],
       error: SendingError
     ): void => {
       Array.forEach(stillSending(batch), (message) => {
@@ -136,7 +138,7 @@ export default function sendMessagesActionAtom(
     }
 
     const sendMessageInChat = (
-      message: ChatMessage
+      message: TextChatMessage
     ): Effect.Effect<Option.Option<ChatMessageWithState>> =>
       set(uploadChatImageIfAnyActionAtom, {message, chat}).pipe(
         // A hanging request would otherwise hold back every later send.
@@ -195,7 +197,9 @@ export default function sendMessagesActionAtom(
         )
       )
 
-    const sendInOrder = (batch: readonly ChatMessage[]): Effect.Effect<void> =>
+    const sendInOrder = (
+      batch: readonly TextChatMessage[]
+    ): Effect.Effect<void> =>
       Effect.gen(function* () {
         const pending = stillSending(batch)
         if (!Array.isNonEmptyReadonlyArray(pending)) return

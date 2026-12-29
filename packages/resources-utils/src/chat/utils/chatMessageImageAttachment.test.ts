@@ -1,13 +1,12 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {
   ChatImageAttachment,
-  ChatMessage,
   MessageCypher,
   ServerMessage,
+  TextChatMessage,
   generateChatMessageId,
 } from '@vexl-next/domain/src/general/messaging'
 import {now} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
-import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {generateUuid} from '@vexl-next/domain/src/utility/Uuid.brand'
 import {VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
 import {Either, Schema} from 'effect'
@@ -24,9 +23,9 @@ const imageAttachment = Schema.decodeSync(ChatImageAttachment)({
   height: 1080,
 })
 
-function roundTrip(message: Partial<typeof ChatMessage.Encoded>): ChatMessage {
+function serialize(message: Partial<typeof TextChatMessage.Encoded>): string {
   const serialized = serializeChatMessage(
-    Schema.decodeSync(ChatMessage)({
+    Schema.decodeSync(TextChatMessage)({
       uuid: generateChatMessageId(),
       text: '',
       time: now(),
@@ -39,43 +38,27 @@ function roundTrip(message: Partial<typeof ChatMessage.Encoded>): ChatMessage {
   if (!Either.isRight(serialized))
     throw new Error(`Failed to serialize message: ${serialized.left._tag}`)
 
+  return serialized.right
+}
+
+it('preserves the image attachment and the replied-to image attachment', () => {
+  const message: Partial<typeof TextChatMessage.Encoded> = {
+    imageAttachment,
+    repliedTo: {text: 'hi', messageAuthor: 'them', imageAttachment},
+  }
   const parsed = parseChatMessage({
     appVersion,
     serverMessage: Schema.decodeSync(ServerMessage)({
       message: Schema.decodeSync(MessageCypher)('image-message-cypher'),
       senderPublicKey: senderKeyPair.publicKeyPemBase64,
     }),
-  })(serialized.right)
+  })(serialize(message))
   if (!E.isRight(parsed))
     throw new Error(`Failed to parse message: ${parsed.left._tag}`)
 
-  return parsed.right
-}
-
-it('preserves the image attachment and the replied-to image attachment', () => {
-  const parsed = roundTrip({
-    imageAttachment,
-    repliedTo: {text: 'hi', messageAuthor: 'them', imageAttachment},
-  })
-
-  expect(parsed.imageAttachment).toEqual(imageAttachment)
-  expect(parsed.repliedTo?.imageAttachment).toEqual(imageAttachment)
+  expect(parsed.right).toMatchObject(message)
 })
 
 it('never sends the local image uri of a chat message', () => {
-  const parsed = roundTrip({
-    image: Schema.decodeSync(UriString)('file:///image.jpg'),
-  })
-
-  expect(parsed.image).toBeUndefined()
-})
-
-it('keeps the revealed identity photo', () => {
-  const parsed = roundTrip({
-    messageType: 'APPROVE_REVEAL',
-    image: Schema.decodeSync(UriString)('data:image/jpeg;base64,aW1hZ2U='),
-    deanonymizedUser: {name: 'Dave'},
-  })
-
-  expect(parsed.image).toBe('data:image/jpg;base64,aW1hZ2U=')
+  expect(serialize({image: 'file:///image.jpg'})).not.toContain('image.jpg')
 })

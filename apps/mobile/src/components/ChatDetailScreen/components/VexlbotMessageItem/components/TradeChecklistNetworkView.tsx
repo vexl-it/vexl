@@ -27,18 +27,22 @@ function TradeChecklistNetworkView({
   const latestNetworkDataMessage = network.getNetworkData(networkData)
   const setToastNotification = useSetAtom(toastNotificationAtom)
 
+  const sharedNetwork =
+    message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
+      ? message.message.tradeChecklistUpdate.network
+      : undefined
+
   if (!latestNetworkDataMessage) return null
 
   if (
     (message.state === 'sent' || message.state === 'received') &&
-    message.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-    message.message.tradeChecklistUpdate?.network
+    sharedNetwork
   ) {
     const isMessageOutdated =
-      message.message.tradeChecklistUpdate.network.timestamp !==
+      sharedNetwork.timestamp !==
       latestNetworkDataMessage?.networkData.timestamp
     const description =
-      message.message.tradeChecklistUpdate.network.btcNetwork === 'LIGHTING'
+      sharedNetwork.btcNetwork === 'LIGHTING'
         ? t(
             message.state === 'sent'
               ? 'vexlbot.setNetworkToLightningByMe'
@@ -47,10 +51,9 @@ function TradeChecklistNetworkView({
               username: t('common.otherSide'),
             }
           )
-        : message.message.tradeChecklistUpdate.network.btcAddress
+        : sharedNetwork.btcAddress
           ? t('vexlbot.setNetworkToOnChainWithBtcAddress', {
-              btcAddress:
-                message.message.tradeChecklistUpdate.network.btcAddress,
+              btcAddress: sharedNetwork.btcAddress,
               username:
                 message.state === 'sent'
                   ? t('common.you')
@@ -76,15 +79,11 @@ function TradeChecklistNetworkView({
           statusVariant="outdated"
           title={t('tradeChecklist.options.SET_NETWORK')}
         >
-          {message.message.tradeChecklistUpdate.network.btcNetwork ===
-            'ON_CHAIN' &&
-            !!message.message.tradeChecklistUpdate.network.btcAddress && (
+          {sharedNetwork.btcNetwork === 'ON_CHAIN' &&
+            !!sharedNetwork.btcAddress && (
               <Button
                 onPress={() => {
-                  Clipboard.setString(
-                    message.message.tradeChecklistUpdate?.network?.btcAddress ??
-                      ''
-                  )
+                  Clipboard.setString(sharedNetwork.btcAddress ?? '')
                   setToastNotification(t('common.copied'))
                 }}
                 size="small"

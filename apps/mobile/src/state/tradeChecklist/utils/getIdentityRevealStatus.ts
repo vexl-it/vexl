@@ -49,7 +49,7 @@ function eventFromMessage(
 
   const tradeChecklistIdentity =
     message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-      ? message.message.tradeChecklistUpdate?.identity
+      ? message.message.tradeChecklistUpdate.identity
       : undefined
 
   if (tradeChecklistIdentity?.status) {

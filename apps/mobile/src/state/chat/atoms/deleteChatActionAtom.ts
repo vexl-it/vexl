@@ -7,7 +7,6 @@ import sendLeaveChat from '@vexl-next/resources-utils/src/chat/sendLeaveChat'
 import {type SendMessageApiErrors} from '@vexl-next/resources-utils/src/chat/sendMessage'
 import {type ErrorEncryptingMessage} from '@vexl-next/resources-utils/src/chat/utils/chatCrypto'
 import {effectToTaskEither} from '@vexl-next/resources-utils/src/effect-helpers/TaskEitherConverter'
-import {type JsonStringifyError} from '@vexl-next/resources-utils/src/utils/parsing'
 import {Array, flow, pipe, type Effect, type ParseResult} from 'effect'
 import * as E from 'fp-ts/Either'
 import * as TE from 'fp-ts/TaskEither'
@@ -35,8 +34,7 @@ export default function deleteChatActionAtom(
           _tag: 'ReceiverInboxDoesNotExistError'
         }
       >
-    | ParseResult.ParseError
-    | JsonStringifyError,
+    | ParseResult.ParseError,
     ChatMessageWithState
   >
 > {

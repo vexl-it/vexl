@@ -207,8 +207,8 @@ function MessageItem({
       item.message.message.messageType === 'APPROVE_CONTACT_REVEAL' ||
       item.message.message.messageType === 'DISAPPROVE_CONTACT_REVEAL' ||
       (item.message.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-        (item.message.message.tradeChecklistUpdate?.identity ||
-          item.message.message.tradeChecklistUpdate?.contact))
+        (item.message.message.tradeChecklistUpdate.identity ||
+          item.message.message.tradeChecklistUpdate.contact))
     ) {
       return <ExchangeDetailsMessageItem message={item.message} />
     }
@@ -217,16 +217,16 @@ function MessageItem({
       item.message.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
       otherSideSupportsTradingChecklist
     ) {
-      if (item.message.message.tradeChecklistUpdate?.dateAndTime) {
+      if (item.message.message.tradeChecklistUpdate.dateAndTime) {
         return <TradeChecklistDateAndTimeView message={item.message} />
       }
-      if (item.message.message.tradeChecklistUpdate?.location) {
+      if (item.message.message.tradeChecklistUpdate.location) {
         return <TradeChecklistMeetingLocationView message={item.message} />
       }
-      if (item.message.message.tradeChecklistUpdate?.amount) {
+      if (item.message.message.tradeChecklistUpdate.amount) {
         return <TradeChecklistAmountView message={item.message} />
       }
-      if (item.message.message.tradeChecklistUpdate?.network) {
+      if (item.message.message.tradeChecklistUpdate.network) {
         return <TradeChecklistNetworkView message={item.message} />
       }
       return null

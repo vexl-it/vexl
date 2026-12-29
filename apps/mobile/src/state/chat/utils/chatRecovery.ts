@@ -14,7 +14,7 @@ import {
   chatHistoryToMessages,
   type ChatMessageWithDirection,
 } from '@vexl-next/resources-utils/src/chat/utils/chatHistory'
-import {Array, Option, pipe, Record, Schema} from 'effect'
+import {Array, Effect, Option, pipe, Record, Schema} from 'effect'
 import {
   type ChatMessageWithState,
   type ChatWithMessages,
@@ -22,6 +22,7 @@ import {
 } from '../domain'
 import isChatOpen from './isChatOpen'
 import isMetadataOnlyMessage from './isMetadataOnlyMessage'
+import {mapRevealPhotos} from './mapRevealPhotos'
 
 const messageTypesNotStartingRecovery: ReadonlyArray<
   ChatMessageWithState['message']['messageType']
@@ -257,24 +258,18 @@ export function latestRecoveryProof(
 }
 
 function withoutRevealPhoto(message: ChatMessage): ChatMessage {
-  const identity = message.tradeChecklistUpdate?.identity
-  return {
-    ...message,
-    image: message.messageType === 'MESSAGE' ? message.image : undefined,
-    tradeChecklistUpdate: identity
-      ? {
-          ...message.tradeChecklistUpdate,
-          identity: {...identity, image: undefined},
-        }
-      : message.tradeChecklistUpdate,
-  }
+  return Effect.runSync(
+    mapRevealPhotos(message, () => Effect.succeed(undefined))
+  )
 }
 
 const isRevealStatus = Schema.is(RevealStatus)
 
 function revealStatus(message: ChatMessage): RevealStatus | undefined {
   const status =
-    message.tradeChecklistUpdate?.identity?.status ?? message.messageType
+    message.messageType === 'TRADE_CHECKLIST_UPDATE'
+      ? message.tradeChecklistUpdate.identity?.status
+      : message.messageType
   return isRevealStatus(status) ? status : undefined
 }
 
@@ -361,7 +356,7 @@ export function restoredMessagesFromHistory({
     incoming,
     Array.filterMap((one) =>
       one.state === 'received' && one.message.messageType === 'HISTORY'
-        ? Option.some(one.message.history ?? [])
+        ? Option.some(one.message.history)
         : Option.none()
     ),
     Array.flatMap((history) =>

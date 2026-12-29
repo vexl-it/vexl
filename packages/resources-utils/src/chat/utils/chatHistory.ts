@@ -1,10 +1,10 @@
 import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder'
 import {
-  ChatHistoryMessageType,
+  ChatHistoryMessage,
   generateChatMessageId,
-  type ChatHistoryMessage,
   type ChatMessage,
   type ChatRecoveryProof,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {now} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
@@ -27,7 +27,7 @@ export function createRequestHistoryMessage({
 }: {
   senderPublicKey: PublicKeyPemBase64
   myVersion: VersionString
-}): ChatMessage {
+}): SendableChatMessage {
   return {
     uuid: generateChatMessageId(),
     messageType: 'REQUEST_HISTORY',
@@ -39,42 +39,28 @@ export function createRequestHistoryMessage({
   }
 }
 
-const isChatHistoryMessageType = Schema.is(ChatHistoryMessageType)
+// Keeps only the fields shared in a history, none for types that are not.
+const pickHistoryFields = Schema.validateOption(ChatHistoryMessage)
 
 // Expects reveal photos as data uris, or left out when not to be shared.
 function toChatHistoryMessage({
   state,
   message,
 }: ChatMessageWithDirection): Option.Option<ChatHistoryMessage> {
-  const {messageType} = message
-  if (!isChatHistoryMessageType(messageType)) return Option.none()
+  const author = state === 'sent' ? 'me' : 'them'
+  if (message.messageType !== 'MESSAGE')
+    return pickHistoryFields({...message, author})
 
-  const isChatMessage = messageType === 'MESSAGE'
   // Chat images sent before attachments existed only as files on the device
   const imageUnavailable =
-    isChatMessage &&
-    (!!message.imageUnavailable ||
-      (!!message.image && !message.imageAttachment))
-  if (
-    isChatMessage &&
-    !message.text.trim() &&
-    !message.imageAttachment &&
-    !imageUnavailable
-  )
+    !!message.imageUnavailable || (!!message.image && !message.imageAttachment)
+  if (!message.text.trim() && !message.imageAttachment && !imageUnavailable)
     return Option.none()
 
-  return Option.some({
-    uuid: message.uuid,
-    author: state === 'sent' ? 'me' : 'them',
-    messageType,
-    text: message.text,
-    time: message.time,
-    imageAttachment: message.imageAttachment,
-    image: isChatMessage ? undefined : message.image,
+  return pickHistoryFields({
+    ...message,
+    author,
     imageUnavailable: imageUnavailable || undefined,
-    repliedTo: message.repliedTo,
-    tradeChecklistUpdate: message.tradeChecklistUpdate,
-    deanonymizedUser: message.deanonymizedUser,
   })
 }
 
@@ -90,7 +76,7 @@ export function createHistoryMessage({
   messages: readonly ChatMessageWithDirection[]
   historyRecoveryProof: ChatRecoveryProof
   myVexlToken?: VexlNotificationToken | undefined
-}): ChatMessage {
+}): Extract<ChatMessage, {messageType: 'HISTORY'}> {
   return {
     uuid: generateChatMessageId(),
     messageType: 'HISTORY',

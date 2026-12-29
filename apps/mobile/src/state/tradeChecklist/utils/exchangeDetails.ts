@@ -164,46 +164,44 @@ export function revealFromMessage(
 ): RevealUpdate | undefined {
   if (message.state !== 'sent' && message.state !== 'received') return undefined
 
-  const {messageType, tradeChecklistUpdate, deanonymizedUser, image, time} =
-    message.message
+  const content = message.message
+  const timestamp = content.time
 
-  switch (messageType) {
-    case 'TRADE_CHECKLIST_UPDATE':
-      return tradeChecklistUpdate?.identity || tradeChecklistUpdate?.contact
-        ? {
-            identity: tradeChecklistUpdate.identity,
-            contact: tradeChecklistUpdate.contact,
-          }
-        : undefined
+  switch (content.messageType) {
+    case 'TRADE_CHECKLIST_UPDATE': {
+      const {identity, contact} = content.tradeChecklistUpdate
+      return identity || contact ? {identity, contact} : undefined
+    }
     case 'REQUEST_REVEAL':
     case 'APPROVE_REVEAL':
-    case 'DISAPPROVE_REVEAL':
       return {
         identity: {
-          status: messageType,
-          deanonymizedUser,
-          image,
-          timestamp: time,
+          status: content.messageType,
+          deanonymizedUser: content.deanonymizedUser,
+          image: content.image,
+          timestamp,
         },
       }
+    case 'DISAPPROVE_REVEAL':
+      return {identity: {status: 'DISAPPROVE_REVEAL', timestamp}}
     case 'REQUEST_CONTACT_REVEAL':
       return {
         contact: {
           status: 'REQUEST_REVEAL',
-          fullPhoneNumber: deanonymizedUser?.fullPhoneNumber,
-          timestamp: time,
+          fullPhoneNumber: content.deanonymizedUser?.fullPhoneNumber,
+          timestamp,
         },
       }
     case 'APPROVE_CONTACT_REVEAL':
       return {
         contact: {
           status: 'APPROVE_REVEAL',
-          fullPhoneNumber: deanonymizedUser?.fullPhoneNumber,
-          timestamp: time,
+          fullPhoneNumber: content.deanonymizedUser?.fullPhoneNumber,
+          timestamp,
         },
       }
     case 'DISAPPROVE_CONTACT_REVEAL':
-      return {contact: {status: 'DISAPPROVE_REVEAL', timestamp: time}}
+      return {contact: {status: 'DISAPPROVE_REVEAL', timestamp}}
     default:
       return undefined
   }

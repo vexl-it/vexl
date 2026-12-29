@@ -131,9 +131,9 @@ it('reveals both phones when the initial identity response also approves phone r
     receive(
       freshChat(),
       ...filterMap(requestMessages, (message) =>
-        message.state === 'receivedButRequiresNewerVersion'
-          ? Option.none()
-          : Option.fromNullable(message.message.tradeChecklistUpdate)
+        message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
+          ? Option.some(message.message.tradeChecklistUpdate)
+          : Option.none()
       )
     )
   )
@@ -213,7 +213,9 @@ it.each(['omit', 'decline'])(
     const sentContacts = pipe(
       jest.mocked(sendMessage).mock.calls,
       filterMap(([{message}]) =>
-        Option.fromNullable(message.tradeChecklistUpdate?.contact)
+        message.messageType === 'TRADE_CHECKLIST_UPDATE'
+          ? Option.fromNullable(message.tradeChecklistUpdate.contact)
+          : Option.none()
       )
     )
     if (choice === 'decline') {

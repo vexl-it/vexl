@@ -6,6 +6,7 @@ import {
 } from '@vexl-next/domain/src/general/offers'
 import {Array, Option, pipe} from 'effect'
 import {type ChatWithMessages} from '../../state/chat/domain'
+import receivedMessagingRequest from '../../state/chat/utils/receivedMessagingRequest'
 import {type TFunction} from '../localization/I18nProvider'
 
 interface GetOtherSideFriendLevelParams {
@@ -29,12 +30,8 @@ function getFriendLevelFromRequestMessage(
   return pipe(
     chat.messages,
     // Find the last message since we can get multiple requests in the same chat and we want to use the most recent one to determine the friend level
-    Array.findLast(
-      (message) =>
-        message.state === 'received' &&
-        message.message.messageType === 'REQUEST_MESSAGING'
-    ),
-    Option.map((message) => message.message.friendLevel),
+    Array.findLast(receivedMessagingRequest),
+    Option.map((request) => request.friendLevel),
     Option.getOrUndefined
   )
 }

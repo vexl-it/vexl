@@ -5,12 +5,13 @@ import {Effect, Schema} from 'effect'
 import {File} from 'expo-file-system'
 import reportError from '../../../utils/reportError'
 import {ReadingFileError, resizeImage} from '../../../utils/resizeImage'
+import {mapIdentityPhoto, mapRevealPhotos} from './mapRevealPhotos'
 
 // Undefined when the file can't be read, a local path is no use to the other side.
 function imageFileUriToBase64(
-  image: UriString | undefined
+  image: UriString
 ): Effect.Effect<UriString | undefined> {
-  if (!image || image.startsWith('data:')) return Effect.succeed(image)
+  if (image.startsWith('data:')) return Effect.succeed(image)
 
   return resizeImage({path: image, maxSide: 512, quality: 85}).pipe(
     Effect.flatMap(({uri}) =>
@@ -34,39 +35,16 @@ function imageFileUriToBase64(
 }
 
 export function replaceIdentityImageFileUriWithBase64(
-  identityRevealChatMessage: IdentityRevealChatMessage | undefined
+  identity: IdentityRevealChatMessage | undefined
 ): Effect.Effect<IdentityRevealChatMessage | undefined> {
-  if (!identityRevealChatMessage?.image)
-    return Effect.succeed(identityRevealChatMessage)
-
-  return Effect.map(
-    imageFileUriToBase64(identityRevealChatMessage.image),
-    (image) => ({...identityRevealChatMessage, image})
-  )
+  return identity
+    ? mapIdentityPhoto(identity, imageFileUriToBase64)
+    : Effect.succeed(undefined)
 }
 
-/**
- * Reveal photos of received messages are stored as files. A chat image of a
- * MESSAGE stays as it is.
- */
+// Reveal photos of received messages are stored as files.
 export function replaceRevealPhotosWithBase64(
   message: ChatMessage
 ): Effect.Effect<ChatMessage> {
-  return Effect.all({
-    image:
-      message.messageType === 'MESSAGE'
-        ? Effect.succeed(message.image)
-        : imageFileUriToBase64(message.image),
-    identity: replaceIdentityImageFileUriWithBase64(
-      message.tradeChecklistUpdate?.identity
-    ),
-  }).pipe(
-    Effect.map(({image, identity}) => ({
-      ...message,
-      image,
-      tradeChecklistUpdate: identity
-        ? {...message.tradeChecklistUpdate, identity}
-        : message.tradeChecklistUpdate,
-    }))
-  )
+  return mapRevealPhotos(message, imageFileUriToBase64)
 }

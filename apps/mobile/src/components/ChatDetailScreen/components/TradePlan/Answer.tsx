@@ -349,7 +349,6 @@ export function AnswerButtons({
       {isChange ? (
         <Button
           f={1}
-          size="medium"
           height="$11"
           variant="secondary"
           numberOfLines={2}
@@ -361,7 +360,6 @@ export function AnswerButtons({
       {isReady ? (
         <Button
           f={1}
-          size={isChange ? 'medium' : 'large'}
           height="$11"
           numberOfLines={2}
           onPress={onSend}

@@ -133,7 +133,7 @@ export function Overview({
         <Button
           mx="$5"
           mt="$3"
-          size="medium"
+          height="$11"
           variant="secondary"
           onPress={() => {
             void addEventToCalendar()()

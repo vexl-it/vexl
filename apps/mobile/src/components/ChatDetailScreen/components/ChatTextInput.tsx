@@ -84,11 +84,13 @@ function ChatTextInput(): React.ReactElement | null {
     areWordsOutdatedAtom,
     isActiveAtom,
     isInputFocusedAtom,
+    isPlainTextAtom,
     isSentWithWordsAtom,
     isTypedPlanReadyAtom,
     isTypingPlanAtom,
     sendReplyActionAtom,
     setTypedTextActionAtom,
+    typedAtom,
   } = useMolecule(tradePlanMolecule)
   const isTradePlanActive = useAtomValue(isActiveAtom)
   const isTypedPlanReady = useAtomValue(isTypedPlanReadyAtom)
@@ -253,11 +255,17 @@ function ChatTextInput(): React.ReactElement | null {
   const sendPlan = useCallback(() => {
     const isTypingPlan = store.get(isTypingPlanAtom)
     const areWordsOutdated = store.get(areWordsOutdatedAtom)
+    const {saysMore} = store.get(typedAtom)
     Keyboard.dismiss()
     // The words stay in the message box until the plan is delivered
     sendReply().pipe(
       Effect.tap((sent) => {
         if (!sent || !isTypingPlan) return
+        // The plan was changed by tapping, so what else they say is up to them
+        if (areWordsOutdated && saysMore) {
+          store.set(isPlainTextAtom, true)
+          return
+        }
         if (areWordsOutdated) clearTextInput()
         sendDraftImmediately()
       }),
@@ -266,10 +274,12 @@ function ChatTextInput(): React.ReactElement | null {
   }, [
     areWordsOutdatedAtom,
     clearTextInput,
+    isPlainTextAtom,
     isTypingPlanAtom,
     sendDraftImmediately,
     sendReply,
     store,
+    typedAtom,
   ])
 
   const inputStyles = {

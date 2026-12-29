@@ -18,7 +18,7 @@ export const TERM_ICONS = {
 /** One line of the plan. All of it can be tapped, what is inside opens then. */
 export function PlanRow({
   detail,
-  isExpanded = false,
+  isExpanded,
   isSet = true,
   note,
   onPress,
@@ -40,17 +40,29 @@ export function PlanRow({
       ai="center"
       gap="$3"
       px="$5"
-      py="$3"
+      py="$4"
       minHeight="$9.5"
       {...(onPress
-        ? {onPress, role: 'button', pressStyle: {opacity: 0.7}}
+        ? {
+            onPress,
+            role: 'button',
+            'aria-expanded': isExpanded,
+            pressStyle: {opacity: 0.7},
+          }
         : {})}
     >
-      <YStack f={1}>
-        <XStack ai="center" jc="space-between" flexWrap="wrap" columnGap="$4">
+      <YStack f={1} gap="$2">
+        <XStack
+          ai="center"
+          jc="space-between"
+          flexWrap="wrap"
+          columnGap="$4"
+          rowGap="$1"
+        >
           <Typography
             variant={isSet ? 'paragraphSmallBold' : 'paragraphSmall'}
             color={isSet ? '$foregroundPrimary' : '$foregroundSecondary'}
+            lineHeight="$3"
             flexShrink={1}
           >
             {value}
@@ -66,7 +78,7 @@ export function PlanRow({
           ) : null}
         </XStack>
         {note ? (
-          <Typography variant="description" color="$foregroundPrimary">
+          <Typography variant="description" color="$foregroundSecondary">
             {note}
           </Typography>
         ) : null}

@@ -26,7 +26,6 @@ import {
 } from '../../../../state/tradePlan/plan'
 import {
   dayOf,
-  exactTimeOf,
   exactTimeOn,
   slotsOf,
   timeOfDayOf,
@@ -70,16 +69,7 @@ function WhenChoices({
               label={capitalize(dayLabel(one, voice), voice)}
               selected={one === day}
               onPress={() => {
-                const stillFits = pipe(
-                  timesToPick(options, one, voice.now),
-                  Array.some(
-                    (moment) => exactTimeOn(one, moment).from === time?.from
-                  )
-                )
-                patchDraft('when', {
-                  days: [one],
-                  time: stillFits ? time : undefined,
-                })
+                patchDraft('when', {days: [one], time: undefined})
               }}
             />
           ))}
@@ -165,15 +155,17 @@ export function Answer({
     leaveOutActionAtom,
     offeredAtom,
     patchDraftActionAtom,
-    planAtom,
     questionAtom,
+    questionsAtom,
+    replacedAtom,
     replyAtom,
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
   const draft = useAtomValue(draftAtom)
   const offered = useAtomValue(offeredAtom)
-  const plan = useAtomValue(planAtom)
   const question = useAtomValue(questionAtom)
+  const questions = useAtomValue(questionsAtom)
+  const replaced = useAtomValue(replacedAtom)
   const {agreeing, suggesting} = useAtomValue(replyAtom)
   const voice = useAtomValue(voiceAtom)
   const patchDraft = useSetAtom(patchDraftActionAtom)
@@ -186,38 +178,43 @@ export function Answer({
   })
   const label = (values: PlanValues): string =>
     capitalize(valuesLabel(values, voice), voice)
-  const agreed = agreedInsteadOfChanges(plan)
 
   const row = (term: TermKey): React.ReactElement => {
-    const isQuestion =
-      term === 'when'
-        ? !!offered.when && exactTimeOf(offered.when) === undefined
-        : term === 'where' && !!offered.where?.area
     const isLeftOpen = !isTaken(draft, term)
     const mine = only(suggesting, term)
     const answer = hasValues(mine) ? mine : only(agreeing, term)
-    const insteadOf = hasValues(mine) ? only(offered, term) : only(agreed, term)
-    const shown = hasValues(answer) ? answer : only(offered, term)
+    const theirs = only(offered, term)
+    const insteadOf =
+      hasValues(mine) && hasValues(theirs) ? theirs : only(replaced, term)
+    const shown = hasValues(answer) ? answer : theirs
 
     if (question === term)
       return (
         <YStack key={term} pb="$3">
           <XStack ai="center">
-            <Typography
+            <XStack
               f={1}
+              ai="center"
               pl="$5"
-              variant="paragraphSmall"
-              color="$foregroundSecondary"
-              onPress={
-                openQuestion
-                  ? () => {
+              minHeight="$9.5"
+              {...(openQuestion
+                ? {
+                    role: 'button',
+                    'aria-expanded': true,
+                    onPress: () => {
                       setOpenQuestion(undefined)
-                    }
-                  : undefined
-              }
+                    },
+                  }
+                : {})}
             >
-              {label(only(offered, term))}
-            </Typography>
+              <Typography
+                f={1}
+                variant="paragraphSmall"
+                color="$foregroundSecondary"
+              >
+                {label(only(offered, term))}
+              </Typography>
+            </XStack>
             <QuietButton
               onPress={() => {
                 leaveOut(term)
@@ -258,7 +255,7 @@ export function Answer({
               )
         }
         onPress={() => {
-          if (isQuestion && !hasValues(mine)) {
+          if (questions.includes(term) && !hasValues(mine)) {
             patchDraft(term, {})
             setOpenQuestion(term)
           } else if (isLeftOpen) patchDraft(term, {})
@@ -272,7 +269,8 @@ export function Answer({
     <YStack>
       {pipe(
         TERM_KEYS,
-        Array.filter((term) => !!offered[term]),
+        // Also what I suggest on my own, the button sends that as well
+        Array.filter((term) => !!offered[term] || !!suggesting[term]),
         Array.map(row)
       )}
     </YStack>
@@ -320,38 +318,34 @@ export function AnswerButtons({
   readonly onSend: () => void
 }): React.ReactElement | null {
   const {
+    agreeLabelAtom,
     isReplyReadyAtom,
-    offeredAtom,
     planAtom,
     questionAtom,
     replyAtom,
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
+  const agreeLabel = useAtomValue(agreeLabelAtom)
   const isReplyReady = useAtomValue(isReplyReadyAtom)
-  const offered = useAtomValue(offeredAtom)
   const plan = useAtomValue(planAtom)
   const question = useAtomValue(questionAtom)
-  const {agreeing, suggesting} = useAtomValue(replyAtom)
-  const voice = useAtomValue(voiceAtom)
-  const {t} = voice
+  const {suggesting} = useAtomValue(replyAtom)
+  const {t} = useAtomValue(voiceAtom)
   const changeLabels = useChangeLabels()
 
   const isChange = hasValues(agreedInsteadOfChanges(plan))
   const isReady = isReplyReady && !question
   if (!isReady && !isChange) return null
 
-  const isPartial = TERM_KEYS.some((term) => offered[term] && !agreeing[term])
-  const label = hasValues(suggesting)
-    ? t(hasValues(agreeing) ? 'tradePlan.agreeAndSuggest' : 'tradePlan.suggest')
-    : isPartial
-      ? t('tradePlan.agree', {items: shortValuesLabel(agreeing, voice)})
-      : ((isChange ? changeLabels.agree : undefined) ?? t('tradePlan.agreeAll'))
+  const changeLabel =
+    isChange && !hasValues(suggesting) ? changeLabels.agree : undefined
+  const label = changeLabel ?? agreeLabel ?? t('tradePlan.suggest')
 
   return (
-    <XStack flexWrap="wrap" gap="$3" px="$5" pt="$3">
+    <XStack gap="$3" px="$5" pt="$3">
       {isChange ? (
         <Button
-          flexGrow={1}
+          f={1}
           size="medium"
           variant="secondary"
           numberOfLines={2}
@@ -361,7 +355,12 @@ export function AnswerButtons({
         </Button>
       ) : null}
       {isReady ? (
-        <Button flexGrow={1} size="medium" numberOfLines={2} onPress={onSend}>
+        <Button
+          f={1}
+          {...(isChange ? {size: 'medium'} : {height: '$11'})}
+          numberOfLines={2}
+          onPress={onSend}
+        >
           {label}
         </Button>
       ) : null}

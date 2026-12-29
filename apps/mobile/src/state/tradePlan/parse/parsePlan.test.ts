@@ -336,3 +336,11 @@ describe('amounts', () => {
     })
   })
 })
+
+it.each([
+  ['how about tomorrow 5pm at Letka', undefined],
+  ['6 pm works for me', undefined],
+  ['tomorrow 5pm, 5000 Kč? Please bring change', true],
+])('knows whether "%s" says more than a plan', (text, saysMore) => {
+  expect(parse(text).saysMore).toBe(saysMore)
+})

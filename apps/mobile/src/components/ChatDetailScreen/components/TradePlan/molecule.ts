@@ -40,6 +40,7 @@ import {
   capitalize,
   placeName,
   shortAddress,
+  shortValuesLabel,
   type PlanVoice,
 } from '../../../../state/tradePlan/labels'
 import {parsePlan} from '../../../../state/tradePlan/parse'
@@ -53,6 +54,7 @@ import {
 } from '../../../../state/tradePlan/plan'
 import {
   dayOf,
+  exactOption,
   exactTimeOf,
   slotsOf,
   upcomingOptions,
@@ -84,6 +86,12 @@ const SPOKEN_LANGUAGE_CODES: Record<SpokenLanguage, string> = {
   ITA: 'it',
   PRT: 'pt',
   SVK: 'sk',
+}
+
+interface TypedPlan {
+  readonly draft: Draft
+  readonly isUnsure: boolean
+  readonly saysMore: boolean
 }
 
 const nowAtom = atom(Date.now())
@@ -229,29 +237,36 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   /** They want to send these words without the plan we found in them. */
   const isPlainTextAtom = atom(false)
 
-  const typedAtom = atom((get): {draft: Draft; isUnsure: boolean} => {
-    const text = get(typedTextAtom)
-    if (!text.trim() || get(isPlainTextAtom) || !get(isActiveAtom))
-      return {draft: {}, isUnsure: false}
+  const planPlacesAtom = atom((get) => [
+    ...get(offerPlacesAtom),
+    ...get(recentPlacesAtom),
+  ])
 
-    const offer = get(offerAtom)
-    const places = [...get(offerPlacesAtom), ...get(recentPlacesAtom)]
-    const parsed = parsePlan(text, {
-      now: get(nowAtom),
+  const readWordsAtom = atom((get) => {
+    const context = {
       languages: Array.dedupe([
         get(currentAppLanguageAtom),
         ...Array.map(
-          offer?.spokenLanguages ?? [],
+          get(offerAtom)?.spokenLanguages ?? [],
           (language) => SPOKEN_LANGUAGE_CODES[language]
         ),
         'en',
       ]),
       currency: get(tradeOrOriginOfferCurrencyAtom),
-      places: Array.map(places, (place, index) => ({
+      places: Array.map(get(planPlacesAtom), (place, index) => ({
         id: String(index),
         names: [placeName(place)],
       })),
-    })
+    }
+    return (text: string, now: number) => parsePlan(text, {...context, now})
+  })
+
+  const typedAtom = atom((get): TypedPlan => {
+    const text = get(typedTextAtom)
+    if (!text.trim() || get(isPlainTextAtom) || !get(isActiveAtom))
+      return {draft: {}, isUnsure: false, saysMore: false}
+
+    const parsed = get(readWordsAtom)(text, get(nowAtom))
     const terms = get(termsAtom)
     const knownDay = get(knownDayAtom)
     const days =
@@ -260,6 +275,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
 
     return {
       isUnsure: parsed.unsure && terms.includes('when'),
+      saysMore: !!parsed.saysMore,
       draft: {
         ...(terms.includes('when')
           ? {
@@ -268,7 +284,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
               where:
                 parsed.placeId === undefined
                   ? undefined
-                  : places[Number(parsed.placeId)],
+                  : get(planPlacesAtom)[Number(parsed.placeId)],
             }
           : {}),
         ...(terms.includes('amount') && parsed.amount
@@ -334,22 +350,63 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     })
   )
 
-  /** One at a time: what they leave up to me and I have not picked yet. */
-  const questionAtom = atom((get): TermKey | undefined => {
-    const openQuestion = get(openQuestionAtom)
-    if (openQuestion) return openQuestion
-    const draft = get(draftAtom)
+  /** What they leave up to me: a range of times or an area. */
+  const questionsAtom = atom((get): readonly TermKey[] => {
     const {when, where} = get(offeredAtom)
-    if (
-      when &&
-      exactTimeOf(when) === undefined &&
-      isTaken(draft, 'when') &&
-      !draftOptions(draft, get(nowAtom))
+    return Array.filter(TERM_KEYS, (key) =>
+      key === 'when'
+        ? !!when && exactTimeOf(when) === undefined
+        : key === 'where' && !!where?.area
     )
-      return 'when'
-    return where?.area && isTaken(draft, 'where') && !draft.where
-      ? 'where'
-      : undefined
+  })
+
+  /** One at a time: the one I opened, otherwise the first without an answer. */
+  const questionAtom = atom((get): TermKey | undefined => {
+    const draft = get(draftAtom)
+    const questions = get(questionsAtom)
+    const openQuestion = get(openQuestionAtom)
+    if (openQuestion && questions.includes(openQuestion)) return openQuestion
+    return Array.findFirst(
+      questions,
+      (key) =>
+        isTaken(draft, key) &&
+        !(key === 'when' ? draftOptions(draft, get(nowAtom)) : draft.where)
+    ).pipe(Option.getOrUndefined)
+  })
+
+  const agreedAtom = atom((get): PlanValues => {
+    const {when, where, amount} = get(planAtom)
+    return {
+      when: when.agreed === undefined ? undefined : [exactOption(when.agreed)],
+      where: where.agreed?.data,
+      amount: amount.agreed,
+    }
+  })
+
+  /** What their suggestions would replace: the agreed plan or my last words. */
+  const replacedAtom = atom((get): PlanValues => {
+    const {myLast} = get(foldAtom)
+    const agreed = get(agreedAtom)
+    const myTimes = upcomingOptions(myLast.when ?? [], get(nowAtom))
+    return {
+      when:
+        agreed.when ??
+        (Array.isNonEmptyReadonlyArray(myTimes) ? myTimes : undefined),
+      where: agreed.where ?? myLast.where,
+      amount: agreed.amount ?? myLast.amount,
+    }
+  })
+
+  /** Names the items when some of their suggestions stay without an answer. */
+  const agreeLabelAtom = atom((get): string | undefined => {
+    const {agreeing, suggesting} = get(replyAtom)
+    const offered = get(offeredAtom)
+    const voice = get(voiceAtom)
+    if (!hasValues(agreeing)) return undefined
+    if (hasValues(suggesting)) return voice.t('tradePlan.agreeAndSuggest')
+    return Array.some(TERM_KEYS, (key) => !!offered[key] && !agreeing[key])
+      ? voice.t('tradePlan.agree', {items: shortValuesLabel(agreeing, voice)})
+      : voice.t('tradePlan.agreeAll')
   })
 
   /** Terms nobody has agreed on or suggested something that is still possible. */
@@ -491,6 +548,16 @@ export const tradePlanMolecule = molecule((getMolecule) => {
 
   const isReplyReadyAtom = atom((get) => !isReplyEmpty(get(replyAtom)))
 
+  /** A day without a time, a time without a day, or a time that is over. */
+  const isWhenUnfinishedAtom = atom((get) => {
+    const draft = get(draftAtom)
+    return (
+      get(typedAtom).isUnsure ||
+      ((!!draft.days?.length || !!draft.time) &&
+        !draftOptions(draft, get(nowAtom)))
+    )
+  })
+
   const isTypedPlanReadyAtom = atom(
     (get) => get(isTypingPlanAtom) && get(isReplyReadyAtom)
   )
@@ -516,6 +583,8 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   )
 
   return {
+    agreedAtom,
+    agreeLabelAtom,
     amountChoicesAtom,
     areWordsOutdatedAtom,
     blankTermsAtom,
@@ -535,6 +604,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     isSettledAtom,
     isTypedPlanReadyAtom,
     isTypingPlanAtom,
+    isWhenUnfinishedAtom,
     keepAgreedActionAtom,
     leaveOutActionAtom,
     networkChoicesAtom,
@@ -544,7 +614,10 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     patchDraftActionAtom,
     planAtom,
     questionAtom,
+    questionsAtom,
+    readWordsAtom,
     recentPlacesAtom,
+    replacedAtom,
     replyAtom,
     sendReplyActionAtom,
     setTypedTextActionAtom,

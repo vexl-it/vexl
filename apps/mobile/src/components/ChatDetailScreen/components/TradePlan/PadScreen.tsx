@@ -55,7 +55,7 @@ export function PadScreen({
   } = useMolecule(tradePlanMolecule)
   const draft = useAtomValue(draftAtom)
   const offered = useAtomValue(offeredAtom)
-  const {where} = useAtomValue(planAtom)
+  const plan = useAtomValue(planAtom)
   const {suggesting} = useAtomValue(replyAtom)
   const {t} = useAtomValue(voiceAtom)
   const leaveOut = useSetAtom(leaveOutActionAtom)
@@ -65,26 +65,27 @@ export function PadScreen({
   const theme = useTheme()
   const [isChoosing, setIsChoosing] = useState(false)
 
-  const place = offered.where ?? where.agreed?.data
+  const place = offered.where ?? plan.where.agreed?.data
   const knownPlace =
     term === 'where' && !draft.where && !isChoosing && !place?.area
       ? place
       : undefined
+  const isFirst = plan[term].agreed === undefined && !plan[term].open
   const names = {
-    when: t('tradePlan.otherTime'),
-    where: t('tradePlan.otherPlace'),
-    amount: t('tradePlan.otherAmount'),
+    when: t(isFirst ? 'tradePlan.time' : 'tradePlan.otherTime'),
+    where: t(isFirst ? 'tradePlan.place' : 'tradePlan.otherPlace'),
+    amount: t(isFirst ? 'tradePlan.amount' : 'tradePlan.otherAmount'),
   }
 
   return (
     <YStack>
-      <XStack ai="center" gap="$2" pl="$3">
+      <XStack ai="center" gap="$1" pl="$2">
         <IconButton
           backgroundColor="transparent"
           aria-label={t('common.back')}
           onPress={onClose}
         >
-          <ChevronLeft size={24} color={theme.foregroundPrimary.get()} />
+          <ChevronLeft size={20} color={theme.foregroundPrimary.get()} />
         </IconButton>
         <Typography
           f={1}

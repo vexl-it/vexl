@@ -31,8 +31,8 @@ export type MessagesListItem =
   | {
       type: 'tradePlan'
       messages: readonly ChatMessageWithState[]
-      /** The words it was read from come right after and say the same. */
-      hasWords: boolean
+      /** What they typed together with it, it comes right after. */
+      words?: string
       key: string
     }
   | {
@@ -227,7 +227,10 @@ function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
           MAX_GAP_BEFORE_WORDS
         )
       )
-        result[result.length - 1] = {...previous, hasWords: true}
+        result[result.length - 1] = {
+          ...previous,
+          words: item.message.message.text,
+        }
       result.push(item)
     } else if (
       previous?.type === 'tradePlan' &&
@@ -243,7 +246,6 @@ function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
         type: 'tradePlan',
         key: item.key,
         messages: [item.message],
-        hasWords: false,
       })
   }
   return result

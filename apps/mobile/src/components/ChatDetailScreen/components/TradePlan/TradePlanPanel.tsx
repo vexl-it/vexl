@@ -9,11 +9,7 @@ import {
   openPadAtom,
   tappedDraftAtom,
 } from '../../../../state/tradePlan/atoms/draftAtoms'
-import {
-  draftOptions,
-  hasValues,
-  isDraftEmpty,
-} from '../../../../state/tradePlan/draft'
+import {draftOptions, hasValues} from '../../../../state/tradePlan/draft'
 import {type TermKey} from '../../../../state/tradePlan/plan'
 import {currencies} from '../../../../utils/localization/currency'
 import {chatMolecule} from '../../atoms'
@@ -56,7 +52,9 @@ export function TradePlanPanel({
     isNetworkMissingAtom,
     isOverviewOpenAtom,
     isSettledAtom,
+    isReplyReadyAtom,
     isTypingPlanAtom,
+    isWhenUnfinishedAtom,
     keepAgreedActionAtom,
     offeredAtom,
     voiceAtom,
@@ -70,7 +68,9 @@ export function TradePlanPanel({
   const isSettled = useAtomValue(isSettledAtom)
   const wasSettledRef = useRef(isSettled)
   const isNetworkMissing = useAtomValue(isNetworkMissingAtom)
+  const isReplyReady = useAtomValue(isReplyReadyAtom)
   const isTyping = useAtomValue(isTypingPlanAtom)
+  const isWhenUnfinished = useAtomValue(isWhenUnfinishedAtom)
   const offered = useAtomValue(offeredAtom)
   const voice = useAtomValue(voiceAtom)
   const keepAgreed = useSetAtom(keepAgreedActionAtom)
@@ -103,8 +103,7 @@ export function TradePlanPanel({
   const isAnswering = hasValues(offered) && !isTyping
   const content = ((): React.ReactElement | null => {
     // Changing one thing of a plan, there is nothing else to put together
-    const isLooking =
-      isAnswering || (isDraftEmpty(draft) && !blankTerms.includes('when'))
+    const isLooking = isAnswering || (!isTyping && !blankTerms.includes('when'))
     if (openTerm && isLooking)
       return <PadScreen key={openTerm} term={openTerm} onClose={closePad} />
 
@@ -126,7 +125,8 @@ export function TradePlanPanel({
         </>
       )
 
-    if (openTerm || isTyping || !isDraftEmpty(draft))
+    // Words that only repeat the plan need no answer
+    if (openTerm || isReplyReady || isWhenUnfinished)
       return (
         <>
           <PanelScroll>
@@ -156,7 +156,7 @@ export function TradePlanPanel({
       borderTopWidth="$0.5"
       borderTopColor="$backgroundTertiary"
       pt="$3"
-      pb={openTerm ? '$4' : '$0'}
+      pb={openTerm ? '$4' : '$2'}
     >
       {content}
     </YStack>

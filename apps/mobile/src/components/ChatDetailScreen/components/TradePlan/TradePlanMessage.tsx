@@ -28,18 +28,19 @@ function Note({children}: {readonly children: string}): React.ReactElement {
 }
 
 /**
- * Updates one side sent together, told in the language of this phone. Typed
- * words already say what they suggest.
+ * Updates one side sent together, told in the language of this phone, without
+ * what their typed words already say.
  */
 export function TradePlanMessage({
-  hasWords,
   messages,
+  words = '',
 }: {
-  readonly hasWords: boolean
   readonly messages: readonly ChatMessageWithState[]
+  readonly words?: string | undefined
 }): React.ReactElement {
-  const {eventsAtom, voiceAtom} = useMolecule(tradePlanMolecule)
+  const {eventsAtom, readWordsAtom, voiceAtom} = useMolecule(tradePlanMolecule)
   const allEvents = useAtomValue(eventsAtom)
+  const readWords = useAtomValue(readWordsAtom)
   const voice = useAtomValue(voiceAtom)
   const theme = useTheme()
   const {t} = voice
@@ -52,7 +53,13 @@ export function TradePlanMessage({
       ...values,
       ...event[key],
     }))
-  const suggested = merged('suggested')
+  const {when, where, amount} = merged('suggested')
+  const said = readWords(words, messages[0]?.message.time ?? voice.now)
+  const suggested: PlanValues = {
+    when: said.time ? undefined : when,
+    where: said.placeId ? undefined : where,
+    amount: said.amount ? undefined : amount,
+  }
   const agreed = merged('agreed')
   const kept = merged('kept')
   const network = Array.findFirst(events, (event) =>
@@ -74,7 +81,7 @@ export function TradePlanMessage({
           {t('tradePlan.message.kept', {items: valuesLabel(kept, voice)})}
         </Note>
       ) : null}
-      {hasValues(suggested) && !hasWords ? (
+      {hasValues(suggested) ? (
         <XStack
           ai="center"
           gap="$2"

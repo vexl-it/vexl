@@ -268,6 +268,8 @@ export function foldTradePlan(messages: readonly ChatMessageWithState[]): {
   readonly events: PlanEvents
   /** What they said last. Repeating it agrees, even after I turned it down. */
   readonly theirLast: PlanValues
+  /** What I said last. A new suggestion of theirs replaces it. */
+  readonly myLast: PlanValues
 } {
   const events = new Map<ChatMessageId | ChatTransientMessageId, PlanEvent>()
 
@@ -293,9 +295,15 @@ export function foldTradePlan(messages: readonly ChatMessageWithState[]): {
       return next
     }
   )
+  const valuesOf = ({when, where, amount}: LastValues): PlanValues => ({
+    when,
+    where: where?.data,
+    amount,
+  })
   return {
     plan,
     events,
-    theirLast: {where: last.them.where?.data, amount: last.them.amount},
+    theirLast: valuesOf(last.them),
+    myLast: valuesOf(last.me),
   }
 }

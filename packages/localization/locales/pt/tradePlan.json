@@ -26,7 +26,7 @@
   "tradePlan.otherAmount": "Outro montante",
   "tradePlan.mapOrSearch": "Mapa ou pesquisa",
   "tradePlan.sendWithoutPlace": "Enviar sem lugar",
-  "tradePlan.agree": "Aceito: {{items}}",
+  "tradePlan.agree": "Aceitar: {{items}}",
   "tradePlan.agreeAll": "Aceitar",
   "tradePlan.agreeAndSuggest": "Aceitar e sugerir",
   "tradePlan.suggest": "Sugerir",

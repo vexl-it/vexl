@@ -68,6 +68,8 @@ export function TradePlanLine(): React.ReactElement {
   )
   const areAllAgreed = terms.every((term) => plan[term].agreed !== undefined)
 
+  const isOpen =
+    !isInputFocused && (isMyTurn ? !isAnswerHidden : isOverviewOpen)
   const openMark = isMyTurn ? 'yours' : 'waiting'
   const settledMark =
     hasPassed && plan.when.agreed === undefined ? 'passed' : 'agreed'
@@ -77,7 +79,9 @@ export function TradePlanLine(): React.ReactElement {
       isChange ? 'tradePlan.status.theyChange' : 'tradePlan.status.yourTurn'
     ),
     waiting: t(
-      isChange ? 'tradePlan.status.iChange' : 'tradePlan.status.waiting'
+      isChange && !isOpen
+        ? 'tradePlan.status.iChange'
+        : 'tradePlan.status.waiting'
     ),
     passed: t('tradePlan.status.passed'),
     agreed: t(
@@ -85,8 +89,6 @@ export function TradePlanLine(): React.ReactElement {
     ),
   }[mark]
   const Icon = STATUS_ICONS[mark]
-  const isOpen =
-    !isInputFocused && (isMyTurn ? !isAnswerHidden : isOverviewOpen)
   const Chevron = isOpen ? ChevronDown : ChevronRight
 
   const values = Array.map(terms, (term) => {
@@ -144,12 +146,13 @@ export function TradePlanLine(): React.ReactElement {
           <Typography
             f={1}
             variant="paragraphSmallBold"
+            lineHeight="$3"
             color="$foregroundPrimary"
           >
             {status}
           </Typography>
         </XStack>
-        {values.length > 0 && (!isOpen || isChange) ? (
+        {values.length > 0 && (!isOpen || (isChange && isMyTurn)) ? (
           <Typography variant="description" color="$foregroundSecondary">
             {pipe(
               values,

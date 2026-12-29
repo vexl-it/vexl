@@ -19,7 +19,7 @@ export function QuietButton({
       pressStyle={{opacity: 0.7}}
       onPress={onPress}
     >
-      <Typography variant="description" color="$foregroundSecondary">
+      <Typography variant="descriptionBold" color="$foregroundSecondary">
         {children}
       </Typography>
     </XStack>

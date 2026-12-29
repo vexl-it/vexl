@@ -104,7 +104,7 @@ function areMessagesListItemsEquivalent(
     return prev.message === next.message && prev.isLatest === next.isLatest
   if (prev.type === 'tradePlan' && next.type === 'tradePlan')
     return (
-      prev.hasWords === next.hasWords &&
+      prev.words === next.words &&
       messagesEquivalence(prev.messages, next.messages)
     )
   if (prev.type === 'time' && next.type === 'time')

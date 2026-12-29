@@ -72,7 +72,7 @@ it('separates restored messages from live ones', () => {
   ).toEqual(['r1', 'r2', 'divider', 'live'])
 })
 
-it('knows whether the words of a plan follow it', () => {
+it('keeps the words of a plan with it', () => {
   const words = message({text: 'Tomorrow, 5000 Kč?', minute: 0})
   const plan: ChatMessageWithState = {
     state: 'received',
@@ -84,7 +84,9 @@ it('knows whether the words of a plan follow it', () => {
       },
     },
   }
-  const hasWords = (messages: ChatMessageWithState[]): boolean[] =>
+  const wordsOf = (
+    messages: ChatMessageWithState[]
+  ): ReadonlyArray<string | undefined> =>
     pipe(
       buildMessagesListData(
         messages,
@@ -94,13 +96,13 @@ it('knows whether the words of a plan follow it', () => {
         true
       ),
       Array.filterMap((item) =>
-        item.type === 'tradePlan' ? Option.some(item.hasWords) : Option.none()
+        item.type === 'tradePlan' ? Option.some(item.words) : Option.none()
       )
     )
 
-  expect(hasWords([plan, words])).toEqual([true])
-  expect(hasWords([plan, message({text: 'hi', minute: 1})])).toEqual([false])
-  expect(hasWords([plan])).toEqual([false])
+  expect(wordsOf([plan, words])).toEqual(['Tomorrow, 5000 Kč?'])
+  expect(wordsOf([plan, message({text: 'hi', minute: 1})])).toEqual([undefined])
+  expect(wordsOf([plan])).toEqual([undefined])
 })
 
 it('separates messages by the time that passed between them', () => {

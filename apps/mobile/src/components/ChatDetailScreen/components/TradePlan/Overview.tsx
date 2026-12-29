@@ -11,7 +11,6 @@ import {
   valuesLabel,
 } from '../../../../state/tradePlan/labels'
 import {type PlanValues, type TermKey} from '../../../../state/tradePlan/plan'
-import {exactOption} from '../../../../state/tradePlan/times'
 import {chatMolecule} from '../../atoms'
 import {tradePlanMolecule} from './molecule'
 import {ChipWrap, PlanChip} from './PlanChip'
@@ -79,7 +78,9 @@ export function Overview({
 }): React.ReactElement {
   const {addEventToCalendarActionAtom, calendarEventIdAtom} =
     useMolecule(chatMolecule)
-  const {planAtom, termsAtom, voiceAtom} = useMolecule(tradePlanMolecule)
+  const {agreedAtom, planAtom, termsAtom, voiceAtom} =
+    useMolecule(tradePlanMolecule)
+  const agreed = useAtomValue(agreedAtom)
   const {when, where, amount} = useAtomValue(planAtom)
   const terms = useAtomValue(termsAtom)
   const voice = useAtomValue(voiceAtom)
@@ -87,15 +88,10 @@ export function Overview({
   const addEventToCalendar = useSetAtom(addEventToCalendarActionAtom)
   const {t} = voice
 
-  const agreed: PlanValues = {
-    when: when.agreed === undefined ? undefined : [exactOption(when.agreed)],
-    where: where.agreed?.data,
-    amount: amount.agreed,
-  }
   const suggested: PlanValues = {
-    when: when.open?.value,
-    where: where.open?.value.data,
-    amount: amount.open?.value,
+    when: when.open?.by === 'me' ? when.open.value : undefined,
+    where: where.open?.by === 'me' ? where.open.value.data : undefined,
+    amount: amount.open?.by === 'me' ? amount.open.value : undefined,
   }
   const names = {
     when: t('tradePlan.time'),
@@ -132,7 +128,7 @@ export function Overview({
           />
         )
       })}
-      {amount.agreed ? <NetworkRow /> : null}
+      {agreed.amount ? <NetworkRow /> : null}
       {agreed.when ? (
         <Button
           mx="$5"

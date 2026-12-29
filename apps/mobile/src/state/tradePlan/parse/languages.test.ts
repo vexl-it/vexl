@@ -174,7 +174,7 @@ describe.each(Object.entries(LANGUAGES))('%s', (language, sentences) => {
   })
 
   it('knows an amount', () => {
-    expect(parse(language, sentences.amount5000)).toEqual({
+    expect(parse(language, sentences.amount5000)).toMatchObject({
       amount: {unit: 'fiat', value: 5000},
       unsure: false,
     })

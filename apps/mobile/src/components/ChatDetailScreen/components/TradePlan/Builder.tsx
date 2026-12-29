@@ -109,7 +109,10 @@ export function Builder({
   }
   const shown = Array.filter(
     terms,
-    (term) => isSaid[term] || term === openTerm || blankTerms.includes(term)
+    (term) =>
+      isSaid[term] ||
+      term === openTerm ||
+      (!hasValues(offered) && blankTerms.includes(term))
   )
 
   const sayWhen = (): {value: string; detail?: string} => {
@@ -191,35 +194,35 @@ export function BuilderButton({
   readonly onSend: () => void
 }): React.ReactElement | null {
   const {
+    agreeLabelAtom,
     blankTermsAtom,
     isReplyReadyAtom,
     isSentWithWordsAtom,
     replyAtom,
     voiceAtom,
   } = useMolecule(tradePlanMolecule)
+  const agreeLabel = useAtomValue(agreeLabelAtom)
   const blankTerms = useAtomValue(blankTermsAtom)
   const isReplyReady = useAtomValue(isReplyReadyAtom)
   const isSentWithWords = useAtomValue(isSentWithWordsAtom)
-  const {agreeing, suggesting} = useAtomValue(replyAtom)
+  const {suggesting} = useAtomValue(replyAtom)
   const {t} = useAtomValue(voiceAtom)
 
   if (!isReplyReady || isSentWithWords) return null
 
-  const label = hasValues(agreeing)
-    ? t(
-        hasValues(suggesting)
-          ? 'tradePlan.agreeAndSuggest'
-          : 'tradePlan.agreeAll'
-      )
-    : suggesting.when && !suggesting.where && blankTerms.includes('where')
-      ? t('tradePlan.sendWithoutPlace')
-      : t('common.send')
+  const label =
+    agreeLabel ??
+    t(
+      suggesting.when && !suggesting.where && blankTerms.includes('where')
+        ? 'tradePlan.sendWithoutPlace'
+        : 'common.send'
+    )
 
   return (
     <Button
       mx="$5"
       mt="$3"
-      size="medium"
+      height="$11"
       variant={isAsking ? 'secondary' : 'primary'}
       numberOfLines={2}
       onPress={onSend}

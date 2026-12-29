@@ -1,3 +1,4 @@
+import {Struct} from 'effect'
 import {parsePlan, type ParsedPlan} from './index'
 
 // A Monday morning.
@@ -5,13 +6,16 @@ const now = new Date(2027, 0, 4, 10, 20).getTime()
 const DAY_AFTER_TOMORROW = '2027-01-06'
 const NOTHING = {unsure: false}
 
-function parse(language: string, text: string): ParsedPlan {
-  return parsePlan(text, {
-    now,
-    languages: [language, 'en'],
-    currency: 'CZK',
-    places: [{id: 'letna', names: ['Letná']}],
-  })
+function parse(language: string, text: string): Omit<ParsedPlan, 'saysMore'> {
+  return Struct.omit(
+    parsePlan(text, {
+      now,
+      languages: [language, 'en'],
+      currency: 'CZK',
+      places: [{id: 'letna', names: ['Letná']}],
+    }),
+    'saysMore'
+  )
 }
 
 interface Sentences {
@@ -174,7 +178,7 @@ describe.each(Object.entries(LANGUAGES))('%s', (language, sentences) => {
   })
 
   it('knows an amount', () => {
-    expect(parse(language, sentences.amount5000)).toMatchObject({
+    expect(parse(language, sentences.amount5000)).toEqual({
       amount: {unit: 'fiat', value: 5000},
       unsure: false,
     })

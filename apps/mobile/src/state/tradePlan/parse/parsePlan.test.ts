@@ -1,3 +1,4 @@
+import {Struct} from 'effect'
 import {parsePlan, type ParsedPlan, type PlanContext} from './index'
 
 // A Monday morning, so 04 to 10 are the days of this week.
@@ -11,12 +12,17 @@ const places = [
   {id: 'square', names: ['Karlovo náměstí']},
 ]
 
+const defaultContext = {now, currency: 'CZK', places}
+
 function parse(
   text: string,
   languages: readonly string[] = ['en'],
   context: Partial<PlanContext> = {}
-): ParsedPlan {
-  return parsePlan(text, {now, languages, currency: 'CZK', places, ...context})
+): Omit<ParsedPlan, 'saysMore'> {
+  return Struct.omit(
+    parsePlan(text, {...defaultContext, languages, ...context}),
+    'saysMore'
+  )
 }
 
 function days(text: string, ...languages: readonly string[]): string {
@@ -338,12 +344,12 @@ describe('amounts', () => {
 })
 
 it.each([
-  ['how about tomorrow 5pm at Letka', 'en', undefined],
-  ['6 pm works for me', 'en', undefined],
-  ['tomorrow 5pm, 5000 Kč? Please bring change', 'en', true],
-  ['tomorrow 5pm, call me first', 'en', true],
+  ['tomorrow 5pm, Letka, 5000 Kč', 'en', undefined],
+  ['zítra v 17, 5000 Kč', 'cs', undefined],
+  ['tomorrow 5pm. Bring ID', 'en', true],
   ['zítra v 17, vezmi drobné', 'cs', true],
   ['明天下午5点，请带零钱', 'zh', true],
 ])('knows whether "%s" says more than a plan', (text, language, saysMore) => {
-  expect(parse(text, [language]).saysMore).toBe(saysMore)
+  const plan = parsePlan(text, {...defaultContext, languages: [language]})
+  expect(plan.saysMore).toBe(saysMore)
 })

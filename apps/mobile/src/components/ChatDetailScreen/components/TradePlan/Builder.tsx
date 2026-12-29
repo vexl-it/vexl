@@ -7,7 +7,7 @@ import {
   YStack,
 } from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
-import {Array} from 'effect'
+import {Array, pipe} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React from 'react'
 import {useTheme} from 'tamagui'
@@ -15,7 +15,11 @@ import {
   clearTradePlanDraftActionAtom,
   openPadAtom,
 } from '../../../../state/tradePlan/atoms/draftAtoms'
-import {hasChoices, hasValues} from '../../../../state/tradePlan/draft'
+import {
+  draftOptions,
+  hasChoices,
+  hasValues,
+} from '../../../../state/tradePlan/draft'
 import {
   capitalize,
   daysLabel,
@@ -24,7 +28,7 @@ import {
   valuesLabel,
 } from '../../../../state/tradePlan/labels'
 import {type PlanValues, type TermKey} from '../../../../state/tradePlan/plan'
-import {exactOption} from '../../../../state/tradePlan/times'
+import {dayOf, exactOption, slotsOf} from '../../../../state/tradePlan/times'
 import {tradePlanMolecule} from './molecule'
 import {Pad} from './Pads'
 import {PlanRow} from './PlanRow'
@@ -116,7 +120,14 @@ export function Builder({
   )
 
   const sayWhen = (): {value: string; detail?: string} => {
-    const days = draft.days?.length ? daysLabel(draft.days, voice) : undefined
+    // A day whose time is over does not leave with the others
+    const sent = pipe(
+      slotsOf(draftOptions(draft, voice.now) ?? []),
+      Array.map(({from}) => dayOf(from)),
+      Array.dedupe
+    )
+    const picked = sent.length > 0 ? sent : (draft.days ?? [])
+    const days = picked.length > 0 ? daysLabel(picked, voice) : undefined
     const time = draft.time && timeLabel(draft.time, voice)
     if (days && time) return {value: t('tradePlan.whenLabel', {days, time})}
     if (days)

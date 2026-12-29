@@ -23,7 +23,7 @@ export interface ParsedPlan {
    * guess.
    */
   readonly unsure: boolean
-  /** There is a message next to the plan, such as "please bring change". */
+  /** Some words are not part of the plan, such as "please bring change". */
   readonly saysMore?: true
 }
 
@@ -40,16 +40,6 @@ const NOTHING: ParsedPlan = {unsure: false}
 /** Nobody writes a plan this long. Keeps typing long messages fast. */
 const MAX_LENGTH = 300
 const OWN_LANGUAGE_WEIGHT = 1.25
-/** "How about" or "works for me" is shorter. */
-const LETTERS_OF_A_MESSAGE = 11
-/** One character of these is about half a word. */
-const WITHOUT_SPACES = /[\u3040-\u30ff\u3400-\u9fff]/g
-
-function saysMore(rest: string): boolean {
-  const letters = rest.replace(WITHOUT_SPACES, '$&$&$&').match(/\p{L}/gu)
-  return !!letters && letters.length >= LETTERS_OF_A_MESSAGE
-}
-
 /** Another language has to explain a full day and time before it counts. */
 function isProven(
   reading: Reading,
@@ -127,6 +117,6 @@ export function parsePlan(text: string, context: PlanContext): ParsedPlan {
     ...(hasPlace && isAnswer && {placeId}),
     ...(amount && {amount}),
     unsure,
-    ...(isAnswer && saysMore(rest) && {saysMore: true}),
+    ...(isAnswer && /\p{L}/u.test(rest) && {saysMore: true}),
   }
 }

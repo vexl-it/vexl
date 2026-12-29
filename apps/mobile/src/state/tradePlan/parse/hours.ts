@@ -3,7 +3,12 @@ import {compile, longestFirst, matches, NEVER} from './regex'
 import {type Vocabulary} from './vocabulary'
 
 export type DayPart = 'morning' | 'noon' | 'afternoon' | 'evening'
-export const DAY_PARTS = ['morning', 'noon', 'afternoon', 'evening'] as const
+export const DAY_PARTS: readonly DayPart[] = [
+  'morning',
+  'noon',
+  'afternoon',
+  'evening',
+]
 
 /** A range holds two clock times, so their groups need a name. */
 export type ClockName = 'a' | 'b'

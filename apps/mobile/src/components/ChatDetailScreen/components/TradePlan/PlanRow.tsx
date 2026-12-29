@@ -19,7 +19,7 @@ export const TERM_ICONS = {
   when: Calendar,
   where: PinGeolocation,
   amount: MoneyBankNotes,
-} as const
+}
 
 export function PlanRow({
   checked,

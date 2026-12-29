@@ -308,8 +308,14 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   const areWordsOutdatedAtom = atom((get) => {
     const {draft: typed} = get(typedAtom)
     const draft = get(draftAtom)
+    const keys: ReadonlyArray<'days' | 'time' | 'where' | 'amount'> = [
+      'days',
+      'time',
+      'where',
+      'amount',
+    ]
     return Array.some(
-      ['days', 'time', 'where', 'amount'] as const,
+      keys,
       (key) => typed[key] !== undefined && !deepEqual(typed[key], draft[key])
     )
   })

@@ -20,7 +20,7 @@ import {exactOption, exactTimeOf, isInside, possibleOptions} from './times'
 
 type Side = 'me' | 'them'
 export type TermKey = 'when' | 'where' | 'amount'
-export const TERM_KEYS = ['when', 'where', 'amount'] as const
+export const TERM_KEYS: readonly TermKey[] = ['when', 'where', 'amount']
 
 /**
  * `agreed` keeps counting while a change of it is `open`. The latest suggestion

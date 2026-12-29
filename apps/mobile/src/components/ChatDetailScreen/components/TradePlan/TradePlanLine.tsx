@@ -22,7 +22,7 @@ const STATUS_ICONS = {
   yours: Reply,
   waiting: SandWatch,
   passed: InfoCircle,
-} as const
+}
 
 export function useIsPlanStarted(): boolean {
   const {isActiveAtom, planAtom} = useMolecule(tradePlanMolecule)
@@ -68,33 +68,22 @@ export function TradePlanLine(): React.ReactElement {
   )
   const areAllAgreed = terms.every((term) => plan[term].agreed !== undefined)
 
-  const [mark, status] =
-    openTerms.length > 0
-      ? isMyTurn
-        ? ([
-            'yours',
-            t(
-              isChange
-                ? 'tradePlan.status.theyChange'
-                : 'tradePlan.status.yourTurn'
-            ),
-          ] as const)
-        : ([
-            'waiting',
-            t(
-              isChange ? 'tradePlan.status.iChange' : 'tradePlan.status.waiting'
-            ),
-          ] as const)
-      : hasPassed && plan.when.agreed === undefined
-        ? (['passed', t('tradePlan.status.passed')] as const)
-        : ([
-            'agreed',
-            t(
-              areAllAgreed
-                ? 'tradePlan.status.agreed'
-                : 'tradePlan.status.agreedSoFar'
-            ),
-          ] as const)
+  const openMark = isMyTurn ? 'yours' : 'waiting'
+  const settledMark =
+    hasPassed && plan.when.agreed === undefined ? 'passed' : 'agreed'
+  const mark = openTerms.length > 0 ? openMark : settledMark
+  const status = {
+    yours: t(
+      isChange ? 'tradePlan.status.theyChange' : 'tradePlan.status.yourTurn'
+    ),
+    waiting: t(
+      isChange ? 'tradePlan.status.iChange' : 'tradePlan.status.waiting'
+    ),
+    passed: t('tradePlan.status.passed'),
+    agreed: t(
+      areAllAgreed ? 'tradePlan.status.agreed' : 'tradePlan.status.agreedSoFar'
+    ),
+  }[mark]
   const Icon = STATUS_ICONS[mark]
   const isOpen =
     !isInputFocused && (isMyTurn ? !isAnswerHidden : isOverviewOpen)

@@ -100,8 +100,8 @@ function useDemoAmount(): string {
     : formatFullCurrencyAmount(currencies.EUR.code, DEMO_AMOUNT_IN_EUR, locale)
 }
 
-const cover = {position: 'absolute', bottom: 0, left: 0, right: 0} as const
-const fill = {...cover, top: 0} as const
+const cover: ViewStyle = {position: 'absolute', bottom: 0, left: 0, right: 0}
+const fill: ViewStyle = {...cover, top: 0}
 
 function Chip({
   label,

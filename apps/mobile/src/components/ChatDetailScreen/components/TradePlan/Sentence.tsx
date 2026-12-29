@@ -12,19 +12,19 @@ import {
 import {TERM_KEYS, type TermKey} from '../../../../state/tradePlan/plan'
 import {tradePlanMolecule} from './molecule'
 
-const SLOT_TERMS = {
+type SlotName = 'days' | 'time' | 'where' | 'amount'
+const SLOT_TERMS: Readonly<Record<SlotName, TermKey>> = {
   days: 'when',
   time: 'when',
   where: 'where',
   amount: 'amount',
-} as const
-type SlotName = keyof typeof SLOT_TERMS
+}
 const SLOTS = {
   days: '[[days]]',
   time: '[[time]]',
   where: '[[where]]',
   amount: '[[amount]]',
-} as const
+}
 
 function isSlotName(name: string | undefined): name is SlotName {
   return name !== undefined && name in SLOT_TERMS

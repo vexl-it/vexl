@@ -8,6 +8,7 @@ import {type ChatMessageWithState} from '../../../state/chat/domain'
 import isNoteChatOrigin from '../../../state/chat/utils/isNoteChatOrigin'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import {useTrustedFriendsText} from '../../../utils/localization/useTrustedFriendsText'
+import {tradePlanEnabledAtom} from '../../../utils/preferences'
 import {chatMolecule} from '../atoms'
 import {useOpenCommonFriends} from '../utils/useOpenCommonFriends'
 import VexlbotActionCard from './VexlbotMessageItem/components/VexlbotActionCard'
@@ -34,6 +35,7 @@ export function VexlBotRequestHelp({
   const inboxKey = useAtomValue(publicKeyPemBase64Atom)
   const canBeRerequested = useAtomValue(canBeRerequestedAtom)
   const chatState = useAtomValue(chatStateAtom)
+  const isTradePlanEnabled = useAtomValue(tradePlanEnabledAtom)
 
   const handleOfferDetailsPress = useCallback(() => {
     navigation.navigate('ChatOfferDetail', {
@@ -64,6 +66,16 @@ export function VexlBotRequestHelp({
           managedHidingId={message.message.uuid}
           title={t('notifications.APPROVE_MESSAGING.title')}
           description={t('notifications.APPROVE_MESSAGING.body')}
+        />
+      )
+    }
+
+    if (isTradePlanEnabled) {
+      return (
+        <VexlbotActionCard
+          mt="$2"
+          managedHidingId={message.message.uuid}
+          description={t('tradePlan.chatOpened')}
         />
       )
     }

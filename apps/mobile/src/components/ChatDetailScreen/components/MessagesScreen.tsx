@@ -7,8 +7,10 @@ import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useCallback} from 'react'
 import {KeyboardController} from 'react-native-keyboard-controller'
 import {fetchAndStoreMessagesForInboxHandleNotificationsActionAtom} from '../../../state/chat/atoms/fetchNewMessagesActionAtom'
+import isNoteChatOrigin from '../../../state/chat/utils/isNoteChatOrigin'
 import {useStatusBarStyleForScreen} from '../../../state/statusBarStyleAtom'
 import * as fromChatAtoms from '../../../state/tradeChecklist/atoms/fromChatAtoms'
+import {showTradePlanIntroIfNeededActionAtom} from '../../../state/tradePlan/atoms/showTradePlanIntroIfNeededActionAtom'
 import {useAppState} from '../../../utils/useAppState'
 import {chatMolecule} from '../atoms'
 import AttachImageMenu from './AttachImageMenu'
@@ -19,16 +21,34 @@ import MessageActionsOverlay from './MessageActionsOverlay'
 import MessagesList from './MessagesList'
 import {MessagesScreenChatHeader} from './MessagesScreenChatHeader'
 import StickyHeader from './StickyHeader'
+import {TradePlanLine, useIsPlanStarted} from './TradePlan/TradePlanLine'
 
 function MessagesScreen({
   targetMessageId,
 }: {
   targetMessageId?: ChatMessageId | undefined
 }): React.ReactElement {
-  const {canSendMessagesAtom, chatIdAtom, publicKeyPemBase64Atom} =
-    useMolecule(chatMolecule)
+  const {
+    canSendMessagesAtom,
+    chatAtom,
+    chatIdAtom,
+    otherSideSupportsTradingChecklistAtom,
+    publicKeyPemBase64Atom,
+  } = useMolecule(chatMolecule)
   useStatusBarStyleForScreen('secondary')
   const canSendMessages = useAtomValue(canSendMessagesAtom)
+  const otherSideSupportsTradingChecklist = useAtomValue(
+    otherSideSupportsTradingChecklistAtom
+  )
+  const {origin} = useAtomValue(chatAtom)
+  const canPlanTrade =
+    canSendMessages &&
+    !!otherSideSupportsTradingChecklist &&
+    !isNoteChatOrigin(origin)
+  const isPlanStarted = useIsPlanStarted()
+  const showTradePlanIntroIfNeeded = useSetAtom(
+    showTradePlanIntroIfNeededActionAtom
+  )
   const chatId = useAtomValue(chatIdAtom)
   const inboxKey = useAtomValue(publicKeyPemBase64Atom)
   const setParentChat = useSetAtom(fromChatAtoms.setParentChatActionAtom)
@@ -41,6 +61,12 @@ function MessagesScreen({
     useCallback(() => {
       setParentChat({chatId, inboxKey})
     }, [chatId, inboxKey, setParentChat])
+  )
+
+  useFocusEffect(
+    useCallback(() => {
+      if (canPlanTrade) Effect.runFork(showTradePlanIntroIfNeeded())
+    }, [canPlanTrade, showTradePlanIntroIfNeeded])
   )
 
   // The message list only makes room for the keyboard when it sees it open,
@@ -79,7 +105,7 @@ function MessagesScreen({
       >
         <Stack flex={1}>
           <MessagesScreenChatHeader />
-          <StickyHeader />
+          {isPlanStarted ? <TradePlanLine /> : <StickyHeader />}
           <Stack f={1}>
             <MessagesList targetMessageId={targetMessageId} />
           </Stack>

@@ -1,0 +1,147 @@
+import {type AvailableDateTimeOption} from '@vexl-next/domain/src/general/tradeChecklist'
+import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
+import {Array, Order, pipe, Schema} from 'effect'
+import {DateTime} from 'luxon'
+
+const HOUR = 60 * 60 * 1000
+const PICK_STEP_MINUTES = 30
+
+const toUnixMilliseconds = Schema.decodeSync(UnixMilliseconds)
+
+/** Minutes since midnight. An exact time has the same `from` and `to`. */
+export interface TimeOfDay {
+  readonly from: number
+  readonly to: number
+}
+
+/** A day on the phone's calendar, 'YYYY-MM-DD'. */
+export type Day = string
+
+interface Slot {
+  readonly from: UnixMilliseconds
+  readonly to: UnixMilliseconds
+}
+
+export function dayOf(time: number): Day {
+  return DateTime.fromMillis(time).toFormat('yyyy-MM-dd')
+}
+
+export function dayToMillis(day: Day): number {
+  return DateTime.fromISO(day).toMillis()
+}
+
+export function timeOfDayOf({from, to}: Slot): TimeOfDay {
+  const minutes = (time: number): number => {
+    const {hour, minute} = DateTime.fromMillis(time)
+    return hour * 60 + minute
+  }
+  return {from: minutes(from), to: minutes(to)}
+}
+
+/** `minutes` can be 24:00, which is midnight of the next day. */
+export function momentOf(day: Day, minutes: number): UnixMilliseconds {
+  const date = DateTime.fromISO(day).plus({days: minutes >= 24 * 60 ? 1 : 0})
+  return toUnixMilliseconds(
+    date
+      .set({hour: Math.floor(minutes / 60) % 24, minute: minutes % 60})
+      .toMillis()
+  )
+}
+
+export function daysFrom(now: number, count: number): readonly Day[] {
+  const today = DateTime.fromMillis(now).startOf('day')
+  return Array.makeBy(count, (index) =>
+    today.plus({days: index}).toFormat('yyyy-MM-dd')
+  )
+}
+
+/** Today up to Sunday. */
+export function restOfWeek(now: number): readonly Day[] {
+  return daysFrom(now, 8 - DateTime.fromMillis(now).weekday)
+}
+
+/**
+ * Only options of an hour or more are time ranges. The time picker of the
+ * checklist sends each exact time as `to`, with `from` at the start of the hour.
+ */
+export function slotsOf(
+  options: readonly AvailableDateTimeOption[]
+): readonly Slot[] {
+  const haveRanges = Array.some(options, ({from, to}) => to - from >= HOUR)
+  return pipe(
+    options,
+    Array.map(({from, to}): Slot => ({from: haveRanges ? from : to, to})),
+    Array.sort(Order.mapInput(Order.number, ({from}: Slot) => from))
+  )
+}
+
+export function upcomingOptions(
+  options: readonly AvailableDateTimeOption[],
+  now: number
+): readonly AvailableDateTimeOption[] {
+  return Array.filter(options, ({to}) => to > now)
+}
+
+export function exactTimeOf(
+  options: readonly AvailableDateTimeOption[]
+): UnixMilliseconds | undefined {
+  const [slot, ...rest] = slotsOf(options)
+  return slot && rest.length === 0 && slot.from === slot.to
+    ? slot.to
+    : undefined
+}
+
+export function exactOption(time: UnixMilliseconds): AvailableDateTimeOption {
+  return {
+    date: toUnixMilliseconds(
+      DateTime.fromMillis(time).startOf('day').toMillis()
+    ),
+    from: time,
+    to: time,
+  }
+}
+
+/** Leaves out what is already over. */
+export function toOptions(
+  days: readonly Day[],
+  {from, to}: TimeOfDay,
+  now: number
+): readonly AvailableDateTimeOption[] {
+  return pipe(
+    days,
+    Array.map((day): AvailableDateTimeOption => {
+      const start = momentOf(day, from)
+      return {
+        date: momentOf(day, 0),
+        from: from < to && start < now ? nextStep(now) : start,
+        to: momentOf(day, to),
+      }
+    }),
+    Array.filter((option) => option.to > now && option.from <= option.to)
+  )
+}
+
+function nextStep(now: number): UnixMilliseconds {
+  const step = PICK_STEP_MINUTES * 60 * 1000
+  return toUnixMilliseconds(Math.ceil(now / step) * step)
+}
+
+/** The exact times to choose from on one day. */
+export function timesToPick(
+  options: readonly AvailableDateTimeOption[],
+  day: Day,
+  now: number
+): readonly UnixMilliseconds[] {
+  const step = PICK_STEP_MINUTES * 60 * 1000
+  return pipe(
+    slotsOf(options),
+    Array.filter(({from}) => dayOf(from) === day),
+    Array.flatMap(({from, to}) =>
+      Array.makeBy(Math.floor((to - from) / step) + 1, (index) =>
+        toUnixMilliseconds(from + index * step)
+      )
+    ),
+    Array.filter((time) => time > now),
+    Array.dedupe
+  )
+}

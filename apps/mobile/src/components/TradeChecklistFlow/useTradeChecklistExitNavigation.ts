@@ -4,6 +4,8 @@ import {useSetAtom, useStore} from 'jotai'
 import {useCallback} from 'react'
 import {type TradeChecklistStackScreenProps} from '../../navigationTypes'
 import {chatWithMessagesKeys} from '../../state/tradeChecklist/atoms/fromChatAtoms'
+import {moveStagedUpdatesToDraftActionAtom} from '../../state/tradePlan/atoms/draftAtoms'
+import {tradePlanEnabledAtom} from '../../utils/preferences'
 import {loadingOverlayDisplayedAtom} from '../LoadingOverlayProvider'
 import {submitTradeChecklistUpdatesActionAtom} from './atoms/updatesToBeSentAtom'
 import {useWasOpenFromAgreeOnTradeDetailsScreen} from './utils'
@@ -21,11 +23,20 @@ export function useTradeChecklistExitNavigation(
   const submitTradeChecklistUpdates = useSetAtom(
     submitTradeChecklistUpdatesActionAtom
   )
+  const moveStagedUpdatesToDraft = useSetAtom(
+    moveStagedUpdatesToDraftActionAtom
+  )
   const showLoadingOverlay = useSetAtom(loadingOverlayDisplayedAtom)
 
   return useCallback(() => {
     if (wasOpenFromAgreeOnTradeDetailsScreen) {
       navigation.popTo('AgreeOnTradeDetails')
+      return
+    }
+
+    if (store.get(tradePlanEnabledAtom)) {
+      moveStagedUpdatesToDraft()
+      navigation.popTo('ChatDetail', store.get(chatWithMessagesKeys))
       return
     }
 
@@ -43,6 +54,7 @@ export function useTradeChecklistExitNavigation(
         showLoadingOverlay(false)
       })
   }, [
+    moveStagedUpdatesToDraft,
     navigation,
     onSubmitFailed,
     showLoadingOverlay,

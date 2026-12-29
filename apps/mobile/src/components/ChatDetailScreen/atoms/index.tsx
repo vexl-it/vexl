@@ -44,7 +44,7 @@ import * as dateAndTime from '../../../state/tradeChecklist/utils/dateAndTime'
 import {firstRevealOfThem} from '../../../state/tradeChecklist/utils/friendCheck'
 import getContactRevealStatus from '../../../state/tradeChecklist/utils/getContactRevealStatus'
 import getIdentityRevealStatus from '../../../state/tradeChecklist/utils/getIdentityRevealStatus'
-import * as MeetingLocation from '../../../state/tradeChecklist/utils/location'
+import {foldTradePlan} from '../../../state/tradePlan/plan'
 import {andThenExpectBooleanNoErrors} from '../../../utils/andThenExpectNoErrors'
 import getValueFromSetStateActionOfAtom from '../../../utils/atomUtils/getValueFromSetStateActionOfAtom'
 import {
@@ -58,6 +58,7 @@ import {
   navigationRef,
   safeNavigateBackOutsideReact,
 } from '../../../utils/navigation'
+import {tradePlanEnabledAtom} from '../../../utils/preferences'
 import reportError from '../../../utils/reportError'
 import {toCommonErrorMessage} from '../../../utils/useCommonErrorMessages'
 import showDonationPromptGiveLoveActionAtom from '../../DonationPrompt/atoms/showDonationPromptGiveLoveActionAtom'
@@ -91,12 +92,18 @@ export const ChatScope = createScope<
   WritableAtom<ChatWithMessages, [SetStateAction<ChatWithMessages>], void>
 >(atom<ChatWithMessages>(dummyChatWithMessages))
 
+const messagesEquivalence = Array.getEquivalence(
+  (a: ChatMessageWithState, b: ChatMessageWithState) => a === b
+)
+
 function areMessagesListItemsEquivalent(
   prev: MessagesListItem,
   next: MessagesListItem
 ): boolean {
   if (prev.type === 'message' && next.type === 'message')
     return prev.message === next.message && prev.isLatest === next.isLatest
+  if (prev.type === 'tradePlan' && next.type === 'tradePlan')
+    return messagesEquivalence(prev.messages, next.messages)
   if (prev.type === 'time' && next.type === 'time')
     return prev.time.toMillis() === next.time.toMillis()
   if (prev.type === 'vexlBot' && next.type === 'vexlBot')
@@ -169,7 +176,8 @@ export const chatMolecule = molecule((getMolecule, getScope) => {
         get(messagesAtom),
         get(hiddenMessagesIdsAtom),
         get(tradeChecklistAtom),
-        get(donationPromptAfterMessageIdAtom)
+        get(donationPromptAfterMessageIdAtom),
+        get(tradePlanEnabledAtom)
       ),
       (nextItems) => {
         const previousItemsByKey = new Map(
@@ -525,22 +533,19 @@ export const chatMolecule = molecule((getMolecule, getScope) => {
     (get, set): T.Task<boolean> => {
       const {t} = get(translationAtom)
       const calendarEventId = get(calendarEventIdAtom)
-      const agreedData = MeetingLocation.getLatestMeetingLocationDataMessage(
-        get(tradeChecklistMeetingLocationAtom)
-      )
-      const dateAndTimeData = get(tradeChecklistDateAndTimeAtom)
-      const pick = dateAndTime.getPick(dateAndTimeData)
+      const {when, where} = foldTradePlan(get(messagesAtom)).plan
+      const location = (where.agreed ?? where.open?.value)?.data
 
-      if (!pick) return T.of(false)
+      if (when.agreed === undefined) return T.of(false)
 
       const event = {
-        startDate: DateTime.fromMillis(pick.pick.dateTime).toJSDate(),
-        endDate: DateTime.fromMillis(pick.pick.dateTime).toJSDate(),
+        startDate: DateTime.fromMillis(when.agreed).toJSDate(),
+        endDate: DateTime.fromMillis(when.agreed).toJSDate(),
         title: t('tradeChecklist.vexlMeetingEventTitle', {
           name: t('common.otherSide'),
         }),
-        location: agreedData?.locationData.data?.address,
-        notes: agreedData?.locationData.data.note ?? '',
+        location: location?.address,
+        notes: location?.note ?? '',
       }
 
       set(loadingOverlayDisplayedAtom, true)
@@ -791,6 +796,7 @@ export const chatMolecule = molecule((getMolecule, getScope) => {
     tradeChecklistMeetingLocationAtom,
     shouldHideNetworkCellForTradeChecklistAtom,
     tradeOrOriginOfferCurrencyAtom,
+    btcPriceForTradeCurrencyAtom,
     calendarEventIdAtom,
     isDateAndTimePickedAtom,
     addEventToCalendarActionAtom,

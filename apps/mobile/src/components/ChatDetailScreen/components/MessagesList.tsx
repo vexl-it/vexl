@@ -63,17 +63,24 @@ function MessagesList({
   const isEndVisibleRef = useRef(true)
   const isFollowingEndRef = useRef(false)
   const listHeightRef = useRef(0)
+  const contentHeightRef = useRef(0)
 
   const latestMessage = pipe(
     dataAtoms,
-    Array.findLast((itemAtom) => store.get(itemAtom).type === 'message'),
-    Option.map((itemAtom) => store.get(itemAtom)),
+    Array.filterMap((itemAtom) => {
+      const item = store.get(itemAtom)
+      return item.type === 'message'
+        ? Option.some(item.message)
+        : item.type === 'tradePlan'
+          ? Array.last(item.messages)
+          : Option.none()
+    }),
+    Array.last,
     Option.getOrUndefined
   )
-  const latestMessageKey = latestMessage?.key
+  const latestMessageKey = latestMessage?.message.uuid
   const isLatestMessageMine =
-    latestMessage?.type === 'message' &&
-    latestMessage.message.state !== 'received'
+    !!latestMessage && latestMessage.state !== 'received'
   const previousLatestMessageKeyRef = useRef(latestMessageKey)
 
   // Keeps following the end until the user scrolls, because messages keep
@@ -113,15 +120,21 @@ function MessagesList({
     isEndVisibleRef.current = visible
   }, [])
 
-  // The list ends above the footer, so a growing input shrinks it from the bottom.
+  // The list ends above the footer, so a growing footer shrinks it from the bottom.
   const keepBottomEdgeWhenShrunk = useCallback((height: number) => {
-    const shrunkBy = listHeightRef.current - height
+    const previousHeight = listHeightRef.current
     listHeightRef.current = height
-    if (shrunkBy <= 0) return
+    if (height >= previousHeight) return
     const list = listRef.current
     if (!list) return
+    // The last offset is outdated when the list was taller for a moment
+    const lastOffset = list.getAbsoluteLastScrollOffset()
+    if (lastOffset + previousHeight >= Math.floor(contentHeightRef.current)) {
+      getScrollView(list)?.scrollToEnd({animated: false})
+      return
+    }
     getScrollView(list)?.scrollTo({
-      y: list.getAbsoluteLastScrollOffset() + shrunkBy,
+      y: lastOffset + previousHeight - height,
       animated: false,
     })
   }, [])
@@ -169,6 +182,7 @@ function MessagesList({
         }}
         onContentSizeChange={(width, height) => {
           props.onContentSizeChange?.(width, height)
+          contentHeightRef.current = height
           scrollToEndIfFollowing()
         }}
       />

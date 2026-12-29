@@ -37,7 +37,7 @@ import {getOtherSideRealNameOrFriendLevel} from '../../../utils/chat/getOtherSid
 import {enableHiddenFeatures} from '../../../utils/environment'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import {useTrustedFriendsText} from '../../../utils/localization/useTrustedFriendsText'
-import {isDeveloperAtom} from '../../../utils/preferences'
+import {isDeveloperAtom, tradePlanEnabledAtom} from '../../../utils/preferences'
 import useResetNavigationToMessagingScreen from '../../../utils/useResetNavigationToMessagingScreen'
 import CommonFriends from '../../CommonFriends'
 import OfferAuthorBanner from '../../OfferAuthorBanner'
@@ -253,7 +253,9 @@ export default function ChatInfoContent({
   const openExchangeDetails = useOpenExchangeDetails()
   const onAvatarPress = useOtherSideAvatarPress()
   const openCommonFriends = useOpenCommonFriends()
+  const isTradePlanEnabled = useAtomValue(tradePlanEnabledAtom)
   const showTradeChecklistAction =
+    !isTradePlanEnabled &&
     !!otherSideSupportsTradingChecklist &&
     !listingTypeIsOther &&
     !isNoteChatOrigin(chat.origin)

@@ -15,6 +15,7 @@ import bgNotifications from '../locales/bg/notifications.json'
 import bgOffers from '../locales/bg/offers.json'
 import bgSettings from '../locales/bg/settings.json'
 import bgTradeChecklist from '../locales/bg/tradeChecklist.json'
+import bgTradePlan from '../locales/bg/tradePlan.json'
 import csChat from '../locales/cs/chat.json'
 import csClubs from '../locales/cs/clubs.json'
 import csCommon from '../locales/cs/common.json'
@@ -30,6 +31,7 @@ import csNotifications from '../locales/cs/notifications.json'
 import csOffers from '../locales/cs/offers.json'
 import csSettings from '../locales/cs/settings.json'
 import csTradeChecklist from '../locales/cs/tradeChecklist.json'
+import csTradePlan from '../locales/cs/tradePlan.json'
 import deChat from '../locales/de/chat.json'
 import deClubs from '../locales/de/clubs.json'
 import deCommon from '../locales/de/common.json'
@@ -45,6 +47,7 @@ import deNotifications from '../locales/de/notifications.json'
 import deOffers from '../locales/de/offers.json'
 import deSettings from '../locales/de/settings.json'
 import deTradeChecklist from '../locales/de/tradeChecklist.json'
+import deTradePlan from '../locales/de/tradePlan.json'
 import enChat from '../locales/en/chat.json'
 import enClubs from '../locales/en/clubs.json'
 import enCommon from '../locales/en/common.json'
@@ -60,6 +63,7 @@ import enNotifications from '../locales/en/notifications.json'
 import enOffers from '../locales/en/offers.json'
 import enSettings from '../locales/en/settings.json'
 import enTradeChecklist from '../locales/en/tradeChecklist.json'
+import enTradePlan from '../locales/en/tradePlan.json'
 import esChat from '../locales/es/chat.json'
 import esClubs from '../locales/es/clubs.json'
 import esCommon from '../locales/es/common.json'
@@ -75,6 +79,7 @@ import esNotifications from '../locales/es/notifications.json'
 import esOffers from '../locales/es/offers.json'
 import esSettings from '../locales/es/settings.json'
 import esTradeChecklist from '../locales/es/tradeChecklist.json'
+import esTradePlan from '../locales/es/tradePlan.json'
 import frChat from '../locales/fr/chat.json'
 import frClubs from '../locales/fr/clubs.json'
 import frCommon from '../locales/fr/common.json'
@@ -90,6 +95,7 @@ import frNotifications from '../locales/fr/notifications.json'
 import frOffers from '../locales/fr/offers.json'
 import frSettings from '../locales/fr/settings.json'
 import frTradeChecklist from '../locales/fr/tradeChecklist.json'
+import frTradePlan from '../locales/fr/tradePlan.json'
 import itChat from '../locales/it/chat.json'
 import itClubs from '../locales/it/clubs.json'
 import itCommon from '../locales/it/common.json'
@@ -105,6 +111,7 @@ import itNotifications from '../locales/it/notifications.json'
 import itOffers from '../locales/it/offers.json'
 import itSettings from '../locales/it/settings.json'
 import itTradeChecklist from '../locales/it/tradeChecklist.json'
+import itTradePlan from '../locales/it/tradePlan.json'
 import jaChat from '../locales/ja/chat.json'
 import jaClubs from '../locales/ja/clubs.json'
 import jaCommon from '../locales/ja/common.json'
@@ -120,6 +127,7 @@ import jaNotifications from '../locales/ja/notifications.json'
 import jaOffers from '../locales/ja/offers.json'
 import jaSettings from '../locales/ja/settings.json'
 import jaTradeChecklist from '../locales/ja/tradeChecklist.json'
+import jaTradePlan from '../locales/ja/tradePlan.json'
 import nlChat from '../locales/nl/chat.json'
 import nlClubs from '../locales/nl/clubs.json'
 import nlCommon from '../locales/nl/common.json'
@@ -135,6 +143,7 @@ import nlNotifications from '../locales/nl/notifications.json'
 import nlOffers from '../locales/nl/offers.json'
 import nlSettings from '../locales/nl/settings.json'
 import nlTradeChecklist from '../locales/nl/tradeChecklist.json'
+import nlTradePlan from '../locales/nl/tradePlan.json'
 import plChat from '../locales/pl/chat.json'
 import plClubs from '../locales/pl/clubs.json'
 import plCommon from '../locales/pl/common.json'
@@ -150,6 +159,7 @@ import plNotifications from '../locales/pl/notifications.json'
 import plOffers from '../locales/pl/offers.json'
 import plSettings from '../locales/pl/settings.json'
 import plTradeChecklist from '../locales/pl/tradeChecklist.json'
+import plTradePlan from '../locales/pl/tradePlan.json'
 import ptChat from '../locales/pt/chat.json'
 import ptClubs from '../locales/pt/clubs.json'
 import ptCommon from '../locales/pt/common.json'
@@ -165,6 +175,7 @@ import ptNotifications from '../locales/pt/notifications.json'
 import ptOffers from '../locales/pt/offers.json'
 import ptSettings from '../locales/pt/settings.json'
 import ptTradeChecklist from '../locales/pt/tradeChecklist.json'
+import ptTradePlan from '../locales/pt/tradePlan.json'
 import skChat from '../locales/sk/chat.json'
 import skClubs from '../locales/sk/clubs.json'
 import skCommon from '../locales/sk/common.json'
@@ -180,6 +191,7 @@ import skNotifications from '../locales/sk/notifications.json'
 import skOffers from '../locales/sk/offers.json'
 import skSettings from '../locales/sk/settings.json'
 import skTradeChecklist from '../locales/sk/tradeChecklist.json'
+import skTradePlan from '../locales/sk/tradePlan.json'
 import swChat from '../locales/sw/chat.json'
 import swClubs from '../locales/sw/clubs.json'
 import swCommon from '../locales/sw/common.json'
@@ -195,6 +207,7 @@ import swNotifications from '../locales/sw/notifications.json'
 import swOffers from '../locales/sw/offers.json'
 import swSettings from '../locales/sw/settings.json'
 import swTradeChecklist from '../locales/sw/tradeChecklist.json'
+import swTradePlan from '../locales/sw/tradePlan.json'
 import zhChat from '../locales/zh/chat.json'
 import zhClubs from '../locales/zh/clubs.json'
 import zhCommon from '../locales/zh/common.json'
@@ -210,6 +223,7 @@ import zhNotifications from '../locales/zh/notifications.json'
 import zhOffers from '../locales/zh/offers.json'
 import zhSettings from '../locales/zh/settings.json'
 import zhTradeChecklist from '../locales/zh/tradeChecklist.json'
+import zhTradePlan from '../locales/zh/tradePlan.json'
 
 export const en = {
   flag: '🇬🇧',
@@ -229,6 +243,7 @@ export const en = {
   ...enOffers,
   ...enSettings,
   ...enTradeChecklist,
+  ...enTradePlan,
 } as const
 
 export const cs = {
@@ -249,6 +264,7 @@ export const cs = {
   ...csOffers,
   ...csSettings,
   ...csTradeChecklist,
+  ...csTradePlan,
 } as const
 
 export const de = {
@@ -269,6 +285,7 @@ export const de = {
   ...deOffers,
   ...deSettings,
   ...deTradeChecklist,
+  ...deTradePlan,
 } as const
 
 export const fr = {
@@ -289,6 +306,7 @@ export const fr = {
   ...frOffers,
   ...frSettings,
   ...frTradeChecklist,
+  ...frTradePlan,
 } as const
 
 export const it = {
@@ -309,6 +327,7 @@ export const it = {
   ...itOffers,
   ...itSettings,
   ...itTradeChecklist,
+  ...itTradePlan,
 } as const
 
 export const pt = {
@@ -329,6 +348,7 @@ export const pt = {
   ...ptOffers,
   ...ptSettings,
   ...ptTradeChecklist,
+  ...ptTradePlan,
 } as const
 
 export const pl = {
@@ -349,6 +369,7 @@ export const pl = {
   ...plOffers,
   ...plSettings,
   ...plTradeChecklist,
+  ...plTradePlan,
 } as const
 
 export const es = {
@@ -369,6 +390,7 @@ export const es = {
   ...esOffers,
   ...esSettings,
   ...esTradeChecklist,
+  ...esTradePlan,
 } as const
 
 export const sk = {
@@ -389,6 +411,7 @@ export const sk = {
   ...skOffers,
   ...skSettings,
   ...skTradeChecklist,
+  ...skTradePlan,
 } as const
 
 export const bg = {
@@ -409,6 +432,7 @@ export const bg = {
   ...bgOffers,
   ...bgSettings,
   ...bgTradeChecklist,
+  ...bgTradePlan,
 } as const
 
 export const ja = {
@@ -429,6 +453,7 @@ export const ja = {
   ...jaOffers,
   ...jaSettings,
   ...jaTradeChecklist,
+  ...jaTradePlan,
 } as const
 
 export const nl = {
@@ -449,6 +474,7 @@ export const nl = {
   ...nlOffers,
   ...nlSettings,
   ...nlTradeChecklist,
+  ...nlTradePlan,
 } as const
 
 export const sw = {
@@ -469,6 +495,7 @@ export const sw = {
   ...swOffers,
   ...swSettings,
   ...swTradeChecklist,
+  ...swTradePlan,
 } as const
 
 export const zh = {
@@ -489,6 +516,7 @@ export const zh = {
   ...zhOffers,
   ...zhSettings,
   ...zhTradeChecklist,
+  ...zhTradePlan,
 } as const
 
 export const dev = {
@@ -508,6 +536,7 @@ export const dev = {
   ...enOffers,
   ...enSettings,
   ...enTradeChecklist,
+  ...enTradePlan,
 } as const
 
 type PluralFormKey = `${string}_one` | `${string}_other`

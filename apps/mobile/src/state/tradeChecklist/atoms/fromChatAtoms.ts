@@ -12,6 +12,7 @@ import {getOtherSideData} from '../../chat/atoms/selectOtherSideDataAtom'
 import type {ChatIds, ChatWithMessages} from '../../chat/domain'
 import {dummyChatWithMessages} from '../../chat/domain'
 import {offerForChatOriginAtom} from '../../marketplace/atoms/offersState'
+import {clearTradePlanDraftActionAtom} from '../../tradePlan/atoms/draftAtoms'
 import {getLatestAmountDataMessage} from '../utils/amount'
 import {friendCheckSubject} from '../utils/friendCheck'
 import {clearUpdatesToBeSentActionAtom} from './updatesToBeSentAtom'
@@ -115,5 +116,6 @@ export const setParentChatActionAtom = atom(
     })
     set(parentChatAtomAtom, newChatAtom)
     set(clearUpdatesToBeSentActionAtom)
+    set(clearTradePlanDraftActionAtom)
   }
 )

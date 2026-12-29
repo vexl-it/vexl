@@ -4,6 +4,7 @@ import {useMolecule} from 'bunshi/react'
 import {useAtomValue} from 'jotai'
 import {type RootStackScreenProps} from '../../../navigationTypes'
 import isNoteChatOrigin from '../../../state/chat/utils/isNoteChatOrigin'
+import {tradePlanEnabledAtom} from '../../../utils/preferences'
 import {chatMolecule} from '../atoms'
 import useOpenExchangeDetails from './useOpenExchangeDetails'
 
@@ -16,6 +17,7 @@ export default function useChatHeaderRightActions(): NavigationBarAction[] {
   const chat = useAtomValue(chatAtom)
   const chatId = useAtomValue(chatIdAtom)
   const inboxKey = useAtomValue(publicKeyPemBase64Atom)
+  const isTradePlanEnabled = useAtomValue(tradePlanEnabledAtom)
   const openExchangeDetails = useOpenExchangeDetails()
 
   const exchangeDetailsAction: NavigationBarAction = {
@@ -24,7 +26,8 @@ export default function useChatHeaderRightActions(): NavigationBarAction[] {
     onPress: openExchangeDetails,
   }
 
-  if (isNoteChatOrigin(chat.origin)) return [exchangeDetailsAction]
+  if (isNoteChatOrigin(chat.origin) || isTradePlanEnabled)
+    return [exchangeDetailsAction]
 
   return [
     exchangeDetailsAction,

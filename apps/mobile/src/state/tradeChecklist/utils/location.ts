@@ -1,15 +1,43 @@
 import {type MeetingLocationChatMessage} from '@vexl-next/domain/src/general/tradeChecklist'
+import {
+  latitudeDeltaToMeters,
+  longitudeDeltaToMeters,
+} from '@vexl-next/domain/src/utility/geoCoordinates'
 import {UnixMilliseconds0} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
-import {deepEqual} from 'fast-equals'
 import {type TradeChecklistInState} from '../domain'
 
 type MeetingLocationInState = TradeChecklistInState['location']
 
-function extractLocation({data}: MeetingLocationChatMessage): {
-  latitude: number
-  longitude: number
-} {
-  return {latitude: data.latitude, longitude: data.longitude}
+type Location = Omit<MeetingLocationChatMessage, 'timestamp'>
+
+function isSamePin(a: Location, b: Location): boolean {
+  return (
+    a.data.latitude === b.data.latitude && a.data.longitude === b.data.longitude
+  )
+}
+
+function isPickedFromAreaOf(
+  pick: Location,
+  {data: {area, latitude, longitude}}: Location
+): boolean {
+  if (!pick.pickedFromArea || !area) return false
+
+  const metersNorth = latitudeDeltaToMeters(pick.data.latitude - latitude)
+  const metersEast = longitudeDeltaToMeters(
+    pick.data.longitude - longitude,
+    latitude
+  )
+  return (
+    Math.hypot(metersNorth, metersEast) <=
+    longitudeDeltaToMeters(area.radius, latitude)
+  )
+}
+
+export function isLocationAccepted(
+  suggested: Location,
+  answer: Location
+): boolean {
+  return isSamePin(suggested, answer) || isPickedFromAreaOf(answer, suggested)
 }
 
 interface LocationDataToDisplay {
@@ -27,14 +55,13 @@ export function getLatestMeetingLocationDataMessage(
   const receivedTimestamp = data.received?.timestamp ?? UnixMilliseconds0
 
   const status =
-    !sentLocationData || !receivedLocationData
-      ? 'pending'
-      : deepEqual(
-            extractLocation(sentLocationData),
-            extractLocation(receivedLocationData)
-          )
-        ? 'accepted'
-        : 'pending'
+    sentLocationData &&
+    receivedLocationData &&
+    (sentTimestamp > receivedTimestamp
+      ? isLocationAccepted(receivedLocationData, sentLocationData)
+      : isLocationAccepted(sentLocationData, receivedLocationData))
+      ? 'accepted'
+      : 'pending'
 
   if (sentTimestamp > receivedTimestamp && sentLocationData) {
     return {

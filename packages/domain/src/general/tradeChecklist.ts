@@ -1,6 +1,6 @@
 import {Either, Schema} from 'effect/index'
 import {BtcAddress} from '../utility/BtcAddress.brand'
-import {Latitude, Longitude} from '../utility/geoCoordinates'
+import {Latitude, Longitude, Radius} from '../utility/geoCoordinates'
 import {UnixMilliseconds} from '../utility/UnixMilliseconds.brand'
 import {UriString} from '../utility/UriString.brand'
 import {generateUuid} from '../utility/Uuid.brand'
@@ -159,12 +159,17 @@ export const MeetingLocationData = Schema.Struct({
     }),
   }),
   note: Schema.optional(Schema.String),
+  // Set for "anywhere around here": any place inside may be picked.
+  // Clients that do not know it show the address and the pin.
+  area: Schema.optional(Schema.Struct({name: Schema.String, radius: Radius})),
 })
 export type MeetingLocationData = typeof MeetingLocationData.Type
 
 export const MeetingLocationChatMessage = Schema.Struct({
   ...TradeChecklistMessageBase.fields,
   data: MeetingLocationData,
+  // The place was picked from the area the other side suggested
+  pickedFromArea: Schema.optional(Schema.Boolean),
 })
 export type MeetingLocationChatMessage = typeof MeetingLocationChatMessage.Type
 

@@ -23,6 +23,7 @@ import {LastMessageTime} from './LastMessageTime'
 import MessageIncompatibleItem from './MessageIncompatibleItem'
 import {OtherSideLeftVexlBot} from './OtherSideLeftVexlBot'
 import TextMessage from './TextMessage'
+import {TradePlanMessage} from './TradePlan/TradePlanMessage'
 import VexlBotMessageItem from './VexlbotMessageItem'
 import DonationPromptBubble from './VexlbotMessageItem/components/DonationPromptBubble'
 import FriendCheckPrompt from './VexlbotMessageItem/components/FriendCheckPrompt'
@@ -271,6 +272,9 @@ function MessageItem({
       </>
     )
   }
+
+  if (item.type === 'tradePlan')
+    return <TradePlanMessage messages={item.messages} />
 
   if (item.type === 'vexlBot') {
     return (

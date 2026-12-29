@@ -29,6 +29,11 @@ export type MessagesListItem =
       key: string
     }
   | {
+      type: 'tradePlan'
+      messages: readonly ChatMessageWithState[]
+      key: string
+    }
+  | {
       type: 'space'
       key: string
     }
@@ -135,7 +140,8 @@ export default function buildMessagesListData(
   messages: ChatMessageWithState[],
   hiddenMessagesIds: ChatWithMessages['hiddenMessagesIds'],
   tradeChecklist: TradeChecklistInState,
-  donationPromptAfterMessageId?: ChatMessageId
+  donationPromptAfterMessageId?: ChatMessageId,
+  showsTradePlan = false
 ): MessagesListItem[] {
   const visibleMessages = pipe(
     messages,
@@ -170,7 +176,47 @@ export default function buildMessagesListData(
     insertAfterMessage(
       Option.fromNullable(donationPromptAfterMessageId),
       DONATION_PROMPT
-    )
+    ),
+    (items) => (showsTradePlan ? groupTradePlanUpdates(items) : items)
+  )
+}
+
+function isTradePlanUpdate({message, state}: ChatMessageWithState): boolean {
+  if (state !== 'sent' && state !== 'received') return false
+  const update =
+    message.messageType === 'TRADE_CHECKLIST_UPDATE'
+      ? message.tradeChecklistUpdate
+      : undefined
+  return (
+    !!update?.dateAndTime ||
+    !!update?.location ||
+    !!update?.amount ||
+    !!update?.network
+  )
+}
+
+/** A plan is sent as one message per item, in the chat it reads as one. */
+function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
+  return Array.reduce(
+    items,
+    Array.empty<MessagesListItem>(),
+    (result, item) => {
+      if (item.type !== 'message' || !isTradePlanUpdate(item.message))
+        return Array.append(result, item)
+
+      const previous = result.at(-1)
+      return previous?.type === 'tradePlan' &&
+        previous.messages[0]?.state === item.message.state
+        ? [
+            ...result.slice(0, -1),
+            {...previous, messages: [...previous.messages, item.message]},
+          ]
+        : Array.append(result, {
+            type: 'tradePlan',
+            key: item.key,
+            messages: [item.message],
+          })
+    }
   )
 }
 

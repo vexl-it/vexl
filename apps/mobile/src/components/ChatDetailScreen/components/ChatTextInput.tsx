@@ -16,7 +16,7 @@ import {
 } from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array} from 'effect'
-import {useAtom, useSetAtom, useStore} from 'jotai'
+import {useAtom, useAtomValue, useSetAtom, useStore} from 'jotai'
 import truncate from 'just-truncate'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
 import {
@@ -33,6 +33,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import {useTheme} from 'tamagui'
 import {useSessionAssumeLoggedIn} from '../../../state/session'
+import {openPadAtom} from '../../../state/tradePlan/atoms/draftAtoms'
 import {version} from '../../../utils/environment'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import {checkNotificationPermissionsAndAskIfPossibleTEActionAtom} from '../../../utils/notifications/checkAndAskForPermissionsActionAtom'
@@ -41,6 +42,8 @@ import {chatMolecule, MAX_SELECTED_IMAGES} from '../atoms'
 import ChatImage from './ChatImage'
 import {CHAT_INPUT_NATIVE_ID} from './MessagesList'
 import SelectedImagesTray from './SelectedImagesTray'
+import {tradePlanMolecule} from './TradePlan/molecule'
+import {TradePlanPanel} from './TradePlan/TradePlanPanel'
 import {usePeriodicTypingIndication} from './usePeriodicTypingIndication'
 
 const iosAutocorrectCommitDelayMs = 50
@@ -72,6 +75,17 @@ function ChatTextInput(): React.ReactElement | null {
   const checkNotificationsAndAskIfPossible = useSetAtom(
     checkNotificationPermissionsAndAskIfPossibleTEActionAtom
   )
+
+  const {isActiveAtom, setTypedTextActionAtom} = useMolecule(tradePlanMolecule)
+  const isTradePlanActive = useAtomValue(isActiveAtom)
+  const openPad = useAtomValue(openPadAtom)
+  const setOpenPad = useSetAtom(openPadAtom)
+  const setTypedText = useSetAtom(setTypedTextActionAtom)
+  const [isFocused, setIsFocused] = useState(false)
+
+  useEffect(() => {
+    setTypedText(value)
+  }, [setTypedText, value])
 
   usePeriodicTypingIndication(!!value.trim())
   const hasDraft =
@@ -228,6 +242,12 @@ function ChatTextInput(): React.ReactElement | null {
 
   return (
     <YStack>
+      {isTradePlanActive ? (
+        <TradePlanPanel
+          isInputFocused={isFocused}
+          sendTypedText={sendDraftImmediately}
+        />
+      ) : null}
       {!!replyToMessage && (
         <Animated.View
           entering={SlideInDown.duration(180)}
@@ -281,6 +301,7 @@ function ChatTextInput(): React.ReactElement | null {
         backgroundColor="$backgroundSecondary"
         gap="$3"
         alignItems="flex-end"
+        display={openPad && !hasDraft ? 'none' : 'flex'}
       >
         <YStack
           flex={1}
@@ -314,6 +335,13 @@ function ChatTextInput(): React.ReactElement | null {
                 multiline
                 value={value}
                 onChangeText={handleChangeText}
+                onFocus={() => {
+                  setIsFocused(true)
+                  setOpenPad(undefined)
+                }}
+                onBlur={() => {
+                  setIsFocused(false)
+                }}
                 style={inputStyles}
                 placeholder={t('messages.typeSomething')}
                 placeholderTextColor={theme.foregroundTertiary.get()}

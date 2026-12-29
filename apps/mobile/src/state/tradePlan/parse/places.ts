@@ -103,5 +103,7 @@ export function takePlace(
       .filter(({pattern}) => matches(pattern, match[0]))
       .map(({id}) => id)
   })
-  return ids.every((id) => id === ids[0]) ? ids[0] : undefined
+  if (ids.every((id) => id === ids[0])) return ids[0]
+  sentence.isPartlyUsed = true
+  return undefined
 }

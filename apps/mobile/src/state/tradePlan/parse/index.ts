@@ -78,12 +78,8 @@ export function parsePlan(text: string, context: PlanContext): ParsedPlan {
   )
   const sentence: Sentence = {rest: folded, covered: 0}
   const placeId = takePlace(sentence, places)
-  const hasPlace = placeId !== undefined
-  const coveredByPlaces = sentence.covered
   const amount = takeAmount(sentence, currency, languages, codes.join(' '))
-  const isUnclear =
-    (!hasPlace && coveredByPlaces > 0) ||
-    (!amount && sentence.covered > coveredByPlaces)
+  const hasPlace = placeId !== undefined
 
   const calendar = createCalendar(now)
   const readings = Array.map(languages, (language) =>
@@ -107,6 +103,7 @@ export function parsePlan(text: string, context: PlanContext): ParsedPlan {
     unsure = false,
     covered = sentence.covered,
     rest = sentence.rest,
+    isPartlyUsed = sentence.isPartlyUsed,
   } = best ?? {}
   // A place inside of a longer sentence is small talk, on its own an answer.
   const isAnswer =
@@ -121,6 +118,7 @@ export function parsePlan(text: string, context: PlanContext): ParsedPlan {
     ...(hasPlace && isAnswer && {placeId}),
     ...(amount && {amount}),
     unsure,
-    ...(isAnswer && (isUnclear || /[\p{L}\d]/u.test(rest)) && {saysMore: true}),
+    ...(isAnswer &&
+      (isPartlyUsed || /[\p{L}\d]/u.test(rest)) && {saysMore: true}),
   }
 }

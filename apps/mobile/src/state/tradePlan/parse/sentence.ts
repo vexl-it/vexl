@@ -8,6 +8,8 @@ export interface Sentence {
   rest: string
   /** How many characters were understood. */
   covered: number
+  /** Something was read, but the plan has no room for it. */
+  isPartlyUsed?: boolean
 }
 
 function blank(sentence: Sentence, start: number, length: number): void {

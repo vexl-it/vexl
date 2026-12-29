@@ -244,16 +244,19 @@ export function takeAmount(
     const money = readMoney(match, text, rules)
     if (!money) return
     takeMatch(sentence, match)
-    if (money !== 'other') found.push(money)
+    if (money === 'other') sentence.isPartlyUsed = true
+    else found.push(money)
   })
 
   const [money] = found
-  if (money?.value === undefined) return undefined
+  if (!money) return undefined
+  const {unit, value} = money
   const isOneAmount = found.every(
-    ({unit, value}) => unit === money.unit && value === money.value
+    (other) => other.unit === unit && other.value === value
   )
-  const premium = readPremium(sentence, rules)
-  return isOneAmount && premium
-    ? {unit: money.unit, value: money.value, ...premium}
-    : undefined
+  const premium = value === undefined ? undefined : readPremium(sentence, rules)
+  if (value !== undefined && isOneAmount && premium)
+    return {unit, value, ...premium}
+  sentence.isPartlyUsed = true
+  return undefined
 }

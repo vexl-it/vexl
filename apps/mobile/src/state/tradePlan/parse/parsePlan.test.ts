@@ -354,6 +354,7 @@ it.each([
   ['tomorrow 5pm, 777 123 456', 'en', true],
   ['tomorrow 5pm, 4000-6000 Kč', 'en', true],
   ['tomorrow 5pm, 200 EUR', 'en', true],
+  ['tomorrow 5pm, 5000 Kč (200 EUR)', 'en', true],
   ['tomorrow 5pm, Letka/Karlovo náměstí', 'en', true],
 ])('knows whether "%s" says more than a plan', (text, language, saysMore) => {
   const plan = parsePlan(text, {...defaultContext, languages: [language]})

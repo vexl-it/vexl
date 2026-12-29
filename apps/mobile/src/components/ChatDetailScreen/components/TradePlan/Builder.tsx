@@ -111,9 +111,8 @@ export function Builder({
     where: '',
     amount: t('tradePlan.askAmount'),
   }[openTerm ?? 'when']
-  const hasDays = !!draft.days?.length
   const isSaid = {
-    when: hasDays || !!draft.time || isUnsure,
+    when: !!draft.days?.length || !!draft.time || isUnsure,
     where: !!draft.where,
     amount: !!draft.amount,
   }
@@ -125,28 +124,39 @@ export function Builder({
       (!hasValues(offered) && blankTerms.includes(term))
   )
 
+  // Days and hours that are over do not leave with the others
+  const sentTimes = slotsOf(draftOptions(draft, voice.now) ?? [])
+
   const sayWhen = (): {value: string; detail?: string} => {
-    // Days and hours that are over do not leave with the others
-    const sent = slotsOf(draftOptions(draft, voice.now) ?? [])
-    const sentDays = pipe(
-      sent,
-      Array.map(({from}) => dayOf(from)),
-      Array.dedupe
-    )
     const [sentTime, ...otherTimes] = pipe(
-      sent,
+      sentTimes,
       Array.map(timeOfDayOf),
       Array.dedupeWith(deepEqual)
     )
-    const picked = sentDays.length > 0 ? sentDays : (draft.days ?? [])
-    const days = picked.length > 0 ? daysLabel(picked, voice) : undefined
-    const said = otherTimes.length > 0 ? draft.time : (sentTime ?? draft.time)
-    const time = said && timeLabel(said, voice)
-    if (days && time) return {value: t('tradePlan.whenLabel', {days, time})}
-    if (days)
-      return {value: days, detail: capitalize(t('tradePlan.blank.time'), voice)}
-    if (time)
-      return {value: time, detail: capitalize(t('tradePlan.blank.days'), voice)}
+    if (sentTime) {
+      const time = otherTimes.length > 0 ? draft.time : undefined
+      const days = pipe(
+        sentTimes,
+        Array.map(({from}) => dayOf(from)),
+        Array.dedupe
+      )
+      return {
+        value: t('tradePlan.whenLabel', {
+          days: daysLabel(days, voice),
+          time: timeLabel(time ?? sentTime, voice),
+        }),
+      }
+    }
+    if (draft.days?.length)
+      return {
+        value: daysLabel(draft.days, voice),
+        detail: capitalize(t('tradePlan.blank.time'), voice),
+      }
+    if (draft.time)
+      return {
+        value: timeLabel(draft.time, voice),
+        detail: capitalize(t('tradePlan.blank.days'), voice),
+      }
     return {value: names.when}
   }
   const say = (term: TermKey): {value: string; detail?: string} => {
@@ -186,7 +196,7 @@ export function Builder({
             <PlanRow
               value={capitalize(value, voice)}
               detail={detail}
-              isSet={term === 'when' ? hasDays && !!draft.time : isSaid[term]}
+              isSet={term === 'when' ? sentTimes.length > 0 : isSaid[term]}
               isExpanded={term === openTerm}
               note={
                 hasValues(agreeing) && hasValues(insteadOf)

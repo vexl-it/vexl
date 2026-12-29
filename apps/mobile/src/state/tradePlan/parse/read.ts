@@ -16,6 +16,7 @@ export interface Reading {
   readonly isPast: boolean
   readonly covered: number
   readonly rest: string
+  readonly isPartlyUsed: boolean
 }
 
 /** "Today at 9" at ten o'clock was hardly meant. */
@@ -49,6 +50,7 @@ export function read(
     isPast,
     covered: source.covered,
     rest: source.rest,
+    isPartlyUsed: !!source.isPartlyUsed,
   }
   if (!knowsWords && !/\d/.test(text)) return nothing
 
@@ -78,5 +80,6 @@ export function read(
     isPast,
     covered: sentence.covered,
     rest: sentence.rest,
+    isPartlyUsed: !!source.isPartlyUsed || clock.isUnclear || isDayMissing,
   }
 }

@@ -196,6 +196,7 @@ export function Answer({
               f={1}
               ai="center"
               pl="$5"
+              py="$3"
               minHeight="$9.5"
               {...(openQuestion
                 ? {
@@ -347,6 +348,7 @@ export function AnswerButtons({
         <Button
           f={1}
           size="medium"
+          height="$11"
           variant="secondary"
           numberOfLines={2}
           onPress={onKeep}
@@ -357,7 +359,8 @@ export function AnswerButtons({
       {isReady ? (
         <Button
           f={1}
-          {...(isChange ? {size: 'medium'} : {height: '$11'})}
+          size={isChange ? 'medium' : 'large'}
+          height="$11"
           numberOfLines={2}
           onPress={onSend}
         >

@@ -1,12 +1,11 @@
 import {type AmountData} from '@vexl-next/domain/src/general/tradeChecklist'
-import {Map, MathCalculate, Typography, YStack} from '@vexl-next/ui'
+import {Map, MathCalculate, YStack} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
 import React, {useRef} from 'react'
 import {type ScrollView} from 'react-native'
 import {
-  amountDetail,
   capitalize,
   cashLabel,
   dayLabel,
@@ -206,42 +205,35 @@ export function AmountPad(): React.ReactElement {
     amount && !Array.some(choices, isPicked) ? [...choices, amount] : choices
 
   return (
-    <YStack gap="$3">
-      <ChipWrap>
-        {Array.map(shown, (choice) => {
-          const isSelected = isPicked(choice)
-          return (
-            <PlanChip
-              key={`${choice.fiatAmount}-${choice.feeAmount}`}
-              label={cashLabel(choice, voice)}
-              selected={isSelected}
-              onPress={() => {
-                if (!isSelected) {
-                  patchDraft('amount', {amount: choice})
-                  openNextPad()
-                } else if (offered.amount && !isTyping) {
-                  patchDraft('amount', {amount: undefined})
-                } else {
-                  leaveOut('amount')
-                }
-              }}
-            />
-          )
-        })}
-        <PlanChip
-          icon={MathCalculate}
-          label={voice.t('tradePlan.otherAmount')}
-          onPress={() => {
-            openCalculator(amount ?? offered.amount ?? agreed)
-          }}
-        />
-      </ChipWrap>
-      {amount ? (
-        <Typography variant="description" color="$foregroundSecondary" px="$5">
-          {amountDetail(amount, voice)}
-        </Typography>
-      ) : null}
-    </YStack>
+    <ChipWrap>
+      {Array.map(shown, (choice) => {
+        const isSelected = isPicked(choice)
+        return (
+          <PlanChip
+            key={`${choice.fiatAmount}-${choice.feeAmount}`}
+            label={cashLabel(choice, voice)}
+            selected={isSelected}
+            onPress={() => {
+              if (!isSelected) {
+                patchDraft('amount', {amount: choice})
+                openNextPad()
+              } else if (offered.amount && !isTyping) {
+                patchDraft('amount', {amount: undefined})
+              } else {
+                leaveOut('amount')
+              }
+            }}
+          />
+        )
+      })}
+      <PlanChip
+        icon={MathCalculate}
+        label={voice.t('tradePlan.otherAmount')}
+        onPress={() => {
+          openCalculator(amount ?? offered.amount ?? agreed)
+        }}
+      />
+    </ChipWrap>
   )
 }
 

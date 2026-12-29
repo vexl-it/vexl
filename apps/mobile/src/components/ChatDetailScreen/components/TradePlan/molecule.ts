@@ -380,6 +380,9 @@ export const tradePlanMolecule = molecule((getMolecule) => {
 
   const isOverviewOpenAtom = atom(false)
 
+  /** While writing, the panel makes room for the keyboard. */
+  const isInputFocusedAtom = atom(false)
+
   const setTypedTextActionAtom = atom(null, (get, set, text: string) => {
     const before = get(typedAtom).draft
     set(typedTextAtom, text)
@@ -477,6 +480,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     isAnswerHiddenAtom,
     isChatAboutTradeAtom,
     isInPersonAtom,
+    isInputFocusedAtom,
     isNetworkMissingAtom,
     isOverviewOpenAtom,
     isPlainTextAtom,

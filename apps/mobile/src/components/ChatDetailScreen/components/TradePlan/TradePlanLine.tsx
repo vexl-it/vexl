@@ -38,6 +38,7 @@ export function useIsPlanStarted(): boolean {
 export function TradePlanLine(): React.ReactElement {
   const {
     isAnswerHiddenAtom,
+    isInputFocusedAtom,
     isOverviewOpenAtom,
     planAtom,
     termsAtom,
@@ -48,6 +49,7 @@ export function TradePlanLine(): React.ReactElement {
   const voice = useAtomValue(voiceAtom)
   const [isAnswerHidden, setIsAnswerHidden] = useAtom(isAnswerHiddenAtom)
   const [isOverviewOpen, setIsOverviewOpen] = useAtom(isOverviewOpenAtom)
+  const isInputFocused = useAtomValue(isInputFocusedAtom)
   const theme = useTheme()
   const {t} = voice
 
@@ -90,7 +92,8 @@ export function TradePlanLine(): React.ReactElement {
             ),
           ] as const)
   const Icon = STATUS_ICONS[mark]
-  const isOpen = isMyTurn ? !isAnswerHidden : isOverviewOpen
+  const isOpen =
+    !isInputFocused && (isMyTurn ? !isAnswerHidden : isOverviewOpen)
   const Chevron = isOpen ? ChevronDown : ChevronRight
 
   const values = Array.map(terms, (term) => {
@@ -138,8 +141,8 @@ export function TradePlanLine(): React.ReactElement {
       pressStyle={{opacity: 0.7}}
       onPress={() => {
         Keyboard.dismiss()
-        if (isMyTurn) setIsAnswerHidden(!isAnswerHidden)
-        else setIsOverviewOpen(!isOverviewOpen)
+        if (isMyTurn) setIsAnswerHidden(isOpen)
+        else setIsOverviewOpen(!isOpen)
       }}
     >
       <YStack f={1} gap="$2">

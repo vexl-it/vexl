@@ -185,7 +185,8 @@ function changeOf<A, S>(
 ): Change | undefined {
   if (before === after) return undefined
   if (after.open) return 'suggested'
-  return deepEqual(before.agreed, after.agreed) ? 'kept' : 'agreed'
+  if (!deepEqual(before.agreed, after.agreed)) return 'agreed'
+  return before.open ? 'kept' : undefined
 }
 
 function applyUpdate(

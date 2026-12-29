@@ -1,3 +1,4 @@
+import {type AmountData} from '@vexl-next/domain/src/general/tradeChecklist'
 import {Map, MathCalculate, Typography, YStack} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array} from 'effect'
@@ -196,17 +197,20 @@ export function AmountPad(): React.ReactElement {
   const leaveOut = useSetAtom(leaveOutActionAtom)
   const openNextPad = useSetAtom(openNextPadActionAtom)
   const {openCalculator} = usePlanPickers()
+  const isPicked = (choice: AmountData): boolean =>
+    choice.fiatAmount === amount?.fiatAmount &&
+    choice.feeAmount === amount?.feeAmount
+  const shown =
+    amount && !Array.some(choices, isPicked) ? [...choices, amount] : choices
 
   return (
     <YStack gap="$3">
       <ChipWrap>
-        {Array.map(choices, (choice) => {
-          const isSelected =
-            choice.fiatAmount === amount?.fiatAmount &&
-            choice.feeAmount === amount?.feeAmount
+        {Array.map(shown, (choice) => {
+          const isSelected = isPicked(choice)
           return (
             <PlanChip
-              key={choice.fiatAmount}
+              key={`${choice.fiatAmount}-${choice.feeAmount}`}
               label={cashLabel(choice, voice)}
               selected={isSelected}
               onPress={() => {

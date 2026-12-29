@@ -79,15 +79,19 @@ function ChatTextInput(): React.ReactElement | null {
     checkNotificationPermissionsAndAskIfPossibleTEActionAtom
   )
 
-  const {isActiveAtom, isTypedPlanReadyAtom, setTypedTextActionAtom} =
-    useMolecule(tradePlanMolecule)
+  const {
+    isActiveAtom,
+    isInputFocusedAtom,
+    isTypedPlanReadyAtom,
+    setTypedTextActionAtom,
+  } = useMolecule(tradePlanMolecule)
   const isTradePlanActive = useAtomValue(isActiveAtom)
   const isTypedPlanReady = useAtomValue(isTypedPlanReadyAtom)
   const openPad = useAtomValue(openPadAtom)
   const setOpenPad = useSetAtom(openPadAtom)
   const setTypedText = useSetAtom(setTypedTextActionAtom)
   const clearTradePlanDraft = useSetAtom(clearTradePlanDraftActionAtom)
-  const [isFocused, setIsFocused] = useState(false)
+  const setIsFocused = useSetAtom(isInputFocusedAtom)
 
   useEffect(() => {
     setTypedText(value)
@@ -253,7 +257,6 @@ function ChatTextInput(): React.ReactElement | null {
     <YStack>
       {isTradePlanActive ? (
         <TradePlanPanel
-          isInputFocused={isFocused}
           onSent={(areWordsOutdated) => {
             const text = latestValueRef.current
             clearTextInput()

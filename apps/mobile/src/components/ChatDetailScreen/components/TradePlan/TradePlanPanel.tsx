@@ -45,10 +45,8 @@ function PanelScroll({
 
 /** Sits on the message box and always shows only the one thing that is next. */
 export function TradePlanPanel({
-  isInputFocused,
   onSent,
 }: {
-  readonly isInputFocused: boolean
   /** The plan came from the typed words, which are not sent yet. */
   readonly onSent: (areWordsOutdated: boolean) => void
 }): React.ReactElement | null {
@@ -57,6 +55,7 @@ export function TradePlanPanel({
     blankTermsAtom,
     draftAtom,
     isAnswerHiddenAtom,
+    isInputFocusedAtom,
     isNetworkMissingAtom,
     isOverviewOpenAtom,
     isSettledAtom,
@@ -71,6 +70,7 @@ export function TradePlanPanel({
   const blankTerms = useAtomValue(blankTermsAtom)
   const draft = useAtomValue(draftAtom)
   const [isAnswerHidden, setIsAnswerHidden] = useAtom(isAnswerHiddenAtom)
+  const isInputFocused = useAtomValue(isInputFocusedAtom)
   const [isOverviewOpen, setIsOverviewOpen] = useAtom(isOverviewOpenAtom)
   const isSettled = useAtomValue(isSettledAtom)
   const wasSettledRef = useRef(isSettled)

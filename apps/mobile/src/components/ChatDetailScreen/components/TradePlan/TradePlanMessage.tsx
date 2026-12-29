@@ -53,10 +53,8 @@ export function TradePlanMessage({
   const suggested = merged('suggested')
   const agreed = merged('agreed')
   const kept = merged('kept')
-  const network = Array.last(
-    Array.filterMap(events, (event) =>
-      Option.fromNullable(event.network?.btcNetwork)
-    )
+  const network = Array.findFirst(events, (event) =>
+    Option.fromNullable(event.network?.btcNetwork)
   ).pipe(Option.getOrUndefined)
   const SuggestedIcon =
     TERM_ICONS[suggested.when ? 'when' : suggested.where ? 'where' : 'amount']

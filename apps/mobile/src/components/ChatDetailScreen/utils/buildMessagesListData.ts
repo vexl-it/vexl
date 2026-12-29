@@ -195,6 +195,13 @@ function isTradePlanUpdate({message, state}: ChatMessageWithState): boolean {
   )
 }
 
+function wereSentTogether(
+  a: ChatMessageWithState,
+  b: ChatMessageWithState
+): boolean {
+  return a.state === b.state && Math.abs(a.message.time - b.message.time) < 1000
+}
+
 /** A plan is sent as one message per item, in the chat it reads as one. */
 function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
   return Array.reduce(
@@ -206,7 +213,8 @@ function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
 
       const previous = result.at(-1)
       return previous?.type === 'tradePlan' &&
-        previous.messages[0]?.state === item.message.state
+        previous.messages[0] &&
+        wereSentTogether(previous.messages[0], item.message)
         ? [
             ...result.slice(0, -1),
             {...previous, messages: [...previous.messages, item.message]},

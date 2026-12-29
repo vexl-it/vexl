@@ -133,6 +133,7 @@ function MessagesList({
       isEndVisibleRef.current ||
       lastOffset + previousHeight >= Math.floor(contentHeightRef.current)
     ) {
+      isFollowingEndRef.current = true
       getScrollView(list)?.scrollToEnd({animated: false})
       return
     }

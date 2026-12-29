@@ -4,6 +4,9 @@ import {Array, Order, pipe, Schema} from 'effect'
 import {DateTime} from 'luxon'
 
 const HOUR = 60 * 60 * 1000
+/** A whole day when the clocks go back. */
+const LONGEST_RANGE = 25 * HOUR
+const LATEST_TIME = DateTime.utc(9999).toMillis()
 const PICK_STEP_MINUTES = 30
 
 const toUnixMilliseconds = Schema.decodeSync(UnixMilliseconds)
@@ -38,14 +41,25 @@ export function timeOfDayOf({from, to}: Slot): TimeOfDay {
   return {from: minutes(from), to: minutes(to)}
 }
 
-/** `minutes` can be 24:00, which is midnight of the next day. */
+/** `minutes` can be 24:00 or more, which is in the next day. */
 export function momentOf(day: Day, minutes: number): UnixMilliseconds {
-  const date = DateTime.fromISO(day).plus({days: minutes >= 24 * 60 ? 1 : 0})
+  const date = DateTime.fromISO(day).plus({
+    days: Math.floor(minutes / (24 * 60)),
+  })
   return toUnixMilliseconds(
     date
       .set({hour: Math.floor(minutes / 60) % 24, minute: minutes % 60})
       .toMillis()
   )
+}
+
+/** The opposite of `momentOf`: midnight that ends the day is 24:00. */
+export function exactTimeOn(day: Day, moment: UnixMilliseconds): TimeOfDay {
+  const {days} = DateTime.fromMillis(moment)
+    .startOf('day')
+    .diff(DateTime.fromISO(day), 'days')
+  const minutes = days * 24 * 60 + timeOfDayOf({from: moment, to: moment}).from
+  return {from: minutes, to: minutes}
 }
 
 export function daysFrom(now: number, count: number): readonly Day[] {
@@ -72,6 +86,28 @@ export function slotsOf(
     options,
     Array.map(({from, to}): Slot => ({from: haveRanges ? from : to, to})),
     Array.sort(Order.mapInput(Order.number, ({from}: Slot) => from))
+  )
+}
+
+/** The other phone can send anything, but only these can be shown and picked. */
+export function possibleOptions(
+  options: readonly AvailableDateTimeOption[]
+): readonly AvailableDateTimeOption[] {
+  return Array.filter(
+    options,
+    ({from, to}) =>
+      from <= to && to - from <= LONGEST_RANGE && to <= LATEST_TIME
+  )
+}
+
+/** Exact times count only as they are, not the hour they came with. */
+export function isInside(
+  time: UnixMilliseconds,
+  options: readonly AvailableDateTimeOption[]
+): boolean {
+  return Array.some(
+    slotsOf(options),
+    ({from, to}) => from <= time && time <= to
   )
 }
 

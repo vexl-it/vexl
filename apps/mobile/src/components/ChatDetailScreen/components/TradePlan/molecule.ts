@@ -11,6 +11,7 @@ import {atom} from 'jotai'
 import allChatsAtom from '../../../../state/chat/atoms/allChatsAtom'
 import isNoteChatOrigin from '../../../../state/chat/utils/isNoteChatOrigin'
 import {createMaxAmountForCurrencyAtom} from '../../../../state/currentBtcPriceAtoms'
+import {parentChatAtomAtom} from '../../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {
   amountAtLivePrice,
   amountsToOffer,
@@ -409,12 +410,15 @@ export const tradePlanMolecule = molecule((getMolecule) => {
 
   const sendUpdateActionAtom = atom(
     null,
-    (_get, set, update: TradeChecklistUpdate) =>
-      set(sendTradeChecklistUpdateActionAtom, update).pipe(
+    (get, set, update: TradeChecklistUpdate) => {
+      const parentChatAtom = get(parentChatAtomAtom)
+      return set(sendTradeChecklistUpdateActionAtom, update).pipe(
         Effect.tap((sent) => {
-          if (sent) set(clearTradePlanDraftActionAtom)
+          if (sent && get(parentChatAtomAtom) === parentChatAtom)
+            set(clearTradePlanDraftActionAtom)
         })
       )
+    }
   )
 
   const sendReplyActionAtom = atom(null, (get, set) =>

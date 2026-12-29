@@ -37,6 +37,8 @@ export function isLocationAccepted(
   suggested: Location,
   answer: Location
 ): boolean {
+  // Repeating an area does not say where in it to meet
+  if (suggested.data.area && answer.data.area) return false
   return isSamePin(suggested, answer) || isPickedFromAreaOf(answer, suggested)
 }
 

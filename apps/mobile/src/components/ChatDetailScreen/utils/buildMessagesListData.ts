@@ -204,28 +204,24 @@ function wereSentTogether(
 
 /** A plan is sent as one message per item, in the chat it reads as one. */
 function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
-  return Array.reduce(
-    items,
-    Array.empty<MessagesListItem>(),
-    (result, item) => {
-      if (item.type !== 'message' || !isTradePlanUpdate(item.message))
-        return Array.append(result, item)
-
-      const previous = result.at(-1)
-      return previous?.type === 'tradePlan' &&
-        previous.messages[0] &&
-        wereSentTogether(previous.messages[0], item.message)
-        ? [
-            ...result.slice(0, -1),
-            {...previous, messages: [...previous.messages, item.message]},
-          ]
-        : Array.append(result, {
-            type: 'tradePlan',
-            key: item.key,
-            messages: [item.message],
-          })
-    }
-  )
+  const result: MessagesListItem[] = []
+  for (const item of items) {
+    const previous = result.at(-1)
+    if (item.type !== 'message' || !isTradePlanUpdate(item.message))
+      result.push(item)
+    else if (
+      previous?.type === 'tradePlan' &&
+      previous.messages[0] &&
+      wereSentTogether(previous.messages[0], item.message)
+    )
+      result[result.length - 1] = {
+        ...previous,
+        messages: [...previous.messages, item.message],
+      }
+    else
+      result.push({type: 'tradePlan', key: item.key, messages: [item.message]})
+  }
+  return result
 }
 
 const insertAfterMessage =

@@ -16,7 +16,7 @@ import {
   type ChatTransientMessageId,
 } from '../chat/domain'
 import {isLocationAccepted} from '../tradeChecklist/utils/location'
-import {exactOption, exactTimeOf} from './times'
+import {exactOption, exactTimeOf, isInside, possibleOptions} from './times'
 
 export type Side = 'me' | 'them'
 export type TermKey = 'when' | 'where' | 'amount'
@@ -126,16 +126,20 @@ export function isPlaceKept(
 function whenAfter(
   term: WhenTerm,
   by: Side,
-  {picks, suggestions}: DateTimeChatMessage,
+  {
+    picks,
+    suggestions,
+  }: {
+    readonly picks?: DateTimeChatMessage['picks']
+    readonly suggestions: readonly AvailableDateTimeOption[]
+  },
   offered: readonly AvailableDateTimeOption[] | undefined
 ): WhenTerm {
-  if (picks) {
-    const wasOffered = offered?.some(
-      ({from, to}) => from <= picks.dateTime && picks.dateTime <= to
-    )
-    return wasOffered ? {agreed: picks.dateTime} : term
-  }
-  if (!suggestions || suggestions.length === 0) return term
+  if (picks)
+    return isInside(picks.dateTime, offered ?? [])
+      ? {agreed: picks.dateTime}
+      : term
+  if (suggestions.length === 0) return term
   if (term.agreed !== undefined && exactTimeOf(suggestions) === term.agreed)
     return {agreed: term.agreed}
   return {...term, open: {by, value: suggestions}}
@@ -199,9 +203,13 @@ function applyUpdate(
   update: TradeChecklistUpdate
 ): FoldState & {readonly event: PlanEvent} {
   const offered = last[by === 'me' ? 'them' : 'me']
+  const dateAndTime = update.dateAndTime && {
+    ...update.dateAndTime,
+    suggestions: possibleOptions(update.dateAndTime.suggestions ?? []),
+  }
   const next: TradePlan = {
-    when: update.dateAndTime
-      ? whenAfter(plan.when, by, update.dateAndTime, offered.when)
+    when: dateAndTime
+      ? whenAfter(plan.when, by, dateAndTime, offered.when)
       : plan.when,
     where: update.location
       ? whereAfter(plan.where, by, update.location, offered.where)
@@ -234,9 +242,7 @@ function applyUpdate(
     last: {
       ...last,
       [by]: {
-        when: update.dateAndTime
-          ? update.dateAndTime.suggestions
-          : last[by].when,
+        when: dateAndTime ? dateAndTime.suggestions : last[by].when,
         where: update.location ?? last[by].where,
         amount: update.amount ?? last[by].amount,
       },

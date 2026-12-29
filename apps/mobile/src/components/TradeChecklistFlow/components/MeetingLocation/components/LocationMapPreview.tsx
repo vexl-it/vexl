@@ -1,4 +1,5 @@
 import {Button, ChevronLeft, IconButton, Typography} from '@vexl-next/ui'
+import {Struct} from 'effect'
 import {LinearGradient} from 'expo-linear-gradient'
 import {useSetAtom} from 'jotai'
 import React from 'react'
@@ -28,7 +29,8 @@ export default function LocationMapPreview({
     (isReadOnly ? '' : `${t('tradeChecklist.location.addNote')}...`)
 
   function submit(): void {
-    stageLocation(selectedLocation)
+    // Accepting an area here agrees on the pin in the middle of it
+    stageLocation(Struct.omit(selectedLocation, 'area'))
     tradeChecklistExitNavigation()
   }
 

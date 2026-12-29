@@ -10,6 +10,7 @@ import {isLocationAccepted} from '../tradeChecklist/utils/location'
 import {
   isPlaceKept,
   isSameAmount,
+  isSamePlace,
   type PlanValues,
   type TermKey,
   type TradePlan,
@@ -17,6 +18,7 @@ import {
 import {
   exactOption,
   exactTimeOf,
+  isInside,
   toOptions,
   upcomingOptions,
   type Day,
@@ -79,25 +81,17 @@ export function isTaken({leftOut}: Draft, key: TermKey): boolean {
   return !leftOut?.includes(key)
 }
 
-/**
- * At a live price the bitcoin or the cash moves all the time, so repeating one
- * of them means the same amount.
- */
+/** At a live price the bitcoin moves all the time, the cash is what counts. */
 function meansSameAmount(a: AmountData, b: AmountData): boolean {
   if (a.tradePriceType !== 'live' || b.tradePriceType !== 'live')
     return isSameAmount(a, b)
   return (
     a.currency === b.currency &&
     (a.feeAmount ?? 0) === (b.feeAmount ?? 0) &&
-    (a.btcAmount === b.btcAmount || a.fiatAmount === b.fiatAmount)
+    (a.fiatAmount === undefined
+      ? a.btcAmount === b.btcAmount
+      : a.fiatAmount === b.fiatAmount)
   )
-}
-
-function isInside(
-  time: UnixMilliseconds,
-  options: readonly AvailableDateTimeOption[]
-): boolean {
-  return Array.some(options, ({from, to}) => from <= time && time <= to)
 }
 
 export function composeReply({
@@ -144,9 +138,11 @@ export function composeReply({
     )
   const repeatsWhere =
     !!where &&
-    !plan.where.open &&
-    !!plan.where.agreed &&
-    isPlaceKept(plan.where.agreed.data, where)
+    (offered.where
+      ? isSamePlace(offered.where, where)
+      : !plan.where.open &&
+        !!plan.where.agreed &&
+        isPlaceKept(plan.where.agreed.data, where))
 
   const amount = draft.amount ?? (takes('amount') ? offered.amount : undefined)
   const agreesAmount =
@@ -161,7 +157,8 @@ export function composeReply({
     agreeing: {
       when: agreesWhen ? when : undefined,
       where: agreesWhere ? where : undefined,
-      amount: agreesAmount ? amount : undefined,
+      // Accepting has to repeat their amount exactly, older apps compare all of it
+      amount: agreesAmount ? offered.amount : undefined,
     },
     suggesting: {
       when: agreesWhen || repeatsWhen ? undefined : when,
@@ -182,8 +179,7 @@ export function replyToUpdate(
 ): TradeChecklistUpdate {
   const pickedTime = agreeing.when && exactTimeOf(agreeing.when)
   const where = agreeing.where ?? suggesting.where
-  // Accepting has to repeat their amount exactly, older apps compare all of it
-  const amount = agreeing.amount ? offered.amount : suggesting.amount
+  const amount = agreeing.amount ?? suggesting.amount
   return {
     ...(pickedTime !== undefined
       ? {dateAndTime: {picks: {dateTime: pickedTime}, timestamp}}

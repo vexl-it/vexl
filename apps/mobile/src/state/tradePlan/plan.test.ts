@@ -20,6 +20,7 @@ import {foldTradePlan, withoutPastMeeting, type TradePlan} from './plan'
 import {
   dayOf,
   exactTimeOf,
+  exactTimeOn,
   momentOf,
   restOfWeek,
   timesToPick,
@@ -39,6 +40,9 @@ const at = (hour: number): {from: number; to: number} => ({
 
 const update = (value: unknown): TradeChecklistUpdate =>
   Schema.decodeUnknownSync(TradeChecklistUpdate)(value)
+
+const dateAndTime = (value: object): TradeChecklistUpdate =>
+  update({dateAndTime: {timestamp: 1, ...value}})
 
 let time = 0
 const message = (
@@ -235,6 +239,86 @@ describe('trade plan', () => {
     ])
     expect(me.when.agreed).toBeUndefined()
     expect(me.when.open?.by).toBe('me')
+  })
+
+  test('an exact time from an older app is agreed only as it is', () => {
+    const quarterTo7 = momentOf(friday, 18 * 60 + 45)
+    const suggestion = dateAndTime({
+      suggestions: [
+        {
+          date: momentOf(friday, 0),
+          from: momentOf(friday, 18 * 60),
+          to: quarterTo7,
+        },
+      ],
+    })
+    const pick = (dateTime: number): TradePlan =>
+      bothPhones([
+        ['them', suggestion],
+        ['me', dateAndTime({picks: {dateTime}})],
+      ]).me
+    expect(pick(momentOf(friday, 18 * 60 + 15)).when.agreed).toBeUndefined()
+    expect(pick(quarterTo7).when.agreed).toBe(quarterTo7)
+
+    const early = answer(bothPhones([['them', suggestion]]).me, {
+      days: [friday],
+      time: {from: 18 * 60 + 15, to: 18 * 60 + 15},
+    })
+    expect(early.dateAndTime?.suggestions).toHaveLength(1)
+  })
+
+  test('times that cannot be shown are ignored', () => {
+    const {me} = bothPhones([
+      [
+        'them',
+        dateAndTime({
+          suggestions: [
+            {date: 0, from: 0, to: Number.MAX_SAFE_INTEGER},
+            {
+              date: Number.MAX_SAFE_INTEGER,
+              from: Number.MAX_SAFE_INTEGER,
+              to: Number.MAX_SAFE_INTEGER,
+            },
+          ],
+        }),
+      ],
+      ['me', dateAndTime({picks: {dateTime: Number.MAX_SAFE_INTEGER}})],
+    ])
+    expect(me.when).toEqual({})
+  })
+
+  test('midnight that ends the offered day can be agreed', () => {
+    const suggestion = suggest({
+      days: [friday],
+      time: {from: 20 * 60, to: 24 * 60},
+    })
+    const midnight = momentOf(saturday, 0)
+    const {dateAndTime: reply} = answer(bothPhones([['me', suggestion]]).them, {
+      days: [friday],
+      time: exactTimeOn(friday, midnight),
+    })
+    expect(reply?.picks?.dateTime).toBe(midnight)
+  })
+
+  test('repeating the suggested area does not agree on a place', () => {
+    const suggestion = suggest({where: aroundLetna})
+    const {them} = bothPhones([['me', suggestion]])
+    expect(answer(them, {where: aroundLetna})).toEqual({})
+
+    const {me} = bothPhones([
+      ['me', suggestion],
+      ['them', suggestion],
+    ])
+    expect(me.where.agreed).toBeUndefined()
+  })
+
+  test('the same bitcoin for other cash is a new amount', () => {
+    if (!amount) throw new Error('No amount')
+    const {them} = bothPhones([['me', suggest({amount})]])
+    const more = answer(them, {amount: {...amount, fiatAmount: 11_000}})
+    expect(more.amount?.fiatAmount).toBe(11_000)
+    const same = answer(them, {amount: {...amount, btcAmount: 0.0051}})
+    expect(same.amount?.btcAmount).toBe(0.005)
   })
 
   test('an own price accepted by an older app is agreed', () => {

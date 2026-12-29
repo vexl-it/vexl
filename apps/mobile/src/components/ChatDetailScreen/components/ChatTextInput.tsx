@@ -255,8 +255,9 @@ function ChatTextInput(): React.ReactElement | null {
         <TradePlanPanel
           isInputFocused={isFocused}
           onSent={(areWordsOutdated) => {
-            if (areWordsOutdated) clearTextInput()
-            sendDraftImmediately()
+            const text = latestValueRef.current
+            clearTextInput()
+            if (!areWordsOutdated && text.trim()) sendChatMessages([{text}])
           }}
         />
       ) : null}

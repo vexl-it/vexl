@@ -34,8 +34,8 @@ import {type PlanValues, type TermKey} from '../../../../state/tradePlan/plan'
 import {
   dayOf,
   exactTimeOf,
+  exactTimeOn,
   slotsOf,
-  timeOfDayOf,
   timesToPick,
 } from '../../../../state/tradePlan/times'
 import {tradePlanMolecule} from './molecule'
@@ -86,9 +86,7 @@ function WhenChoices({
                 const stillFits = pipe(
                   timesToPick(options, one, voice.now),
                   Array.some(
-                    (moment) =>
-                      timeOfDayOf({from: moment, to: moment}).from ===
-                      time?.from
+                    (moment) => exactTimeOn(one, moment).from === time?.from
                   )
                 )
                 patchDraft('when', {
@@ -105,7 +103,7 @@ function WhenChoices({
           ? pipe(
               timesToPick(options, day, voice.now),
               Array.map((moment) => {
-                const one = timeOfDayOf({from: moment, to: moment})
+                const one = exactTimeOn(day, moment)
                 return (
                   <PlanChip
                     key={moment}
@@ -297,8 +295,8 @@ export function Answer({
       )}
       {!amount
         ? null
-        : draft.amount
-          ? mine({amount: draft.amount}, 'amount')
+        : suggesting.amount
+          ? mine({amount: suggesting.amount}, 'amount')
           : theirs({amount}, 'amount')}
       {hasValues(kept) ? (
         <Button

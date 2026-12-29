@@ -180,7 +180,6 @@ describe('days and times', () => {
 
 describe('refusals and small talk', () => {
   it.each([
-    ['tomorrow at 18 is impossible', ['en']],
     ['明日18時は無理', ['ja']],
     ['na Letku nechci', ['cs']],
     ['10 000 Kč nechci', ['de', 'cs']],

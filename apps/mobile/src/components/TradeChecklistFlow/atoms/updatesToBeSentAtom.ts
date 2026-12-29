@@ -18,7 +18,7 @@ import {Alert} from 'react-native'
 import {createCanSendMessagesAtom} from '../../../state/chat/atoms/createCanSendMessagesAtom'
 import createSubmitChecklistUpdateActionAtom from '../../../state/chat/atoms/sendTradeChecklistUpdateActionAtom'
 import {
-  chatWithMessagesAtom,
+  parentChatAtomAtom,
   tradeChecklistDataAtom,
 } from '../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {
@@ -176,6 +176,8 @@ export const sendTradeChecklistUpdateActionAtom = atom(
   null,
   (get, set, update: TradeChecklistUpdate) => {
     const {t} = get(translationAtom)
+    // Another chat can be opened before the update is delivered
+    const chatWithMessagesAtom = get(parentChatAtomAtom)
     return Effect.gen(function* () {
       const submitTradeChecklistUpdateAtom =
         createSubmitChecklistUpdateActionAtom(chatWithMessagesAtom)

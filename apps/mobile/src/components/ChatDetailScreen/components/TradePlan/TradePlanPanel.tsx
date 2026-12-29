@@ -49,6 +49,7 @@ export function TradePlanPanel({
   onSent,
 }: {
   readonly isInputFocused: boolean
+  /** The plan came from the typed words, which are not sent yet. */
   readonly onSent: (areWordsOutdated: boolean) => void
 }): React.ReactElement | null {
   const {
@@ -110,7 +111,7 @@ export function TradePlanPanel({
     // The words stay in the message box until the plan is delivered
     sendReply().pipe(
       Effect.tap((sent) => {
-        if (sent) onSent(areWordsOutdated)
+        if (sent && isTyping) onSent(areWordsOutdated)
       }),
       Effect.runFork
     )

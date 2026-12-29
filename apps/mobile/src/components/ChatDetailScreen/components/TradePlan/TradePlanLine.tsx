@@ -61,7 +61,11 @@ export function TradePlanLine(): React.ReactElement {
     (term) => !!plan[term].open && !(term === 'when' && hasPassed)
   )
   const isMyTurn = openTerms.some((term) => plan[term].open?.by === 'them')
-  const isChange = openTerms.some((term) => plan[term].agreed !== undefined)
+  const isChange = openTerms.some(
+    (term) =>
+      plan[term].agreed !== undefined &&
+      plan[term].open?.by === (isMyTurn ? 'them' : 'me')
+  )
   const areAllAgreed = terms.every((term) => plan[term].agreed !== undefined)
 
   const [mark, status] =

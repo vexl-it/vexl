@@ -1,5 +1,6 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {
+  ChatMessage,
   generateChatMessageId,
   type MessageType,
 } from '@vexl-next/domain/src/general/messaging'
@@ -27,26 +28,16 @@ function chatMessage({
   time: number
   tradeChecklistUpdate?: TradeChecklistUpdate
 }): ChatMessageWithState {
-  const message = {
+  const message = Schema.decodeUnknownSync(ChatMessage)({
     uuid: generateChatMessageId(),
     text: '',
     time: timestamp(time),
     senderPublicKey,
     messageType,
     ...(tradeChecklistUpdate ? {tradeChecklistUpdate} : {}),
-  }
+  })
 
-  if (state === 'received') {
-    return {
-      state: 'received',
-      message,
-    }
-  }
-
-  return {
-    state: 'sent',
-    message,
-  }
+  return {state, message}
 }
 
 function emptyTradeChecklist(): TradeChecklistInState {

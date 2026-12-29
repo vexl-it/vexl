@@ -4,7 +4,7 @@ import {
 } from '@vexl-next/cryptography/src/KeyHolder'
 import {
   toServerVisibleMessageType,
-  type ChatMessage,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {toError} from '@vexl-next/domain/src/utility/errors'
 import * as TE from 'fp-ts/TaskEither'
@@ -16,9 +16,9 @@ import {ErrorEncryptingMessage, type ErrorDecryptingMessage} from './chatCrypto'
 export function messagePreviewToNetwork(
   publicKey: PublicKeyPemBase64
 ): (
-  message: ChatMessage
+  message: SendableChatMessage
 ) => TE.TaskEither<ErrorEncryptingMessage, string | undefined> {
-  return (message: ChatMessage) => {
+  return (message: SendableChatMessage) => {
     // Keyed on the server-visible type so every 'MESSAGE' the server sees
     // carries a preview.
     if (toServerVisibleMessageType(message.messageType) !== 'MESSAGE')

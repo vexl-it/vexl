@@ -98,7 +98,7 @@ function chatWith(
   const tradeChecklist = messages.reduce(
     (state, one) =>
       (one.state === 'sent' || one.state === 'received') &&
-      one.message.tradeChecklistUpdate
+      one.message.messageType === 'TRADE_CHECKLIST_UPDATE'
         ? updateTradeChecklistState(state)({
             update: one.message.tradeChecklistUpdate,
             direction: one.state,

@@ -104,7 +104,8 @@ function TextMessage({
   const resendMessage = useCallback(() => {
     if (
       messageItem.type === 'message' &&
-      messageItem.message.state === 'sendingError'
+      messageItem.message.state === 'sendingError' &&
+      messageItem.message.message.messageType === 'MESSAGE'
     ) {
       sendMessages([
         {

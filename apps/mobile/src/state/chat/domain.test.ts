@@ -1,7 +1,7 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {Schema} from 'effect'
 import {OffersState} from '../marketplace/domain'
-import {MessagingState} from './domain'
+import {ChatMessageWithState, MessagingState} from './domain'
 
 jest.mock('../../utils/reportError', () => ({
   __esModule: true,
@@ -70,6 +70,91 @@ describe('MessagingState chat token migration', () => {
       Schema.encodeSync(MessagingState)(state)[0]?.chats[0]?.chat
     expect(encodedChat).toMatchObject({otherSideVexlToken: VEXL_TOKEN})
     expect(encodedChat).not.toHaveProperty('otherSideFcmCypher')
+  })
+})
+
+describe('Stored chat messages', () => {
+  const message = {
+    uuid: '00000000-0000-4000-8000-000000000001',
+    time: 1700000000000,
+    text: 'hello',
+    senderPublicKey: 'peer',
+  }
+
+  // One message that can't be read resets the whole messaging state, so all
+  // chats would be lost. REACTION and HISTORY are left out because apps drop them
+  // before storing.
+  it.each([
+    'MESSAGE',
+    'REQUEST_REVEAL',
+    'APPROVE_REVEAL',
+    'DISAPPROVE_REVEAL',
+    'REQUEST_MESSAGING',
+    'APPROVE_MESSAGING',
+    'DISAPPROVE_MESSAGING',
+    'CANCEL_REQUEST_MESSAGING',
+    'DELETE_CHAT',
+    'BLOCK_CHAT',
+    'OFFER_DELETED',
+    'INBOX_DELETED',
+    'APPROVE_CONTACT_REVEAL',
+    'DISAPPROVE_CONTACT_REVEAL',
+    'REQUEST_CONTACT_REVEAL',
+    'TRADE_CHECKLIST_UPDATE',
+    'VERSION_UPDATE',
+    'FCM_CYPHER_UPDATE',
+    'MESSAGE_READ',
+    'REQUEST_HISTORY',
+    'INACTIVITY_REMINDER',
+  ])('reads %s stored with only the always present fields', (messageType) => {
+    expect(
+      Schema.decodeUnknownSync(ChatMessageWithState)({
+        state: 'received',
+        message: {...message, messageType},
+      })
+    ).toMatchObject({message: {...message, messageType}})
+  })
+
+  it.each([
+    {
+      messageType: 'MESSAGE',
+      image: 'file:///image.jpg',
+      imageUnavailable: true,
+      repliedTo: {text: 'earlier', messageAuthor: 'me'},
+    },
+    {
+      messageType: 'APPROVE_REVEAL',
+      image: 'file:///image.jpg',
+      deanonymizedUser: {name: 'Satoshi', partialPhoneNumber: '+420 *** 456'},
+    },
+    {
+      messageType: 'APPROVE_CONTACT_REVEAL',
+      deanonymizedUser: {name: 'Satoshi', fullPhoneNumber: '+420733333333'},
+    },
+    {
+      messageType: 'REQUEST_MESSAGING',
+      commonFriends: ['hash'],
+      verifiedCommonFriends: ['hash'],
+      friendLevel: ['FIRST_DEGREE'],
+      goldenAvatarType: 'BACKGROUND_AND_GLASSES',
+      senderClubsUuids: ['00000000-0000-4000-8000-000000000003'],
+      myVexlToken: VEXL_TOKEN,
+    },
+    {
+      messageType: 'TRADE_CHECKLIST_UPDATE',
+      tradeChecklistUpdate: {
+        network: {timestamp: 1700000000000, btcNetwork: 'LIGHTING'},
+      },
+    },
+    {messageType: 'VERSION_UPDATE', forceShow: true},
+  ])('stores $messageType unchanged', (content) => {
+    const stored = {state: 'received', message: {...message, ...content}}
+
+    expect(
+      Schema.encodeSync(ChatMessageWithState)(
+        Schema.decodeUnknownSync(ChatMessageWithState)(stored)
+      )
+    ).toEqual(stored)
   })
 })
 

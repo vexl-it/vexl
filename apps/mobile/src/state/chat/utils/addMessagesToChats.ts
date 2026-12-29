@@ -1,8 +1,7 @@
-import {Array} from 'effect'
+import {Array, Option} from 'effect'
 import * as A from 'fp-ts/Array'
 import {pipe} from 'fp-ts/function'
 import addToSortedArray from '../../../utils/addToSortedArray'
-import notEmpty from '../../../utils/notEmpty'
 import {
   createEmptyTradeChecklistInState,
   type TradeChecklistInState,
@@ -33,7 +32,6 @@ function tradeChecklistFromMessages(
     createEmptyTradeChecklistInState(),
     (state, one) =>
       one.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-      one.message.tradeChecklistUpdate &&
       (one.state === 'received' || one.state === 'sent')
         ? updateTradeChecklistState(state)({
             update: one.message.tradeChecklistUpdate,
@@ -96,16 +94,13 @@ export default function addMessagesToChats(
           )
           ?.at(-1)
 
-        const tradeChecklistUpdates = messagesToAddToThisChat
-          .filter(
-            (
-              one
-            ): one is typeof one & {
-              message: {messageType: 'TRADE_CHECKLIST_UPDATE'}
-            } => one.message.messageType === 'TRADE_CHECKLIST_UPDATE'
-          )
-          .map((one) => one.message.tradeChecklistUpdate)
-          .filter(notEmpty)
+        const tradeChecklistUpdates = Array.filterMap(
+          messagesToAddToThisChat,
+          ({message}) =>
+            message.messageType === 'TRADE_CHECKLIST_UPDATE'
+              ? Option.some(message.tradeChecklistUpdate)
+              : Option.none()
+        )
 
         const lastReceivedMessage = messages.findLast(
           (one) =>
@@ -118,12 +113,14 @@ export default function addMessagesToChats(
         )
 
         // A history carries a token for the chat recovered by it
-        const vexlTokenUpdateFromOtherSide = messagesToAddToThisChat.findLast(
-          (one) =>
-            one.state === 'received' &&
-            (one.message.messageType === 'FCM_CYPHER_UPDATE' ||
-              (one.message.messageType === 'HISTORY' &&
-                !!one.message.myVexlToken))
+        const vexlTokenUpdateFromOtherSide = Array.findLast(
+          messagesToAddToThisChat,
+          ({state, message}) =>
+            state === 'received' &&
+            (message.messageType === 'FCM_CYPHER_UPDATE' ||
+              (message.messageType === 'HISTORY' && !!message.myVexlToken))
+              ? Option.some(message)
+              : Option.none()
         )
 
         return pipe(
@@ -156,14 +153,13 @@ export default function addMessagesToChats(
             chat: {
               ...oneChat.chat,
               isUnread: isOnlyMetadataUpdate ? oneChat.chat.isUnread : true,
-              otherSideVexlToken: (() => {
-                if (vexlTokenUpdateFromOtherSide)
-                  return vexlTokenUpdateFromOtherSide.message.myVexlToken
-
-                return lastReceivedMessage?.message?.myVexlToken
-                  ? lastReceivedMessage?.message?.myVexlToken
-                  : oneChat.chat.otherSideVexlToken
-              })(),
+              otherSideVexlToken: Option.match(vexlTokenUpdateFromOtherSide, {
+                onSome: (message) => message.myVexlToken,
+                onNone: () =>
+                  (lastReceivedMessage?.state === 'received'
+                    ? lastReceivedMessage.message.myVexlToken
+                    : undefined) ?? oneChat.chat.otherSideVexlToken,
+              }),
               otherSideVersion:
                 lastReceivedMessage?.message.myVersion ??
                 oneChat.chat.otherSideVersion,

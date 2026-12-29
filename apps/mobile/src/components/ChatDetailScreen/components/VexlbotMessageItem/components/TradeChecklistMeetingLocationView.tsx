@@ -86,15 +86,16 @@ export default function TradeChecklistMeetingLocationView({
   const calendarEventId = useAtomValue(calendarEventIdAtom)
   const setToastNotification = useSetAtom(toastNotificationAtom)
 
+  const location =
+    message.message.messageType === 'TRADE_CHECKLIST_UPDATE'
+      ? message.message.tradeChecklistUpdate.location
+      : undefined
+
   const toastContent = t('common.copied')
 
-  if (
-    (message.state === 'sent' || message.state === 'received') &&
-    message.message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-    message.message.tradeChecklistUpdate?.location
-  ) {
+  if ((message.state === 'sent' || message.state === 'received') && location) {
     const isMessageOutdated =
-      message.message.tradeChecklistUpdate.location.timestamp !==
+      location.timestamp !==
       latestMeetingLocationDataMessage?.locationData.timestamp
 
     if (
@@ -105,8 +106,8 @@ export default function TradeChecklistMeetingLocationView({
         getTextForVexlbot({
           agreed: true,
           by: message.state === 'sent' ? 'me' : 'them',
-          address: message.message.tradeChecklistUpdate.location.data.address,
-          note: message.message.tradeChecklistUpdate.location.data.note,
+          address: location.data.address,
+          note: location.data.note,
           t,
         })
       )
@@ -127,11 +128,8 @@ export default function TradeChecklistMeetingLocationView({
                 onPress={() => {
                   Clipboard.setString(
                     getMeetingLocationClipboardText({
-                      address:
-                        message.message.tradeChecklistUpdate?.location?.data
-                          .address ?? '',
-                      note: message.message.tradeChecklistUpdate?.location?.data
-                        .note,
+                      address: location.data.address,
+                      note: location.data.note,
                     })
                   )
                   setToastNotification(toastContent)
@@ -170,8 +168,8 @@ export default function TradeChecklistMeetingLocationView({
       getTextForVexlbot({
         agreed: false,
         by: message.state === 'sent' ? 'me' : 'them',
-        address: message.message.tradeChecklistUpdate.location.data.address,
-        note: message.message.tradeChecklistUpdate.location.data.note,
+        address: location.data.address,
+        note: location.data.note,
         t,
       })
     )
@@ -203,11 +201,8 @@ export default function TradeChecklistMeetingLocationView({
               onPress={() => {
                 Clipboard.setString(
                   getMeetingLocationClipboardText({
-                    address:
-                      message.message.tradeChecklistUpdate?.location?.data
-                        .address ?? '',
-                    note: message.message.tradeChecklistUpdate?.location?.data
-                      .note,
+                    address: location.data.address,
+                    note: location.data.note,
                   })
                 )
                 setToastNotification(toastContent)
@@ -222,19 +217,14 @@ export default function TradeChecklistMeetingLocationView({
               <Button
                 onPress={() => {
                   const chat = store.get(chatAtom)
-                  const location =
-                    message.message.tradeChecklistUpdate?.location?.data
-
-                  if (location) {
-                    navigation.navigate('TradeChecklistFlow', {
-                      chatId: chat.id,
-                      inboxKey: chat.inbox.privateKey.publicKeyPemBase64,
-                      screen: 'LocationMapPreview',
-                      params: {
-                        selectedLocation: location,
-                      },
-                    })
-                  }
+                  navigation.navigate('TradeChecklistFlow', {
+                    chatId: chat.id,
+                    inboxKey: chat.inbox.privateKey.publicKeyPemBase64,
+                    screen: 'LocationMapPreview',
+                    params: {
+                      selectedLocation: location.data,
+                    },
+                  })
                 }}
                 variant="primary"
                 size="medium"

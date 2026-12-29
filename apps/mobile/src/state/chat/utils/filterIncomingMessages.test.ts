@@ -4,10 +4,10 @@ import {
   type PublicKeyPemBase64,
 } from '@vexl-next/cryptography/src/KeyHolder'
 import {
+  ChatMessage,
   generateChatId,
   generateChatMessageId,
   MessageCypher,
-  type ChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
@@ -49,13 +49,14 @@ function receivedMessage({
 }): ReceivedChatMessage {
   return {
     state: 'received',
-    message: {
+    message: Schema.decodeUnknownSync(ChatMessage)({
       uuid: generateChatMessageId(),
       messageType,
       senderPublicKey,
       text: '-',
       time,
-    },
+      ...(messageType === 'HISTORY' ? {history: []} : {}),
+    }),
     receivedByServerAt,
   }
 }
@@ -69,13 +70,13 @@ function sentMessage({
 }): ChatMessageWithState {
   return {
     state: 'sent',
-    message: {
+    message: Schema.decodeUnknownSync(ChatMessage)({
       uuid: generateChatMessageId(),
       messageType,
       senderPublicKey: senderKey.publicKeyPemBase64,
       text: '-',
       time: timestamp(Date.UTC(2026, 0, 1)),
-    },
+    }),
   }
 }
 

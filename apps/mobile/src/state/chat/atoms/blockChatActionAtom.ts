@@ -8,7 +8,6 @@ import sendMessage, {
 } from '@vexl-next/resources-utils/src/chat/sendMessage'
 import {type ErrorEncryptingMessage} from '@vexl-next/resources-utils/src/chat/utils/chatCrypto'
 import {effectToTaskEither} from '@vexl-next/resources-utils/src/effect-helpers/TaskEitherConverter'
-import {type JsonStringifyError} from '@vexl-next/resources-utils/src/utils/parsing'
 import {type ParseResult} from 'effect/index'
 import * as E from 'fp-ts/Either'
 import * as TE from 'fp-ts/TaskEither'
@@ -25,7 +24,6 @@ import {addBlockedChatSenderActionAtom} from './blockedChatSendersAtom'
 type BlockChatError =
   | SendMessageApiErrors
   | ErrorEncryptingMessage
-  | JsonStringifyError
   | ParseResult.ParseError
 
 export default function blockChatActionAtom(

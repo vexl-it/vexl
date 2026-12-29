@@ -1,7 +1,7 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {
-  ChatMessage,
   MessageCypher,
+  MessageReaction,
   ServerMessage,
   generateChatMessageId,
 } from '@vexl-next/domain/src/general/messaging'
@@ -17,18 +17,16 @@ const reactionsVersion = Schema.decodeSync(VersionString)('26.11.0')
 const targetMessageId = generateChatMessageId()
 
 function serializedReaction(emoji: string | undefined): string {
-  const serialized = serializeChatMessage(
-    Schema.decodeSync(ChatMessage)({
-      uuid: generateChatMessageId(),
-      text: '',
-      time: now(),
-      senderPublicKey: senderKeyPair.publicKeyPemBase64,
-      messageType: 'REACTION',
-      myVersion: reactionsVersion,
-      minimalRequiredVersion: reactionsVersion,
-      reaction: {targetMessageId, emoji},
-    })
-  )
+  const serialized = serializeChatMessage({
+    uuid: generateChatMessageId(),
+    text: '',
+    time: now(),
+    senderPublicKey: senderKeyPair.publicKeyPemBase64,
+    messageType: 'REACTION',
+    myVersion: reactionsVersion,
+    minimalRequiredVersion: reactionsVersion,
+    reaction: Schema.decodeSync(MessageReaction)({targetMessageId, emoji}),
+  })
   if (!Either.isRight(serialized)) {
     throw new Error(`Failed to serialize message: ${serialized.left._tag}`)
   }
@@ -53,8 +51,10 @@ it('preserves the reaction through serialization and parsing', () => {
   if (!E.isRight(parsed)) {
     throw new Error(`Failed to parse message: ${parsed.left._tag}`)
   }
-  expect(parsed.right.messageType).toBe('REACTION')
-  expect(parsed.right.reaction).toEqual({targetMessageId, emoji: '❤️'})
+  expect(parsed.right).toMatchObject({
+    messageType: 'REACTION',
+    reaction: {targetMessageId, emoji: '❤️'},
+  })
 })
 
 it('preserves a reaction removal (no emoji)', () => {
@@ -69,7 +69,7 @@ it('preserves a reaction removal (no emoji)', () => {
   if (!E.isRight(parsed)) {
     throw new Error(`Failed to parse message: ${parsed.left._tag}`)
   }
-  expect(parsed.right.reaction).toEqual({targetMessageId})
+  expect(parsed.right).toHaveProperty('reaction', {targetMessageId})
 })
 
 it('marks the reaction as requiring a newer version for older apps', () => {

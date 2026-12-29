@@ -34,7 +34,7 @@ export function getMessagePreviewText({
   if (
     message.messageType === 'APPROVE_REVEAL' ||
     (message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-      message.tradeChecklistUpdate?.identity?.status === 'APPROVE_REVEAL')
+      message.tradeChecklistUpdate.identity?.status === 'APPROVE_REVEAL')
   ) {
     return {
       text: t(`messages.messagePreviews.${direction}.APPROVE_REVEAL`, {
@@ -68,7 +68,7 @@ export function getMessagePreviewText({
   if (
     message.messageType === 'DISAPPROVE_REVEAL' ||
     (message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-      message.tradeChecklistUpdate?.identity?.status === 'DISAPPROVE_REVEAL')
+      message.tradeChecklistUpdate.identity?.status === 'DISAPPROVE_REVEAL')
   ) {
     return {
       text: t(`messages.messagePreviews.${direction}.DISAPPROVE_REVEAL`, {
@@ -91,7 +91,7 @@ export function getMessagePreviewText({
   if (
     message.messageType === 'REQUEST_REVEAL' ||
     (message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-      message.tradeChecklistUpdate?.identity?.status === 'REQUEST_REVEAL')
+      message.tradeChecklistUpdate.identity?.status === 'REQUEST_REVEAL')
   ) {
     return {
       text: t(`messages.messagePreviews.${direction}.REQUEST_REVEAL`, {
@@ -137,7 +137,7 @@ export function getMessagePreviewText({
   if (
     message.messageType === 'REQUEST_CONTACT_REVEAL' ||
     (message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-      message.tradeChecklistUpdate?.contact?.status === 'REQUEST_REVEAL')
+      message.tradeChecklistUpdate.contact?.status === 'REQUEST_REVEAL')
   ) {
     return {
       text: t(`messages.messagePreviews.${direction}.REQUEST_CONTACT_REVEAL`, {
@@ -148,7 +148,7 @@ export function getMessagePreviewText({
   if (
     message.messageType === 'APPROVE_CONTACT_REVEAL' ||
     (message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-      message.tradeChecklistUpdate?.contact?.status === 'APPROVE_REVEAL')
+      message.tradeChecklistUpdate.contact?.status === 'APPROVE_REVEAL')
   ) {
     return {
       text: t(`messages.messagePreviews.${direction}.APPROVE_CONTACT_REVEAL`, {
@@ -159,7 +159,7 @@ export function getMessagePreviewText({
   if (
     message.messageType === 'DISAPPROVE_CONTACT_REVEAL' ||
     (message.messageType === 'TRADE_CHECKLIST_UPDATE' &&
-      message.tradeChecklistUpdate?.contact?.status === 'DISAPPROVE_REVEAL')
+      message.tradeChecklistUpdate.contact?.status === 'DISAPPROVE_REVEAL')
   ) {
     return {
       text: t(

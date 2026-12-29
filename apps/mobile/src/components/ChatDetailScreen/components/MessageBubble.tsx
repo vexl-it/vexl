@@ -78,8 +78,9 @@ function MessageBubble({
     ? theme.accentYellowPrimary.get()
     : theme.backgroundTertiary.get()
   const {t} = useTranslation()
-  const repliedToMessage =
-    'repliedTo' in message.message ? message.message.repliedTo : undefined
+  const textMessage =
+    message.message.messageType === 'MESSAGE' ? message.message : undefined
+  const repliedToMessage = textMessage?.repliedTo
 
   const hasReactions = !!reactions?.mine || !!reactions?.theirs
   const hasImage = hasChatImage(message.message)
@@ -147,9 +148,9 @@ function MessageBubble({
         <Stack marginBottom="$2">
           <ChatImage
             variant="message"
-            image={message.message.image}
-            imageAttachment={message.message.imageAttachment}
-            imageUnavailable={message.message.imageUnavailable}
+            image={textMessage?.image}
+            imageAttachment={textMessage?.imageAttachment}
+            imageUnavailable={textMessage?.imageUnavailable}
             onPress={onImagePressed}
           />
         </Stack>

@@ -7,6 +7,7 @@ import {
   ServerMessage,
   generateChatMessageId,
   toServerVisibleMessageType,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {UserName} from '@vexl-next/domain/src/general/UserName.brand'
@@ -39,8 +40,8 @@ const historyRecoveryProof = Schema.decodeSync(ChatRecoveryProof)(
   'P1ue9DFW6etINYILGhfXuAZiiwHjfj40ZGSNF7T/whY='
 )
 
-const chatMessage = (fields: Partial<ChatMessage>): ChatMessage =>
-  Schema.decodeSync(ChatMessage)({
+const chatMessage = (fields: object): ChatMessage =>
+  Schema.decodeUnknownSync(ChatMessage)({
     uuid: generateChatMessageId(),
     text: 'hello',
     time: now(),
@@ -49,7 +50,7 @@ const chatMessage = (fields: Partial<ChatMessage>): ChatMessage =>
     ...fields,
   })
 
-const sendAndReceive = (message: ChatMessage): ChatMessage => {
+const sendAndReceive = (message: SendableChatMessage): ChatMessage => {
   const serialized = serializeChatMessage(message)
   if (!Either.isRight(serialized)) throw new Error('Failed to serialize')
 
@@ -113,12 +114,12 @@ it('rebuilds chat history on the other side with flipped direction and images', 
     })
   )
 
-  expect(received.messageType).toBe('HISTORY')
+  if (received.messageType !== 'HISTORY') throw new Error('Not a history')
   expect(received.minimalRequiredVersion).toBe('26.11.2')
   expect(received.historyRecoveryProof).toBe(historyRecoveryProof)
 
   const rebuilt = chatHistoryToMessages({
-    history: received.history ?? [],
+    history: received.history,
     myPublicKey: historyReceiver.publicKeyPemBase64,
     otherSidePublicKey: historySender.publicKeyPemBase64,
   })
@@ -141,17 +142,16 @@ it('rebuilds chat history on the other side with flipped direction and images', 
   expect(rebuilt[1]?.message.senderPublicKey).toBe(
     historyReceiver.publicKeyPemBase64
   )
-  expect(rebuilt[2]?.message.tradeChecklistUpdate?.identity).toMatchObject({
-    status: 'APPROVE_REVEAL',
-    image,
+  expect(rebuilt[2]?.message).toMatchObject({
+    tradeChecklistUpdate: {identity: {status: 'APPROVE_REVEAL', image}},
   })
   expect(rebuilt[3]?.message).toMatchObject({
     image,
     deanonymizedUser: {name: 'Satoshi'},
   })
-  expect(rebuilt[4]?.message.imageAttachment).toEqual(imageAttachment)
+  expect(rebuilt[4]?.message).toMatchObject({imageAttachment})
   expect(rebuilt[5]?.message).toMatchObject({imageUnavailable: true})
-  expect(rebuilt[5]?.message.image).toBeUndefined()
+  expect(rebuilt[5]?.message).not.toHaveProperty('image')
   expect(rebuilt[6]?.message).toMatchObject({imageUnavailable: true})
 })
 
@@ -194,7 +194,7 @@ it('delivers the history sender notification token with HISTORY', () => {
     })
   )
 
-  expect(received.messageType).toBe('HISTORY')
+  if (received.messageType !== 'HISTORY') throw new Error('Not a history')
   expect(received.myVexlToken).toBe(myVexlToken)
 })
 
@@ -245,13 +245,12 @@ it('leaves claims about friends, clubs and avatars out of history', () => {
     senderClubsUuids: [],
   })
 
-  const [shared] =
-    createHistoryMessage({
-      senderPublicKey: historySender.publicKeyPemBase64,
-      myVersion: appVersion,
-      messages: [{state: 'sent', message: request}],
-      historyRecoveryProof,
-    }).history ?? []
+  const [shared] = createHistoryMessage({
+    senderPublicKey: historySender.publicKeyPemBase64,
+    myVersion: appVersion,
+    messages: [{state: 'sent', message: request}],
+    historyRecoveryProof,
+  }).history
 
   expect(shared).toBeDefined()
   expect(shared).not.toHaveProperty('goldenAvatarType')
@@ -262,7 +261,10 @@ it('leaves claims about friends, clubs and avatars out of history', () => {
 })
 
 it('delivers the sender recovery proof', () => {
-  const message = chatMessage({})
+  const message = createRequestHistoryMessage({
+    senderPublicKey: historySender.publicKeyPemBase64,
+    myVersion: appVersion,
+  })
   const recoveryProof = historyRecoveryProof
 
   expect(sendAndReceive({...message, recoveryProof}).recoveryProof).toBe(

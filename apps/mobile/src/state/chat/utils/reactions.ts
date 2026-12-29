@@ -2,7 +2,7 @@ import {
   type ChatMessageId,
   type ReactionEmoji,
 } from '@vexl-next/domain/src/general/messaging'
-import {Array, Order, pipe, Record} from 'effect'
+import {Array, Option, Order, pipe, Record} from 'effect'
 import {
   type ChatMessageWithState,
   type ChatReactions,
@@ -42,30 +42,25 @@ export function applyReceivedReactions(
 ): ChatReactions {
   return pipe(
     messages,
-    Array.filter(
-      (one): one is Extract<ChatMessageWithState, {state: 'received'}> =>
-        one.state === 'received' && one.message.messageType === 'REACTION'
+    Array.filterMap(({state, message}) =>
+      state === 'received' && message.messageType === 'REACTION'
+        ? Option.some(message)
+        : Option.none()
     ),
-    Array.sort(
-      Order.mapInput(
-        Order.number,
-        (one: ChatMessageWithState) => one.message.time
-      )
-    ),
-    Array.reduce(reactions, (acc, one) => {
-      if (!one.message.reaction) return acc
-      const {targetMessageId, emoji} = one.message.reaction
+    Array.sortWith((message) => message.time, Order.number),
+    Array.reduce(reactions, (acc, {time, reaction}) => {
+      const {targetMessageId, emoji} = reaction
       const current = acc[targetMessageId]
       if (
         current?.theirsUpdatedAt !== undefined &&
-        one.message.time <= current.theirsUpdatedAt
+        time <= current.theirsUpdatedAt
       )
         return acc
 
       return setMessageReactions(acc, targetMessageId, {
         ...current,
         theirs: emoji,
-        theirsUpdatedAt: one.message.time,
+        theirsUpdatedAt: time,
       })
     })
   )

@@ -230,7 +230,7 @@ export const chatMolecule = molecule((getMolecule, getScope) => {
     (get) =>
       pipe(
         get(requestMessageAtom),
-        Option.map((message) => message.message.friendLevel),
+        Option.map((request) => request.friendLevel),
         Option.getOrElse(() => [] as const)
       ) ?? []
   )

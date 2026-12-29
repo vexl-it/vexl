@@ -2,15 +2,14 @@ import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {
   generateChatId,
   generateChatMessageId,
-  type ChatMessage,
   type ChatMessageId,
-  type MessageType,
+  type TextChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
 import {Array, Deferred, Effect, HashSet, Schema} from 'effect'
 import {atom, createStore} from 'jotai'
-import {type ChatWithMessages} from '../domain'
+import {type ChatMessageWithState, type ChatWithMessages} from '../domain'
 import sendMessagesActionAtom from './sendMessagesActionAtom'
 
 interface ServerMessage {
@@ -69,24 +68,20 @@ function time(value: number): UnixMilliseconds {
 
 const senderKey = generatePrivateKey()
 
-function chatMessage(
-  text: string,
-  at: number,
-  messageType: MessageType = 'MESSAGE'
-): ChatMessage {
+function chatMessage(text: string, at: number): TextChatMessage {
   return {
     uuid: generateChatMessageId(),
     text,
     time: time(at),
-    messageType,
+    messageType: 'MESSAGE',
     senderPublicKey: senderKey.publicKeyPemBase64,
   }
 }
 
-function setup(): {
-  send: (messages: Array.NonEmptyReadonlyArray<ChatMessage>) => void
+function setup(messages: readonly ChatMessageWithState[] = []): {
+  send: (messages: Array.NonEmptyReadonlyArray<TextChatMessage>) => void
   sendFromReopenedChat: (
-    messages: Array.NonEmptyReadonlyArray<ChatMessage>
+    messages: Array.NonEmptyReadonlyArray<TextChatMessage>
   ) => void
   shown: () => string[]
   deleteMessages: () => void
@@ -107,7 +102,7 @@ function setup(): {
       showVexlbotNotifications: true,
       otherSideVersion: Schema.decodeSync(VersionString)('26.11.0'),
     },
-    messages: [],
+    messages: [...messages],
     hiddenMessagesIds: HashSet.empty(),
     tradeChecklist: {
       dateAndTime: {},
@@ -278,28 +273,30 @@ describe('sendMessagesActionAtom', () => {
   })
 
   it('anchors the donation prompt to the first message sent past the threshold', async () => {
-    const {send, donationPromptAfterMessageId} = setup()
+    const {send, donationPromptAfterMessageId} = setup(
+      Array.makeBy(10, (i) => ({
+        state: 'sent',
+        message: {
+          ...chatMessage('', 100 + i),
+          messageType: 'TRADE_CHECKLIST_UPDATE',
+          tradeChecklistUpdate: {},
+        },
+      }))
+    )
     const settleAll = async (from: number, count: number): Promise<void> => {
       for (let i = from; i < from + count; i++)
         await settleSend(i, {receivedByServerAt: time(1000 + i)})
     }
 
-    send(
-      Array.append(
-        Array.makeBy(10, (i) =>
-          chatMessage('', 100 + i, 'TRADE_CHECKLIST_UPDATE')
-        ),
-        chatMessage('a', 200)
-      )
-    )
+    send([chatMessage('a', 200)])
     await flush()
-    await settleAll(0, 11)
+    await settleAll(0, 1)
     expect(donationPromptAfterMessageId()).toBeUndefined()
 
     const laterMessages = Array.makeBy(10, (i) => chatMessage('b', 300 + i))
     send(laterMessages)
     await flush()
-    await settleAll(11, 10)
+    await settleAll(1, 10)
     expect(donationPromptAfterMessageId()).toBe(laterMessages[0]?.uuid)
   })
 })

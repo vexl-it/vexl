@@ -7,7 +7,7 @@ import {
 import {
   type Chat,
   ChatImageAttachment,
-  type ChatMessage,
+  type TextChatMessage,
   generateChatId,
   generateChatMessageId,
 } from '@vexl-next/domain/src/general/messaging'
@@ -238,7 +238,7 @@ it('does not store an image whose download finishes after the chat is deleted', 
 
 const uploadUrl = 'http://s3.test/upload'
 
-function uploadImage(): Promise<Exit.Exit<ChatMessage, unknown>> {
+function uploadImage(): Promise<Exit.Exit<TextChatMessage, unknown>> {
   mockFiles.set('file://cache/resized.jpg', image)
   mockRequestChatImageUpload.mockReturnValue(
     Effect.succeed({imageId: generateUuid(), uploadUrl})
@@ -254,7 +254,7 @@ function uploadImage(): Promise<Exit.Exit<ChatMessage, unknown>> {
     showVexlbotInitialMessage: true,
     showVexlbotNotifications: true,
   }
-  const message: ChatMessage = {
+  const message: TextChatMessage = {
     uuid: generateChatMessageId(),
     text: '',
     time: now(),

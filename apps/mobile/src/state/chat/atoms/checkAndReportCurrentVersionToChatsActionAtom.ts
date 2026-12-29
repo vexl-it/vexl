@@ -2,7 +2,7 @@ import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder'
 import {
   generateChatMessageId,
   type Chat,
-  type ChatMessage,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {now} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
@@ -26,7 +26,7 @@ function createUpdateNoticeChatMessage({
   version: VersionString
   senderPublicKey: PublicKeyPemBase64
   chat: Chat
-}): ChatMessage {
+}): SendableChatMessage {
   return {
     uuid: generateChatMessageId(),
     text: `I have updated to ${version}`,
@@ -36,7 +36,7 @@ function createUpdateNoticeChatMessage({
     time: now(),
     myVersion: version,
     senderPublicKey,
-  } satisfies ChatMessage
+  }
 }
 
 export const sendUpdateNoticeMessageActionAtom = atom(

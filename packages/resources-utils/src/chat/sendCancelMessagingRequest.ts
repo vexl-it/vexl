@@ -4,7 +4,7 @@ import {
 } from '@vexl-next/cryptography/src/KeyHolder'
 import {
   generateChatMessageId,
-  type ChatMessage,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {
@@ -15,7 +15,6 @@ import {type VersionString} from '@vexl-next/domain/src/utility/VersionString.br
 import {type ChatApi} from '@vexl-next/rest-api/src/services/chat'
 import {type NotificationApi} from '@vexl-next/rest-api/src/services/notification'
 import {Effect, type ParseResult} from 'effect'
-import {type JsonStringifyError} from '../utils/parsing'
 import sendMessage, {type SendMessageApiErrors} from './sendMessage'
 import {type ErrorEncryptingMessage} from './utils/chatCrypto'
 
@@ -27,7 +26,7 @@ function createCancelRequestChatMessage({
   text: string
   senderPublicKey: PublicKeyPemBase64
   myVersion: VersionString
-}): ChatMessage {
+}): SendableChatMessage {
   return {
     uuid: generateChatMessageId(),
     myVersion,
@@ -35,16 +34,13 @@ function createCancelRequestChatMessage({
     text,
     time: now(),
     senderPublicKey,
-    senderClubsUuids: [],
-    commonFriends: [],
-    friendLevel: [],
   }
 }
 
 export type ApiErrorRequestMessaging = SendMessageApiErrors
 
 export interface SentCancelMessagingRequest {
-  message: ChatMessage
+  message: SendableChatMessage
   receivedByServerAt?: UnixMilliseconds
 }
 
@@ -66,10 +62,7 @@ export function sendCancelMessagingRequest({
   notificationApi: NotificationApi
 }): Effect.Effect<
   SentCancelMessagingRequest,
-  | ApiErrorRequestMessaging
-  | JsonStringifyError
-  | ParseResult.ParseError
-  | ErrorEncryptingMessage
+  ApiErrorRequestMessaging | ParseResult.ParseError | ErrorEncryptingMessage
 > {
   return Effect.gen(function* () {
     const cancelRequestMessage = createCancelRequestChatMessage({

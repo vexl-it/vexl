@@ -1,4 +1,5 @@
 import {PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder'
+import {separateRevealPhoto} from '@vexl-next/domain/src/general/legacyIdentityReveal'
 import {
   ChatMessageId,
   ChatMessagePayload,
@@ -11,7 +12,6 @@ import {
   UnixMilliseconds,
   unixMillisecondsNow,
 } from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
-import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {
   VersionString,
   compare as compareSemver,
@@ -22,23 +22,6 @@ import * as E from 'fp-ts/Either'
 import {pipe} from 'fp-ts/lib/function'
 import {effectToEither} from '../../effect-helpers/TaskEitherConverter'
 import {parseJson} from '../../utils/parsing'
-
-function deanonymizedUserImage(
-  payload: ChatMessagePayload
-): UriString | undefined {
-  if (
-    (payload.messageType !== 'APPROVE_REVEAL' &&
-      payload.messageType !== 'REQUEST_REVEAL') ||
-    !payload.deanonymizedUser?.imageBase64
-  )
-    return undefined
-
-  return Option.getOrUndefined(
-    Schema.decodeUnknownOption(UriString)(
-      `data:image/jpg;base64,${payload.deanonymizedUser.imageBase64}`
-    )
-  )
-}
 
 export type ErrorParsingChatMessage = BasicError<'ErrorParsingChatMessage'>
 export interface ErrorChatMessageRequiresNewerVersion {
@@ -135,37 +118,15 @@ function ensureCompatibleVersion({
 export function chatMessagePayloadToChatMessage(
   senderPublicKey: PublicKeyPemBase64
 ): (payload: ChatMessagePayload) => ChatMessage {
-  return (payload) => ({
-    uuid: payload.uuid,
-    time: payload.time,
-    minimalRequiredVersion: payload.minimalRequiredVersion,
-    repliedTo: payload.repliedTo,
-    text: payload.text ?? '-',
-    messageType: payload.messageType,
-    image: deanonymizedUserImage(payload),
-    imageAttachment: payload.imageAttachment,
-    deanonymizedUser: payload.deanonymizedUser
+  return (payload) =>
+    payload.messageType === 'REQUEST_REVEAL' ||
+    payload.messageType === 'APPROVE_REVEAL'
       ? {
-          name: payload.deanonymizedUser.name,
-          partialPhoneNumber: payload.deanonymizedUser.partialPhoneNumber,
-          fullPhoneNumber: payload.deanonymizedUser.fullPhoneNumber,
+          ...payload,
+          ...separateRevealPhoto(payload.deanonymizedUser),
+          senderPublicKey,
         }
-      : undefined,
-    senderPublicKey,
-    myVersion: payload.myVersion,
-    goldenAvatarType: payload.goldenAvatarType,
-    lastReceivedVersion: payload.lastReceivedVersion,
-    tradeChecklistUpdate: payload.tradeChecklistUpdate,
-    reaction: payload.reaction,
-    myVexlToken: payload.myFcmCypher,
-    senderClubsUuids: payload.senderClubsUuids,
-    commonFriends: payload.commonFriends,
-    verifiedCommonFriends: payload.verifiedCommonFriends,
-    friendLevel: payload.friendLevel,
-    history: payload.history,
-    recoveryProof: payload.recoveryProof,
-    historyRecoveryProof: payload.historyRecoveryProof,
-  })
+      : {...payload, senderPublicKey}
 }
 
 export function parseChatMessage({

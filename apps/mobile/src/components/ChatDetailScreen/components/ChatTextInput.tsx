@@ -1,6 +1,6 @@
 import {
   generateChatMessageId,
-  type ChatMessage,
+  type TextChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {type UriString} from '@vexl-next/domain/src/utility/UriString.brand'
@@ -58,6 +58,10 @@ function ChatTextInput(): React.ReactElement | null {
   const [selectedImages, setSelectedImages] = useAtom(selectedImagesAtom)
   const setAttachImageMenuAnchor = useSetAtom(attachImageMenuAnchorAtom)
   const setToastNotification = useSetAtom(toastNotificationAtom)
+  const repliedTextMessage =
+    replyToMessage?.message.messageType === 'MESSAGE'
+      ? replyToMessage.message
+      : undefined
   const sendMessages = useSetAtom(sendMessagesAtom)
   const store = useStore()
   const session = useSessionAssumeLoggedIn()
@@ -102,7 +106,7 @@ function ChatTextInput(): React.ReactElement | null {
       const time = unixMillisecondsNow()
       const messages = Array.map(
         contents,
-        ({text, image}, index): ChatMessage => ({
+        ({text, image}, index): TextChatMessage => ({
           text,
           image,
           myVersion: version,
@@ -114,7 +118,7 @@ function ChatTextInput(): React.ReactElement | null {
                   text: truncate(replyToMessage.message.text, 100, '...'),
                   messageAuthor:
                     replyToMessage.state === 'received' ? 'them' : 'me',
-                  imageAttachment: replyToMessage.message.imageAttachment,
+                  imageAttachment: repliedTextMessage?.imageAttachment,
                 }
               : undefined,
           messageType: 'MESSAGE',
@@ -128,6 +132,7 @@ function ChatTextInput(): React.ReactElement | null {
     },
     [
       replyToMessage,
+      repliedTextMessage,
       session.privateKey.publicKeyPemBase64,
       setReplyToMessage,
       sendMessages,
@@ -246,8 +251,8 @@ function ChatTextInput(): React.ReactElement | null {
             <YStack flex={1} gap="$2">
               <ChatImage
                 variant="thumbnail"
-                image={replyToMessage.message.image}
-                imageAttachment={replyToMessage.message.imageAttachment}
+                image={repliedTextMessage?.image}
+                imageAttachment={repliedTextMessage?.imageAttachment}
               />
               <Typography color="$foregroundSecondary" variant="micro">
                 {t('common.replyTo')}

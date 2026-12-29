@@ -10,7 +10,6 @@ import confirmMessagingRequest, {
 } from '@vexl-next/resources-utils/src/chat/confirmMessagingRequest'
 import {type ErrorEncryptingMessage} from '@vexl-next/resources-utils/src/chat/utils/chatCrypto'
 import {effectToTaskEither} from '@vexl-next/resources-utils/src/effect-helpers/TaskEitherConverter'
-import {type JsonStringifyError} from '@vexl-next/resources-utils/src/utils/parsing'
 import {type ParseResult} from 'effect/index'
 import * as TE from 'fp-ts/TaskEither'
 import {flow, pipe} from 'fp-ts/function'
@@ -43,7 +42,6 @@ const acceptMessagingRequestAtom = atom(
     }
   ): TE.TaskEither<
     | ApiConfirmMessagingRequest
-    | JsonStringifyError
     | ParseResult.ParseError
     | HttpApiDecodeError
     | RateLimitedError

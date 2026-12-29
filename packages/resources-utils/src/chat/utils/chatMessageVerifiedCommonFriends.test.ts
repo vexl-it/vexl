@@ -1,8 +1,8 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneNumber.brand'
 import {
-  ChatMessage,
   MessageCypher,
+  MessagingRequestChatMessage,
   ServerMessage,
   generateChatMessageId,
 } from '@vexl-next/domain/src/general/messaging'
@@ -21,7 +21,7 @@ it('preserves verified common friends in request messaging payloads', () => {
   )
   const appVersion = Schema.decodeSync(VersionString)('1.0.0')
 
-  const message = Schema.decodeSync(ChatMessage)({
+  const message = Schema.decodeSync(MessagingRequestChatMessage)({
     uuid: generateChatMessageId(),
     text: 'hello',
     time: now(),
@@ -53,6 +53,8 @@ it('preserves verified common friends in request messaging payloads', () => {
     throw new Error(`Failed to parse message: ${parsed.left._tag}`)
   }
 
-  expect(parsed.right.commonFriends).toEqual([commonFriend])
-  expect(parsed.right.verifiedCommonFriends).toEqual([verifiedCommonFriend])
+  expect(parsed.right).toMatchObject({
+    commonFriends: [commonFriend],
+    verifiedCommonFriends: [verifiedCommonFriend],
+  })
 })

@@ -24,6 +24,7 @@ import {type ChatMessageWithState, type ChatWithMessages} from '../domain'
 import {latestRecoveryProof, startsChatRecovery} from '../utils/chatRecovery'
 import compareMessages from '../utils/compareMessages'
 import {isHiddenMetadataMessage} from '../utils/isMetadataOnlyMessage'
+import receivedMessagingRequest from '../utils/receivedMessagingRequest'
 
 function getChatOrigin(
   get: Getter,
@@ -120,11 +121,9 @@ export default function createNewChatsFromFirstMessagesActionAtom({
             otherSidePublicKey: senderPublicKey,
           })
 
-          const goldenAvatarType =
-            lastMessage.state === 'received' &&
-            lastMessage.message.goldenAvatarType
-              ? lastMessage.message.goldenAvatarType
-              : undefined
+          const request = Option.getOrUndefined(
+            receivedMessagingRequest(lastMessage)
+          )
 
           const otherSideVersion =
             lastMessage.state === 'receivedButRequiresNewerVersion' ||
@@ -139,27 +138,17 @@ export default function createNewChatsFromFirstMessagesActionAtom({
               : undefined
 
           const otherSideVexlToken =
-            // If i received the message
-            (lastMessage.state === 'received' ||
-            lastMessage.state === 'receivedButRequiresNewerVersion'
+            (lastMessage.state === 'received'
               ? lastMessage.message.myVexlToken
-              : // If the offer is theirs
-                !inboxOffer?.ownershipInfo?.adminId
-                ? inboxOffer?.offerInfo.publicPart.vexlNotificationToken
-                : undefined) ?? getOriginNotificationToken(origin)
+              : undefined) ?? getOriginNotificationToken(origin)
 
-          const otherSideClubsids =
-            lastMessage.state === 'received' &&
-            lastMessage.message.messageType === 'REQUEST_MESSAGING'
-              ? pipe(
-                  Array.filter(clubsWithMembers, (club) =>
-                    Array.contains(club.club.uuid)(
-                      lastMessage.message.senderClubsUuids ?? []
-                    )
-                  ),
-                  Array.map((club) => club.club.uuid)
-                )
-              : []
+          const otherSideClubsids = pipe(
+            clubsWithMembers,
+            Array.map((club) => club.club.uuid),
+            Array.filter((uuid) =>
+              Array.contains(request?.senderClubsUuids ?? [], uuid)
+            )
+          )
 
           const newChat = {
             chat: {
@@ -167,7 +156,7 @@ export default function createNewChatsFromFirstMessagesActionAtom({
               origin,
               otherSide: {
                 publicKey: senderPublicKey,
-                goldenAvatarType,
+                goldenAvatarType: request?.goldenAvatarType,
                 clubsIds: otherSideClubsids,
               },
               id: generateChatId(),

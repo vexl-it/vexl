@@ -2,7 +2,7 @@ import {type PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder'
 import {
   generateChatMessageId,
   type Chat,
-  type ChatMessage,
+  type SendableChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {now} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {
@@ -22,7 +22,7 @@ const MINIMAL_REQUIRED_VERSION = Schema.decodeSync(VersionString)('1.39.1')
 
 function createMessageReadMessage(
   senderPublicKey: PublicKeyPemBase64
-): ChatMessage {
+): SendableChatMessage {
   return {
     uuid: generateChatMessageId(),
     time: now(),

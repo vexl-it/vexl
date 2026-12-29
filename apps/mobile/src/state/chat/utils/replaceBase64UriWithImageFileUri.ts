@@ -1,4 +1,3 @@
-import {type ChatMessage} from '@vexl-next/domain/src/general/messaging'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {generateUuid} from '@vexl-next/domain/src/utility/Uuid.brand'
 import {Effect, Option, Schema} from 'effect'
@@ -9,6 +8,7 @@ import {
 } from '../../../utils/fsDirectories'
 import reportError from '../../../utils/reportError'
 import {type ChatMessageWithState} from '../domain'
+import {mapRevealPhotos} from './mapRevealPhotos'
 
 function saveBase64ImageToStorage(
   base64: UriString,
@@ -35,33 +35,6 @@ function saveBase64ImageToStorage(
   )
 }
 
-function storeImages<
-  T extends Pick<ChatMessage, 'image' | 'tradeChecklistUpdate'>,
->(message: T, chatKeys: ChatKeys): Effect.Effect<T> {
-  const {image, tradeChecklistUpdate} = message
-  const identity = tradeChecklistUpdate?.identity
-
-  return Effect.all({
-    image: image
-      ? saveBase64ImageToStorage(image, chatKeys)
-      : Effect.succeed(undefined),
-    identityImage: identity?.image
-      ? saveBase64ImageToStorage(identity.image, chatKeys)
-      : Effect.succeed(undefined),
-  }).pipe(
-    Effect.map(({image, identityImage}) => ({
-      ...message,
-      image,
-      tradeChecklistUpdate: identity
-        ? {
-            ...tradeChecklistUpdate,
-            identity: {...identity, image: identityImage},
-          }
-        : tradeChecklistUpdate,
-    }))
-  )
-}
-
 /**
  * Stores revealed identity photos, received as base64, to files. Anything
  * else in their place is dropped.
@@ -73,19 +46,10 @@ export default function replaceBase64UriWithImageFileUri(
   if (message.state === 'receivedButRequiresNewerVersion')
     return Effect.succeed(message)
 
-  const {deanonymizedUser, tradeChecklistUpdate, history} = message.message
-  if (!deanonymizedUser && !tradeChecklistUpdate?.identity && !history)
-    return Effect.succeed(message)
-
-  return Effect.all({
-    stored: storeImages(message.message, chatKeys),
-    history: history
-      ? Effect.forEach(history, (one) => storeImages(one, chatKeys))
-      : Effect.succeed(undefined),
-  }).pipe(
-    Effect.map(({stored, history}) => ({
-      ...message,
-      message: {...stored, history},
-    }))
+  return Effect.map(
+    mapRevealPhotos(message.message, (photo) =>
+      saveBase64ImageToStorage(photo, chatKeys)
+    ),
+    (stored) => ({...message, message: stored})
   )
 }

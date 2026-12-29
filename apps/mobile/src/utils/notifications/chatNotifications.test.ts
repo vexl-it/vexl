@@ -1,7 +1,8 @@
 import {generatePrivateKey} from '@vexl-next/cryptography/src/KeyHolder'
 import {
+  ChatMessage,
   generateChatMessageId,
-  ReactionEmoji,
+  MessageReaction,
   type ChatOrigin,
   type MessageType,
 } from '@vexl-next/domain/src/general/messaging'
@@ -79,18 +80,21 @@ const noteId = Schema.decodeSync(NoteId)('00000000-0000-4000-8000-000000000001')
 
 function message(
   messageType: MessageType,
-  friendLevel?: readonly FriendLevel[]
+  content: {
+    friendLevel?: readonly FriendLevel[]
+    reaction?: MessageReaction
+  } = {}
 ): typeof ReceivedMessage.Type {
   return {
     state: 'received',
-    message: {
+    message: Schema.decodeUnknownSync(ChatMessage)({
       uuid: generateChatMessageId(),
       time: Schema.decodeSync(UnixMilliseconds)(Date.now()),
       senderPublicKey,
       messageType,
       text: messageType === 'MESSAGE' ? 'See you tomorrow' : '',
-      friendLevel,
-    },
+      ...content,
+    }),
   }
 }
 
@@ -137,7 +141,10 @@ it.each<{friendLevel: FriendLevel; name: string}>([
 ])('uses $name in an iOS message notification', async ({friendLevel, name}) => {
   const newMessage = message('MESSAGE')
   await notify(
-    chat([message('REQUEST_MESSAGING', [friendLevel]), newMessage]),
+    chat([
+      message('REQUEST_MESSAGING', {friendLevel: [friendLevel]}),
+      newMessage,
+    ]),
     newMessage
   )
   expect(scheduleNotificationAsync).toHaveBeenCalledWith(
@@ -148,24 +155,15 @@ it.each<{friendLevel: FriendLevel; name: string}>([
 })
 
 it('shows a reaction under the sender name and keeps removals silent', async () => {
-  const reaction = (emoji: string | undefined): ChatMessageWithState => {
-    const base = message('REACTION')
-    return {
-      ...base,
-      message: {
-        ...base.message,
-        reaction: {
-          targetMessageId: generateChatMessageId(),
-          emoji:
-            emoji === undefined
-              ? undefined
-              : Schema.decodeSync(ReactionEmoji)(emoji),
-        },
-      },
-    }
-  }
+  const reaction = (emoji: string | undefined): ChatMessageWithState =>
+    message('REACTION', {
+      reaction: Schema.decodeSync(MessageReaction)({
+        targetMessageId: generateChatMessageId(),
+        emoji,
+      }),
+    })
   const chatWithMessages = chat([
-    message('REQUEST_MESSAGING', ['FIRST_DEGREE']),
+    message('REQUEST_MESSAGING', {friendLevel: ['FIRST_DEGREE']}),
   ])
 
   await notify(chatWithMessages, reaction('❤️'))
@@ -185,9 +183,12 @@ it('shows a reaction under the sender name and keeps removals silent', async () 
 
 it('uses the most recent received request, ignoring requests we sent', () => {
   const chatWithMessages = chat([
-    message('REQUEST_MESSAGING', ['FIRST_DEGREE']),
-    message('REQUEST_MESSAGING', ['SECOND_DEGREE']),
-    {...message('REQUEST_MESSAGING', ['FIRST_DEGREE']), state: 'sent'},
+    message('REQUEST_MESSAGING', {friendLevel: ['FIRST_DEGREE']}),
+    message('REQUEST_MESSAGING', {friendLevel: ['SECOND_DEGREE']}),
+    {
+      ...message('REQUEST_MESSAGING', {friendLevel: ['FIRST_DEGREE']}),
+      state: 'sent',
+    },
   ])
   expect(getChatNotificationName(store.get, chatWithMessages)).toBe(
     'Friend of a friend'
@@ -197,7 +198,7 @@ it('uses the most recent received request, ignoring requests we sent', () => {
 it('preserves a revealed name over the relationship label', async () => {
   const newMessage = message('MESSAGE')
   const initialChat = chat([
-    message('REQUEST_MESSAGING', ['FIRST_DEGREE']),
+    message('REQUEST_MESSAGING', {friendLevel: ['FIRST_DEGREE']}),
     newMessage,
   ])
   const chatWithMessages: ChatWithMessages = {
@@ -223,7 +224,7 @@ it('preserves a revealed name over the relationship label', async () => {
 
 it('preserves the anonymous fallback when the relationship is unknown', () => {
   const chatWithMessages = chat([
-    message('REQUEST_MESSAGING', ['NOT_SPECIFIED']),
+    message('REQUEST_MESSAGING', {friendLevel: ['NOT_SPECIFIED']}),
   ])
   expect(getChatNotificationName(store.get, chatWithMessages)).toBe(
     getOtherSideData(chatWithMessages.chat).userName
@@ -261,7 +262,10 @@ it('uses the relationship in Android MessagingStyle sender data', async () => {
   jest.replaceProperty(Platform, 'OS', 'android')
   const newMessage = message('MESSAGE')
   await notify(
-    chat([message('REQUEST_MESSAGING', ['FIRST_DEGREE']), newMessage]),
+    chat([
+      message('REQUEST_MESSAGING', {friendLevel: ['FIRST_DEGREE']}),
+      newMessage,
+    ]),
     newMessage
   )
   expect(scheduleNotificationAsync).toHaveBeenCalledWith(
@@ -282,7 +286,9 @@ it.each<'android' | 'ios'>(['android', 'ios'])(
   'groups generic messaging requests without scheduling a separate summary on %s',
   async (platform) => {
     jest.replaceProperty(Platform, 'OS', platform)
-    const request = message('REQUEST_MESSAGING', ['SECOND_DEGREE'])
+    const request = message('REQUEST_MESSAGING', {
+      friendLevel: ['SECOND_DEGREE'],
+    })
     await notify(chat([request]), request)
     expect(scheduleNotificationAsync).toHaveBeenCalledTimes(1)
     expect(scheduleNotificationAsync).toHaveBeenCalledWith(
@@ -310,7 +316,7 @@ it('leaves other Android chat events ungrouped', async () => {
 
 it('reads request history when scheduling a trade reminder from a Chat', async () => {
   const chatWithMessages = chat([
-    message('REQUEST_MESSAGING', ['FIRST_DEGREE']),
+    message('REQUEST_MESSAGING', {friendLevel: ['FIRST_DEGREE']}),
   ])
   store.set(messagingStateAtom, [
     {inbox: chatWithMessages.chat.inbox, chats: [chatWithMessages]},
@@ -331,7 +337,10 @@ it('reads request history when scheduling a trade reminder from a Chat', async (
 it('uses the relationship in trade checklist notification copy', async () => {
   const newMessage = message('TRADE_CHECKLIST_UPDATE')
   await notify(
-    chat([message('REQUEST_MESSAGING', ['SECOND_DEGREE']), newMessage]),
+    chat([
+      message('REQUEST_MESSAGING', {friendLevel: ['SECOND_DEGREE']}),
+      newMessage,
+    ]),
     newMessage
   )
   expect(scheduleNotificationAsync).toHaveBeenCalledWith(

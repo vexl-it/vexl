@@ -3,10 +3,10 @@ import {
   type PrivateKeyHolder,
 } from '@vexl-next/cryptography/src/KeyHolder'
 import {
+  ChatMessage,
   ChatRecoveryProof,
   generateChatId,
   generateChatMessageId,
-  type ChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
 import {type RevealStatus} from '@vexl-next/domain/src/general/tradeChecklist'
@@ -66,15 +66,15 @@ function at(day: number): UnixMilliseconds {
 
 function message(
   key: PrivateKeyHolder,
-  fields: Partial<ChatMessage> & {time: UnixMilliseconds}
+  fields: Record<string, unknown> & {time: UnixMilliseconds}
 ): ChatMessage {
-  return {
+  return Schema.decodeUnknownSync(ChatMessage)({
     uuid: generateChatMessageId(),
     text: 'hello',
     messageType: 'MESSAGE',
     senderPublicKey: key.publicKeyPemBase64,
     ...fields,
-  }
+  })
 }
 
 function received(chatMessage: ChatMessage): ChatMessageWithState {
@@ -467,7 +467,10 @@ describe('answering history requests', () => {
         messagesToShareAsHistory(
           chat({inboxKey: myKey, otherSideKey: requester, messages})
         ),
-        ({message}) => message.tradeChecklistUpdate?.identity?.image
+        ({message}) =>
+          message.messageType === 'TRADE_CHECKLIST_UPDATE'
+            ? message.tradeChecklistUpdate.identity?.image
+            : 'not a reveal'
       )
     const myRequest = sent(identityReveal(myKey, 1, 'REQUEST_REVEAL'))
 
@@ -511,8 +514,8 @@ describe('answering history requests', () => {
           otherSideKey: requester,
           messages: [legacyImage],
         })
-      )[0]?.message.image
-    ).toBe(photo)
+      )[0]?.message
+    ).toHaveProperty('image', photo)
   })
 
   it('keeps notifying the token it had when a history is requested', () => {

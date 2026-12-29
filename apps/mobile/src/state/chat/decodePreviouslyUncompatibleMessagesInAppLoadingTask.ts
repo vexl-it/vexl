@@ -51,13 +51,10 @@ export const decodePreviouslyUncompatibleMessagesInAppLoadingTaskId =
                     (one) =>
                       ({
                         state: 'received',
-                        message: {
-                          ...one,
-                          forceShow:
-                            one.messageType === 'VERSION_UPDATE'
-                              ? true
-                              : undefined,
-                        },
+                        message:
+                          one.messageType === 'VERSION_UPDATE'
+                            ? {...one, forceShow: true}
+                            : one,
                       }) satisfies ChatMessageWithState
                   )
                 )

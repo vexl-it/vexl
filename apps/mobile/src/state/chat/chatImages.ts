@@ -7,7 +7,7 @@ import {
   type Chat,
   ChatImageAttachment,
   type ChatImageId,
-  type ChatMessage,
+  type TextChatMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {UriString} from '@vexl-next/domain/src/utility/UriString.brand'
 import {VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
@@ -257,7 +257,9 @@ export const downloadNewChatImagesActionAtom = atom(
       messages,
       Array.filterMap(({message}) =>
         Option.map(
-          Option.fromNullable(message.imageAttachment),
+          message.messageType === 'MESSAGE'
+            ? Option.fromNullable(message.imageAttachment)
+            : Option.none(),
           (attachment) => {
             const chatKeys = {inboxKey, otherSideKey: message.senderPublicKey}
             return {attachment, chatKeys, isCancelled: cancelledSince(chatKeys)}
@@ -296,17 +298,16 @@ export const uploadChatImageIfAnyActionAtom = atom(
   (
     get,
     _set,
-    {message, chat}: {message: ChatMessage; chat: Chat}
+    {message, chat}: {message: TextChatMessage; chat: Chat}
   ): Effect.Effect<
-    ChatMessage,
+    TextChatMessage,
     | ReadingFileError
     | ChatImageProcessingError
     | ChatImageTransferError
     | UploadChatImageApiError
   > => {
     const {image} = message
-    if (message.messageType !== 'MESSAGE' || !image || message.imageAttachment)
-      return Effect.succeed(message)
+    if (!image || message.imageAttachment) return Effect.succeed(message)
 
     const chatKeys = getChatKeys(chat)
     const isCancelled = cancelledSince(chatKeys)
@@ -378,9 +379,7 @@ export function deleteChatImageFiles({
   messages,
   chatKeys,
 }: {
-  messages: ReadonlyArray<{
-    message: Pick<ChatMessage, 'imageAttachment' | 'repliedTo'>
-  }>
+  messages: readonly ChatMessageWithState[]
   chatKeys: ChatKeys
 }): void {
   const key = chatTransfersKey(chatKeys)
@@ -391,10 +390,11 @@ export function deleteChatImageFiles({
 
   pipe(
     messages,
-    Array.flatMap(({message}) => [
-      message.imageAttachment,
-      message.repliedTo?.imageAttachment,
-    ]),
+    Array.flatMap(({message}) =>
+      message.messageType === 'MESSAGE'
+        ? [message.imageAttachment, message.repliedTo?.imageAttachment]
+        : []
+    ),
     Array.filter(Predicate.isNotNullable),
     Array.forEach(({id}) => {
       Option.map(getChatImageFile(id, chatKeys), (file) => {

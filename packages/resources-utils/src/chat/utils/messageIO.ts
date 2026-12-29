@@ -5,13 +5,13 @@ import {
 import {
   type ChatMessage,
   type MessageCypher,
+  type SendableChatMessage,
   type ServerMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {type VersionString} from '@vexl-next/domain/src/utility/VersionString.brand'
 import {type ParseResult} from 'effect/index'
 import * as TE from 'fp-ts/TaskEither'
 import {flow, pipe} from 'fp-ts/function'
-import {type JsonStringifyError} from '../../utils/parsing'
 import {
   decryptMessage,
   encryptMessage,
@@ -28,9 +28,9 @@ import serializeChatMessage from './serializeChatMessage'
 export function messageToNetwork(
   receiverPublicKey: PublicKeyPemBase64
 ): (
-  message: ChatMessage
+  message: SendableChatMessage
 ) => TE.TaskEither<
-  JsonStringifyError | ParseResult.ParseError | ErrorEncryptingMessage,
+  ParseResult.ParseError | ErrorEncryptingMessage,
   MessageCypher
 > {
   return flow(

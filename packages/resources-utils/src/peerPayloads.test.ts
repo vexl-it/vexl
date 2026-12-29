@@ -37,6 +37,7 @@ describe('Effect v3 payloads', () => {
     if (result._tag === 'Left') throw new Error(result.left._tag)
     expect(result.right.myVexlToken).toBe(payload.myFcmCypher)
     expect(result.right.senderPublicKey).toBe('peer')
+    if (result.right.messageType !== 'HISTORY') throw new Error('Not a history')
     const json = Either.getOrThrow(serializeChatMessage(result.right))
     expect(JSON.parse(json)).toEqual(payload)
   })

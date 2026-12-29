@@ -3,7 +3,7 @@ import {
   type PublicKeyPemBase64,
 } from '@vexl-next/cryptography/src/KeyHolder'
 import {
-  type ChatMessage,
+  type SendableChatMessage,
   type ServerMessage,
 } from '@vexl-next/domain/src/general/messaging'
 import {type VexlNotificationToken} from '@vexl-next/domain/src/general/notifications/VexlNotificationToken'
@@ -12,7 +12,6 @@ import {type NotificationApi} from '@vexl-next/rest-api/src/services/notificatio
 import {Effect, type ParseResult} from 'effect'
 import {taskEitherToEffect} from '../effect-helpers/TaskEitherConverter'
 import {callWithNotificationService} from '../notifications/callWithNotificationService'
-import {type JsonStringifyError} from '../utils/parsing'
 import {type ErrorEncryptingMessage} from './utils/chatCrypto'
 import {messageToNetwork} from './utils/messageIO'
 
@@ -30,16 +29,13 @@ export default function sendLeaveChat({
 }: {
   api: ChatApi
   receiverPublicKey: PublicKeyPemBase64
-  message: ChatMessage
+  message: SendableChatMessage
   senderKeypair: PrivateKeyHolder
   theirNotificationToken?: VexlNotificationToken | undefined
   notificationApi: NotificationApi
 }): Effect.Effect<
   ServerMessage,
-  | ParseResult.ParseError
-  | JsonStringifyError
-  | ErrorEncryptingMessage
-  | SendMessageApiErrors
+  ParseResult.ParseError | ErrorEncryptingMessage | SendMessageApiErrors
 > {
   return Effect.gen(function* () {
     const encryptedMessage = yield* taskEitherToEffect(

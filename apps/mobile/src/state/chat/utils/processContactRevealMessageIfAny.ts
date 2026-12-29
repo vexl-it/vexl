@@ -26,11 +26,13 @@ export default function processContactRevealMessageIfAny(
   contactRevealMessage?: ChatMessageWithState
 ): (chat: ChatWithMessages) => ChatWithMessages {
   return (chat) => {
-    if (!contactRevealMessage?.message.deanonymizedUser?.fullPhoneNumber)
+    if (contactRevealMessage?.message.messageType !== 'APPROVE_CONTACT_REVEAL')
       return chat
 
-    return appendPhoneNumberToRealLifeInfo(
-      contactRevealMessage.message.deanonymizedUser.fullPhoneNumber
-    )(chat)
+    const fullPhoneNumber =
+      contactRevealMessage.message.deanonymizedUser?.fullPhoneNumber
+    if (!fullPhoneNumber) return chat
+
+    return appendPhoneNumberToRealLifeInfo(fullPhoneNumber)(chat)
   }
 }

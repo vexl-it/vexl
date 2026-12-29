@@ -4,9 +4,9 @@ import {
 } from '@vexl-next/cryptography/src/KeyHolder'
 import {generateMasterSeed} from '@vexl-next/domain/src/general/MasterSeed.brand'
 import {
+  ChatMessage,
   generateChatId,
   generateChatMessageId,
-  type ChatMessage,
   type ChatRecoveryProof,
 } from '@vexl-next/domain/src/general/messaging'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
@@ -56,15 +56,15 @@ function at(day: number): UnixMilliseconds {
 
 function message(
   key: PrivateKeyHolder,
-  fields: Partial<ChatMessage> & {time: UnixMilliseconds}
+  fields: Record<string, unknown> & {time: UnixMilliseconds}
 ): ChatMessage {
-  return {
+  return Schema.decodeUnknownSync(ChatMessage)({
     uuid: generateChatMessageId(),
     text: 'hello',
     messageType: 'MESSAGE',
     senderPublicKey: key.publicKeyPemBase64,
     ...fields,
-  }
+  })
 }
 
 function received(chatMessage: ChatMessage): ChatMessageWithState {

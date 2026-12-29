@@ -29,7 +29,11 @@ export default function processIdentityRevealMessageIfAny(
   identityRevealMessage?: ChatMessageWithState
 ): (chat: ChatWithMessages) => ChatWithMessages {
   return (chat) => {
-    if (!identityRevealMessage?.message.deanonymizedUser?.name) return chat
+    if (identityRevealMessage?.message.messageType !== 'APPROVE_REVEAL')
+      return chat
+
+    const {deanonymizedUser, image} = identityRevealMessage.message
+    if (!deanonymizedUser) return chat
 
     const goldenAvatarType =
       chat.chat.origin.type === 'theirOffer'
@@ -41,9 +45,9 @@ export default function processIdentityRevealMessageIfAny(
         : basicAvatarImages
 
     const realLifeInfo: RealLifeInfo = {
-      userName: identityRevealMessage.message.deanonymizedUser.name,
-      image: identityRevealMessage.message.image
-        ? fromImageUri(resolveLocalUri(identityRevealMessage.message.image))
+      userName: deanonymizedUser.name,
+      image: image
+        ? fromImageUri(resolveLocalUri(image))
         : fromSvgString(
             anonymousAvatars[
               randomNumberFromSeed(
@@ -53,8 +57,7 @@ export default function processIdentityRevealMessageIfAny(
               )
             ] ?? anonymousAvatars[0]
           ),
-      partialPhoneNumber:
-        identityRevealMessage.message.deanonymizedUser.partialPhoneNumber,
+      partialPhoneNumber: deanonymizedUser.partialPhoneNumber,
     }
     return setRealLifeInfo(realLifeInfo)(chat)
   }

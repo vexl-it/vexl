@@ -294,6 +294,13 @@ function refreshInboxActionAtom(
             expectedRecoveryProof: (chat) =>
               myChatRecoveryProof(get, chat.chat),
           })
+          // Stored right away, later it would undo what was sent in between
+          set(
+            focusInboxInMessagingStateAtom(
+              inbox.inbox.privateKey.publicKeyPemBase64
+            ),
+            updatedInbox
+          )
           return {updatedInbox, newMessages: visibleMessages}
         }),
         TE.mapLeft((error) =>
@@ -424,12 +431,6 @@ export const fetchAndStoreMessagesForInboxAtom = atom<
         })
       },
       ({newMessages, updatedInbox}) => {
-        set(
-          focusInboxInMessagingStateAtom(
-            inbox.inbox.privateKey.publicKeyPemBase64
-          ),
-          updatedInbox
-        )
         set(reportInboxMessagesActionAtom, {
           inbox: updatedInbox,
           newMessages,

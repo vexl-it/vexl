@@ -12,6 +12,8 @@ const preferencesToEdit = [
   'showOfferDetail',
   'runTasksInParallel',
   'notesBoardEnabled',
+  'showTradePlanIntro',
+  'tradePlanEnabled',
   'enableBackupDevMode',
   'enableMultiplePhoneNumbersDevMode',
 ] as const

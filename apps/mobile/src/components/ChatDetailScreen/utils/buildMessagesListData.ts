@@ -29,6 +29,13 @@ export type MessagesListItem =
       key: string
     }
   | {
+      type: 'tradePlan'
+      messages: readonly ChatMessageWithState[]
+      /** What they typed together with it, it comes right after. */
+      words?: string
+      key: string
+    }
+  | {
       type: 'space'
       key: string
     }
@@ -135,7 +142,8 @@ export default function buildMessagesListData(
   messages: ChatMessageWithState[],
   hiddenMessagesIds: ChatWithMessages['hiddenMessagesIds'],
   tradeChecklist: TradeChecklistInState,
-  donationPromptAfterMessageId?: ChatMessageId
+  donationPromptAfterMessageId?: ChatMessageId,
+  showsTradePlan = false
 ): MessagesListItem[] {
   const visibleMessages = pipe(
     messages,
@@ -170,8 +178,77 @@ export default function buildMessagesListData(
     insertAfterMessage(
       Option.fromNullable(donationPromptAfterMessageId),
       DONATION_PROMPT
-    )
+    ),
+    (items) => (showsTradePlan ? groupTradePlanUpdates(items) : items)
   )
+}
+
+function isTradePlanUpdate({message, state}: ChatMessageWithState): boolean {
+  if (state !== 'sent' && state !== 'received') return false
+  const update =
+    message.messageType === 'TRADE_CHECKLIST_UPDATE'
+      ? message.tradeChecklistUpdate
+      : undefined
+  return (
+    !!update?.dateAndTime ||
+    !!update?.location ||
+    !!update?.amount ||
+    !!update?.network
+  )
+}
+
+function wereSentTogether(
+  a: ChatMessageWithState,
+  b: ChatMessageWithState,
+  maxGap = 1000
+): boolean {
+  return (
+    a.state === b.state && Math.abs(a.message.time - b.message.time) < maxGap
+  )
+}
+
+// The words wait until the plan is delivered
+const MAX_GAP_BEFORE_WORDS = 5000
+
+/** A plan is sent as one message per item, in the chat it reads as one. */
+function groupTradePlanUpdates(items: MessagesListItem[]): MessagesListItem[] {
+  const result: MessagesListItem[] = []
+  for (const item of items) {
+    const previous = result.at(-1)
+    if (item.type !== 'message' || !isTradePlanUpdate(item.message)) {
+      if (
+        item.type === 'message' &&
+        item.message.message.messageType === 'MESSAGE' &&
+        previous?.type === 'tradePlan' &&
+        previous.messages[0] &&
+        wereSentTogether(
+          previous.messages[0],
+          item.message,
+          MAX_GAP_BEFORE_WORDS
+        )
+      )
+        result[result.length - 1] = {
+          ...previous,
+          words: item.message.message.text,
+        }
+      result.push(item)
+    } else if (
+      previous?.type === 'tradePlan' &&
+      previous.messages[0] &&
+      wereSentTogether(previous.messages[0], item.message)
+    )
+      result[result.length - 1] = {
+        ...previous,
+        messages: [...previous.messages, item.message],
+      }
+    else
+      result.push({
+        type: 'tradePlan',
+        key: item.key,
+        messages: [item.message],
+      })
+  }
+  return result
 }
 
 const insertAfterMessage =

@@ -1,4 +1,5 @@
 import {
+  Checklist,
   ChevronLeft,
   DuoToneContrastTheme,
   EuroCurrency,
@@ -22,6 +23,7 @@ import {
 import {askAboutErrorsAtom} from '../../../utils/diagnostics/prompt'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import openUrl from '../../../utils/openUrl'
+import {tradePlanEnabledAtom} from '../../../utils/preferences'
 import useSafeGoBack from '../../../utils/useSafeGoBack'
 import {allowScreenshotsAtom} from '../atoms'
 
@@ -72,6 +74,12 @@ function AppSettingsDefaultScreen({
           icon={ScreenCaptureShot}
           showChevron={false}
           tag={<Switch valueAtom={allowScreenshotsAtom} />}
+        />
+        <MenuItem
+          label={t('tradePlan.setting')}
+          icon={Checklist}
+          showChevron={false}
+          tag={<Switch valueAtom={tradePlanEnabledAtom} />}
         />
         <Menu>
           <MenuItem

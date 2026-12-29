@@ -9,6 +9,7 @@ import {KeyboardController} from 'react-native-keyboard-controller'
 import {fetchAndStoreMessagesForInboxHandleNotificationsActionAtom} from '../../../state/chat/atoms/fetchNewMessagesActionAtom'
 import {useStatusBarStyleForScreen} from '../../../state/statusBarStyleAtom'
 import * as fromChatAtoms from '../../../state/tradeChecklist/atoms/fromChatAtoms'
+import {showTradePlanIntroIfNeededActionAtom} from '../../../state/tradePlan/atoms/showTradePlanIntroIfNeededActionAtom'
 import {useAppState} from '../../../utils/useAppState'
 import {chatMolecule} from '../atoms'
 import AttachImageMenu from './AttachImageMenu'
@@ -19,6 +20,8 @@ import MessageActionsOverlay from './MessageActionsOverlay'
 import MessagesList from './MessagesList'
 import {MessagesScreenChatHeader} from './MessagesScreenChatHeader'
 import StickyHeader from './StickyHeader'
+import {tradePlanMolecule} from './TradePlan/molecule'
+import {TradePlanLine, useIsPlanStarted} from './TradePlan/TradePlanLine'
 
 function MessagesScreen({
   targetMessageId,
@@ -29,6 +32,13 @@ function MessagesScreen({
     useMolecule(chatMolecule)
   useStatusBarStyleForScreen('secondary')
   const canSendMessages = useAtomValue(canSendMessagesAtom)
+  const {isChatAboutTradeAtom} = useMolecule(tradePlanMolecule)
+  const isChatAboutTrade = useAtomValue(isChatAboutTradeAtom)
+  const canPlanTrade = canSendMessages && isChatAboutTrade
+  const isPlanStarted = useIsPlanStarted()
+  const showTradePlanIntroIfNeeded = useSetAtom(
+    showTradePlanIntroIfNeededActionAtom
+  )
   const chatId = useAtomValue(chatIdAtom)
   const inboxKey = useAtomValue(publicKeyPemBase64Atom)
   const setParentChat = useSetAtom(fromChatAtoms.setParentChatActionAtom)
@@ -41,6 +51,12 @@ function MessagesScreen({
     useCallback(() => {
       setParentChat({chatId, inboxKey})
     }, [chatId, inboxKey, setParentChat])
+  )
+
+  useFocusEffect(
+    useCallback(() => {
+      if (canPlanTrade) Effect.runFork(showTradePlanIntroIfNeeded())
+    }, [canPlanTrade, showTradePlanIntroIfNeeded])
   )
 
   // The message list only makes room for the keyboard when it sees it open,
@@ -79,7 +95,11 @@ function MessagesScreen({
       >
         <Stack flex={1}>
           <MessagesScreenChatHeader />
-          <StickyHeader />
+          {isPlanStarted && canSendMessages ? (
+            <TradePlanLine />
+          ) : (
+            <StickyHeader />
+          )}
           <Stack f={1}>
             <MessagesList targetMessageId={targetMessageId} />
           </Stack>

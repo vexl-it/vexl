@@ -6,6 +6,7 @@ import {
   type MeetingLocationData,
   type NetworkData,
   type PickedDateTimeOption,
+  type TradeChecklistUpdate,
 } from '@vexl-next/domain/src/general/tradeChecklist'
 import {unixMillisecondsNow} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {effectToTask} from '@vexl-next/resources-utils/src/effect-helpers/TaskEitherConverter'
@@ -17,7 +18,7 @@ import {Alert} from 'react-native'
 import {createCanSendMessagesAtom} from '../../../state/chat/atoms/createCanSendMessagesAtom'
 import createSubmitChecklistUpdateActionAtom from '../../../state/chat/atoms/sendTradeChecklistUpdateActionAtom'
 import {
-  chatWithMessagesAtom,
+  parentChatAtomAtom,
   tradeChecklistDataAtom,
 } from '../../../state/tradeChecklist/atoms/fromChatAtoms'
 import {
@@ -170,54 +171,68 @@ export const addMeetingLocationActionAtom = atom(
   }
 )
 
+/** Sends the update to the parent chat and tells whether it was delivered. */
+export const sendTradeChecklistUpdateActionAtom = atom(
+  null,
+  (get, set, update: TradeChecklistUpdate) => {
+    const {t} = get(translationAtom)
+    // Another chat can be opened before the update is delivered
+    const chatWithMessagesAtom = get(parentChatAtomAtom)
+    return Effect.gen(function* () {
+      const submitTradeChecklistUpdateAtom =
+        createSubmitChecklistUpdateActionAtom(chatWithMessagesAtom)
+
+      const canSendMessagesAtom = createCanSendMessagesAtom(
+        focusAtom(chatWithMessagesAtom, (s) => s.prop('messages'))
+      )
+
+      if (!get(canSendMessagesAtom)) {
+        Alert.alert(
+          t('tradeChecklist.cannotSendMessages'),
+          t('tradeChecklist.cannotSendMessagesDescription')
+        )
+        return false
+      }
+
+      if (Object.keys(update).length === 0) return true // No updates to be sent
+
+      yield* pipe(
+        set(submitTradeChecklistUpdateAtom, update),
+        set(withLoadingOverlayAtom)
+      )
+
+      return true
+    }).pipe(
+      Effect.catchAll((e) => {
+        reportError(
+          'error',
+          new Error('Error submitting trade checklist update'),
+          {e}
+        )
+
+        return set(globalDialogAtom, {
+          title: t('common.somethingWentWrong'),
+          subtitle: t('common.somethingWentWrongDescription'),
+          positiveButtonText: t('common.copyErrorToClipboard'),
+          positiveButtonVariant: 'destructive',
+          negativeButtonText: t('common.close'),
+        }).pipe(
+          Effect.tap((shouldCopyError) => {
+            if (shouldCopyError) Clipboard.setString(JSON.stringify(e, null, 2))
+          }),
+          Effect.as(false)
+        )
+      })
+    )
+  }
+)
+
 export const submitTradeChecklistUpdatesActionAtom = atom(null, (get, set) => {
-  const {t} = get(translationAtom)
-  return Effect.gen(function* () {
-    const submitTradeChecklistUpdateAtom =
-      createSubmitChecklistUpdateActionAtom(chatWithMessagesAtom)
-
-    const canSendMessagesAtom = createCanSendMessagesAtom(
-      focusAtom(chatWithMessagesAtom, (s) => s.prop('messages'))
-    )
-
-    if (!get(canSendMessagesAtom)) {
-      Alert.alert(
-        t('tradeChecklist.cannotSendMessages'),
-        t('tradeChecklist.cannotSendMessagesDescription')
-      )
-      return false
-    }
-
-    if (Object.keys(get(updatesToBeSentAtom)).length === 0) return true // No updates to be sent
-
-    yield* pipe(
-      set(submitTradeChecklistUpdateAtom, get(updatesToBeSentAtom)),
-      set(withLoadingOverlayAtom)
-    )
-
-    set(clearUpdatesToBeSentActionAtom)
-
-    return true
-  }).pipe(
-    Effect.catchAll((e) => {
-      reportError(
-        'error',
-        new Error('Error submitting trade checklist update'),
-        {e}
-      )
-
-      return set(globalDialogAtom, {
-        title: t('common.somethingWentWrong'),
-        subtitle: t('common.somethingWentWrongDescription'),
-        positiveButtonText: t('common.copyErrorToClipboard'),
-        positiveButtonVariant: 'destructive',
-        negativeButtonText: t('common.close'),
-      }).pipe(
-        Effect.tap((shouldCopyError) => {
-          if (shouldCopyError) Clipboard.setString(JSON.stringify(e, null, 2))
-        }),
-        Effect.as(false)
-      )
+  const updates = get(updatesToBeSentAtom)
+  return set(sendTradeChecklistUpdateActionAtom, updates).pipe(
+    Effect.tap((sent) => {
+      if (sent && get(updatesToBeSentAtom) === updates)
+        set(clearUpdatesToBeSentActionAtom)
     })
   )
 })

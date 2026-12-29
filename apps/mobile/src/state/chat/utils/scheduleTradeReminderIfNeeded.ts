@@ -1,6 +1,6 @@
 import {type TradeChecklistUpdate} from '@vexl-next/domain/src/general/tradeChecklist'
 import {getDefaultStore} from 'jotai'
-import * as dateAndTime from '../../tradeChecklist/utils/dateAndTime'
+import {foldTradePlan} from '../../tradePlan/plan'
 import {cancelTradeReminderActionAtom} from '../../tradeReminders/atoms/cancelTradeReminderActionAtom'
 import {scheduleTradeReminderActionAtom} from '../../tradeReminders/atoms/scheduleTradeReminderActionAtom'
 import {type ChatWithMessages} from '../domain'
@@ -31,15 +31,12 @@ export function scheduleTradeReminderIfNeeded(
     )
 
     // Check if there's an agreed upon date/time after applying all updates
-    const pick = dateAndTime.getPick(chat.tradeChecklist.dateAndTime)
+    const meetingTime = foldTradePlan(chat.messages).plan.when.agreed
 
-    if (pick) {
-      const meetingTime = pick.pick.dateTime
-
+    if (meetingTime !== undefined) {
       console.log('[TradeReminder] Date/time agreed, triggering scheduling', {
         chatId: chat.chat.id,
         meetingTime,
-        agreedBy: pick.by,
       })
 
       // Schedule the notification asynchronously (side effect)

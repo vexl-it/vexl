@@ -72,6 +72,39 @@ it('separates restored messages from live ones', () => {
   ).toEqual(['r1', 'r2', 'divider', 'live'])
 })
 
+it('keeps the words of a plan with it', () => {
+  const words = message({text: 'Tomorrow, 5000 Kč?', minute: 0})
+  const plan: ChatMessageWithState = {
+    state: 'received',
+    message: {
+      ...message({text: '-', minute: 0}).message,
+      messageType: 'TRADE_CHECKLIST_UPDATE',
+      tradeChecklistUpdate: {
+        amount: {fiatAmount: 5000, timestamp: words.message.time},
+      },
+    },
+  }
+  const wordsOf = (
+    messages: ChatMessageWithState[]
+  ): ReadonlyArray<string | undefined> =>
+    pipe(
+      buildMessagesListData(
+        messages,
+        HashSet.empty(),
+        createEmptyTradeChecklistInState(),
+        undefined,
+        true
+      ),
+      Array.filterMap((item) =>
+        item.type === 'tradePlan' ? Option.some(item.words) : Option.none()
+      )
+    )
+
+  expect(wordsOf([plan, words])).toEqual(['Tomorrow, 5000 Kč?'])
+  expect(wordsOf([plan, message({text: 'hi', minute: 1})])).toEqual([undefined])
+  expect(wordsOf([plan])).toEqual([undefined])
+})
+
 it('separates messages by the time that passed between them', () => {
   const items = buildMessagesListData(
     [

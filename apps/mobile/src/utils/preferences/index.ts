@@ -45,6 +45,8 @@ export const preferencesAtom = atomWithParsedMmkvStorage(
     showNotesBoardIntroSheet: true,
     showAccountIdentityDot: true,
     notesBoardEnabled: false,
+    showTradePlanIntro: true,
+    tradePlanEnabled: false,
     enableBackupDevMode: false,
     enableMultiplePhoneNumbersDevMode: false,
     lastUsedOfferSpokenLanguages: getDefaultSpokenLanguage(getDeviceLanguage()),
@@ -158,6 +160,14 @@ export const showAccountIdentityDotAtom = focusAtom(preferencesAtom, (o) =>
 
 export const notesBoardEnabledAtom = focusAtom(preferencesAtom, (o) =>
   o.prop('notesBoardEnabled')
+)
+
+export const showTradePlanIntroAtom = focusAtom(preferencesAtom, (o) =>
+  o.prop('showTradePlanIntro')
+)
+
+export const tradePlanEnabledAtom = focusAtom(preferencesAtom, (o) =>
+  o.prop('tradePlanEnabled')
 )
 
 export const lastUsedOfferSpokenLanguagesAtom = focusAtom(

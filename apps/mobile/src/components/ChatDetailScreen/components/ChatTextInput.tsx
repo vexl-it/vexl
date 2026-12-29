@@ -15,11 +15,12 @@ import {
   YStack,
 } from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
-import {Array} from 'effect'
-import {useAtom, useSetAtom, useStore} from 'jotai'
+import {Array, Effect} from 'effect'
+import {useAtom, useAtomValue, useSetAtom, useStore} from 'jotai'
 import truncate from 'just-truncate'
 import React, {useCallback, useEffect, useRef, useState} from 'react'
 import {
+  Keyboard,
   Platform,
   TextInput as RNTextInput,
   View,
@@ -33,6 +34,10 @@ import Animated, {
 } from 'react-native-reanimated'
 import {useTheme} from 'tamagui'
 import {useSessionAssumeLoggedIn} from '../../../state/session'
+import {
+  clearTradePlanDraftActionAtom,
+  openPadAtom,
+} from '../../../state/tradePlan/atoms/draftAtoms'
 import {version} from '../../../utils/environment'
 import {useTranslation} from '../../../utils/localization/I18nProvider'
 import {checkNotificationPermissionsAndAskIfPossibleTEActionAtom} from '../../../utils/notifications/checkAndAskForPermissionsActionAtom'
@@ -41,6 +46,8 @@ import {chatMolecule, MAX_SELECTED_IMAGES} from '../atoms'
 import ChatImage from './ChatImage'
 import {CHAT_INPUT_NATIVE_ID} from './MessagesList'
 import SelectedImagesTray from './SelectedImagesTray'
+import {tradePlanMolecule} from './TradePlan/molecule'
+import {TradePlanPanel} from './TradePlan/TradePlanPanel'
 import {usePeriodicTypingIndication} from './usePeriodicTypingIndication'
 
 const iosAutocorrectCommitDelayMs = 50
@@ -72,6 +79,36 @@ function ChatTextInput(): React.ReactElement | null {
   const checkNotificationsAndAskIfPossible = useSetAtom(
     checkNotificationPermissionsAndAskIfPossibleTEActionAtom
   )
+
+  const {
+    areWordsOutdatedAtom,
+    isActiveAtom,
+    isInputFocusedAtom,
+    isPlainTextAtom,
+    isSentWithWordsAtom,
+    isTypedPlanReadyAtom,
+    isTypingPlanAtom,
+    isWhenUnfinishedAtom,
+    sendReplyActionAtom,
+    setTypedTextActionAtom,
+    typedAtom,
+  } = useMolecule(tradePlanMolecule)
+  const isTradePlanActive = useAtomValue(isActiveAtom)
+  const isTypedPlanReady = useAtomValue(isTypedPlanReadyAtom)
+  const isSentWithWords = useAtomValue(isSentWithWordsAtom)
+  const sendReply = useSetAtom(sendReplyActionAtom)
+  const openPad = useAtomValue(openPadAtom)
+  const setOpenPad = useSetAtom(openPadAtom)
+  const setTypedText = useSetAtom(setTypedTextActionAtom)
+  const clearTradePlanDraft = useSetAtom(clearTradePlanDraftActionAtom)
+  const setIsFocused = useSetAtom(isInputFocusedAtom)
+
+  useEffect(() => {
+    setTypedText(value)
+  }, [setTypedText, value])
+
+  // Leaving the chat forgets typed words, so tapped parts must not stay alone
+  useEffect(() => clearTradePlanDraft, [clearTradePlanDraft])
 
   usePeriodicTypingIndication(!!value.trim())
   const hasDraft =
@@ -216,6 +253,38 @@ function ChatTextInput(): React.ReactElement | null {
 
   useEffect(() => clearPendingIosSendTimeout, [clearPendingIosSendTimeout])
 
+  const sendPlan = useCallback(() => {
+    const isTypingPlan = store.get(isTypingPlanAtom)
+    const areWordsOutdated = store.get(areWordsOutdatedAtom)
+    const saysMore =
+      store.get(typedAtom).saysMore || store.get(isWhenUnfinishedAtom)
+    Keyboard.dismiss()
+    // The words stay in the message box until the plan is delivered
+    sendReply().pipe(
+      Effect.tap((sent) => {
+        if (!sent || !isTypingPlan) return
+        // The plan was changed by tapping, so what else they say is up to them
+        if (areWordsOutdated && saysMore) {
+          store.set(isPlainTextAtom, true)
+          return
+        }
+        if (areWordsOutdated) clearTextInput()
+        sendDraftImmediately()
+      }),
+      Effect.runFork
+    )
+  }, [
+    areWordsOutdatedAtom,
+    clearTextInput,
+    isPlainTextAtom,
+    isTypingPlanAtom,
+    isWhenUnfinishedAtom,
+    sendDraftImmediately,
+    sendReply,
+    store,
+    typedAtom,
+  ])
+
   const inputStyles = {
     minHeight: 21,
     maxHeight: 110,
@@ -228,6 +297,7 @@ function ChatTextInput(): React.ReactElement | null {
 
   return (
     <YStack>
+      {isTradePlanActive ? <TradePlanPanel onSend={sendPlan} /> : null}
       {!!replyToMessage && (
         <Animated.View
           entering={SlideInDown.duration(180)}
@@ -281,6 +351,7 @@ function ChatTextInput(): React.ReactElement | null {
         backgroundColor="$backgroundSecondary"
         gap="$3"
         alignItems="flex-end"
+        display={openPad && !hasDraft ? 'none' : 'flex'}
       >
         <YStack
           flex={1}
@@ -314,23 +385,42 @@ function ChatTextInput(): React.ReactElement | null {
                 multiline
                 value={value}
                 onChangeText={handleChangeText}
+                onFocus={() => {
+                  setIsFocused(true)
+                  setOpenPad(undefined)
+                }}
+                onBlur={() => {
+                  setIsFocused(false)
+                }}
                 style={inputStyles}
                 placeholder={t('messages.typeSomething')}
                 placeholderTextColor={theme.foregroundTertiary.get()}
                 selectionColor={theme.accentHighlightPrimary.get()}
               />
             </Stack>
-            {!!hasDraft && (
+            {/* Otherwise the panel has the button that sends */}
+            {hasDraft && (!isTypedPlanReady || isSentWithWords) ? (
               <Animated.View entering={ZoomIn}>
                 <UiIconButton
-                  backgroundColor="$accentYellowSecondary"
+                  backgroundColor={
+                    isSentWithWords
+                      ? '$accentYellowPrimary'
+                      : '$accentYellowSecondary'
+                  }
                   aria-label={t('common.send')}
-                  onPress={sendDraft}
+                  onPress={isSentWithWords ? sendPlan : sendDraft}
                 >
-                  <Send size={20} color={theme.accentHighlightPrimary.get()} />
+                  <Send
+                    size={20}
+                    color={
+                      isSentWithWords
+                        ? theme.black100.get()
+                        : theme.accentHighlightPrimary.get()
+                    }
+                  />
                 </UiIconButton>
               </Animated.View>
-            )}
+            ) : null}
           </XStack>
         </YStack>
       </XStack>

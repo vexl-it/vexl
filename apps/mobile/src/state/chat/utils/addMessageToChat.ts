@@ -96,9 +96,8 @@ export function addMessagesToChat(
     (chat) =>
       ({
         ...chat,
-        messages: Array.appendAll(
-          chat.messages,
-          Array.sort(messages, compareMessages)
+        messages: Array.reduce(messages, chat.messages, (all, message) =>
+          addMessageToMessagesArray(all)(message)
         ),
       }) satisfies ChatWithMessages,
     (chat) => (messages[0] ? updateChatVersion(messages[0])(chat) : chat),

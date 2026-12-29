@@ -125,6 +125,7 @@ interface ButtonProps extends Omit<ButtonFrameProps, 'children'> {
   readonly icon?: React.ComponentType<IconProps>
   readonly variant?: ButtonVariant
   readonly size?: ButtonSize
+  readonly numberOfLines?: number
 }
 
 export function Button({
@@ -132,6 +133,7 @@ export function Button({
   icon: Icon,
   variant = 'primary',
   size = 'large',
+  numberOfLines = 1,
   ...rest
 }: ButtonProps): React.JSX.Element {
   const theme = useTheme()
@@ -154,7 +156,7 @@ export function Button({
       <ButtonLabel
         variant={variantOrDisabled}
         size={size}
-        numberOfLines={1}
+        numberOfLines={numberOfLines}
         adjustsFontSizeToFit
         minimumFontScale={0.7}
       >

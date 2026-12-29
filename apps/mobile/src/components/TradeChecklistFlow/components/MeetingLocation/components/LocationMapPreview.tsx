@@ -1,4 +1,5 @@
 import {Button, ChevronLeft, IconButton, Typography} from '@vexl-next/ui'
+import {Struct} from 'effect'
 import {LinearGradient} from 'expo-linear-gradient'
 import {useSetAtom} from 'jotai'
 import React from 'react'
@@ -16,7 +17,7 @@ const addressFieldHeight = 54
 export default function LocationMapPreview({
   navigation,
   route: {
-    params: {selectedLocation},
+    params: {selectedLocation, isReadOnly = false},
   },
 }: Props): React.ReactElement {
   const stageLocation = useSetAtom(addMeetingLocationActionAtom)
@@ -24,10 +25,12 @@ export default function LocationMapPreview({
   const {t} = useTranslation()
   const theme = useTheme()
   const noteText =
-    selectedLocation.note ?? `${t('tradeChecklist.location.addNote')}...`
+    selectedLocation.note ??
+    (isReadOnly ? '' : `${t('tradeChecklist.location.addNote')}...`)
 
   function submit(): void {
-    stageLocation(selectedLocation)
+    // Accepting an area here agrees on the pin in the middle of it
+    stageLocation(Struct.omit(selectedLocation, 'area'))
     tradeChecklistExitNavigation()
   }
 
@@ -95,17 +98,19 @@ export default function LocationMapPreview({
               >
                 {selectedLocation.address}
               </Typography>
-              <Button
-                variant="secondary"
-                size="small"
-                onPress={() => {
-                  navigation.navigate('LocationMapSelect', {
-                    initialLocation: selectedLocation,
-                  })
-                }}
-              >
-                {t('common.change')}
-              </Button>
+              {isReadOnly ? null : (
+                <Button
+                  variant="secondary"
+                  size="small"
+                  onPress={() => {
+                    navigation.navigate('LocationMapSelect', {
+                      initialLocation: selectedLocation,
+                    })
+                  }}
+                >
+                  {t('common.change')}
+                </Button>
+              )}
             </XStack>
           </Stack>
         </YStack>
@@ -160,7 +165,11 @@ export default function LocationMapPreview({
               </Typography>
             </YStack>
           )}
-          <Button onPress={submit}>{t('common.accept')}</Button>
+          {isReadOnly ? (
+            <Button onPress={navigation.goBack}>{t('common.close')}</Button>
+          ) : (
+            <Button onPress={submit}>{t('common.accept')}</Button>
+          )}
         </YStack>
       }
       value={selectedLocation}

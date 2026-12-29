@@ -38,6 +38,7 @@ import {addMessagesToChat} from '../utils/addMessageToChat'
 import addRealLifeInfoToChat from '../utils/addRealLifeInfoToChat'
 import {myChatRecoveryProofToShare} from '../utils/myChatRecoveryProof'
 import {replaceIdentityImageFileUriWithBase64} from '../utils/replaceIdentityImageFileUriWithBase64'
+import {scheduleTradeReminderIfNeeded} from '../utils/scheduleTradeReminderIfNeeded'
 
 const MINIMAL_REQUIRED_VERSION = Schema.decodeSync(VersionString)('1.25.0')
 
@@ -74,26 +75,29 @@ export default function createSubmitChecklistUpdateActionAtom(
           withoutDataWhenDeclined(update.identity)
         )
 
-      const toSend: ChatMessage[] = updateKeys.map((key) => ({
-        text: 'Checklist updated',
-        messageType: 'TRADE_CHECKLIST_UPDATE',
-        tradeChecklistUpdate:
-          key === 'identity'
-            ? {
-                identity: identityRevealChatMessageOrUndefined,
-              }
-            : key === 'contact'
-              ? {contact: withoutDataWhenDeclined(update.contact)}
-              : {[key]: update[key]},
-        time: unixMillisecondsNow(),
-        uuid: generateChatMessageId(),
-        myVersion: version,
-        senderPublicKey: chatWithMessages.chat.otherSide.publicKey,
-        minimalRequiredVersion: MINIMAL_REQUIRED_VERSION,
+      const toSend = Array.map(updateKeys, (key) => ({
+        key,
+        message: {
+          text: 'Checklist updated',
+          messageType: 'TRADE_CHECKLIST_UPDATE',
+          tradeChecklistUpdate:
+            key === 'identity'
+              ? {
+                  identity: identityRevealChatMessageOrUndefined,
+                }
+              : key === 'contact'
+                ? {contact: withoutDataWhenDeclined(update.contact)}
+                : {[key]: update[key]},
+          time: unixMillisecondsNow(),
+          uuid: generateChatMessageId(),
+          myVersion: version,
+          senderPublicKey: chatWithMessages.chat.otherSide.publicKey,
+          minimalRequiredVersion: MINIMAL_REQUIRED_VERSION,
+        } satisfies ChatMessage,
       }))
 
-      const sentMessages = yield* pipe(
-        Array.map(toSend, (message) =>
+      const [failures, sentMessages] = yield* pipe(
+        Array.map(toSend, ({key, message}) =>
           pipe(
             Effect.Do,
             Effect.flatMap(() =>
@@ -111,10 +115,17 @@ export default function createSubmitChecklistUpdateActionAtom(
                 ),
               })
             ),
-            Effect.map((serverMessage) => ({message, serverMessage}))
+            Effect.map((serverMessage) => ({key, message, serverMessage})),
+            Effect.either
           )
         ),
-        Effect.allWith({concurrency: 'unbounded'})
+        Effect.allWith({concurrency: 'unbounded'}),
+        Effect.map(Array.separate)
+      )
+      // What was delivered counts for the other side even when the rest failed
+      const delivered = Struct.pick(
+        update,
+        ...Array.map(sentMessages, ({key}) => key)
       )
 
       const successMessages: ChatMessageWithState[] = Array.map(
@@ -130,7 +141,7 @@ export default function createSubmitChecklistUpdateActionAtom(
       )
 
       if (
-        update.identity?.status === 'DISAPPROVE_REVEAL' &&
+        delivered.identity?.status === 'DISAPPROVE_REVEAL' &&
         tradeChecklistData.identity.received?.image
       ) {
         void removeFile(tradeChecklistData.identity.received.image)()
@@ -143,18 +154,22 @@ export default function createSubmitChecklistUpdateActionAtom(
             ({
               ...old,
               tradeChecklist: updateTradeChecklistState(old.tradeChecklist)({
-                update,
+                update: delivered,
                 direction: 'sent',
               }),
             }) satisfies ChatWithMessages,
           (chat) =>
             addRealLifeInfoToChat(chat, {
-              update,
+              update: delivered,
               requested: chatWithMessages.tradeChecklist,
             }),
-          addMessagesToChat(successMessages)
+          addMessagesToChat(successMessages),
+          scheduleTradeReminderIfNeeded([delivered])
         )
       )
+
+      if (Array.isNonEmptyArray(failures))
+        return yield* Effect.fail(Array.headNonEmpty(failures))
 
       return successMessages
     })

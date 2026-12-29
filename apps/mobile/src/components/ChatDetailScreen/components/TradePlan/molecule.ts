@@ -60,6 +60,7 @@ import {
   upcomingOptions,
   type Day,
 } from '../../../../state/tradePlan/times'
+import {missingInWords} from '../../../../state/tradePlan/words'
 import {MAX_AMOUNT_EUR} from '../../../../utils/localization/currency'
 import {formattingLocaleAtom} from '../../../../utils/localization/formattingLocaleAtom'
 import {translationAtom} from '../../../../utils/localization/I18nProvider'
@@ -261,6 +262,13 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     return (text: string, now: number) => parsePlan(text, {...context, now})
   })
 
+  const missingInWordsAtom = atom((get) => {
+    const readWords = get(readWordsAtom)
+    const places = get(planPlacesAtom)
+    return (values: PlanValues, words: string, sentAt: number) =>
+      missingInWords(values, readWords(words, sentAt), places, sentAt)
+  })
+
   const typedAtom = atom((get): TypedPlan => {
     const text = get(typedTextAtom)
     if (!text.trim() || get(isPlainTextAtom) || !get(isActiveAtom))
@@ -397,14 +405,14 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     }
   })
 
-  /** Names the items when some of their suggestions stay without an answer. */
+  /** Names the items unless they are exactly what the other side asks for. */
   const agreeLabelAtom = atom((get): string | undefined => {
     const {agreeing, suggesting} = get(replyAtom)
     const offered = get(offeredAtom)
     const voice = get(voiceAtom)
     if (!hasValues(agreeing)) return undefined
     if (hasValues(suggesting)) return voice.t('tradePlan.agreeAndSuggest')
-    return Array.some(TERM_KEYS, (key) => !!offered[key] && !agreeing[key])
+    return Array.some(TERM_KEYS, (key) => !offered[key] !== !agreeing[key])
       ? voice.t('tradePlan.agree', {items: shortValuesLabel(agreeing, voice)})
       : voice.t('tradePlan.agreeAll')
   })
@@ -607,6 +615,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     isWhenUnfinishedAtom,
     keepAgreedActionAtom,
     leaveOutActionAtom,
+    missingInWordsAtom,
     networkChoicesAtom,
     offeredAtom,
     offerPlacesAtom,
@@ -615,7 +624,6 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     planAtom,
     questionAtom,
     questionsAtom,
-    readWordsAtom,
     recentPlacesAtom,
     replacedAtom,
     replyAtom,

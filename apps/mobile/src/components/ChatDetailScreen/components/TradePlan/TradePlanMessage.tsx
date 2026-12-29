@@ -38,9 +38,10 @@ export function TradePlanMessage({
   readonly messages: readonly ChatMessageWithState[]
   readonly words?: string | undefined
 }): React.ReactElement {
-  const {eventsAtom, readWordsAtom, voiceAtom} = useMolecule(tradePlanMolecule)
+  const {eventsAtom, missingInWordsAtom, voiceAtom} =
+    useMolecule(tradePlanMolecule)
   const allEvents = useAtomValue(eventsAtom)
-  const readWords = useAtomValue(readWordsAtom)
+  const missingInWords = useAtomValue(missingInWordsAtom)
   const voice = useAtomValue(voiceAtom)
   const theme = useTheme()
   const {t} = voice
@@ -53,13 +54,11 @@ export function TradePlanMessage({
       ...values,
       ...event[key],
     }))
-  const {when, where, amount} = merged('suggested')
-  const said = readWords(words, messages[0]?.message.time ?? voice.now)
-  const suggested: PlanValues = {
-    when: said.time ? undefined : when,
-    where: said.placeId ? undefined : where,
-    amount: said.amount ? undefined : amount,
-  }
+  const suggested = missingInWords(
+    merged('suggested'),
+    words,
+    messages[0]?.message.time ?? voice.now
+  )
   const agreed = merged('agreed')
   const kept = merged('kept')
   const network = Array.findFirst(events, (event) =>

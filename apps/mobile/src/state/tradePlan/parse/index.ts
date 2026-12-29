@@ -40,8 +40,15 @@ const NOTHING: ParsedPlan = {unsure: false}
 /** Nobody writes a plan this long. Keeps typing long messages fast. */
 const MAX_LENGTH = 300
 const OWN_LANGUAGE_WEIGHT = 1.25
-/** More than "how about" or "works for me". */
-const LETTERS_OF_A_MESSAGE = 12
+/** "How about" or "works for me" is shorter. */
+const LETTERS_OF_A_MESSAGE = 11
+/** One character of these is about half a word. */
+const WITHOUT_SPACES = /[\u3040-\u30ff\u3400-\u9fff]/g
+
+function saysMore(rest: string): boolean {
+  const letters = rest.replace(WITHOUT_SPACES, '$&$&$&').match(/\p{L}/gu)
+  return !!letters && letters.length >= LETTERS_OF_A_MESSAGE
+}
 
 /** Another language has to explain a full day and time before it counts. */
 function isProven(
@@ -120,9 +127,6 @@ export function parsePlan(text: string, context: PlanContext): ParsedPlan {
     ...(hasPlace && isAnswer && {placeId}),
     ...(amount && {amount}),
     unsure,
-    ...(isAnswer &&
-      (rest.match(/\p{L}/gu)?.length ?? 0) > LETTERS_OF_A_MESSAGE && {
-        saysMore: true,
-      }),
+    ...(isAnswer && saysMore(rest) && {saysMore: true}),
   }
 }

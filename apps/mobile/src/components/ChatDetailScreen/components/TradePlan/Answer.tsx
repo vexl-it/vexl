@@ -270,8 +270,10 @@ export function Answer({
     <YStack>
       {pipe(
         TERM_KEYS,
-        // Also what I suggest on my own, the button sends that as well
-        Array.filter((term) => !!offered[term] || !!suggesting[term]),
+        // Also what I add on my own, the button sends that as well
+        Array.filter(
+          (term) => !!offered[term] || !!agreeing[term] || !!suggesting[term]
+        ),
         Array.map(row)
       )}
     </YStack>
@@ -304,7 +306,7 @@ function useChangeLabels(): {agree: string | undefined; keep: string} {
       : shortValuesLabel(values, voice)
   }
   return {
-    agree: hasValues(agreeing)
+    agree: TERM_KEYS.every((key) => !!agreeing[key] === (key === term))
       ? t('tradePlan.agree', {items: name(agreeing)})
       : undefined,
     keep: t('tradePlan.keep', {items: name(kept)}),

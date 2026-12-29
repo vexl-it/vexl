@@ -338,9 +338,12 @@ describe('amounts', () => {
 })
 
 it.each([
-  ['how about tomorrow 5pm at Letka', undefined],
-  ['6 pm works for me', undefined],
-  ['tomorrow 5pm, 5000 Kč? Please bring change', true],
-])('knows whether "%s" says more than a plan', (text, saysMore) => {
-  expect(parse(text).saysMore).toBe(saysMore)
+  ['how about tomorrow 5pm at Letka', 'en', undefined],
+  ['6 pm works for me', 'en', undefined],
+  ['tomorrow 5pm, 5000 Kč? Please bring change', 'en', true],
+  ['tomorrow 5pm, call me first', 'en', true],
+  ['zítra v 17, vezmi drobné', 'cs', true],
+  ['明天下午5点，请带零钱', 'zh', true],
+])('knows whether "%s" says more than a plan', (text, language, saysMore) => {
+  expect(parse(text, [language]).saysMore).toBe(saysMore)
 })

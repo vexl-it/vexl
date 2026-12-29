@@ -119,12 +119,13 @@ const amount = update({
 const answer = (
   plan: TradePlan,
   draft: Draft,
-  takesOffered = true
+  takesOffered = true,
+  standing = offeredToMe(plan, now)
 ): TradeChecklistUpdate => {
   const offered = offeredToMe(plan, now)
   return replyToUpdate(
-    composeReply({draft, now, offered, plan, takesOffered}),
-    offered,
+    composeReply({draft, now, offered, plan, standing, takesOffered}),
+    standing,
     ms(now)
   )
 }
@@ -312,13 +313,45 @@ describe('trade plan', () => {
     expect(me.where.agreed).toBeUndefined()
   })
 
-  test('the same bitcoin for other cash is a new amount', () => {
+  test('the pin of an area accepted by an older app is an exact place', () => {
+    const {me} = bothPhones([
+      ['me', suggest({where: aroundLetna})],
+      ['them', update({location: {timestamp: 2, data: letna}})],
+    ])
+    expect(me.where.agreed?.data.area).toBeUndefined()
+  })
+
+  test('taking what I turned down before is an answer, not a suggestion', () => {
+    if (!amount) throw new Error('No amount')
+    const more = {...amount, btcAmount: 0.01, fiatAmount: 20_000}
+    const {me} = bothPhones([
+      ['me', suggest({amount})],
+      ['them', suggest({amount})],
+      ['them', suggest({amount: more})],
+      ['me', suggest({amount})],
+    ])
+    expect(me.amount.agreed?.fiatAmount).toBe(10_000)
+    const reply = composeReply({
+      draft: {amount: more},
+      now,
+      offered: offeredToMe(me, now),
+      plan: me,
+      standing: {amount: more},
+      takesOffered: true,
+    })
+    expect(reply.agreeing.amount?.fiatAmount).toBe(20_000)
+    expect(reply.suggesting.amount).toBeUndefined()
+  })
+
+  test('the same cash is the same amount, other bitcoin is not', () => {
     if (!amount) throw new Error('No amount')
     const {them} = bothPhones([['me', suggest({amount})]])
     const more = answer(them, {amount: {...amount, fiatAmount: 11_000}})
     expect(more.amount?.fiatAmount).toBe(11_000)
-    const same = answer(them, {amount: {...amount, btcAmount: 0.0051}})
-    expect(same.amount?.btcAmount).toBe(0.005)
+    const later = {...amount, btcPrice: 2_100_000, btcAmount: 0.0047619}
+    expect(answer(them, {amount: later}).amount?.btcAmount).toBe(0.005)
+    const typed = {...amount, btcAmount: 0.0050001}
+    expect(answer(them, {amount: typed}).amount?.btcAmount).toBe(0.0050001)
   })
 
   test('an own price accepted by an older app is agreed', () => {
@@ -343,6 +376,7 @@ describe('trade plan', () => {
       now,
       offered: offeredToMe(me, now),
       plan: me,
+      standing: {where: letna, amount},
       takesOffered: true,
     })
     expect(isReplyEmpty(reply)).toBe(true)
@@ -388,6 +422,9 @@ describe('times', () => {
     const lateNow = momentOf(today, 21 * 60 + 10)
     const time = {from: 18 * 60, to: 22 * 60}
     expect(toOptions([today, friday], time, lateNow)).toHaveLength(2)
+    // Older apps show no time at all for a range without a length
+    const laterNow = momentOf(today, 21 * 60 + 40)
+    expect(toOptions([today, friday], time, laterNow)).toHaveLength(1)
   })
 
   test('exact times from the time picker of older checklists stay exact', () => {

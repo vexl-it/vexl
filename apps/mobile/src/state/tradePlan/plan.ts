@@ -152,7 +152,7 @@ function whereAfter(
     return {agreed: value}
   if (offered && isLocationAccepted(offered, value))
     return {
-      agreed: value.pickedFromArea
+      agreed: offered.data.area
         ? value
         : {
             ...offered,
@@ -260,10 +260,12 @@ export function withoutPastMeeting(plan: TradePlan, now: number): TradePlan {
 export function foldTradePlan(messages: readonly ChatMessageWithState[]): {
   readonly plan: TradePlan
   readonly events: PlanEvents
+  /** What they said last. Repeating it agrees, even after I turned it down. */
+  readonly theirLast: PlanValues
 } {
   const events = new Map<ChatMessageId | ChatTransientMessageId, PlanEvent>()
 
-  const {plan} = Array.reduce(
+  const {plan, last} = Array.reduce(
     messages,
     INITIAL_STATE,
     (state, {message, state: messageState}) => {
@@ -285,5 +287,9 @@ export function foldTradePlan(messages: readonly ChatMessageWithState[]): {
       return next
     }
   )
-  return {plan, events}
+  return {
+    plan,
+    events,
+    theirLast: {where: last.them.where?.data, amount: last.them.amount},
+  }
 }

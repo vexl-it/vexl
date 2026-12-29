@@ -15,6 +15,7 @@ import {parentChatAtomAtom} from '../../../../state/tradeChecklist/atoms/fromCha
 import {
   amountAtLivePrice,
   amountsToOffer,
+  cashFor,
 } from '../../../../state/tradePlan/amount'
 import {
   clearTradePlanDraftActionAtom,
@@ -45,6 +46,7 @@ import {
   foldTradePlan,
   TERM_KEYS,
   withoutPastMeeting,
+  type PlanValues,
   type TermKey,
 } from '../../../../state/tradePlan/plan'
 import {
@@ -176,10 +178,10 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       feeAmount = offerFee
     ): Draft['amount'] => {
       if (!btcPrice || value.value <= 0) return undefined
-      const amount = amountAtLivePrice({btcPrice, currency, feeAmount, value})
-      return maxAmount !== undefined && (amount.fiatAmount ?? 0) > maxAmount
+      return maxAmount !== undefined &&
+        cashFor(value, btcPrice, feeAmount) > maxAmount
         ? undefined
-        : amount
+        : amountAtLivePrice({btcPrice, currency, feeAmount, value})
     }
   })
 
@@ -195,6 +197,15 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   })
 
   const offeredAtom = atom((get) => offeredToMe(get(planAtom), get(nowAtom)))
+
+  const standingAtom = atom((get): PlanValues => {
+    const {where, amount} = get(offeredAtom)
+    const {theirLast} = get(foldAtom)
+    return {
+      where: where ?? theirLast.where,
+      amount: amount ?? theirLast.amount,
+    }
+  })
 
   /** A typed time without a day belongs to the only day in question. */
   const knownDayAtom = atom((get): Day | undefined => {
@@ -309,6 +320,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       now: get(nowAtom),
       offered: get(offeredAtom),
       plan: get(planAtom),
+      standing: get(standingAtom),
       takesOffered: !get(isTypingPlanAtom),
     })
   )
@@ -429,7 +441,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
   const sendReplyActionAtom = atom(null, (get, set) =>
     set(
       sendUpdateActionAtom,
-      replyToUpdate(get(replyAtom), get(offeredAtom), unixMillisecondsNow())
+      replyToUpdate(get(replyAtom), get(standingAtom), unixMillisecondsNow())
     )
   )
 

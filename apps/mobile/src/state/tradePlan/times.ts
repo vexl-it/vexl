@@ -163,7 +163,7 @@ export function toOptions(
     Array.filter((option) => option.to > now && option.from <= option.to)
   )
   return haveRanges(options)
-    ? options
+    ? Array.filter(options, (option) => option.from < option.to)
     : Array.flatMap(options, (option) =>
         pipe(
           pickTimes(option),

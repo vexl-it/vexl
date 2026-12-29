@@ -227,10 +227,12 @@ export const sendTradeChecklistUpdateActionAtom = atom(
   }
 )
 
-export const submitTradeChecklistUpdatesActionAtom = atom(null, (get, set) =>
-  set(sendTradeChecklistUpdateActionAtom, get(updatesToBeSentAtom)).pipe(
+export const submitTradeChecklistUpdatesActionAtom = atom(null, (get, set) => {
+  const updates = get(updatesToBeSentAtom)
+  return set(sendTradeChecklistUpdateActionAtom, updates).pipe(
     Effect.tap((sent) => {
-      if (sent) set(clearUpdatesToBeSentActionAtom)
+      if (sent && get(updatesToBeSentAtom) === updates)
+        set(clearUpdatesToBeSentActionAtom)
     })
   )
-)
+})

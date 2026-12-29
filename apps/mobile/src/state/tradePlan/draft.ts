@@ -36,6 +36,7 @@ export interface Draft {
   /** Their suggestions I do not want to answer yet. */
   readonly leftOut?: readonly TermKey[]
 }
+const SATOSHI = 1e-8
 export const EMPTY_DRAFT: Draft = {}
 
 export interface Reply {
@@ -81,16 +82,26 @@ export function isTaken({leftOut}: Draft, key: TermKey): boolean {
   return !leftOut?.includes(key)
 }
 
-/** At a live price the bitcoin moves all the time, the cash is what counts. */
+/**
+ * At a live price the bitcoin moves all the time, the cash is what counts. It is
+ * rounded, so a slightly different amount of bitcoin has to be told apart.
+ */
 function meansSameAmount(a: AmountData, b: AmountData): boolean {
-  if (a.tradePriceType !== 'live' || b.tradePriceType !== 'live')
+  if (
+    a.tradePriceType !== 'live' ||
+    b.tradePriceType !== 'live' ||
+    !a.btcAmount ||
+    !b.btcAmount ||
+    !a.btcPrice ||
+    !b.btcPrice
+  )
     return isSameAmount(a, b)
   return (
     a.currency === b.currency &&
     (a.feeAmount ?? 0) === (b.feeAmount ?? 0) &&
-    (a.fiatAmount === undefined
-      ? a.btcAmount === b.btcAmount
-      : a.fiatAmount === b.fiatAmount)
+    a.fiatAmount === b.fiatAmount &&
+    Math.abs(a.btcAmount * a.btcPrice - b.btcAmount * b.btcPrice) <=
+      SATOSHI * Math.max(a.btcPrice, b.btcPrice)
   )
 }
 
@@ -99,12 +110,15 @@ export function composeReply({
   now,
   offered,
   plan,
+  standing,
   takesOffered,
 }: {
   readonly draft: Draft
   readonly now: number
   readonly offered: PlanValues
   readonly plan: TradePlan
+  /** Also what they said before I turned it down, which I can still accept. */
+  readonly standing: PlanValues
   /** False while typing: words only mean what they say. */
   readonly takesOffered: boolean
 }): Reply {
@@ -129,13 +143,6 @@ export function composeReply({
     (offered.where && !offered.where.area && takes('where')
       ? offered.where
       : undefined)
-  const agreesWhere =
-    !!where &&
-    !!offered.where &&
-    isLocationAccepted(
-      {data: offered.where},
-      {data: where, pickedFromArea: true}
-    )
   const repeatsWhere =
     !!where &&
     (offered.where
@@ -143,22 +150,33 @@ export function composeReply({
       : !plan.where.open &&
         !!plan.where.agreed &&
         isPlaceKept(plan.where.agreed.data, where))
+  const agreesWhere =
+    !!where &&
+    !!standing.where &&
+    !(repeatsWhere && !offered.where) &&
+    isLocationAccepted(
+      {data: standing.where},
+      {data: where, pickedFromArea: true}
+    )
 
   const amount = draft.amount ?? (takes('amount') ? offered.amount : undefined)
-  const agreesAmount =
-    !!amount && !!offered.amount && meansSameAmount(amount, offered.amount)
   const repeatsAmount =
     !!amount &&
     !plan.amount.open &&
     !!plan.amount.agreed &&
     meansSameAmount(amount, plan.amount.agreed)
+  const agreesAmount =
+    !!amount &&
+    !!standing.amount &&
+    !repeatsAmount &&
+    meansSameAmount(amount, standing.amount)
 
   return {
     agreeing: {
       when: agreesWhen ? when : undefined,
       where: agreesWhere ? where : undefined,
       // Accepting has to repeat their amount exactly, older apps compare all of it
-      amount: agreesAmount ? offered.amount : undefined,
+      amount: agreesAmount ? standing.amount : undefined,
     },
     suggesting: {
       when: agreesWhen || repeatsWhen ? undefined : when,
@@ -174,7 +192,7 @@ export function isReplyEmpty({agreeing, suggesting}: Reply): boolean {
 
 export function replyToUpdate(
   {agreeing, suggesting}: Reply,
-  offered: PlanValues,
+  standing: PlanValues,
   timestamp: UnixMilliseconds
 ): TradeChecklistUpdate {
   const pickedTime = agreeing.when && exactTimeOf(agreeing.when)
@@ -193,7 +211,7 @@ export function replyToUpdate(
           location: {
             data: where,
             timestamp,
-            ...(agreeing.where && offered.where?.area
+            ...(agreeing.where && standing.where?.area
               ? {pickedFromArea: true}
               : {}),
           },

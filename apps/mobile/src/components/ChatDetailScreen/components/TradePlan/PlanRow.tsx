@@ -89,7 +89,7 @@ export function PlanRow({
       {onChange ? (
         <IconButton
           backgroundColor="transparent"
-          aria-label={t('common.change')}
+          aria-label={`${t('common.change')}: ${value}`}
           onPress={onChange}
         >
           <PencilWriteEdit size={20} color={theme.foregroundSecondary.get()} />

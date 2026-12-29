@@ -99,7 +99,7 @@ export function Sentence({
             variant="paragraph"
             role="button"
             fontWeight={value ? '600' : '500'}
-            color={value ? '$accentHighlightSecondary' : '$foregroundSecondary'}
+            color={value ? '$accentHighlightPrimary' : '$foregroundSecondary'}
             textDecorationLine="underline"
             onPress={() => {
               onPressTerm(SLOT_TERMS[part])

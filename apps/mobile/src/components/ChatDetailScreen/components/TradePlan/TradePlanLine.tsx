@@ -1,5 +1,6 @@
 import {
   Checkmark,
+  ChevronDown,
   ChevronRight,
   InfoCircle,
   Reply,
@@ -7,7 +8,7 @@ import {
   Typography,
 } from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
-import {Array} from 'effect'
+import {Array, pipe} from 'effect'
 import {useAtom, useAtomValue} from 'jotai'
 import React from 'react'
 import {Keyboard} from 'react-native'
@@ -89,6 +90,8 @@ export function TradePlanLine(): React.ReactElement {
             ),
           ] as const)
   const Icon = STATUS_ICONS[mark]
+  const isOpen = isMyTurn ? !isAnswerHidden : isOverviewOpen
+  const Chevron = isOpen ? ChevronDown : ChevronRight
 
   const values = Array.map(terms, (term) => {
     const {agreed, open} = plan[term]
@@ -131,6 +134,8 @@ export function TradePlanLine(): React.ReactElement {
       py="$4"
       backgroundColor="$backgroundSecondary"
       role="button"
+      aria-expanded={isOpen}
+      pressStyle={{opacity: 0.7}}
       onPress={() => {
         Keyboard.dismiss()
         if (isMyTurn) setIsAnswerHidden(!isAnswerHidden)
@@ -148,16 +153,20 @@ export function TradePlanLine(): React.ReactElement {
             {status}
           </Typography>
         </XStack>
-        <Typography variant="description" color="$foregroundSecondary">
-          {values
-            .map(({isAgreed, label}, index) => {
-              const text = index === 0 ? capitalize(label, voice) : label
-              return isMixed && isAgreed ? `✓ ${text}` : text
-            })
-            .join(' · ')}
-        </Typography>
+        {values.length > 0 ? (
+          <Typography variant="description" color="$foregroundSecondary">
+            {pipe(
+              values,
+              Array.map(({isAgreed, label}, index) => {
+                const text = index === 0 ? capitalize(label, voice) : label
+                return isMixed && isAgreed ? `✓ ${text}` : text
+              }),
+              Array.join(' · ')
+            )}
+          </Typography>
+        ) : null}
       </YStack>
-      <ChevronRight size={20} color={theme.foregroundSecondary.get()} />
+      <Chevron size={20} color={theme.foregroundSecondary.get()} />
     </XStack>
   )
 }

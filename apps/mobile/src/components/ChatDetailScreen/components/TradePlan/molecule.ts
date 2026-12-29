@@ -445,6 +445,11 @@ export const tradePlanMolecule = molecule((getMolecule) => {
       : networks
   })
 
+  const isNetworkMissingAtom = atom(
+    (get) =>
+      get(networkChoicesAtom).length > 0 && !get(planAtom).network?.btcNetwork
+  )
+
   return {
     amountChoicesAtom,
     blankTermsAtom,
@@ -454,6 +459,7 @@ export const tradePlanMolecule = molecule((getMolecule) => {
     isActiveAtom,
     isAnswerHiddenAtom,
     isInPersonAtom,
+    isNetworkMissingAtom,
     isOverviewOpenAtom,
     isPlainTextAtom,
     isReplyReadyAtom,

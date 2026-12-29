@@ -1,4 +1,4 @@
-import {Checkmark, Typography} from '@vexl-next/ui'
+import {Calendar, Checkmark, Typography} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array, Option} from 'effect'
 import {useAtomValue} from 'jotai'
@@ -6,11 +6,7 @@ import React from 'react'
 import {useTheme, XStack, YStack} from 'tamagui'
 import {type ChatMessageWithState} from '../../../../state/chat/domain'
 import {hasValues} from '../../../../state/tradePlan/draft'
-import {
-  capitalize,
-  valueLabels,
-  valuesLabel,
-} from '../../../../state/tradePlan/labels'
+import {capitalize, valuesLabel} from '../../../../state/tradePlan/labels'
 import {type PlanValues} from '../../../../state/tradePlan/plan'
 import {tradePlanMolecule} from './molecule'
 
@@ -30,7 +26,10 @@ function Note({children}: {readonly children: string}): React.ReactElement {
   )
 }
 
-/** Updates one side sent together, told in the language of this phone. */
+/**
+ * Updates one side sent together, told in the language of this phone. Quiet,
+ * because the words they typed usually say the same.
+ */
 export function TradePlanMessage({
   messages,
 }: {
@@ -39,6 +38,7 @@ export function TradePlanMessage({
   const {eventsAtom, voiceAtom} = useMolecule(tradePlanMolecule)
   const allEvents = useAtomValue(eventsAtom)
   const voice = useAtomValue(voiceAtom)
+  const theme = useTheme()
   const {t} = voice
 
   const events = Array.filterMap(messages, ({message}) =>
@@ -72,29 +72,23 @@ export function TradePlanMessage({
         </Note>
       ) : null}
       {hasValues(suggested) ? (
-        <YStack
+        <XStack
+          ai="center"
+          gap="$2"
           alignSelf={isMine ? 'flex-end' : 'flex-start'}
           maxWidth="80%"
           mx="$5"
-          mt="$2"
-          px="$4"
-          py="$4"
-          gap="$1"
-          borderRadius="$6"
-          backgroundColor={
-            isMine ? '$accentYellowPrimary' : '$backgroundTertiary'
-          }
+          mt="$3"
         >
-          {Array.map(valueLabels(suggested, voice), (label) => (
-            <Typography
-              key={label}
-              variant="paragraph"
-              color={isMine ? '$black100' : '$foregroundPrimary'}
-            >
-              {capitalize(label, voice)}
-            </Typography>
-          ))}
-        </YStack>
+          <Calendar size={16} color={theme.foregroundSecondary.get()} />
+          <Typography
+            variant="description"
+            color="$foregroundSecondary"
+            flexShrink={1}
+          >
+            {capitalize(valuesLabel(suggested, voice), voice)}
+          </Typography>
+        </XStack>
       ) : null}
       {network ? (
         <Note>

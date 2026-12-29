@@ -7,7 +7,7 @@ import {
   clearTradePlanDraftActionAtom,
   openPadAtom,
 } from '../../../../state/tradePlan/atoms/draftAtoms'
-import {hasChoices} from '../../../../state/tradePlan/draft'
+import {hasChoices, isDraftEmpty} from '../../../../state/tradePlan/draft'
 import {valuesLabel} from '../../../../state/tradePlan/labels'
 import {type TermKey} from '../../../../state/tradePlan/plan'
 import {exactOption} from '../../../../state/tradePlan/times'
@@ -145,8 +145,6 @@ export function SendButton({
   const voice = useAtomValue(voiceAtom)
   const {t} = voice
 
-  if (!isReplyReady) return null
-
   const agreed = valuesLabel(agreeing, voice)
   const suggested = valuesLabel(suggesting, voice)
   // The sentence above says all of a new plan, an answer has to be said here
@@ -166,6 +164,8 @@ export function SendButton({
   const isPartial =
     (!!offered.when && !agreeing.when && !suggesting.when) ||
     (!!offered.where && !agreeing.where && !suggesting.where)
+  // Agreeing on the rest is not an answer before they picked anything
+  if (!isReplyReady || (isPartial && isDraftEmpty(draft))) return null
 
   return (
     <Button

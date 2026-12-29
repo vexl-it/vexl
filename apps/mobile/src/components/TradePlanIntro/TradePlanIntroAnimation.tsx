@@ -166,13 +166,14 @@ export function TradePlanIntroAnimation(): React.JSX.Element {
 
   return (
     <YStack
-      height={getTokens().size.$13.val * 3}
+      minHeight={getTokens().size.$13.val * 3}
       jc="space-between"
       gap="$3"
       p="$4"
       borderRadius="$5"
       backgroundColor="$backgroundPrimary"
       overflow="hidden"
+      tabIndex={0}
       role="img"
       aria-label={t('tradePlan.intro.demo.accessibilityLabel')}
     >
@@ -209,7 +210,7 @@ export function TradePlanIntroAnimation(): React.JSX.Element {
       </Appear>
 
       <Stack>
-        <Appear clock={clock} from={SHOW.answer} slides>
+        <Appear clock={clock} from={SHOW.answer} until={SHOW.agreed} slides>
           <YStack gap="$3">
             <XStack gap="$2" jc="center">
               {Array.map(TIMES, (time, index) => (
@@ -264,7 +265,9 @@ export function TradePlanIntroAnimation(): React.JSX.Element {
               {Array.map(words, (word, index) => (
                 <Appear key={word} clock={clock} from={SHOW.words[index] ?? 0}>
                   <Typography variant="description" color="$foregroundPrimary">
-                    {index < words.length - 1 ? `${word}, ` : word}
+                    {index < words.length - 1
+                      ? `${word}${t('tradePlan.listSeparator')}`
+                      : word}
                   </Typography>
                 </Appear>
               ))}

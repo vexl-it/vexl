@@ -1,9 +1,9 @@
-import {ChevronDown, ChevronLeft, IconButton, Typography} from '@vexl-next/ui'
+import {ChevronLeft, IconButton, Typography} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Effect} from 'effect'
 import {useAtom, useAtomValue, useSetAtom} from 'jotai'
 import React, {useEffect, useRef} from 'react'
-import {Keyboard} from 'react-native'
+import {Keyboard, ScrollView, useWindowDimensions} from 'react-native'
 import {useTheme, XStack, YStack} from 'tamagui'
 import {refreshBtcPriceActionAtom} from '../../../../state/currentBtcPriceAtoms'
 import {
@@ -25,6 +25,24 @@ import {Overview} from './Overview'
 import {Pad} from './Pads'
 import {Starters} from './Starters'
 
+/** Small screens and large text keep some of the chat and the button in sight. */
+function PanelScroll({
+  children,
+}: {
+  readonly children: React.ReactNode
+}): React.ReactElement {
+  const {height} = useWindowDimensions()
+  return (
+    <ScrollView
+      bounces={false}
+      keyboardShouldPersistTaps="handled"
+      style={{flexGrow: 0, maxHeight: height * 0.45}}
+    >
+      {children}
+    </ScrollView>
+  )
+}
+
 /** Sits on the message box and always shows only the one thing that is next. */
 export function TradePlanPanel({
   isInputFocused,
@@ -37,6 +55,7 @@ export function TradePlanPanel({
     blankTermsAtom,
     draftAtom,
     isAnswerHiddenAtom,
+    isNetworkMissingAtom,
     isOverviewOpenAtom,
     isSettledAtom,
     isTypingPlanAtom,
@@ -52,6 +71,7 @@ export function TradePlanPanel({
   const [isOverviewOpen, setIsOverviewOpen] = useAtom(isOverviewOpenAtom)
   const isSettled = useAtomValue(isSettledAtom)
   const wasSettledRef = useRef(isSettled)
+  const isNetworkMissing = useAtomValue(isNetworkMissingAtom)
   const isTyping = useAtomValue(isTypingPlanAtom)
   const offered = useAtomValue(offeredAtom)
   const voice = useAtomValue(voiceAtom)
@@ -71,8 +91,8 @@ export function TradePlanPanel({
   useEffect(() => {
     if (wasSettledRef.current === isSettled) return
     wasSettledRef.current = isSettled
-    setIsOverviewOpen(isSettled)
-  }, [isSettled, setIsOverviewOpen])
+    setIsOverviewOpen(isSettled && isNetworkMissing)
+  }, [isNetworkMissing, isSettled, setIsOverviewOpen])
 
   const openPad = (term: TermKey): void => {
     Keyboard.dismiss()
@@ -130,7 +150,9 @@ export function TradePlanPanel({
           ai="center"
           gap="$3"
           px="$5"
+          minHeight="$9"
           role="button"
+          pressStyle={{opacity: 0.7}}
           onPress={() => {
             Keyboard.dismiss()
             setIsAnswerHidden(false)
@@ -145,7 +167,7 @@ export function TradePlanPanel({
           </Typography>
           <Typography
             variant="paragraphSmallBold"
-            color="$accentHighlightSecondary"
+            color="$accentHighlightPrimary"
           >
             {t('tradePlan.showAnswer')}
           </Typography>
@@ -155,28 +177,17 @@ export function TradePlanPanel({
     if (isAnswering)
       return (
         <YStack gap="$4">
-          <XStack>
-            <YStack f={1}>
-              <Answer
-                onOpenPad={openPad}
-                onKeep={() => {
-                  Effect.runFork(keepAgreed())
-                }}
-              />
-            </YStack>
-            <IconButton
-              position="absolute"
-              top="$-3"
-              right="$3"
-              backgroundColor="transparent"
-              aria-label={t('tradePlan.hide')}
-              onPress={() => {
+          <PanelScroll>
+            <Answer
+              onHide={() => {
                 setIsAnswerHidden(true)
               }}
-            >
-              <ChevronDown size={20} color={theme.foregroundSecondary.get()} />
-            </IconButton>
-          </XStack>
+              onOpenPad={openPad}
+              onKeep={() => {
+                Effect.runFork(keepAgreed())
+              }}
+            />
+          </PanelScroll>
           <SendButton isAsking={false} onPress={send} />
         </YStack>
       )
@@ -184,11 +195,13 @@ export function TradePlanPanel({
     if (openTerm || isTyping || !isDraftEmpty(draft))
       return (
         <YStack gap="$4">
-          <Builder
-            isTyping={isTyping}
-            openTerm={openTerm}
-            onOpenPad={openPad}
-          />
+          <PanelScroll>
+            <Builder
+              isTyping={isTyping}
+              openTerm={openTerm}
+              onOpenPad={openPad}
+            />
+          </PanelScroll>
           <SendButton isAsking={!!openTerm} onPress={send} />
         </YStack>
       )
@@ -204,6 +217,7 @@ export function TradePlanPanel({
       borderTopWidth="$0.5"
       borderTopColor="$backgroundTertiary"
       pt="$4"
+      pb={openTerm ? '$4' : '$0'}
     >
       {content}
     </YStack>

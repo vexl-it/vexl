@@ -1,4 +1,14 @@
-import {Button, Map, PlusAdd, Typography, YStack} from '@vexl-next/ui'
+import {
+  Button,
+  ChevronDown,
+  IconButton,
+  Map,
+  PlusAdd,
+  Typography,
+  useTheme,
+  XStack,
+  YStack,
+} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array, pipe} from 'effect'
 import {useAtomValue, useSetAtom} from 'jotai'
@@ -120,10 +130,8 @@ function WhenChoices({
 
 function PlaceChoices({
   area,
-  onOther,
 }: {
   readonly area: NonNullable<PlanValues['where']>
-  readonly onOther: () => void
 }): React.ReactElement {
   const {draftAtom, patchDraftActionAtom, recentPlacesAtom, voiceAtom} =
     useMolecule(tradePlanMolecule)
@@ -164,11 +172,6 @@ function PlaceChoices({
             openMap(area)
           }}
         />
-        <PlanChip
-          icon={PlusAdd}
-          label={voice.t('tradePlan.otherPlace')}
-          onPress={onOther}
-        />
       </ChipWrap>
     </YStack>
   )
@@ -176,9 +179,11 @@ function PlaceChoices({
 
 /** Answers what they suggest: a few good picks and one button that says it all. */
 export function Answer({
+  onHide,
   onKeep,
   onOpenPad,
 }: {
+  readonly onHide: () => void
   readonly onKeep: () => void
   readonly onOpenPad: (term: TermKey) => void
 }): React.ReactElement {
@@ -199,6 +204,7 @@ export function Answer({
   const patchDraft = useSetAtom(patchDraftActionAtom)
   const leaveOut = useSetAtom(leaveOutActionAtom)
   const {showOnMap} = usePlanPickers()
+  const theme = useTheme()
   const {t} = voice
 
   const isAlone =
@@ -255,11 +261,20 @@ export function Answer({
 
   return (
     <YStack gap="$4">
-      <Typography variant="description" color="$foregroundSecondary" px="$5">
-        {hasChoices(offered)
-          ? t('tradePlan.answer.choose')
-          : t('tradePlan.answer.exact')}
-      </Typography>
+      <XStack ai="center" pl="$5" pr="$3">
+        <Typography f={1} variant="description" color="$foregroundSecondary">
+          {hasChoices(offered)
+            ? t('tradePlan.answer.choose')
+            : t('tradePlan.answer.exact')}
+        </Typography>
+        <IconButton
+          backgroundColor="transparent"
+          aria-label={t('tradePlan.hide')}
+          onPress={onHide}
+        >
+          <ChevronDown size={20} color={theme.foregroundSecondary.get()} />
+        </IconButton>
+      </XStack>
       {!when ? null : suggesting.when ? (
         mine({when: suggesting.when}, 'when')
       ) : exactTimeOf(when) !== undefined ? (
@@ -275,12 +290,7 @@ export function Answer({
       {!where ? null : draft.where ? (
         mine({where: draft.where}, 'where')
       ) : where.area ? (
-        <PlaceChoices
-          area={where}
-          onOther={() => {
-            onOpenPad('where')
-          }}
-        />
+        <PlaceChoices area={where} />
       ) : (
         theirs({where}, 'where')
       )}
@@ -290,7 +300,13 @@ export function Answer({
           ? mine({amount: draft.amount}, 'amount')
           : theirs({amount}, 'amount')}
       {hasValues(kept) ? (
-        <Button mx="$5" variant="secondary" numberOfLines={2} onPress={onKeep}>
+        <Button
+          mx="$5"
+          size="medium"
+          variant="secondary"
+          numberOfLines={2}
+          onPress={onKeep}
+        >
           {t('tradePlan.keep', {items: valuesLabel(kept, voice)})}
         </Button>
       ) : null}

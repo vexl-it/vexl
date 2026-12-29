@@ -16,7 +16,7 @@
   "tradePlan.place.around": "{{place}}の周辺",
   "tradePlan.place.at": "{{place}}",
   "tradePlan.sentence.meet": "{{days}}、{{time}}、{{where}}で会えます。",
-  "tradePlan.sentence.when": "{{days}}、{{time}}に会えます。",
+  "tradePlan.sentence.when": "{{days}}、{{time}}で会えます。",
   "tradePlan.sentence.where": "{{where}}で会えます。",
   "tradePlan.sentence.amount": "金額：{{amount}}。",
   "tradePlan.blank.days": "何日",

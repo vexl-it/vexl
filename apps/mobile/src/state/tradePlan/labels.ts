@@ -204,7 +204,7 @@ export function amountDetail(amount: AmountData, voice: PlanVoice): string {
   )
 }
 
-export function valueLabels(
+function valueLabels(
   {when, where, amount}: PlanValues,
   voice: PlanVoice
 ): readonly string[] {

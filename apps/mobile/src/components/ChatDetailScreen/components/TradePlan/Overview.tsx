@@ -147,6 +147,7 @@ export function Overview({
             <Button
               f={1}
               size="medium"
+              numberOfLines={2}
               variant="secondary"
               icon={Copy}
               onPress={() => {
@@ -162,6 +163,7 @@ export function Overview({
             <Button
               f={1}
               size="medium"
+              numberOfLines={2}
               variant={calendarEventId ? 'secondary' : 'primary'}
               icon={Calendar}
               onPress={() => {

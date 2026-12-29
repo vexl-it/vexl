@@ -55,6 +55,8 @@ describe('days and times', () => {
     ['tomorrow after 23:00', '05', '23-24'],
     ['tuesday, the day after tomorrow or friday at 6pm', '05 06 08', '18-18'],
     ['weekend, saturday or sunday at 11', '09 10', '11-11'],
+    ['tomorrow,6pm', '05', '18-18'],
+    ['tomorrow 5pm,6pm', '05?', ''],
   ])('%s', (text, expectedDays, expectedTime) => {
     expect([days(text), time(text)]).toEqual([expectedDays, expectedTime])
   })
@@ -266,6 +268,8 @@ describe('amounts', () => {
     ['5 000,- Kč', '5000 fiat'],
     ['5000,-', '5000 fiat'],
     ['zítra v 18:00 10 000 Kč', '10000 fiat'],
+    ['tomorrow at 6pm,5000 CZK', '5000 fiat'],
+    ['tomorrow at 18:00,5000 CZK', '5000 fiat'],
     ['5k on lightning', '5000 fiat'],
     ['200k sats', '0.002 btc'],
     ['200ksats', '0.002 btc'],
@@ -284,6 +288,7 @@ describe('amounts', () => {
     ['１００００コルナで−５％', 'ja', '10000 fiat -5%'],
     ['1万コルナ', 'ja', '10000 fiat'],
     ['一万克朗', 'zh', '10000 fiat'],
+    ['明天，18点，5000克朗', 'zh', '5000 fiat'],
   ])('%s', (text, language, expected) => {
     expect(amount(text, 'CZK', [language])).toBe(expected)
   })
@@ -322,6 +327,8 @@ describe('amounts', () => {
     '5000 CZK +5',
     '5000 CZK for 0.002 BTC',
     'zítra v 18 500 Kč',
+    'tomorrow at 18,5000 CZK',
+    'send ,5 BTC',
     '5000 CZK at market price',
     '2 400 000 CZK per BTC',
     'it did march 10k steps with me',

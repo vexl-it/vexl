@@ -1,6 +1,9 @@
 /** A complete number inside of folded text, "10 000,50" as well as "1.234,5". */
 export const NUMBER = "\\d+(?:[.,']\\d+| \\d{3}(?!\\d))*(?![\\d]|[.,:/']\\d)"
 
+/** "6pm,5000" is two numbers, but "1,5" and " ,5" are the end of one. */
+export const AFTER_COMMA = '(?<=(?::\\d\\d|[^\\d\\s]),)'
+
 /**
  * A separator followed by three digits groups thousands, unless the number
  * starts with 0 or `hasDecimals` is set (BTC). Undefined means that we are not
@@ -21,7 +24,11 @@ export function readNumber(
   if (isGrouped && (marks.length > 1 || !hasDecimals)) {
     return Number(text.replace(/[.,]/g, ''))
   }
-  if (marks.length === 1) return Number(text.replace(',', '.'))
+  if (marks.length === 1) {
+    // "At 18,5000 CZK" is a time and an amount.
+    const isTwoNumbers = !hasDecimals && /,\d{4}/.test(text)
+    return isTwoNumbers ? undefined : Number(text.replace(',', '.'))
+  }
 
   // "1.234,50": thousands marks, then one decimal mark.
   const [whole = '', ...decimals] = text.split(last)

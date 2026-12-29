@@ -7,7 +7,7 @@ import {
 } from './currencies'
 import {foldPattern, LETTER} from './fold'
 import {type Language} from './language'
-import {NUMBER, readNumber} from './number'
+import {AFTER_COMMA, NUMBER, readNumber} from './number'
 import {compile, findAll, longestFirst, matches} from './regex'
 import {takeMatch, TAKEN, type Sentence} from './sentence'
 
@@ -78,7 +78,7 @@ function createAmountRules(
   return {
     money: compile(
       [
-        `(?:(?<![${LETTER}])(?:(?<ownBefore>${currencySignPattern(currency)})|(?<otherBefore>${OTHER_CURRENCY_SIGNS})) ?|(?<![${latinLetter}\\d.,:/']))`,
+        `(?:(?<![${LETTER}])(?:(?<ownBefore>${currencySignPattern(currency)})|(?<otherBefore>${OTHER_CURRENCY_SIGNS})) ?|(?<![${latinLetter}\\d.,:/'])|${AFTER_COMMA})`,
         `(?:(?<thousandBefore>${wordsOf(languages, 'thousandBefore')}) )?`,
         `(?<sign>[+-])?`,
         `(?:(?<number>${NUMBER})|(?<han>[一二两兩三四五六七八九十]{1,3})(?=[千万]))`,

@@ -8,6 +8,7 @@ import {
   type DayPart,
   type HourRules,
 } from './hours'
+import {AFTER_COMMA} from './number'
 import {compile, findAll, matches, NEVER} from './regex'
 import {takeFirst, takeMatch, TAKEN, type Sentence} from './sentence'
 import {type Vocabulary} from './vocabulary'
@@ -64,7 +65,7 @@ export function createClockRules(
   const hours = createHourRules(vocabulary, language)
   const edge = dense ? '' : `(?![${LETTER}])`
   const thousand = `(?:k|${raw('thousand')})`
-  const start = `(?<![\\d.:,${dense ? '' : `${LETTER}'`}])`
+  const start = `(?:(?<![\\d.:,${dense ? '' : `${LETTER}'`}])|${AFTER_COMMA})`
   const end = `(?![\\d%]|[.:]\\d| ?${thousand}${edge}| ?(?:min|hours?|hrs|days?|people|мин|دقیقه|分|時間|小时|个|km|m |x ))${edge}`
   const at = `(?:${word('at')} ?)?`
   const anyPart = DAY_PARTS.map(raw).join('|')

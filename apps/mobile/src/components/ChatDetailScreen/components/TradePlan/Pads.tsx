@@ -181,6 +181,7 @@ export function AmountPad(): React.ReactElement {
   const {
     amountChoicesAtom,
     draftAtom,
+    isTypingPlanAtom,
     leaveOutActionAtom,
     offeredAtom,
     openNextPadActionAtom,
@@ -190,6 +191,7 @@ export function AmountPad(): React.ReactElement {
   } = useMolecule(tradePlanMolecule)
   const {amount} = useAtomValue(draftAtom)
   const offered = useAtomValue(offeredAtom)
+  const isTyping = useAtomValue(isTypingPlanAtom)
   const {agreed} = useAtomValue(planAtom).amount
   const choices = useAtomValue(amountChoicesAtom)
   const voice = useAtomValue(voiceAtom)
@@ -217,7 +219,7 @@ export function AmountPad(): React.ReactElement {
                 if (!isSelected) {
                   patchDraft('amount', {amount: choice})
                   openNextPad()
-                } else if (offered.amount) {
+                } else if (offered.amount && !isTyping) {
                   patchDraft('amount', {amount: undefined})
                 } else {
                   leaveOut('amount')

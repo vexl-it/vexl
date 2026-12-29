@@ -36,7 +36,7 @@ function PanelScroll({
     <ScrollView
       bounces={false}
       keyboardShouldPersistTaps="handled"
-      style={{flexGrow: 0, maxHeight: height * 0.45}}
+      style={{flexGrow: 0, maxHeight: height * 0.4}}
     >
       {children}
     </ScrollView>

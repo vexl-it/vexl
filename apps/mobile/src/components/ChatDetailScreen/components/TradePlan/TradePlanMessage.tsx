@@ -1,4 +1,4 @@
-import {Calendar, Checkmark, Typography} from '@vexl-next/ui'
+import {Checkmark, Typography} from '@vexl-next/ui'
 import {useMolecule} from 'bunshi/react'
 import {Array, Option} from 'effect'
 import {useAtomValue} from 'jotai'
@@ -9,6 +9,7 @@ import {hasValues} from '../../../../state/tradePlan/draft'
 import {capitalize, valuesLabel} from '../../../../state/tradePlan/labels'
 import {type PlanValues} from '../../../../state/tradePlan/plan'
 import {tradePlanMolecule} from './molecule'
+import {TERM_ICONS} from './PlanRow'
 
 function Note({children}: {readonly children: string}): React.ReactElement {
   const theme = useTheme()
@@ -57,6 +58,8 @@ export function TradePlanMessage({
       Option.fromNullable(event.network?.btcNetwork)
     )
   ).pipe(Option.getOrUndefined)
+  const SuggestedIcon =
+    TERM_ICONS[suggested.when ? 'when' : suggested.where ? 'where' : 'amount']
   const isMine = messages[0]?.state !== 'received'
 
   return (
@@ -80,7 +83,7 @@ export function TradePlanMessage({
           mx="$5"
           mt="$3"
         >
-          <Calendar size={16} color={theme.foregroundSecondary.get()} />
+          <SuggestedIcon size={16} color={theme.foregroundSecondary.get()} />
           <Typography
             variant="description"
             color="$foregroundSecondary"

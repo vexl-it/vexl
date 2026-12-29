@@ -164,8 +164,9 @@ export function SendButton({
   const isPartial =
     (!!offered.when && !agreeing.when && !suggesting.when) ||
     (!!offered.where && !agreeing.where && !suggesting.where)
-  // Agreeing on the rest is not an answer before they picked anything
-  if (!isReplyReady || (isPartial && isDraftEmpty(draft))) return null
+  // Agreeing on the rest is no answer before they picked anything
+  const hasPicked = !isDraftEmpty({...draft, days: undefined})
+  if (!isReplyReady || (isPartial && !hasPicked)) return null
 
   return (
     <Button

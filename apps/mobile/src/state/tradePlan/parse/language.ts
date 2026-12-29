@@ -41,6 +41,7 @@ function createTrigger({pack, word, whole, raw, day}: Vocabulary): RegExp {
       whole(months),
       whole(`${raw('at')} ?(?:\\d{1,2}|${numbers})`),
       whole(`(?:${numbers}) ?${raw('hour')}`),
+      '\\d(?:am| ?pm)(?![a-z])',
     ].join('|')
   )
 }

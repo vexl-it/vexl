@@ -162,6 +162,11 @@ describe('days and times', () => {
     expect(unsure).toBe(expected === '')
   })
 
+  it('knows a time in a sentence without any day', () => {
+    expect(time('Can we do 5pm instead?')).toBe('17-17')
+    expect(time('5pm is better for me')).toBe('17-17')
+  })
+
   it('knows what is already over', () => {
     expect(days('today at 9:00')).toBe('?')
     expect(days('today at 6pm')).toBe('04')

@@ -129,7 +129,10 @@ function MessagesList({
     if (!list) return
     // The last offset is outdated when the list was taller for a moment
     const lastOffset = list.getAbsoluteLastScrollOffset()
-    if (lastOffset + previousHeight >= Math.floor(contentHeightRef.current)) {
+    if (
+      isEndVisibleRef.current ||
+      lastOffset + previousHeight >= Math.floor(contentHeightRef.current)
+    ) {
       getScrollView(list)?.scrollToEnd({animated: false})
       return
     }

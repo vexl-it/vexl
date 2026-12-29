@@ -55,6 +55,7 @@ function WhenPad(): React.ReactElement {
     Array.every(thisWeek, (day) => days.includes(day))
   const isAhead = (one: TimeOfDay): boolean =>
     toOptions(days.length > 0 ? days : daysFrom(now, 2), one, now).length > 0
+  const exactTimes = Array.filter(EXACT_TIMES, isAhead)
 
   const pickDays = (next: readonly Day[]): void => {
     patchDraft('when', {days: Array.sort(next, compareDays), time})
@@ -113,12 +114,15 @@ function WhenPad(): React.ReactElement {
           />
         ))}
       </ChipScroll>
-      <ChipScroll>
-        {Array.map(Array.filter(RANGES, isAhead), timeChip)}
-      </ChipScroll>
-      <ChipScroll scrollRef={timesRef}>
-        {Array.map(Array.filter(EXACT_TIMES, isAhead), timeChip)}
-      </ChipScroll>
+      {/* A shorter list would stay scrolled past its end */}
+      <YStack key={exactTimes[0]?.from} gap="$3">
+        <ChipScroll>
+          {Array.map(Array.filter(RANGES, isAhead), timeChip)}
+        </ChipScroll>
+        <ChipScroll scrollRef={timesRef}>
+          {Array.map(exactTimes, timeChip)}
+        </ChipScroll>
+      </YStack>
     </YStack>
   )
 }

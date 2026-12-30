@@ -137,11 +137,13 @@ export type MessageReaction = typeof MessageReaction.Type
  * listed only in `ChatMessage` never leave this device.
  */
 const textContent = {
+  messageType: Schema.Literal('MESSAGE'),
   imageAttachment: Schema.optional(ChatImageAttachment),
   repliedTo: Schema.optional(RepliedToData),
 }
 
 const messagingRequestContent = {
+  messageType: Schema.Literal('REQUEST_MESSAGING'),
   goldenAvatarType: Schema.optional(GoldenAvatarType),
   senderClubsUuids: Schema.optional(Schema.Array(ClubUuid)),
   commonFriends: Schema.optional(Schema.Array(HashedPhoneNumber)),
@@ -150,15 +152,22 @@ const messagingRequestContent = {
 }
 
 const contactRevealContent = {
+  messageType: Schema.Literal(
+    'REQUEST_CONTACT_REVEAL',
+    'APPROVE_CONTACT_REVEAL'
+  ),
   deanonymizedUser: Schema.optional(DeanonymizedUser),
 }
 
+const IdentityRevealType = Schema.Literal('REQUEST_REVEAL', 'APPROVE_REVEAL')
 const identityRevealContent = {
+  messageType: IdentityRevealType,
   deanonymizedUser: Schema.optional(DeanonymizedUser),
   image: Schema.optional(UriString),
 }
 
 const tradeChecklistContent = {
+  messageType: Schema.Literal('TRADE_CHECKLIST_UPDATE'),
   // Older apps accepted and stored messages without the update
   tradeChecklistUpdate: Schema.optionalWith(TradeChecklistUpdate, {
     default: () => ({}),
@@ -166,16 +175,14 @@ const tradeChecklistContent = {
 }
 
 const versionUpdateContent = {
+  messageType: Schema.Literal('VERSION_UPDATE'),
   lastReceivedVersion: Schema.optional(VersionString),
 }
 
-const reactionContent = {reaction: MessageReaction}
-
-const ContactRevealType = Schema.Literal(
-  'REQUEST_CONTACT_REVEAL',
-  'APPROVE_CONTACT_REVEAL'
-)
-const IdentityRevealType = Schema.Literal('REQUEST_REVEAL', 'APPROVE_REVEAL')
+const reactionContent = {
+  messageType: Schema.Literal('REACTION'),
+  reaction: MessageReaction,
+}
 
 const historyMessageFields = {
   uuid: ChatMessageId,
@@ -193,25 +200,12 @@ const historyMessageFields = {
 export const ChatHistoryMessage = Schema.Union(
   Schema.Struct({
     ...historyMessageFields,
-    messageType: Schema.Literal('MESSAGE'),
     ...textContent,
     imageUnavailable: Schema.optional(Schema.Boolean),
   }),
-  Schema.Struct({
-    ...historyMessageFields,
-    messageType: IdentityRevealType,
-    ...identityRevealContent,
-  }),
-  Schema.Struct({
-    ...historyMessageFields,
-    messageType: ContactRevealType,
-    ...contactRevealContent,
-  }),
-  Schema.Struct({
-    ...historyMessageFields,
-    messageType: Schema.Literal('TRADE_CHECKLIST_UPDATE'),
-    ...tradeChecklistContent,
-  }),
+  Schema.Struct({...historyMessageFields, ...identityRevealContent}),
+  Schema.Struct({...historyMessageFields, ...contactRevealContent}),
+  Schema.Struct({...historyMessageFields, ...tradeChecklistContent}),
   Schema.Struct({
     ...historyMessageFields,
     messageType: Schema.Literal(
@@ -227,6 +221,7 @@ export const ChatHistoryMessage = Schema.Union(
 export type ChatHistoryMessage = typeof ChatHistoryMessage.Type
 
 const historyContent = {
+  messageType: Schema.Literal('HISTORY'),
   history: Schema.Array(ChatHistoryMessage),
   // The receiver's proof, showing the history comes from someone the receiver
   // chatted with
@@ -271,46 +266,18 @@ const payloadFields = {
  * encoded form readable by them. See `chatMessageCompatibility.test.ts`.
  */
 export const ChatMessagePayload = Schema.Union(
-  Schema.Struct({
-    ...payloadFields,
-    messageType: Schema.Literal('MESSAGE'),
-    ...textContent,
-  }),
-  Schema.Struct({
-    ...payloadFields,
-    messageType: Schema.Literal('REQUEST_MESSAGING'),
-    ...messagingRequestContent,
-  }),
+  Schema.Struct({...payloadFields, ...textContent}),
+  Schema.Struct({...payloadFields, ...messagingRequestContent}),
   Schema.Struct({
     ...payloadFields,
     messageType: IdentityRevealType,
     deanonymizedUser: Schema.optional(LegacyRevealedUser),
   }),
-  Schema.Struct({
-    ...payloadFields,
-    messageType: ContactRevealType,
-    ...contactRevealContent,
-  }),
-  Schema.Struct({
-    ...payloadFields,
-    messageType: Schema.Literal('TRADE_CHECKLIST_UPDATE'),
-    ...tradeChecklistContent,
-  }),
-  Schema.Struct({
-    ...payloadFields,
-    messageType: Schema.Literal('VERSION_UPDATE'),
-    ...versionUpdateContent,
-  }),
-  Schema.Struct({
-    ...payloadFields,
-    messageType: Schema.Literal('REACTION'),
-    ...reactionContent,
-  }),
-  Schema.Struct({
-    ...payloadFields,
-    messageType: Schema.Literal('HISTORY'),
-    ...historyContent,
-  }),
+  Schema.Struct({...payloadFields, ...contactRevealContent}),
+  Schema.Struct({...payloadFields, ...tradeChecklistContent}),
+  Schema.Struct({...payloadFields, ...versionUpdateContent}),
+  Schema.Struct({...payloadFields, ...reactionContent}),
+  Schema.Struct({...payloadFields, ...historyContent}),
   Schema.Struct({...payloadFields, messageType: MessageTypeWithoutContent})
 )
 export type ChatMessagePayload = typeof ChatMessagePayload.Type
@@ -324,7 +291,6 @@ const chatMessageFields = {
 
 export const TextChatMessage = Schema.Struct({
   ...chatMessageFields,
-  messageType: Schema.Literal('MESSAGE'),
   ...textContent,
   // A picked image until it is uploaded as `imageAttachment`, or an image
   // received before images moved to `imageAttachment`
@@ -336,7 +302,6 @@ export type TextChatMessage = typeof TextChatMessage.Type
 
 export const MessagingRequestChatMessage = Schema.Struct({
   ...chatMessageFields,
-  messageType: Schema.Literal('REQUEST_MESSAGING'),
   ...messagingRequestContent,
 })
 export type MessagingRequestChatMessage =
@@ -344,13 +309,11 @@ export type MessagingRequestChatMessage =
 
 const IdentityRevealMessage = Schema.Struct({
   ...chatMessageFields,
-  messageType: IdentityRevealType,
   ...identityRevealContent,
 })
 
 export const TradeChecklistChatMessage = Schema.Struct({
   ...chatMessageFields,
-  messageType: Schema.Literal('TRADE_CHECKLIST_UPDATE'),
   ...tradeChecklistContent,
 })
 export type TradeChecklistChatMessage = typeof TradeChecklistChatMessage.Type
@@ -368,29 +331,16 @@ export const ChatMessage = Schema.Union(
   TextChatMessage,
   MessagingRequestChatMessage,
   IdentityRevealMessage,
-  Schema.Struct({
-    ...chatMessageFields,
-    messageType: ContactRevealType,
-    ...contactRevealContent,
-  }),
+  Schema.Struct({...chatMessageFields, ...contactRevealContent}),
   TradeChecklistChatMessage,
   Schema.Struct({
     ...chatMessageFields,
-    messageType: Schema.Literal('VERSION_UPDATE'),
     ...versionUpdateContent,
     // Shows the otherwise hidden message in the chat
     forceShow: Schema.optional(Schema.Boolean),
   }),
-  Schema.Struct({
-    ...chatMessageFields,
-    messageType: Schema.Literal('REACTION'),
-    ...reactionContent,
-  }),
-  Schema.Struct({
-    ...chatMessageFields,
-    messageType: Schema.Literal('HISTORY'),
-    ...historyContent,
-  }),
+  Schema.Struct({...chatMessageFields, ...reactionContent}),
+  Schema.Struct({...chatMessageFields, ...historyContent}),
   InactivityReminderMessage,
   Schema.Struct({...chatMessageFields, messageType: MessageTypeWithoutContent})
 )

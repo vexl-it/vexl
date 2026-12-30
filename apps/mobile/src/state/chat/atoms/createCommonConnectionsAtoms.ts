@@ -2,7 +2,7 @@ import {type HashedPhoneNumber} from '@vexl-next/domain/src/general/HashedPhoneN
 import {type MessagingRequestChatMessage} from '@vexl-next/domain/src/general/messaging'
 import {type OneNoteInState} from '@vexl-next/domain/src/general/notes'
 import {type OneOfferInState} from '@vexl-next/domain/src/general/offers'
-import {Array, Option, pipe} from 'effect'
+import {Array, Option} from 'effect'
 import {atom, type Atom} from 'jotai'
 import {selectAtom} from 'jotai/utils'
 import {importedContactsHashesAtom} from '../../contacts/atom/contactsStore'
@@ -47,19 +47,9 @@ export function createCommonConnectionsAtoms(
   const commonConnectionsHashesAtom = atom((get) => {
     const offer = get(offerForChatAtom)
     const importedContactsHashes = get(importedContactsHashesAtom)
-    const requestMessage = get(requestMessageAtom)
-    const commonFriendsForMyOffer = pipe(
-      requestMessage,
-      Option.flatMap((message) => Option.fromNullable(message.commonFriends)),
-      Option.getOrElse(() => [])
-    )
-    const verifiedCommonFriendsForMyOffer = pipe(
-      requestMessage,
-      Option.flatMap((message) =>
-        Option.fromNullable(message.verifiedCommonFriends)
-      ),
-      Option.getOrElse(() => [])
-    )
+    const request = Option.getOrUndefined(get(requestMessageAtom))
+    const commonFriendsForMyOffer = request?.commonFriends ?? []
+    const verifiedCommonFriendsForMyOffer = request?.verifiedCommonFriends ?? []
 
     if (!offer) {
       const note = get(noteForChatAtom)
@@ -96,13 +86,8 @@ export function createCommonConnectionsAtoms(
     const offer = get(offerForChatAtom)
     const commonConnectionsHashes = get(commonConnectionsHashesAtom)
     const importedContactsHashes = get(importedContactsHashesAtom)
-    const verifiedCommonFriendsForMyOffer = pipe(
-      get(requestMessageAtom),
-      Option.flatMap((message) =>
-        Option.fromNullable(message.verifiedCommonFriends)
-      ),
-      Option.getOrElse(() => [])
-    )
+    const request = Option.getOrUndefined(get(requestMessageAtom))
+    const verifiedCommonFriendsForMyOffer = request?.verifiedCommonFriends ?? []
 
     if (!offer) {
       const note = get(noteForChatAtom)

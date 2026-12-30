@@ -9,8 +9,7 @@ import {Schema} from 'effect'
 import * as E from 'fp-ts/Either'
 import {parseChatMessage} from './parseChatMessage'
 
-// Decrypted messages exactly as released apps send them. Other people run
-// these versions, so never change a fixture to make a test pass.
+// Representative decrypted payloads. Keep the wire field names used by released apps.
 
 const envelope = {
   uuid: '00000000-0000-4000-8000-000000000001',
@@ -131,6 +130,21 @@ it.each(sentPayloads)(
     )
   }
 )
+
+it('accepts empty connection lists from a 26.12.2 approval', () => {
+  const message = receive({
+    ...envelope,
+    messageType: 'APPROVE_MESSAGING',
+    senderClubsUuids: [],
+    commonFriends: [],
+    friendLevel: [],
+  })
+
+  expect(Schema.encodeUnknownSync(ChatMessagePayload)(message)).toEqual({
+    ...envelope,
+    messageType: 'APPROVE_MESSAGING',
+  })
+})
 
 it.each(['REQUEST_REVEAL', 'APPROVE_REVEAL'])(
   'reads %s with the photo inside of the revealed user',

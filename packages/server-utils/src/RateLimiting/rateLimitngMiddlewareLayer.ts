@@ -10,10 +10,10 @@ import {
   enableRateLimitingInDevelopmentConfig,
   isRunningInProductionConfig,
   rateLimitPerIpMultiplierConfig,
+  serviceNameConfig,
 } from '../commonConfigs'
 import {getConnectingIp} from '../getConnectingIp'
 import {makeMiddlewareEffect} from '../makeMiddlewareEffect'
-import {reportRateLimit} from './metrics'
 import {makeEndpointLimitLookup, type RateLimitedApi} from './utils'
 
 export const rateLimitingMiddlewareLayer = <E>(
@@ -23,7 +23,7 @@ export const rateLimitingMiddlewareLayer = <E>(
   UnexpectedServerError | ConfigError.ConfigError,
   RateLimitingService
 > =>
-  Layer.effect(
+  Layer.scoped(
     RateLimitingMiddleware,
     Effect.gen(function* () {
       const disableRateLimitingInDev = yield* pipe(
@@ -42,9 +42,10 @@ export const rateLimitingMiddlewareLayer = <E>(
         return Effect.void
       }
 
-      const getLimit = makeEndpointLimitLookup(
+      const getLimit = yield* makeEndpointLimitLookup(
         spec,
-        yield* rateLimitPerIpMultiplierConfig
+        yield* rateLimitPerIpMultiplierConfig,
+        yield* serviceNameConfig
       )
       const rateLimiting = yield* RateLimitingService
 
@@ -83,7 +84,7 @@ export const rateLimitingMiddlewareLayer = <E>(
           ip: connectingIp,
         })
 
-        yield* reportRateLimit({...endpoint, allowed: rateLimitResult.allowed})
+        yield* policy.report(rateLimitResult)
 
         if (!rateLimitResult.allowed) {
           yield* Effect.logInfo('Rate limiting request', endpoint)

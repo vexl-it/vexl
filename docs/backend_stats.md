@@ -1,11 +1,25 @@
 # Backend metrics
 
-All backend services report metrics as `MetricsMessage`s pushed to a BullMQ queue. The metrics service consumes the queue and inserts each message into the `metrics` table (`name`, `uuid`, `value`, `timestamp`, `type`, `attributes` jsonb). The only exception is the notification interaction endpoint, which the metrics service writes to the table directly.
+Backend services report product metrics as `MetricsMessage`s pushed to a BullMQ queue. The metrics service consumes the queue and inserts each message into the `metrics` table (`name`, `uuid`, `value`, `timestamp`, `type`, `attributes` jsonb). The only exception is the notification interaction endpoint, which the metrics service writes to the table directly.
 
 - `type` is `Increment` (event counter, `value` defaults to 1) or `Total` (gauge — absolute value at report time).
 - Gauges are reported periodically. They run as a Redis-locked scheduled task (only one replica runs each tick) on each service's `REPORT_GAUGES_CRON` cron pattern (default `0 * * * *`, hourly at minute 0 UTC).
 
 **Keep this document in sync**: when a metric or its attributes change, or a new one is added, update this file.
+
+## IP rate limits
+
+The shared limiter exports these Prometheus metrics directly. Counters start at zero when the service enables rate limiting. Labels are `rate_limit_service` (service name), `operation` (API endpoint name), `method`, `route` (matched template) and `limit` (effective requests per IP over 24 hours). No client identifiers are included.
+
+| Counter | When it increments |
+| --- | --- |
+| `rate_limit_request_allowed_total` | The limiter allows a request. |
+| `rate_limit_request_near_limit_total` | The limiter allows a request at 80–100% of its rolling limit. These requests also count as allowed. |
+| `rate_limit_request_limited_total` | The limiter blocks a request. |
+
+The `rate_limit_peak_usage` gauge reports the highest rolling 24-hour count observed for a single IP on each endpoint during the last completed minute, capped at the configured limit. Each replica keeps just one number per endpoint and publishes zero after an idle minute. Backoffice takes the maximum across replicas and the selected period. A block confirms full usage even before the next gauge update. Without an observation the table shows no peak. This measures peak usage at request time, so it cannot tell you the remaining allowance of a particular IP.
+
+In Backoffice, grant the **Rate limits** section to the relevant passkeys. Configure `PROMETHEUS_URL` (read-only base URL) and `PROMETHEUS_NAMESPACE` (the deployment's Kubernetes namespace) on the admin server. The dashboard aggregates counter increases across replicas and refreshes once per minute. Counts are estimates subject to scrape gaps. The chart separates near-limit requests from other allowed requests. It excludes allowlisted traffic, unmatched routes and requests that fail before a decision. A change to a threshold creates a separate series.
 
 ## Common attributes
 

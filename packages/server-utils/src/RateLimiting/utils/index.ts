@@ -1,6 +1,14 @@
 import {HttpApi, type HttpApiGroup} from '@effect/platform/index'
 import {MaxExpectedDailyCall} from '@vexl-next/rest-api/src/MaxExpectedDailyCountAnnotation'
-import {Array, Context, Option} from 'effect/index'
+import {
+  Array,
+  Context,
+  Effect,
+  Option,
+  Schedule,
+  type Scope,
+} from 'effect/index'
+import {makeRateLimitMetrics, type EndpointLimit} from '../metrics'
 
 export type RateLimitedApi<E> = HttpApi.HttpApi<
   string,
@@ -9,7 +17,7 @@ export type RateLimitedApi<E> = HttpApi.HttpApi<
   unknown
 >
 
-type Policy = {readonly bucket: string; readonly limit: number}
+type Policy = EndpointLimit & {readonly bucket: string}
 
 interface Route {
   readonly method: string
@@ -20,9 +28,10 @@ const routeKey = ({method, path}: Route): string => `${method} ${path}`
 
 export const makeEndpointLimitLookup = <E>(
   spec: RateLimitedApi<E>,
-  rateLimitPerIpMultiplier: number
-): ((route: Route) => Policy | undefined) => {
-  const configured: Array<Route & {limit: number}> = []
+  rateLimitPerIpMultiplier: number,
+  service: string
+): Effect.Effect<(route: Route) => Policy | undefined, never, Scope.Scope> => {
+  const configured: Array<Route & {operation: string; limit: number}> = []
   HttpApi.reflect(spec, {
     onGroup: () => {},
     onEndpoint: ({endpoint}) => {
@@ -34,6 +43,7 @@ export const makeEndpointLimitLookup = <E>(
         configured.push({
           method: endpoint.method,
           path: endpoint.path,
+          operation: endpoint.name,
           limit: count.value * rateLimitPerIpMultiplier,
         })
       }
@@ -48,9 +58,18 @@ export const makeEndpointLimitLookup = <E>(
       limits.set(key, {
         // Preserve active windows where the path already identifies one endpoint.
         bucket: routes.length === 1 ? route.path : key,
-        limit: route.limit,
+        ...makeRateLimitMetrics({service, ...route}),
       })
     }
   }
-  return (route) => limits.get(routeKey(route))
+  const endpoints = Array.fromIterable(limits.values())
+  return Effect.gen(function* () {
+    yield* Effect.forEach(endpoints, (endpoint) => endpoint.initialize, {
+      discard: true,
+    })
+    yield* Effect.forEach(endpoints, (endpoint) => endpoint.publishPeak, {
+      discard: true,
+    }).pipe(Effect.schedule(Schedule.spaced('1 minute')), Effect.forkScoped)
+    return (route: Route) => limits.get(routeKey(route))
+  })
 }

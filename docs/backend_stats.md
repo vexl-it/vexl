@@ -64,7 +64,7 @@ Login, adding a phone and account deletion share one Redis claim per normalized 
 
 Each user-service replica uses one additional Redis connection with a two-second command timeout and no offline queue or replay. An uncertain claim prevents a send. A cleanup failure preserves the provider result and the claim expires automatically. Only verification creation disables SDK retries and uses a 15-second deadline.
 
-user-service exposes `verification_create_total` in Prometheus. Its only application label is `outcome`. Each completed create reports one outcome. Counts include attempts with uncertain delivery and cannot be used to calculate an invoice.
+user-service exposes `verification_create_total` in Prometheus. Its only application label is `outcome`. Each completed request that reaches the guard reports one outcome. Header validation and dummy flows produce no samples. Counts include attempts with uncertain delivery and cannot be used to calculate an invoice.
 
 | `outcome` | Meaning |
 | --- | --- |

@@ -60,22 +60,42 @@ These are referred to as *common* in the tables below.
 
 ### Phone verification cooldown
 
-Starting a phone verification can be charged even when Prelude blocks it. Login and account deletion share one cooldown per phone number. Only one verification per number is sent at a time, and a fraud or block-list decision rejects further attempts for one minute. Rejected attempts don't extend it. Redis holds only a `makeServerHmac` digest of the number, and the key expires within a minute.
+Login, adding a phone and account deletion share one Redis claim per normalized number before calling Prelude. The key uses a purpose-specific server HMAC. The value is a random owner token. The 60 seconds start when Redis grants the claim. Concurrent requests and local denials never extend it. A `suspicious` or `in_block_list` block leaves it to expire. Other results release only the caller's claim. Code checks and dummy flows skip the guard.
 
-user-service exports the Prometheus counter `verification_create_total` with a single `outcome` label and no client identifiers.
+Each user-service replica uses one additional Redis connection with a two-second command timeout and no offline queue or replay. An uncertain claim prevents a send. A cleanup failure preserves the provider result and the claim expires automatically. Only verification creation disables SDK retries and uses a 15-second deadline.
+
+user-service exposes `verification_create_total` in Prometheus. Its only application label is `outcome`. Each completed create reports one outcome. Counts include attempts with uncertain delivery and cannot be used to calculate an invoice.
 
 | `outcome` | Meaning |
 | --- | --- |
 | `success`, `retry` | Status returned by Prelude. |
-| `suspicious`, `in_block_list`, `repeated_attempts`, `invalid_phone_line`, `invalid_phone_number` | Reason Prelude blocked the verification. |
-| `error` | Prelude failed, timed out or could not be reached. |
-| `cooldown` | Rejected locally without calling Prelude. |
+| `suspicious`, `in_block_list`, `repeated_attempts`, `invalid_phone_line`, `invalid_phone_number` | Known Prelude block reason. |
+| `blocked_other`, `error` | Missing or unknown block reason, or an unexpected response or transport failure, respectively. |
+| `cooldown` | An in-flight request or retained claim prevented a provider call. |
+| `guard_error` | No timely Redis admission decision. No provider call. |
 
-To be alerted about fraud spikes, create a Grafana rule on the Prometheus data source, scoped to the deployment's namespace, that fires above 20:
+#### Activate verification alerts
 
-```promql
-sum(increase(verification_create_total{namespace="<namespace>", outcome="suspicious"}[2m]))
+In the infrastructure repository, add these rules to the production Prometheus alerting groups after replacing `<namespace>`. Confirm the actual scrape interval before enabling. Use 15-second scrapes for the one-minute rule and evaluate every 15 seconds. With 30-second scrapes use a two-minute window for the first rule and keep the threshold at 20 for an earlier warning on sustained lower traffic. Prometheus extrapolates increases between scrapes. Validate the suggested volume threshold against normal peaks.
+
+```yaml
+groups:
+  - name: PreludeVerification
+    interval: 15s
+    rules:
+      - alert: PreludeSuspiciousSpike
+        expr: sum by (namespace) (increase(verification_create_total{namespace="<namespace>",outcome="suspicious"}[1m])) >= 20
+        labels: {severity: page}
+        annotations:
+          summary: "Prelude flagged a burst of suspicious verifications"
+      - alert: PreludeCreateSpike
+        expr: sum by (namespace) (increase(verification_create_total{namespace="<namespace>",outcome!~"cooldown|guard_error"}[5m])) >= 100
+        labels: {severity: page}
+        annotations:
+          summary: "High verification request volume reaching Prelude"
 ```
+
+Group notifications by `alertname` and `namespace` across replicas, with no pending period and a four-hour repeat interval. Verify one notification and recovery in staging using synthetic outcomes and a mocked provider. Confirm the counters are scraped before generating the burst. Compare provider outcomes with `cooldown` and the IP decisions in Backoffice. Investigate `guard_error` alongside Redis health. Never include request data in notifications.
 
 ## contact-service
 

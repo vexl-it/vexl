@@ -6,9 +6,14 @@ import {
   UnableToVerifySmsCodeError,
   type VerificationNotFoundError,
 } from '@vexl-next/rest-api/src/services/user/contracts'
-import {Context, Effect, Layer, Option, pipe, Schema} from 'effect/index'
+import {Context, Effect, Layer, Option, Schema} from 'effect/index'
 import {preludeApiTokenConfig} from '../configs'
 import {SmsVerificationSid} from './SmsVerificationSid.brand'
+import {makeVerificationCooldown} from './verificationCooldown'
+import {
+  countVerificationOutcome,
+  initializeVerificationMetrics,
+} from './verificationMetrics'
 
 export interface PreludeOperations {
   createVerification: (
@@ -43,60 +48,60 @@ export class PreludeService extends Context.Tag('PreludeService')<
       const preludeApiToken = yield* preludeApiTokenConfig
       const preludeClient = new Prelude({apiToken: preludeApiToken})
 
-      const createVerification: PreludeOperations['createVerification'] = (
-        phoneNumber: E164PhoneNumber,
+      const withCooldown = yield* makeVerificationCooldown
+      yield* initializeVerificationMetrics
+
+      const sendVerification: PreludeOperations['createVerification'] = (
+        phoneNumber,
         headers
       ) =>
-        pipe(
-          Effect.succeed(headers),
-          Effect.filterOrFail(
-            checkHeadersIncludeAllAntispamFields,
-            () =>
-              new UnableToSendVerificationSmsError({
-                reason: 'AntiFraudBlock',
-                status: 400,
-              })
-          ),
-          Effect.zipRight(
-            Effect.tryPromise({
-              try: async () =>
-                await preludeClient.verification.create({
-                  target: {type: 'phone_number', value: phoneNumber},
-                  signals: {
-                    device_model: Option.getOrUndefined(
-                      headers.deviceModelOrNone
+        Effect.tryPromise({
+          try: async () =>
+            await preludeClient.verification.create(
+              {
+                target: {type: 'phone_number', value: phoneNumber},
+                signals: {
+                  device_model: Option.getOrUndefined(
+                    headers.deviceModelOrNone
+                  ),
+                  os_version: Option.getOrUndefined(headers.osVersionOrNone),
+                  ip: Option.getOrUndefined(headers['cf-connecting-ip']),
+                  app_version: Option.getOrUndefined(
+                    headers.clientSemverOrNone
+                  ),
+                  device_platform: headers.clientPlatformOrNone.pipe(
+                    Option.filter(
+                      (a) => a === 'ANDROID' || a === 'IOS' || a === 'WEB'
                     ),
-                    os_version: Option.getOrUndefined(headers.osVersionOrNone),
-                    ip: Option.getOrUndefined(headers['cf-connecting-ip']),
-                    app_version: Option.getOrUndefined(
-                      headers.clientSemverOrNone
-                    ),
-                    device_platform: headers.clientPlatformOrNone.pipe(
-                      Option.filter(
-                        (a) => a === 'ANDROID' || a === 'IOS' || a === 'WEB'
-                      ),
-                      Option.map((a) => {
-                        if (a === 'ANDROID') return 'android'
-                        if (a === 'IOS') return 'ios'
-                        return 'web'
-                      }),
-                      Option.getOrUndefined
-                    ),
-                  },
-                }),
-              catch: () =>
-                new UnableToSendVerificationSmsError({
-                  reason: 'Other',
-                  status: 400,
-                }),
-            }).pipe(
-              Effect.tapError((e) =>
-                Effect.logWarning('Got unexpected prelude error', e)
-              )
+                    Option.map((a) => {
+                      if (a === 'ANDROID') return 'android'
+                      if (a === 'IOS') return 'ios'
+                      return 'web'
+                    }),
+                    Option.getOrUndefined
+                  ),
+                },
+              },
+              // Every attempt can be charged, so the SDK must not retry on its own.
+              {signal: AbortSignal.timeout(15_000), maxRetries: 0}
+            ),
+          catch: () =>
+            new UnableToSendVerificationSmsError({
+              reason: 'Other',
+              status: 400,
+            }),
+        }).pipe(
+          Effect.tapError((e) =>
+            Effect.zipRight(
+              Effect.logWarning('Got unexpected prelude error', e),
+              countVerificationOutcome('error')
             )
           ),
           Effect.tap((result) =>
-            Effect.log('Verification created', {status: result.status})
+            Effect.zipRight(
+              Effect.log('Verification created', {status: result.status}),
+              countVerificationOutcome(result.reason ?? result.status)
+            )
           ),
           Effect.filterOrFail(
             (result) => result.status === 'success',
@@ -119,9 +124,22 @@ export class PreludeService extends Context.Tag('PreludeService')<
           ),
           Effect.zipRight(
             Effect.succeed(Schema.decodeSync(SmsVerificationSid)(phoneNumber))
-          ),
-          Effect.withSpan('createPreludeVerification')
+          )
         )
+
+      const createVerification: PreludeOperations['createVerification'] = (
+        phoneNumber,
+        headers
+      ) =>
+        (checkHeadersIncludeAllAntispamFields(headers)
+          ? withCooldown(phoneNumber)(sendVerification(phoneNumber, headers))
+          : Effect.fail(
+              new UnableToSendVerificationSmsError({
+                reason: 'AntiFraudBlock',
+                status: 400,
+              })
+            )
+        ).pipe(Effect.withSpan('createPreludeVerification'))
 
       const checkVerification: PreludeOperations['checkVerification'] = ({
         code,

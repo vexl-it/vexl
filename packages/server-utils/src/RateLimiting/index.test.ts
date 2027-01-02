@@ -15,6 +15,7 @@ import {Effect, Layer} from 'effect/index'
 import {expectErrorResponse} from '../tests/expectErrorResponse'
 import {mockedRateLimitingLayer} from '../tests/mockedRateLimitingLayer'
 import {rateLimitingMiddlewareLayer} from './rateLimitngMiddlewareLayer'
+import {makeEndpointLimitLookup} from './utils'
 
 const TestEndpoint = HttpApiEndpoint.post(
   'testEndpoint',
@@ -68,4 +69,20 @@ describe('Rate Limiting Middleware', () => {
       }).pipe(Effect.provide(TestServerLive))
     )
   })
+})
+
+it('separates methods only on paths with multiple endpoints', () => {
+  const read = HttpApiEndpoint.get('read', '/shared').annotate(
+    MaxExpectedDailyCall,
+    1
+  )
+  const write = HttpApiEndpoint.post('write', '/shared').annotate(
+    MaxExpectedDailyCall,
+    2
+  )
+  const api = HttpApi.make('Shared paths').add(TestGroup.add(read).add(write))
+  const lookup = makeEndpointLimitLookup(api, 1)
+  expect(lookup(TestEndpoint)?.bucket).toBe(TestEndpoint.path)
+  expect(lookup(read)?.bucket).toBe('GET /shared')
+  expect(lookup(write)?.bucket).toBe('POST /shared')
 })

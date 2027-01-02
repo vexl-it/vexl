@@ -15,8 +15,7 @@ export interface RateLimitingOperations {
   clearRateLimitState: Effect.Effect<void, UnexpectedServerError>
   incrementAndRateLimitIp: (p: {
     ip: ConnectingIp
-    route: string
-    method: string
+    bucket: string
     limit: number
   }) => Effect.Effect<RateLimitResponse, UnexpectedServerError>
   isIpWhitelisted: (
@@ -77,12 +76,11 @@ export class RateLimitingService extends Context.Tag('RateLimitingService')<
 
       return {
         clearRateLimitState,
-        incrementAndRateLimitIp: ({ip, route, method, limit}) =>
+        incrementAndRateLimitIp: ({ip, bucket, limit}) =>
           callRateLimitingCommand({
             ip,
-            route,
+            bucket,
             serviceName,
-            method,
             limit,
           }).pipe(Effect.provideService(RedisConnectionService, redis)),
         isIpWhitelisted: (ip: string) =>

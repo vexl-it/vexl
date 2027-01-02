@@ -107,15 +107,13 @@ export type RateLimitResponse = typeof RateLimitResponse.Type
 
 export const callRateLimitingCommand = ({
   ip,
-  route,
+  bucket,
   serviceName,
-  method,
   limit,
 }: {
   serviceName: string
   ip: ConnectingIp
-  route: string
-  method: string
+  bucket: string
   limit: number
 }): Effect.Effect<
   RateLimitResponse,
@@ -124,7 +122,7 @@ export const callRateLimitingCommand = ({
 > =>
   Effect.gen(function* () {
     const redis = yield* RedisConnectionService
-    const key = `${serviceName}:rl:ip:${route}:${ip}`
+    const key = `${serviceName}:rl:ip:${bucket}:${ip}`
     const now = yield* redisNow
     const windowMs = RATE_LIMIT_WINDOW_MS
     const ttlSeconds = Math.ceil(windowMs / 1000)

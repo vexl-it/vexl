@@ -1,4 +1,4 @@
-import {HttpServerRequest, type HttpApi} from '@effect/platform/index'
+import {HttpRouter} from '@effect/platform/index'
 import {
   RateLimitedError,
   UnexpectedServerError,
@@ -14,10 +14,10 @@ import {
 import {getConnectingIp} from '../getConnectingIp'
 import {makeMiddlewareEffect} from '../makeMiddlewareEffect'
 import {reportRateLimit} from './metrics'
-import {buildRateLimitingLimitsForEndpoints, normalizePath} from './utils'
+import {makeEndpointLimitLookup, type RateLimitedApi} from './utils'
 
-export const rateLimitingMiddlewareLayer = (
-  spec: HttpApi.HttpApi<any, any, any, any>
+export const rateLimitingMiddlewareLayer = <E>(
+  spec: RateLimitedApi<E>
 ): Layer.Layer<
   RateLimitingMiddleware,
   UnexpectedServerError | ConfigError.ConfigError,
@@ -42,7 +42,7 @@ export const rateLimitingMiddlewareLayer = (
         return Effect.void
       }
 
-      const {getEndpointLimit} = buildRateLimitingLimitsForEndpoints(
+      const getLimit = makeEndpointLimitLookup(
         spec,
         yield* rateLimitPerIpMultiplierConfig
       )
@@ -64,50 +64,24 @@ export const rateLimitingMiddlewareLayer = (
           return
         }
 
-        const request = yield* HttpServerRequest.HttpServerRequest
-        const route = normalizePath(request.url)
-        const endpointLimit = getEndpointLimit(request.method, route)
-
-        // This means that the endpoint is not defined in the API spec. Let it pass to return 404 (or docs)
-        if (endpointLimit._tag === 'noRouteFound') {
-          yield* Effect.logInfo('No rate limiting route found for endpoint', {
-            route,
-            method: request.method,
+        const {route} = yield* HttpRouter.RouteContext
+        const limit = getLimit(route)
+        if (limit === undefined) {
+          return yield* new UnexpectedServerError({
+            message: `Could not determine rate limit for endpoint ${route.method} ${route.path}`,
           })
-          return
         }
 
-        // If the limit is defined in API spec as "no limit specified", we treat it as an error.
-        if (endpointLimit._tag === 'noLimitSpecified') {
-          yield* Effect.fail(
-            new UnexpectedServerError({
-              message: `Could not determine rate limit for endpoint ${request.method} ${route}`,
-            })
-          )
-          return
-        }
-
-        const limit = endpointLimit.limit
-
+        const endpoint = {method: route.method, route: route.path, limit}
         const rateLimitResult = yield* rateLimiting.incrementAndRateLimitIp({
+          ...endpoint,
           ip: connectingIp,
-          route,
-          method: request.method,
-          limit,
         })
 
-        yield* reportRateLimit({
-          allowed: rateLimitResult.allowed,
-          method: request.method,
-          route,
-          limit,
-        })
+        yield* reportRateLimit({...endpoint, allowed: rateLimitResult.allowed})
 
         if (!rateLimitResult.allowed) {
-          yield* Effect.logInfo('Rate limiting request', {
-            route,
-            method: request.method,
-          })
+          yield* Effect.logInfo('Rate limiting request', endpoint)
 
           yield* new RateLimitedError({
             rateLimitResetAtMs: rateLimitResult.rateLimitResetAtMs,

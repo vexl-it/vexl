@@ -1,5 +1,6 @@
 import {HttpApi} from '@effect/platform/index'
 import {MaxExpectedDailyCall} from '@vexl-next/rest-api/src/MaxExpectedDailyCountAnnotation'
+import {RateLimitingMiddleware} from '@vexl-next/rest-api/src/rateLimititing'
 import {BtcExchangeRateApiSpecification} from '@vexl-next/rest-api/src/services/btcExchangeRate/specification'
 import {ChatApiSpecification} from '@vexl-next/rest-api/src/services/chat/specification'
 import {ContactApiSpecification} from '@vexl-next/rest-api/src/services/contact/specification'
@@ -10,7 +11,7 @@ import {MetricsApiSpecification} from '@vexl-next/rest-api/src/services/metrics/
 import {NotificationApiSpecification} from '@vexl-next/rest-api/src/services/notification/specification'
 import {OfferApiSpecification} from '@vexl-next/rest-api/src/services/offer/specification'
 import {UserApiSpecification} from '@vexl-next/rest-api/src/services/user/specification'
-import {Context, Effect, Option, Schema} from 'effect/index'
+import {Context, Effect, Iterable, Option, Schema} from 'effect/index'
 import {toEntries} from 'effect/Record'
 
 type Apis = Record<string, HttpApi.HttpApi<any, any, any, any>>
@@ -43,10 +44,8 @@ const extractMaxSpecifiedDailyCountsFromApis = Effect.gen(function* () {
   const entries = toEntries(apis)
   for (const [serviceName, apiSpecification] of entries) {
     HttpApi.reflect(apiSpecification, {
-      onGroup: () => {
-        // nothig
-      },
-      onEndpoint: ({endpoint}) => {
+      onGroup: () => {},
+      onEndpoint: ({endpoint, middleware}) => {
         const url = endpoint.path
         const method = endpoint.method
         const maxExpectedDailyCount = Context.getOption(
@@ -54,7 +53,13 @@ const extractMaxSpecifiedDailyCountsFromApis = Effect.gen(function* () {
           MaxExpectedDailyCall
         )
 
-        if (Option.isSome(maxExpectedDailyCount)) {
+        if (
+          Option.isSome(maxExpectedDailyCount) &&
+          Iterable.some(
+            middleware,
+            (tag) => tag.key === RateLimitingMiddleware.key
+          )
+        ) {
           resultsRows.push({
             service: serviceName,
             method,
@@ -110,11 +115,11 @@ export const checkForMissingAnnotations =
         }
 
         yield* Effect.logError(
-          'The following endpoints are missing MaxExpectedDailyCall annotations:',
+          'The following endpoints are missing MaxExpectedDailyCall or RateLimitingMiddleware:',
           notSpecifiedEndpoints
         )
         yield* Effect.die(
-          'Some endpoints are missing MaxExpectedDailyCall annotations'
+          'Some endpoints are missing MaxExpectedDailyCall or RateLimitingMiddleware'
         )
       })
     )

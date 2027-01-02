@@ -18,8 +18,11 @@ export const SubmitFeedbackEndpoint = HttpApiEndpoint.post(
   .annotate(MaxExpectedDailyCall, 10)
 
 export const FeedbackApiSpecification = HttpApi.make('Feedback service')
-  .middleware(RateLimitingMiddleware)
   .addError(RateLimitedError)
-  .add(HttpApiGroup.make('root', {topLevel: true}).add(SubmitFeedbackEndpoint))
+  .add(
+    HttpApiGroup.make('root', {topLevel: true})
+      .add(SubmitFeedbackEndpoint)
+      .middlewareEndpoints(RateLimitingMiddleware)
+  )
   .addError(NotFoundError, {status: 404})
   .addError(UnexpectedServerError, {status: 500})

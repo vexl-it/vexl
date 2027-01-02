@@ -29,7 +29,11 @@ The shared limiter exports these Prometheus metrics directly. Counters start at 
 
 The `rate_limit_peak_usage` gauge reports the highest rolling 24-hour count observed for a single IP on each endpoint during the last completed minute, capped at the configured limit. Each replica keeps just one number per endpoint and publishes zero after an idle minute. Backoffice takes the maximum across replicas and the selected period. A block confirms full usage even before the next gauge update. Without an observation the table shows no peak. This measures peak usage at request time, so it cannot tell you the remaining allowance of a particular IP.
 
-In Backoffice, grant the **Rate limits** section to the relevant passkeys. Configure `PROMETHEUS_URL` (read-only base URL) and `PROMETHEUS_NAMESPACE` (the deployment's Kubernetes namespace) on the admin server. Set `PROMETHEUS_SCRAPE_INTERVAL_SECONDS` to match the backend scrape interval (default 30, supported range 1–120 seconds). The rate calculation includes one extra scrape so consecutive buckets share a boundary sample. The dashboard multiplies the rate by the bucket duration and aggregates across replicas. Counts are estimates subject to scrape gaps and timing differences.
+In Backoffice, grant the **Rate limits** section to the relevant passkeys. Configure `PROMETHEUS_URL` (read-only base URL) and `PROMETHEUS_NAMESPACE` (the deployment's Kubernetes namespace) on the admin server.
+
+Configure Prometheus to scrape the backend services every 30 seconds and set `PROMETHEUS_SCRAPE_INTERVAL_SECONDS` on Backoffice to match (default 30, supported range 1–59 whole seconds). Each peak lasts one minute. Slower scrapes can miss it entirely. Changing the Backoffice setting alone does not change how often Prometheus collects metrics.
+
+The rate calculation includes one extra scrape so consecutive buckets share a boundary sample. The dashboard multiplies the rate by the bucket duration and aggregates across replicas. Counts are estimates subject to scrape gaps and timing differences.
 
 The dashboard refreshes once per minute. The chart separates near-limit requests from other allowed requests. It excludes allowlisted traffic, unmatched routes and requests that fail before a decision. A change to a threshold creates a separate series.
 

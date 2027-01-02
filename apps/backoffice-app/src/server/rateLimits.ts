@@ -43,14 +43,12 @@ const decodeMatrix = Schema.decodeUnknownSync(
 )
 
 const steps = {'1': 2, '6': 10, '24': 30}
-const decodeScrapeSeconds = Schema.decodeUnknownSync(
-  Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 120))
-)
 
 export const loadRateLimits = async (
   base: string,
   namespace: string,
   hours: RangeHours,
+  scrapeSeconds: number,
   now = Date.now()
 ): Promise<RateLimitSnapshot> => {
   const stepMinutes = steps[hours]
@@ -63,9 +61,6 @@ export const loadRateLimits = async (
   )
   const labels = 'rate_limit_service, operation, method, limit'
   const selector = `{namespace=${JSON.stringify(namespace)},operation!=""}`
-  const scrapeSeconds = decodeScrapeSeconds(
-    process.env.PROMETHEUS_SCRAPE_INTERVAL_SECONDS ?? '30'
-  )
   // Share one scrape across adjacent buckets so a boundary increment is counted.
   const window = `[${step + scrapeSeconds}s]`
   const series = (metric: string, decision: string): string =>

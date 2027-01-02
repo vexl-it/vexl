@@ -30,7 +30,10 @@ export const providerOutcome = (result: {
     : 'blocked_other'
 }
 
-const verificationCreates = Metric.counter('verification_create_total')
+const verificationCreates = Metric.counter('verification_create_total', {
+  incremental: true,
+  description: 'Phone verification starts by provider or local outcome',
+})
 const counter = (
   outcome: typeof outcomes.Type
 ): Metric.Metric.Counter<number> =>

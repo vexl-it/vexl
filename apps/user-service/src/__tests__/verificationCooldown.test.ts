@@ -178,7 +178,7 @@ it('rejects a claim that arrives after its deadline', async () => {
   const now = jest.spyOn(performance, 'now').mockReturnValue(0)
   try {
     command.mockImplementationOnce(async () => {
-      now.mockReturnValue(60_001)
+      now.mockReturnValue(2_001)
       return 'OK'
     })
     await run(

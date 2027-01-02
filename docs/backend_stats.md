@@ -58,9 +58,15 @@ These are referred to as *common* in the tables below.
 | `NUMBER_OF_USERS_BY_COUNTRY` | Total | `countryPrefix` (`none` if unknown) | Gauge, hourly (`REPORT_GAUGES_CRON`); count of rows in `users` per country. |
 | `NUMBER_OF_USERS` | Total | — | Gauge, hourly (`REPORT_GAUGES_CRON`); total count of users across all countries. |
 
-### Phone verification cooldown
+### Phone verification cooldowns
 
 Login, adding a phone and account deletion share one Redis claim per normalized number before calling Prelude. The key uses a purpose-specific server HMAC. The value is a random owner token. The 60 seconds start when Redis grants the claim. Concurrent requests and local denials never extend it. A `suspicious` or `in_block_list` block leaves it to expire. Other results release only the caller's claim. Code checks and dummy flows skip the guard.
+
+Before claiming a number, the service checks the exact visitor IP from the trusted `CF-Connecting-IP` header. Two Prelude `blocked` responses with reason `suspicious` within five minutes start a one-minute IP cooldown across all numbers and both verification endpoints. After it expires, the next suspicious response starts a five-minute cooldown, followed by 15, 30 and then 60 minutes at most. The level resets two hours after the last counted response.
+
+Requests already in flight can finish. Suspicious responses during an active IP cooldown do not advance or extend it. Local denials, block-list decisions, successful sends and transport failures leave the IP state unchanged. People sharing a public IP share its cooldown. Entering an issued code remains possible.
+
+Redis stores the level and active block under a separate IP HMAC purpose. The first strike expires after five minutes. IP and phone identifiers never share a key, value or command. A failed strike update preserves the provider response and the phone cooldown.
 
 Each user-service replica uses one additional Redis connection with a two-second command timeout and no offline queue or replay. An uncertain claim prevents a send. A cleanup failure preserves the provider result and the claim expires automatically. Only verification creation disables SDK retries and uses a 15-second deadline.
 
@@ -72,6 +78,7 @@ user-service exposes `verification_create_total` in Prometheus. Its only applica
 | `suspicious`, `in_block_list`, `repeated_attempts`, `invalid_phone_line`, `invalid_phone_number` | Known Prelude block reason. |
 | `blocked_other`, `error` | Missing or unknown block reason, or an unexpected response or transport failure, respectively. |
 | `cooldown` | An in-flight request or retained claim prevented a provider call. |
+| `ip_cooldown` | The visitor IP was cooling down. No phone claim or provider call. |
 | `guard_error` | No timely Redis admission decision. No provider call. |
 
 #### Activate verification alerts
@@ -89,13 +96,13 @@ groups:
         annotations:
           summary: "Prelude flagged a burst of suspicious verifications"
       - alert: PreludeCreateSpike
-        expr: sum by (namespace) (increase(verification_create_total{namespace="<namespace>",outcome!~"cooldown|guard_error"}[5m])) >= 100
+        expr: sum by (namespace) (increase(verification_create_total{namespace="<namespace>",outcome!~"cooldown|ip_cooldown|guard_error"}[5m])) >= 100
         labels: {severity: page}
         annotations:
           summary: "High verification request volume reaching Prelude"
 ```
 
-Group notifications by `alertname` and `namespace` across replicas, with no pending period and a four-hour repeat interval. Verify one notification and recovery in staging using synthetic outcomes and a mocked provider. Confirm the counters are scraped before generating the burst. Compare provider outcomes with `cooldown` and the IP decisions in Backoffice. Investigate `guard_error` alongside Redis health. Never include request data in notifications.
+Group notifications by `alertname` and `namespace` across replicas, with no pending period and a four-hour repeat interval. Verify one notification and recovery in staging using synthetic outcomes and a mocked provider. Confirm the counters are scraped before generating the burst. Compare provider outcomes with `cooldown`, `ip_cooldown` and the daily IP decisions in Backoffice. Investigate `guard_error` alongside Redis health. Never include request data in notifications.
 
 ## contact-service
 

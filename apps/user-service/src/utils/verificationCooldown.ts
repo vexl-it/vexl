@@ -8,7 +8,10 @@ import {duplicateRedisAndConnect} from '@vexl-next/server-utils/src/RedisConnect
 import {makeServerHmac} from '@vexl-next/server-utils/src/serverHmac'
 import {Effect, Option} from 'effect'
 import {randomUUID} from 'node:crypto'
-import {countVerificationOutcome} from './verificationMetrics'
+import {
+  countVerificationOutcome,
+  type ProviderOutcome,
+} from './verificationMetrics'
 
 const redisTimeoutMs = 2_000
 const releaseIfOwned = `
@@ -18,8 +21,27 @@ end
 return 0
 `
 
+// A concurrent burst can start one cooldown. Only a later burst can advance it.
+const recordSuspicious = `
+local levelKey, blockKey = KEYS[1], KEYS[2]
+if redis.call('EXISTS', blockKey) == 1 then return 0 end
+
+local level = redis.call('GET', levelKey)
+if not level then
+  redis.call('SET', levelKey, 0, 'EX', 5 * 60)
+  return 0
+end
+
+local minutes = {1, 5, 15, 30, 60}
+local nextLevel = math.min(tonumber(level) + 1, #minutes)
+redis.call('SET', levelKey, nextLevel, 'EX', 2 * 60 * 60)
+redis.call('SET', blockKey, 1, 'EX', minutes[nextLevel] * 60)
+return nextLevel
+`
+
 export const makeVerificationCooldown = Effect.gen(function* () {
-  const digest = yield* makeServerHmac('verification/phone')
+  const phoneDigest = yield* makeServerHmac('verification/phone')
+  const ipDigest = yield* makeServerHmac('verification/ip')
   // Replaying a timed-out claim on reconnect would block a legitimate resend.
   const redis = yield* duplicateRedisAndConnect(yield* RedisConnectionService, {
     enableOfflineQueue: false,
@@ -30,25 +52,33 @@ export const makeVerificationCooldown = Effect.gen(function* () {
   // Command failures are reported below. Never print raw Redis connection errors.
   redis.on('error', () => {})
 
-  return (phoneNumber: E164PhoneNumber) =>
-    <A>(
-      send: Effect.Effect<A, UnableToSendVerificationSmsError>
-    ): Effect.Effect<A, UnableToSendVerificationSmsError> =>
+  return (phoneNumber: E164PhoneNumber, ip: string) =>
+    (
+      send: Effect.Effect<ProviderOutcome>
+    ): Effect.Effect<ProviderOutcome, UnableToSendVerificationSmsError> =>
       Effect.gen(function* () {
         const normalized = Option.getOrElse(
           toE164PhoneNumber(phoneNumber),
           () => phoneNumber
         )
-        const key = `verificationCooldown:${digest(normalized)}`
+        const phoneKey = `verificationCooldown:${phoneDigest(normalized)}`
+        const ipKey = `verificationIp:{${ipDigest(ip)}}`
+        const blockKey = `${ipKey}:blocked`
         const owner = randomUUID()
         const start = performance.now()
-        const claimed = yield* Effect.tryPromise(
-          async () => await redis.set(key, owner, 'EX', 60, 'NX')
+
+        // Keep the IP and phone identifiers out of the same Redis command.
+        const decision = yield* Effect.tryPromise(
+          async (): Promise<'allowed' | 'ip_cooldown' | 'cooldown'> => {
+            if (await redis.exists(blockKey)) return 'ip_cooldown'
+            const claimed = await redis.set(phoneKey, owner, 'EX', 60, 'NX')
+            return claimed === 'OK' ? 'allowed' : 'cooldown'
+          }
         ).pipe(Effect.orElseSucceed(() => undefined))
 
         // A paused event loop can resume with a stale reply before the timeout runs.
         if (
-          claimed === undefined ||
+          decision === undefined ||
           performance.now() - start >= redisTimeoutMs
         ) {
           yield* countVerificationOutcome('guard_error')
@@ -58,29 +88,34 @@ export const makeVerificationCooldown = Effect.gen(function* () {
             status: 400,
           })
         }
-        if (claimed !== 'OK') {
-          yield* countVerificationOutcome('cooldown')
+        if (decision !== 'allowed') {
+          yield* countVerificationOutcome(decision)
           return yield* new UnableToSendVerificationSmsError({
             reason: 'MaxAttemptsReached',
             status: 400,
           })
         }
 
-        const release = Effect.tryPromise(
-          async () => await redis.eval(releaseIfOwned, 1, key, owner)
-        ).pipe(
-          Effect.catchAll(() =>
-            Effect.logWarning('Could not release the verification cooldown')
+        const outcome = yield* send
+        if (outcome === 'suspicious') {
+          yield* Effect.tryPromise(
+            async () =>
+              await redis.eval(recordSuspicious, 2, `${ipKey}:level`, blockKey)
+          ).pipe(
+            Effect.catchAll(() =>
+              Effect.logWarning('Could not record the IP cooldown')
+            )
           )
-        )
-
-        return yield* send.pipe(
-          Effect.tapBoth({
-            onFailure: (e) =>
-              e.reason === 'AntiFraudBlock' ? Effect.void : release,
-            onSuccess: () => release,
-          })
-        )
+        } else if (outcome !== 'in_block_list') {
+          yield* Effect.tryPromise(
+            async () => await redis.eval(releaseIfOwned, 1, phoneKey, owner)
+          ).pipe(
+            Effect.catchAll(() =>
+              Effect.logWarning('Could not release the verification cooldown')
+            )
+          )
+        }
+        return outcome
         // A client disconnect must not hide the outcome of a paid request.
       }).pipe(Effect.uninterruptible)
 })

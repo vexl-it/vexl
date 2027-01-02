@@ -43,6 +43,9 @@ const decodeMatrix = Schema.decodeUnknownSync(
 )
 
 const steps = {'1': 2, '6': 10, '24': 30}
+const decodeScrapeSeconds = Schema.decodeUnknownSync(
+  Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 120))
+)
 
 export const loadRateLimits = async (
   base: string,
@@ -59,9 +62,14 @@ export const loadRateLimits = async (
     (i) => (start + i * step) * 1000
   )
   const labels = 'rate_limit_service, operation, method, limit'
-  const selector = `{namespace=${JSON.stringify(namespace)},operation!=""}[${stepMinutes}m]`
+  const selector = `{namespace=${JSON.stringify(namespace)},operation!=""}`
+  const scrapeSeconds = decodeScrapeSeconds(
+    process.env.PROMETHEUS_SCRAPE_INTERVAL_SECONDS ?? '30'
+  )
+  // Share one scrape across adjacent buckets so a boundary increment is counted.
+  const window = `[${step + scrapeSeconds}s]`
   const series = (metric: string, decision: string): string =>
-    `label_replace(sum by (${labels}) (increase(rate_limit_request_${metric}_total${selector})), "decision", "${decision}", "", "")`
+    `label_replace(sum by (${labels}) (rate(rate_limit_request_${metric}_total${selector}${window})) * ${step}, "decision", "${decision}", "", "")`
 
   const url = new URL(base.replace(/\/$/, '') + '/api/v1/query_range')
   url.search = new URLSearchParams({
@@ -69,7 +77,7 @@ export const loadRateLimits = async (
       series('allowed', 'allowed'),
       series('near_limit', 'near'),
       series('limited', 'blocked'),
-      `label_replace(max by (${labels}) (max_over_time(rate_limit_peak_usage${selector})), "decision", "peak", "", "")`,
+      `label_replace(max by (${labels}) (max_over_time(rate_limit_peak_usage${selector}[${stepMinutes}m])), "decision", "peak", "", "")`,
     ].join(' or '),
     start: String(start),
     end: String(end),

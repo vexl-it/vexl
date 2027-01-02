@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "BE_ENV=prod next start",
+    "start": "node src/server/internalApiUrls.mjs && next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint app src",
     "lint:fix": "eslint app src --fix",

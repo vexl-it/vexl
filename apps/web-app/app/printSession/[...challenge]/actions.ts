@@ -1,7 +1,7 @@
 'use server'
 
+import {createWebApis} from '@/src/server/apiCommon'
 import {decodeFormData} from '@/src/server/formData'
-import {createUserPublicApi} from '@/src/server/userApi'
 import {type PrintSessionFormState} from '@/src/shared/formState'
 import {PublicKeyPemBase64} from '@vexl-next/cryptography/src/KeyHolder/brands'
 import {EcdsaSignature} from '@vexl-next/generic-utils/src/effect-helpers/EcdsaSignature.brand'
@@ -18,10 +18,16 @@ export async function submitPrintSession(
 ): Promise<PrintSessionFormState> {
   try {
     const {pubKey, signature} = decodeFormData(printSessionFormSchema, formData)
-    const userApi = await createUserPublicApi()
+    const api = await createWebApis()
+    if (!api) {
+      return {
+        error: 'Unable to verify the session. Please try again later.',
+        session: null,
+      }
+    }
     const verificationResult = await Effect.runPromise(
       Effect.either(
-        userApi.verifyChallenge({
+        api.user.verifyChallenge({
           signature,
           userPublicKey: pubKey,
         })
@@ -36,7 +42,7 @@ export async function submitPrintSession(
         }
       }
 
-      console.error('submitPrintSession failed', verificationResult.left)
+      console.error('submitPrintSession failed', verificationResult.left._tag)
 
       return {
         error: 'Unnexpected error happended. Please try again or start over.',

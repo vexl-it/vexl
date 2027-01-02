@@ -53,8 +53,10 @@ ENV PORT=3000
 
 COPY --chown=node:node --from=builder /app/apps/web-app/.next/standalone ./
 
+COPY --chown=node:node --from=builder /app/apps/web-app/src/server/internalApiUrls.mjs ./apps/web-app/src/server/internalApiUrls.mjs
+
 EXPOSE 3000
 
 USER node
 
-CMD ["node", "apps/web-app/server.js"]
+CMD ["node", "--import", "./apps/web-app/src/server/internalApiUrls.mjs", "apps/web-app/server.js"]

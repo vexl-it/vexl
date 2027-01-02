@@ -20,23 +20,20 @@ export async function submitDeleteAccount2(
       deleteAccount2FormSchema,
       formData
     )
-    const [
-      {createUserPublicApi},
-      {createContactsPublicApi},
-      {EraseUserVerificationId},
-    ] = await Promise.all([
-      import('@/src/server/userApi'),
-      import('@/src/server/contactApi'),
+    const [{createWebApis}, {EraseUserVerificationId}] = await Promise.all([
+      import('@/src/server/apiCommon'),
       import('@vexl-next/rest-api/src/services/user/contracts'),
     ])
     const verificationId = Effect.runSync(
       Schema.decodeUnknown(EraseUserVerificationId)(rawVerificationId)
     )
-    const userApi = await createUserPublicApi()
-    const contactsApi = await createContactsPublicApi()
+    const api = await createWebApis()
+    if (!api) {
+      return {error: 'Unable to verify the code. Please try again later.'}
+    }
     const verificationResult = await Effect.runPromise(
       Effect.either(
-        userApi.verifyAndEraseUser({
+        api.user.verifyAndEraseUser({
           code,
           verificationId,
         })
@@ -75,7 +72,7 @@ export async function submitDeleteAccount2(
 
       console.error(
         'submitDeleteAccount2 verification failed',
-        verificationResult.left
+        verificationResult.left._tag
       )
 
       return {
@@ -85,7 +82,7 @@ export async function submitDeleteAccount2(
 
     const eraseFromNetworkResult = await Effect.runPromise(
       Effect.either(
-        contactsApi.eraseUserFromNetwork({
+        api.contact.eraseUserFromNetwork({
           token:
             verificationResult.right
               .shortLivedTokenForErasingUserOnContactService,
@@ -96,7 +93,7 @@ export async function submitDeleteAccount2(
     if (Either.isLeft(eraseFromNetworkResult)) {
       console.error(
         'submitDeleteAccount2 eraseUserFromNetwork failed',
-        eraseFromNetworkResult.left
+        eraseFromNetworkResult.left._tag
       )
 
       return {
@@ -128,7 +125,7 @@ export async function submitDeleteAccount2(
       }
     }
 
-    console.error('submitDeleteAccount2 unexpected error', error)
+    console.error('submitDeleteAccount2 unexpected error')
 
     return {
       error: 'Unexpected error. Try to resend the code and try again.',

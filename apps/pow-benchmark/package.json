@@ -1,0 +1,44 @@
+{
+  "name": "@vexl-next/pow-benchmark",
+  "version": "1.0.0",
+  "main": "index.ts",
+  "private": true,
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android --variant release",
+    "ios": "expo run:ios --configuration Release --device",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --check \"**/*.{js,mjs,cjs,jsx,ts,tsx,md,json}\"",
+    "format:fix": "prettier --write \"**/*.{js,mjs,cjs,jsx,ts,tsx,md,json}\"",
+    "test": "tsx --test benchmark.test.ts",
+    "reference": "tsx reference.ts"
+  },
+  "dependencies": {
+    "@noble/hashes": "^2.4.0",
+    "altcha-lib": "2.10.0",
+    "effect": "^3.22.1",
+    "expo": "~58.1.5",
+    "expo-device": "~58.0.5",
+    "expo-keep-awake": "~58.0.4",
+    "react": "19.3.0",
+    "react-native": "0.88.2",
+    "react-native-nitro-modules": "^0.36.5",
+    "react-native-quick-base64": "^3.0.0",
+    "react-native-quick-crypto": "^1.1.12",
+    "react-native-safe-area-context": "~5.11.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.12.9",
+    "@types/node": "^22.10.5",
+    "@types/react": "~19.3.0",
+    "@vexl-next/eslint-config": "0.0.0",
+    "@vexl-next/prettier-config": "0.0.0",
+    "@vexl-next/tsconfig": "0.0.0",
+    "eslint": "^9.20.0",
+    "prettier": "^3.3.2",
+    "tsx": "^4.16.0",
+    "typescript": "~6.0.3"
+  },
+  "prettier": "@vexl-next/prettier-config"
+}

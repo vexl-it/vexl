@@ -1,0 +1,22 @@
+{
+  "expo": {
+    "name": "Vexl PoW",
+    "slug": "vexl-pow-benchmark",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "platforms": ["ios", "android"],
+    "ios": {
+      "bundleIdentifier": "it.vexl.powbenchmark"
+    },
+    "android": {
+      "package": "it.vexl.powbenchmark",
+      "blockedPermissions": [
+        "android.permission.INTERNET",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.VIBRATE"
+      ]
+    }
+  }
+}

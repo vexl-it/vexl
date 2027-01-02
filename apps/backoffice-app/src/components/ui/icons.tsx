@@ -73,6 +73,13 @@ export const ShieldIcon = icon(
 export const BarChartIcon = icon(
   <path d="M3 3v18h18M8 17v-6M13 17V7M18 17v-3" />
 )
+export const GaugeIcon = icon(
+  <>
+    <path d="M3 19a10 10 0 1 1 18 0H3Z" />
+    <path d="m12 14 5-6" />
+    <circle cx="12" cy="14" r="1.5" />
+  </>
+)
 export const MenuIcon = icon(<path d="M4 6h16M4 12h16M4 18h16" />)
 export const XIcon = icon(<path d="M18 6 6 18M6 6l12 12" />)
 export const LogOutIcon = icon(

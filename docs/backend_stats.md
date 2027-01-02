@@ -58,6 +58,25 @@ These are referred to as *common* in the tables below.
 | `NUMBER_OF_USERS_BY_COUNTRY` | Total | `countryPrefix` (`none` if unknown) | Gauge, hourly (`REPORT_GAUGES_CRON`); count of rows in `users` per country. |
 | `NUMBER_OF_USERS` | Total | — | Gauge, hourly (`REPORT_GAUGES_CRON`); total count of users across all countries. |
 
+### Phone verification cooldown
+
+Starting a phone verification can be charged even when Prelude blocks it. Login and account deletion share one cooldown per phone number. Only one verification per number is sent at a time, and a fraud or block-list decision rejects further attempts for one minute. Rejected attempts don't extend it. Redis holds only a `makeServerHmac` digest of the number, and the key expires within a minute.
+
+user-service exports the Prometheus counter `verification_create_total` with a single `outcome` label and no client identifiers.
+
+| `outcome` | Meaning |
+| --- | --- |
+| `success`, `retry` | Status returned by Prelude. |
+| `suspicious`, `in_block_list`, `repeated_attempts`, `invalid_phone_line`, `invalid_phone_number` | Reason Prelude blocked the verification. |
+| `error` | Prelude failed, timed out or could not be reached. |
+| `cooldown` | Rejected locally without calling Prelude. |
+
+To be alerted about fraud spikes, create a Grafana rule on the Prometheus data source, scoped to the deployment's namespace, that fires above 20:
+
+```promql
+sum(increase(verification_create_total{namespace="<namespace>", outcome="suspicious"}[2m]))
+```
+
 ## contact-service
 
 | Metric | Type | Attributes | Reported when |

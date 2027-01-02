@@ -13,31 +13,14 @@ const deleteAccount1FormSchema = Schema.Struct({
   }),
 })
 
-async function handleResponseError(error: {
-  _tag: 'ResponseError'
-  response: {
-    headers: Record<string, string>
-    status: number
-    text: Effect.Effect<string, unknown>
-  }
-}): Promise<ErrorFormState> {
-  const body = await Effect.runPromise(
-    Effect.catchAll(error.response.text, () => Effect.succeed(''))
-  )
-
-  console.error('submitDeleteAccount1 response error', {
-    body,
-    headers: error.response.headers,
-    status: error.response.status,
-  })
-
-  if (error.response.status === 429) {
+function handleResponseError(status: number): ErrorFormState {
+  if (status === 429) {
     return {
       error: 'Too many attempts. Please try again later.',
     }
   }
 
-  if (error.response.status === 403) {
+  if (status === 403) {
     return {
       error: 'Request blocked upstream. Please try again later.',
     }
@@ -57,7 +40,7 @@ export async function submitDeleteAccount1(
       deleteAccount1FormSchema,
       formData
     )
-    const [{createUserPublicApi}, {E164PhoneNumber}, {TurnstileToken}] =
+    const [{startAccountDeletion}, {E164PhoneNumber}, {TurnstileToken}] =
       await Promise.all([
         import('@/src/server/userApi'),
         import('@vexl-next/domain/src/general/E164PhoneNumber.brand'),
@@ -75,15 +58,13 @@ export async function submitDeleteAccount1(
       }
     }
 
-    const userApi = await createUserPublicApi()
-    const result = await Effect.runPromise(
-      Effect.either(
-        userApi.initEraseUser({
-          phoneNumber,
-          turnstileToken: decodedTurnstileToken.right,
-        })
-      )
-    )
+    const result = await startAccountDeletion({
+      phoneNumber,
+      turnstileToken: decodedTurnstileToken.right,
+    })
+    if (!result) {
+      return {error: 'Unable to start verification. Please try again later.'}
+    }
 
     if (Either.isLeft(result)) {
       if (
@@ -125,10 +106,10 @@ export async function submitDeleteAccount1(
       }
 
       if (result.left._tag === 'ResponseError') {
-        return await handleResponseError(result.left)
+        return handleResponseError(result.left.response.status)
       }
 
-      console.error('submitDeleteAccount1 failed', result.left)
+      console.error('submitDeleteAccount1 failed', result.left._tag)
 
       return {
         error: 'Unknown error.',
@@ -154,7 +135,7 @@ export async function submitDeleteAccount1(
       }
     }
 
-    console.error('submitDeleteAccount1 unexpected error', error)
+    console.error('submitDeleteAccount1 unexpected error')
 
     return {
       error: 'Unknown error.',

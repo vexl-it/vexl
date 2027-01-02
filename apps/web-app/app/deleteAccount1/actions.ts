@@ -108,8 +108,9 @@ export async function submitDeleteAccount1(
       }
 
       if (
-        result.left._tag === 'UnableToSendVerificationSmsError' &&
-        result.left.reason === 'MaxAttemptsReached'
+        result.left._tag === 'RateLimitedError' ||
+        (result.left._tag === 'UnableToSendVerificationSmsError' &&
+          result.left.reason === 'MaxAttemptsReached')
       ) {
         return {
           error: 'Too many attempts. Please try again later.',

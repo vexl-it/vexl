@@ -65,7 +65,7 @@ export const InitVerificationEndpoint = HttpApiEndpoint.post(
   .addError(PreviousCodeNotExpiredError, {status: 400})
   .addError(UnsupportedVersionToLoginError, {status: 400})
   .addError(InvalidLoginSignatureError, {status: 400})
-  .annotate(MaxExpectedDailyCall, 100)
+  .annotate(MaxExpectedDailyCall, 1)
 
 export const VerifyCodeEndpoint = HttpApiEndpoint.post(
   'verifyCode',
@@ -118,7 +118,7 @@ export const InitEraseUserEndpoint = HttpApiEndpoint.post(
   .addError(PreviousCodeNotExpiredError, {status: 400})
   .addError(UnsupportedVersionToLoginError, {status: 400})
   .addError(InvalidLoginSignatureError, {status: 400})
-  .annotate(MaxExpectedDailyCall, 100)
+  .annotate(MaxExpectedDailyCall, 1)
 
 export const VerifyAndEraseUserEndpoint = HttpApiEndpoint.del(
   'verifyAndEraseuser',

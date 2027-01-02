@@ -9,6 +9,16 @@ Backend services report product metrics as `MetricsMessage`s pushed to a BullMQ 
 
 ## IP rate limits
 
+### Backend setup and privacy
+
+Generate `SECRET_SERVER_HMAC_KEY` once per environment (`openssl rand -base64 32`) and store it in the server secret manager. Set the same value on all backend replicas before rollout, including the metrics service. This is a separate secret from the mobile-compatible phone key. Never send it to a client. The live limiter requires a base64-encoded 32-byte key at startup. The local development launcher supplies a test value.
+
+`makeServerHmac` derives a separate key for each service and purpose using HKDF-SHA256. Give each new use a distinct, stable purpose. The limiter uses HMAC-SHA256 over the matched method and path plus the connecting IP. Redis counter keys contain a service prefix and an opaque identifier. Deploying this change or rotating the secret starts fresh counters. During a rolling deployment, old and new replicas count independently. Old plaintext counters expire 24 hours after their last write.
+
+The existing Redis allowlist stays editable in plaintext. Each replica reads the small set on demand and caches only keyed digests for one second. Direct edits can take up to a second to take effect. Ordinary visitor addresses are never sent to Redis for membership checks.
+
+### Monitoring
+
 The shared limiter exports these Prometheus metrics directly. Counters start at zero when the service enables rate limiting. Labels are `rate_limit_service` (service name), `operation` (API endpoint name), `method`, `route` (matched template) and `limit` (effective requests per IP over 24 hours). No client identifiers are included.
 
 | Counter | When it increments |

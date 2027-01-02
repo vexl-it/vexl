@@ -133,6 +133,7 @@ const commonServiceEnv = (
   // Uid from tooling/dev/observability/grafana/provisioning/datasources/tempo.yaml
   GRAFANA_TEMPO_DATASOURCE_UID: 'vexl-local-traces',
   ...ctx.cfg.devCryptoKeys,
+  SECRET_SERVER_HMAC_KEY: Buffer.alloc(32, 1).toString('base64'),
   ...(app.needs.db !== undefined ? dbEnv(ctx, app.needs.db) : {}),
   ...(app.needs.geocodingDb === true ? geocodingDbEnv(ctx) : {}),
 })

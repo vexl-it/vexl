@@ -1,12 +1,12 @@
 import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
 import {UnixMilliseconds} from '@vexl-next/domain/src/utility/UnixMilliseconds.brand'
 import {Effect, flow, pipe, Schema} from 'effect'
-import {type ConnectingIp} from '../../getConnectingIp'
+import {type Result} from 'ioredis'
 import {RedisConnectionService} from '../../RedisConnection'
 import {RATE_LIMIT_WINDOW_MS} from '../constants'
 
 export const LUA = `
--- KEYS[1] = zset key, e.g. "rl:ip:{203.0.113.5}"
+-- KEYS[1] = rate limit counter key
 -- ARGV[1] = now (ms)
 -- ARGV[2] = window (ms) e.g. 86400000
 -- ARGV[3] = limit (int)
@@ -50,6 +50,18 @@ else
 end
 `
 const REDIS_COMMAND_NAME = 'rateLimitIp'
+
+declare module 'ioredis' {
+  interface RedisCommander<Context> {
+    [REDIS_COMMAND_NAME]: (
+      key: string,
+      now: number,
+      windowMs: number,
+      limit: number,
+      ttlSeconds: number
+    ) => Result<unknown, Context>
+  }
+}
 
 export const ensureRateLimitingCommand: Effect.Effect<
   void,
@@ -106,14 +118,10 @@ const RateLimitResponse = Schema.Union(
 export type RateLimitResponse = typeof RateLimitResponse.Type
 
 export const callRateLimitingCommand = ({
-  ip,
-  bucket,
-  serviceName,
+  key,
   limit,
 }: {
-  serviceName: string
-  ip: ConnectingIp
-  bucket: string
+  key: string
   limit: number
 }): Effect.Effect<
   RateLimitResponse,
@@ -122,7 +130,6 @@ export const callRateLimitingCommand = ({
 > =>
   Effect.gen(function* () {
     const redis = yield* RedisConnectionService
-    const key = `${serviceName}:rl:ip:${bucket}:${ip}`
     const now = yield* redisNow
     const windowMs = RATE_LIMIT_WINDOW_MS
     const ttlSeconds = Math.ceil(windowMs / 1000)
@@ -130,35 +137,34 @@ export const callRateLimitingCommand = ({
     const [allowed, callCount, retryAfterMs, rateLimitResetAtMs] = yield* pipe(
       Effect.tryPromise({
         try: async () => {
-          return await ((await (redis as any)[REDIS_COMMAND_NAME](
+          return await redis[REDIS_COMMAND_NAME](
             key,
             now,
             windowMs,
             limit,
             ttlSeconds
-          )) as Promise<unknown>)
+          )
         },
-        catch: (e) =>
+        catch: () =>
           new UnexpectedServerError({
-            cause: e,
             message: 'Error while calling rate limiting command',
           }),
       }),
-      Effect.flatMap((raw) =>
-        Schema.decodeUnknown(Schema.Array(Schema.Number))(raw).pipe(
-          Effect.catchAll((e) =>
-            Effect.zipRight(
-              Effect.logWarning(
-                'Got unexpected result from rate limiting Redis command',
-                raw
-              ),
-              new UnexpectedServerError({
-                cause: e,
-                message:
-                  'Got unexpected result from rate limiting Redis command',
-              })
-            )
+      Effect.flatMap(
+        Schema.decodeUnknown(
+          Schema.Tuple(
+            Schema.Literal(0, 1),
+            Schema.Number,
+            Schema.Number,
+            Schema.Number
           )
+        )
+      ),
+      Effect.catchTag('ParseError', () =>
+        Effect.fail(
+          new UnexpectedServerError({
+            message: 'Got unexpected result from rate limiting Redis command',
+          })
         )
       )
     )
@@ -177,15 +183,11 @@ export const callRateLimitingCommand = ({
               currentCallCount: callCount,
             }
       ),
-      Effect.catchAll((e) =>
-        Effect.zipRight(
-          Effect.logWarning('Failed to return rate limiting response', e),
+      Effect.mapError(
+        () =>
           new UnexpectedServerError({
-            cause: e,
-            message:
-              'Failed to return rate limiting response. Error while decoding',
+            message: 'Failed to decode rate limiting response',
           })
-        )
       )
     )
   })

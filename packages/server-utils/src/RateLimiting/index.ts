@@ -1,8 +1,9 @@
 import {UnexpectedServerError} from '@vexl-next/domain/src/general/commonErrors'
-import {Context, Effect, Layer} from 'effect/index'
+import {Array, Context, Effect, Layer} from 'effect/index'
 import {RedisConnectionService} from '../RedisConnection'
 import {serviceNameConfig} from '../commonConfigs'
 import {type ConnectingIp} from '../getConnectingIp'
+import {makeServerHmac} from '../serverHmac'
 import {
   callRateLimitingCommand,
   ensureRateLimitingCommand,
@@ -37,8 +38,20 @@ export class RateLimitingService extends Context.Tag('RateLimitingService')<
       const redis = yield* RedisConnectionService
       const serviceName = yield* serviceNameConfig
 
-      // First ensure rate limiting command
+      const digest = yield* makeServerHmac('rate-limit/ip')
       yield* ensureRateLimitingCommand
+
+      // Keep operator entries editable without sending each visitor IP to Redis.
+      const [allowlist, invalidateAllowlist] = yield* Effect.tryPromise({
+        try: async () => {
+          const entries = await redis.smembers(WHITE_LISTED_IPS_KEY)
+          return new Set(Array.map(entries, (ip) => digest('allowlist', ip)))
+        },
+        catch: () =>
+          new UnexpectedServerError({
+            message: 'Error reading the IP allowlist',
+          }),
+      }).pipe(Effect.cachedInvalidateWithTTL('1 second'))
 
       const clearRateLimitState = Effect.gen(function* () {
         let cursor = '0'
@@ -53,20 +66,19 @@ export class RateLimitingService extends Context.Tag('RateLimitingService')<
                 'COUNT',
                 1000
               ),
-            catch: (e) =>
+            catch: () =>
               new UnexpectedServerError({
-                cause: e,
                 message:
                   'Error while scanning Redis keys for rate limiting cleanup',
               }),
           })
           cursor = newCursor
 
+          if (!Array.isNonEmptyArray(keys)) continue
           yield* Effect.tryPromise({
             try: async () => await redis.del(...keys),
-            catch: (e) =>
+            catch: () =>
               new UnexpectedServerError({
-                cause: e,
                 message:
                   'Error while deleting Redis keys for rate limiting cleanup',
               }),
@@ -78,21 +90,13 @@ export class RateLimitingService extends Context.Tag('RateLimitingService')<
         clearRateLimitState,
         incrementAndRateLimitIp: ({ip, bucket, limit}) =>
           callRateLimitingCommand({
-            ip,
-            bucket,
-            serviceName,
+            key: `${serviceName}:rl:ip:v1:${digest(bucket, ip)}`,
             limit,
           }).pipe(Effect.provideService(RedisConnectionService, redis)),
-        isIpWhitelisted: (ip: string) =>
-          Effect.tryPromise({
-            try: async () =>
-              (await redis.sismember(WHITE_LISTED_IPS_KEY, ip)) === 1,
-            catch: (e) =>
-              new UnexpectedServerError({
-                cause: e,
-                message: 'Error while checking if IP is whitelisted',
-              }),
-          }),
+        isIpWhitelisted: (ip) =>
+          Effect.map(allowlist, (entries) =>
+            entries.has(digest('allowlist', ip))
+          ),
         whitelistIp: (ip: string, whitelisted: boolean) =>
           Effect.tryPromise({
             try: async () => {
@@ -102,12 +106,11 @@ export class RateLimitingService extends Context.Tag('RateLimitingService')<
                 await redis.srem(WHITE_LISTED_IPS_KEY, ip)
               }
             },
-            catch: (e) =>
+            catch: () =>
               new UnexpectedServerError({
-                cause: e,
                 message: 'Error while updating whitelisted IPs',
               }),
-          }),
+          }).pipe(Effect.tap(() => invalidateAllowlist)),
       } satisfies RateLimitingOperations
     })
   )

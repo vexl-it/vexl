@@ -1,5 +1,5 @@
 name: "[Build] backend stack"
-run-name: "Build backend stack on commit ${{ github.sha }} for environment ${{ inputs.env }}"
+run-name: "Build backend stack (${{ inputs.services }}) on commit ${{ github.sha }} for environment ${{ inputs.env }}"
 
 on:
   workflow_dispatch:
@@ -12,6 +12,11 @@ on:
           - prod
           - stage
           - dev
+      services:
+        description: "Build all or enter comma-separated service names (e.g. chat-service,offer-service)"
+        required: true
+        type: string
+        default: all
       create_infra_pr:
         description: "Open an infrastructure PR from main (prod/stage only)"
         required: false
@@ -28,7 +33,7 @@ jobs:
     uses: ./.github/workflows/build-backend-image.yaml
     with:
       env: ${{ inputs.env }}
-      service: all
+      service: ${{ inputs.services }}
 
   infra-release-pr:
     if: ${{ github.ref == 'refs/heads/main' && inputs.create_infra_pr && inputs.env != 'dev' }}
@@ -38,6 +43,7 @@ jobs:
     uses: ./.github/workflows/infrastructure-release.yaml
     with:
       target: ${{ inputs.env }}
+      backend_images: ${{ inputs.services == 'all' && 'all' || needs.build-images.outputs.images }}
 
   sentry-release:
     runs-on: ubuntu-latest
@@ -63,23 +69,29 @@ jobs:
       - name: Install sentry-cli
         run: pnpm install --frozen-lockfile --filter vexl-next
 
-      - name: Create Sentry release for all backend projects
+      - name: Create Sentry release for built backend projects
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_ORG: vexl
+          SERVICES: ${{ needs.build-images.outputs.services }}
         run: |
           if [ -z "$SENTRY_AUTH_TOKEN" ]; then
             echo "::warning::SENTRY_AUTH_TOKEN secret is not set — skipping Sentry release creation; events will still carry the release sha, but without commit metadata."
             exit 0
           fi
-          PROJECTS="-p user-service -p contact-service -p offer-service -p chat-service -p notification-service -p content-service -p feedback-service -p location-service -p btc-exchange-rate-service -p metrics-service -p dashboard-app -p backoffice-app -p web-app"
+          read -ra services <<< "$SERVICES"
+          projects=()
+          for service in "${services[@]}"; do
+            projects+=(-p "$service")
+          done
           VERSION="${{ github.sha }}"
           SENTRY_ENV="${{ inputs.env == 'prod' && 'production' || inputs.env }}"
-          pnpm exec sentry-cli releases new $PROJECTS "$VERSION"
+          pnpm exec sentry-cli releases new "${projects[@]}" "$VERSION"
           pnpm exec sentry-cli releases set-commits --auto "$VERSION" \
             || echo "::warning::set-commits failed — check that the GitHub repo is linked in Sentry (Settings -> Integrations -> GitHub)"
-          pnpm exec sentry-cli releases finalize $PROJECTS "$VERSION"
+          pnpm exec sentry-cli releases finalize "${projects[@]}" "$VERSION"
           pnpm exec sentry-cli releases deploys "$VERSION" new -e "$SENTRY_ENV" || true
 
   geocoding-refresh:
+    if: ${{ inputs.services == 'all' }}
     uses: ./.github/workflows/build-geocoding-refresh.yaml

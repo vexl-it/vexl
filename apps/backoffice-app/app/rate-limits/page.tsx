@@ -113,8 +113,10 @@ function Monitor(): React.ReactElement {
         <Alert tone="error">{error}</Alert>
       ) : !data ? (
         <StatusMessage loading>Loading rate limits…</StatusMessage>
-      ) : !Array.some(data.endpoints, (row) =>
-          Array.some(row.samples, (s) => s !== null)
+      ) : !Array.some(
+          data.endpoints,
+          (row) =>
+            row.peak !== null || Array.some(row.samples, (s) => s !== null)
         ) ? (
         <EmptyState
           title="No metrics reported"

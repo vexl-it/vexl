@@ -1,3 +1,4 @@
+import {Array} from 'effect'
 import {requireNativeModule} from 'expo'
 import {isDevice, modelName, osVersion} from 'expo-device'
 import {useKeepAwake} from 'expo-keep-awake'
@@ -14,16 +15,21 @@ import {
   View,
 } from 'react-native'
 import {SafeAreaProvider, SafeAreaView} from 'react-native-safe-area-context'
+import {altcha} from './altcha'
 import {
+  attemptsPerSecond,
   benchmark,
-  hashesPerSecond,
   report,
+  sha256Workload,
   type Progress,
   type Result,
   type Search,
 } from './benchmark'
 
 const worker = requireNativeModule<{search: Search}>('PowBenchmark')
+const sha = sha256Workload((challenge, start, count) =>
+  worker.search(challenge, start, count)
+)
 const device = [
   isDevice ? (modelName ?? 'Phone') : 'Simulator',
   `${Platform.OS === 'ios' ? 'iOS' : 'Android'} ${osVersion ?? ''}`,
@@ -38,14 +44,17 @@ function Action({
   label,
   onPress,
   primary,
+  selected,
 }: {
   label: string
   onPress: () => void
   primary?: boolean
+  selected?: boolean
 }): React.JSX.Element {
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole={selected === undefined ? 'button' : 'tab'}
+      accessibilityState={{selected}}
       onPress={onPress}
       style={({pressed}) => [
         styles.button,
@@ -86,6 +95,7 @@ function Timer({
 
 function Results({result}: {result: Result}): React.JSX.Element {
   const summary = report(result)
+  const isSha = result.benchmark === sha.id
   const ms = (value: number | undefined): string => {
     return value === undefined ? '—' : `${Math.round(value)} ms`
   }
@@ -97,12 +107,14 @@ function Results({result}: {result: Result}): React.JSX.Element {
       <Text style={styles.note}>
         First half → second half{'\n'}
         {formatRate(result.firstHalfRate)} → {formatRate(result.secondHalfRate)}{' '}
-        H/s
+        {isSha ? 'H/s' : 'attempts/s'}
       </Text>
-      <Text style={styles.note}>
-        Estimated mean at 24 bits ·{' '}
-        {(2 ** 24 / summary.hashesPerSecond).toFixed(1)} s
-      </Text>
+      {isSha ? (
+        <Text style={styles.note}>
+          Estimated mean at 24 bits ·{' '}
+          {(2 ** 24 / attemptsPerSecond(result)).toFixed(1)} s
+        </Text>
+      ) : null}
       <Action
         label="Share results"
         primary
@@ -120,8 +132,13 @@ export default function App(): React.JSX.Element {
   const controller = useRef<AbortController | null>(null)
   const [duration, setDuration] = useState(0)
   const [progress, setProgress] = useState<Progress>()
-  const [result, setResult] = useState<Result>()
+  const [workload, setWorkload] = useState(sha)
+  const [results, setResults] = useState<
+    Partial<Record<Result['benchmark'], Result>>
+  >({})
   const [message, setMessage] = useState('')
+  const result = results[workload.id]
+  const isSha = workload === sha
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (state) => {
       if (state !== 'active') controller.current?.abort()
@@ -136,18 +153,17 @@ export default function App(): React.JSX.Element {
     const active = new AbortController()
     controller.current = active
     setMessage('')
-    setResult(undefined)
+    setResults((previous) => ({...previous, [workload.id]: undefined}))
     setProgress(undefined)
     setDuration(durationMs)
     try {
       const data = await benchmark({
-        search: (challenge, start, count) =>
-          worker.search(challenge, start, count),
+        workload,
         durationMs,
         signal: active.signal,
         progress: setProgress,
       })
-      setResult(data)
+      setResults((previous) => ({...previous, [workload.id]: data}))
       if (!data) setMessage('Run interrupted. Start again when ready.')
     } catch {
       setMessage('Benchmark failed. Check the native build and try again.')
@@ -166,11 +182,40 @@ export default function App(): React.JSX.Element {
           <Text style={styles.eyebrow}>VEXL / PROOF OF WORK</Text>
           <Text style={styles.title}>Phone benchmark</Text>
           <Text style={styles.note}>{device}</Text>
+          {duration === 0 ? (
+            <View style={styles.modes} accessibilityRole="tablist">
+              {Array.map([sha, altcha], (mode) => {
+                const latest = results[mode.id]
+                const median = latest && report(latest).medianMs
+                const name = mode === sha ? 'Vexl SHA-256' : 'ALTCHA v2'
+                return (
+                  <Action
+                    key={mode.id}
+                    label={
+                      median === undefined
+                        ? name
+                        : `${name}\n${Math.round(median)} ms median`
+                    }
+                    selected={mode === workload}
+                    primary={mode === workload}
+                    onPress={() => {
+                      setMessage('')
+                      setWorkload(mode)
+                    }}
+                  />
+                )
+              })}
+            </View>
+          ) : null}
           <View style={styles.panel}>
-            <Text style={styles.note}>SHA-256 · 18 zero bits · 1 worker</Text>
+            <Text style={styles.note}>
+              {isSha
+                ? 'Vexl · SHA-256 · 18 zero bits'
+                : 'ALTCHA v2 · PBKDF2/SHA-256 · 5,000 iterations · 00 prefix'}
+            </Text>
             <Text style={styles.rate}>
-              {current ? formatRate(hashesPerSecond(current)) : '—'}{' '}
-              <Text style={styles.label}>H/s</Text>
+              {current ? formatRate(attemptsPerSecond(current)) : '—'}{' '}
+              <Text style={styles.label}>{isSha ? 'H/s' : 'attempts/s'}</Text>
             </Text>
             <Text style={styles.label}>
               {current?.proofs ?? 0} verified proofs in{' '}
@@ -205,9 +250,9 @@ export default function App(): React.JSX.Element {
             </>
           )}
           <Text style={styles.note}>
-            The stress test may warm your phone. Results stay in memory until
-            you start another run or close the app. Share them manually to
-            compare phones.
+            Compare solve times across modes. One ALTCHA attempt performs 5,000
+            PBKDF2 iterations. Each mode keeps its latest result until you rerun
+            it or close the app. The stress test may warm your phone.
           </Text>
         </ScrollView>
       </SafeAreaView>
@@ -226,6 +271,7 @@ const styles = StyleSheet.create({
   },
   title: {fontSize: 32, fontWeight: '700', color: '#fff'},
   note: {color: '#c3c8bf', fontSize: 15, lineHeight: 22},
+  modes: {flexDirection: 'row', gap: 10},
   panel: {
     gap: 14,
     backgroundColor: '#20241f',
@@ -239,10 +285,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     fontVariant: ['tabular-nums'],
   },
-  label: {color: '#fff', fontSize: 17, fontWeight: '600'},
+  label: {color: '#fff', fontSize: 17, fontWeight: '600', textAlign: 'center'},
   track: {backgroundColor: '#40463e', height: 6, borderRadius: 3},
   fill: {backgroundColor: '#c7f88c', height: 6, borderRadius: 3},
   button: {
+    flexGrow: 1,
+    flexShrink: 1,
+    justifyContent: 'center',
     backgroundColor: '#30352f',
     padding: 17,
     borderRadius: 16,

@@ -8,6 +8,7 @@ export const BackofficeSection = Schema.Literal(
   'shortLinks',
   'analytics',
   'diagnostics',
+  'rateLimits',
   'cms',
   'legalDocuments',
   'admins'
@@ -24,6 +25,7 @@ export const SECTION_NAMES: Readonly<Record<BackofficeSection, string>> = {
   shortLinks: 'Short links',
   analytics: 'Analytics',
   diagnostics: 'Diagnostics',
+  rateLimits: 'Rate limits',
   cms: 'Blog posts and events',
   legalDocuments: 'Legal documents',
   admins: 'Admins',

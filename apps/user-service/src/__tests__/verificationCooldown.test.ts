@@ -1,10 +1,12 @@
 import Prelude from '@prelude.so/sdk'
 import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {CommonHeaders} from '@vexl-next/rest-api/src/commonHeaders'
-import {mockedRedisLayer} from '@vexl-next/server-utils/src/tests/mockedRedisLayer'
-import {ConfigProvider, Effect, Layer, Schema} from 'effect'
+import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
+import {ConfigProvider, Effect, Schema} from 'effect'
+import Redis from 'ioredis'
 import {randomBytes} from 'node:crypto'
 import {PreludeService} from '../utils/prelude'
+import {providerOutcome} from '../utils/verificationMetrics'
 
 const phone = Schema.decodeSync(E164PhoneNumber)('+442079460000')
 const samePhone = Schema.decodeSync(E164PhoneNumber)('+4402079460000')
@@ -40,28 +42,26 @@ const create = (
     Effect.match({onFailure: (e) => e.reason, onSuccess: () => 'sent'})
   )
 
+const redis = new Redis({lazyConnect: true})
+const command = jest.spyOn(redis, 'sendCommand')
+const offline = async (): Promise<never> => {
+  throw new Error('offline')
+}
+
 const run = async (
   program: Effect.Effect<void, never, PreludeService>
 ): Promise<void> => {
   await Effect.runPromise(
     program.pipe(
-      Effect.provide(
-        PreludeService.Live.pipe(
-          Layer.provide(mockedRedisLayer),
-          Layer.provide(
-            Layer.setConfigProvider(
-              ConfigProvider.fromMap(
-                new Map([
-                  ['SERVICE_NAME', 'User service - test'],
-                  ['PRELUDE_API_TOKEN', 'test'],
-                  [
-                    'SECRET_SERVER_HMAC_KEY',
-                    randomBytes(32).toString('base64'),
-                  ],
-                ])
-              )
-            )
-          )
+      Effect.provide(PreludeService.Live),
+      Effect.provideService(RedisConnectionService, redis),
+      Effect.withConfigProvider(
+        ConfigProvider.fromMap(
+          new Map([
+            ['SERVICE_NAME', 'User service - test'],
+            ['PRELUDE_API_TOKEN', 'test'],
+            ['SECRET_SERVER_HMAC_KEY', randomBytes(32).toString('base64')],
+          ])
         )
       )
     )
@@ -70,6 +70,23 @@ const run = async (
 
 beforeEach(() => {
   preludeRequest.mockReset()
+  redis.status = 'ready'
+  jest.spyOn(redis, 'duplicate').mockReturnValue(redis)
+  const claims = new Map<string, {owner: string; expires: number}>()
+  command.mockReset().mockImplementation(async ({name, args}) => {
+    if (name === 'set') {
+      const [key, owner, unit, ttl, nx] = args.map(String)
+      expect([unit, nx]).toEqual(['EX', 'NX'])
+      if ((claims.get(key)?.expires ?? 0) > Date.now()) return null
+      claims.set(key, {owner, expires: Date.now() + Number(ttl) * 1000})
+      return 'OK'
+    }
+    if (name === 'eval') {
+      const [, , key, owner] = args.map(String)
+      return claims.get(key)?.owner === owner && claims.delete(key) ? 1 : 0
+    }
+    throw new Error('Unexpected Redis command')
+  })
 })
 
 it('stops calling Prelude for a number for a minute after a fraud block', async () => {
@@ -130,4 +147,55 @@ it('does not cool down after failures that are not fraud blocks', async () => {
       expect(yield* create(phone)).toBe('sent')
     })
   )
+})
+
+it('fails closed on a claim error and preserves a successful send on release error', async () => {
+  await run(
+    Effect.gen(function* () {
+      expect(redis.duplicate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          enableOfflineQueue: false,
+          autoResendUnfulfilledCommands: false,
+          commandTimeout: 2000,
+          maxRetriesPerRequest: 0,
+        })
+      )
+      respondWith({status: 'success'})
+      command.mockImplementationOnce(offline)
+      expect(yield* create(phone)).toBe('Other')
+      expect(preludeRequest).not.toHaveBeenCalled()
+
+      command
+        .mockImplementationOnce(async () => 'OK')
+        .mockImplementationOnce(offline)
+      expect(yield* create(phone)).toBe('sent')
+      expect(preludeRequest).toHaveBeenCalledTimes(1)
+    })
+  )
+})
+
+it('rejects a claim that arrives after its deadline', async () => {
+  const now = jest.spyOn(performance, 'now').mockReturnValue(0)
+  try {
+    command.mockImplementationOnce(async () => {
+      now.mockReturnValue(60_001)
+      return 'OK'
+    })
+    await run(
+      Effect.gen(function* () {
+        expect(yield* create(phone)).toBe('Other')
+        expect(preludeRequest).not.toHaveBeenCalled()
+      })
+    )
+  } finally {
+    now.mockRestore()
+  }
+})
+
+it('limits metrics to known provider outcomes', () => {
+  expect(providerOutcome({status: 'blocked', reason: 'undocumented'})).toBe(
+    'blocked_other'
+  )
+  expect(providerOutcome({status: 'unknown'})).toBe('error')
+  expect(providerOutcome({status: 'retry'})).toBe('retry')
 })

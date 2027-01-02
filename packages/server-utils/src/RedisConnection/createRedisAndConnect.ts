@@ -37,6 +37,7 @@ export const createRedisAndConnect = (
   connect(() => new Redis({...options, db: 0, maxRetriesPerRequest: null}))
 
 export const duplicateRedisAndConnect = (
-  client: Redis
+  client: Redis,
+  options?: RedisOptions
 ): Effect.Effect<Redis, SettingUpRedisConnectionError, Scope.Scope> =>
-  connect(() => client.duplicate())
+  connect(() => client.duplicate(options))

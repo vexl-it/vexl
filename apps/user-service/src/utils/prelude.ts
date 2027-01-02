@@ -13,6 +13,7 @@ import {makeVerificationCooldown} from './verificationCooldown'
 import {
   countVerificationOutcome,
   initializeVerificationMetrics,
+  providerOutcome,
 } from './verificationMetrics'
 
 export interface PreludeOperations {
@@ -42,7 +43,7 @@ export class PreludeService extends Context.Tag('PreludeService')<
   PreludeService,
   PreludeOperations
 >() {
-  static readonly Live = Layer.effect(
+  static readonly Live = Layer.scoped(
     PreludeService,
     Effect.gen(function* () {
       const preludeApiToken = yield* preludeApiTokenConfig
@@ -91,36 +92,24 @@ export class PreludeService extends Context.Tag('PreludeService')<
               status: 400,
             }),
         }).pipe(
-          Effect.tapError((e) =>
-            Effect.zipRight(
-              Effect.logWarning('Got unexpected prelude error', e),
-              countVerificationOutcome('error')
-            )
-          ),
-          Effect.tap((result) =>
-            Effect.zipRight(
-              Effect.log('Verification created', {status: result.status}),
-              countVerificationOutcome(result.reason ?? result.status)
-            )
-          ),
+          Effect.tapError(() => countVerificationOutcome('error')),
+          Effect.map(providerOutcome),
+          Effect.tap(countVerificationOutcome),
           Effect.filterOrFail(
-            (result) => result.status === 'success',
-            (e) => {
-              const reason: UnableToSendVerificationSmsError['reason'] =
-                e.reason === 'in_block_list' || e.reason === 'suspicious'
-                  ? ('AntiFraudBlock' as const)
-                  : e.reason === 'invalid_phone_line' ||
-                      e.reason === 'invalid_phone_number'
-                    ? ('InvalidPhoneNumber' as const)
-                    : e.reason === 'repeated_attempts'
-                      ? 'MaxAttemptsReached'
-                      : ('Other' as const)
-
-              return new UnableToSendVerificationSmsError({
-                reason,
+            (outcome) => outcome === 'success',
+            (outcome) =>
+              new UnableToSendVerificationSmsError({
+                reason:
+                  outcome === 'in_block_list' || outcome === 'suspicious'
+                    ? 'AntiFraudBlock'
+                    : outcome === 'invalid_phone_line' ||
+                        outcome === 'invalid_phone_number'
+                      ? 'InvalidPhoneNumber'
+                      : outcome === 'repeated_attempts'
+                        ? 'MaxAttemptsReached'
+                        : 'Other',
                 status: 400,
               })
-            }
           ),
           Effect.zipRight(
             Effect.succeed(Schema.decodeSync(SmsVerificationSid)(phoneNumber))
@@ -152,7 +141,6 @@ export class PreludeService extends Context.Tag('PreludeService')<
               target: {type: 'phone_number', value: sid},
             })
         ).pipe(
-          Effect.tap((result) => Effect.log('Verification checked', {result})),
           Effect.filterOrElse(
             (result) => result.status === 'success',
             (e) => {
@@ -170,7 +158,7 @@ export class PreludeService extends Context.Tag('PreludeService')<
               })
             }
           ),
-          Effect.map((r) => 'valid' as const),
+          Effect.as<'valid'>('valid'),
           Effect.withSpan('checkPreludeVerification')
         )
 

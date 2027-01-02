@@ -7,6 +7,7 @@ import {
   type VerificationNotFoundError,
 } from '@vexl-next/rest-api/src/services/user/contracts'
 import {Context, Effect, Layer, Option, Schema} from 'effect/index'
+import {isIP, SocketAddress} from 'node:net'
 import {preludeApiTokenConfig} from '../configs'
 import {SmsVerificationSid} from './SmsVerificationSid.brand'
 import {makeVerificationCooldown} from './verificationCooldown'
@@ -14,6 +15,7 @@ import {
   countVerificationOutcome,
   initializeVerificationMetrics,
   providerOutcome,
+  type ProviderOutcome,
 } from './verificationMetrics'
 
 export interface PreludeOperations {
@@ -30,14 +32,27 @@ export interface PreludeOperations {
   >
 }
 
-const checkHeadersIncludeAllAntispamFields = (
-  headers: CommonHeaders
-): boolean =>
-  Option.isSome(headers['cf-connecting-ip']) &&
-  Option.isSome(headers.clientSemverOrNone) &&
-  Option.isSome(headers.clientPlatformOrNone) &&
-  Option.isSome(headers.deviceModelOrNone) &&
-  Option.isSome(headers.osVersionOrNone)
+const verificationIp = (headers: CommonHeaders): string | undefined => {
+  const ip = Option.getOrUndefined(headers['cf-connecting-ip'])
+  if (
+    !ip ||
+    ip.includes('%') ||
+    Option.isNone(headers.clientSemverOrNone) ||
+    Option.isNone(headers.clientPlatformOrNone) ||
+    Option.isNone(headers.deviceModelOrNone) ||
+    Option.isNone(headers.osVersionOrNone)
+  )
+    return undefined
+
+  switch (isIP(ip)) {
+    case 4:
+      return ip
+    case 6:
+      return new SocketAddress({family: 'ipv6', address: ip}).address
+    default:
+      return undefined
+  }
+}
 
 export class PreludeService extends Context.Tag('PreludeService')<
   PreludeService,
@@ -52,12 +67,21 @@ export class PreludeService extends Context.Tag('PreludeService')<
       const withCooldown = yield* makeVerificationCooldown
       yield* initializeVerificationMetrics
 
-      const sendVerification: PreludeOperations['createVerification'] = (
+      const createVerification: PreludeOperations['createVerification'] = (
         phoneNumber,
         headers
-      ) =>
-        Effect.tryPromise({
-          try: async () =>
+      ) => {
+        const ip = verificationIp(headers)
+        if (!ip)
+          return Effect.fail(
+            new UnableToSendVerificationSmsError({
+              reason: 'AntiFraudBlock',
+              status: 400,
+            })
+          )
+
+        return Effect.tryPromise(
+          async () =>
             await preludeClient.verification.create(
               {
                 target: {type: 'phone_number', value: phoneNumber},
@@ -66,7 +90,7 @@ export class PreludeService extends Context.Tag('PreludeService')<
                     headers.deviceModelOrNone
                   ),
                   os_version: Option.getOrUndefined(headers.osVersionOrNone),
-                  ip: Option.getOrUndefined(headers['cf-connecting-ip']),
+                  ip,
                   app_version: Option.getOrUndefined(
                     headers.clientSemverOrNone
                   ),
@@ -85,16 +109,14 @@ export class PreludeService extends Context.Tag('PreludeService')<
               },
               // Every attempt can be charged, so the SDK must not retry on its own.
               {signal: AbortSignal.timeout(15_000), maxRetries: 0}
-            ),
-          catch: () =>
-            new UnableToSendVerificationSmsError({
-              reason: 'Other',
-              status: 400,
-            }),
-        }).pipe(
-          Effect.tapError(() => countVerificationOutcome('error')),
-          Effect.map(providerOutcome),
+            )
+        ).pipe(
+          Effect.match({
+            onFailure: (): ProviderOutcome => 'error',
+            onSuccess: providerOutcome,
+          }),
           Effect.tap(countVerificationOutcome),
+          withCooldown(phoneNumber, ip),
           Effect.filterOrFail(
             (outcome) => outcome === 'success',
             (outcome) =>
@@ -111,24 +133,10 @@ export class PreludeService extends Context.Tag('PreludeService')<
                 status: 400,
               })
           ),
-          Effect.zipRight(
-            Effect.succeed(Schema.decodeSync(SmsVerificationSid)(phoneNumber))
-          )
+          Effect.as(Schema.decodeSync(SmsVerificationSid)(phoneNumber)),
+          Effect.withSpan('createPreludeVerification')
         )
-
-      const createVerification: PreludeOperations['createVerification'] = (
-        phoneNumber,
-        headers
-      ) =>
-        (checkHeadersIncludeAllAntispamFields(headers)
-          ? withCooldown(phoneNumber)(sendVerification(phoneNumber, headers))
-          : Effect.fail(
-              new UnableToSendVerificationSmsError({
-                reason: 'AntiFraudBlock',
-                status: 400,
-              })
-            )
-        ).pipe(Effect.withSpan('createPreludeVerification'))
+      }
 
       const checkVerification: PreludeOperations['checkVerification'] = ({
         code,

@@ -2,7 +2,7 @@ import Prelude from '@prelude.so/sdk'
 import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {CommonHeaders} from '@vexl-next/rest-api/src/commonHeaders'
 import {RedisConnectionService} from '@vexl-next/server-utils/src/RedisConnection'
-import {ConfigProvider, Effect, Schema} from 'effect'
+import {ConfigProvider, Effect, Option, Schema} from 'effect'
 import Redis from 'ioredis'
 import {randomBytes} from 'node:crypto'
 import {PreludeService} from '../utils/prelude'
@@ -74,6 +74,7 @@ beforeEach(() => {
   jest.spyOn(redis, 'duplicate').mockReturnValue(redis)
   const claims = new Map<string, {owner: string; expires: number}>()
   command.mockReset().mockImplementation(async ({name, args}) => {
+    if (name === 'exists') return 0
     if (name === 'set') {
       const [key, owner, unit, ttl, nx] = args.map(String)
       expect([unit, nx]).toEqual(['EX', 'NX'])
@@ -81,6 +82,7 @@ beforeEach(() => {
       claims.set(key, {owner, expires: Date.now() + Number(ttl) * 1000})
       return 'OK'
     }
+    if (name === 'eval' && args[1] === '2') return 0
     if (name === 'eval') {
       const [, , key, owner] = args.map(String)
       return claims.get(key)?.owner === owner && claims.delete(key) ? 1 : 0
@@ -109,6 +111,41 @@ it('stops calling Prelude for a number for a minute after a fraud block', async 
     })
   )
   clock.mockRestore()
+})
+
+it('records only suspicious decisions against the IP and checks it before claiming a number', async () => {
+  await run(
+    Effect.gen(function* () {
+      respondWith({status: 'blocked', reason: 'in_block_list'})
+      expect(yield* create(phone)).toBe('AntiFraudBlock')
+      expect(command).toHaveBeenCalledTimes(2)
+
+      respondWith({status: 'blocked', reason: 'suspicious'})
+      expect(yield* create(otherPhone)).toBe('AntiFraudBlock')
+      const ipCheck = command.mock.calls[0][0]
+      expect(ipCheck.name).toBe('exists')
+      expect(command).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          name: 'eval',
+          args: [expect.any(String), '2', expect.any(String), ipCheck.args[0]],
+        })
+      )
+
+      const newPhone = Schema.decodeSync(E164PhoneNumber)('+12025550124')
+      command.mockClear().mockImplementationOnce(async () => 1)
+      expect(yield* create(newPhone)).toBe('MaxAttemptsReached')
+      expect(command).toHaveBeenCalledTimes(1)
+      expect(preludeRequest).toHaveBeenCalledTimes(2)
+
+      const otherIp = new CommonHeaders({
+        ...headers,
+        'cf-connecting-ip': Option.some('192.0.2.2'),
+      })
+      respondWith({status: 'success'})
+      expect(yield* create(newPhone, otherIp)).toBe('sent')
+      expect(command.mock.calls[1][0].args[0]).not.toBe(ipCheck.args[0])
+    })
+  )
 })
 
 it('sends one verification per number at a time and allows resends afterwards', async () => {
@@ -166,6 +203,7 @@ it('fails closed on a claim error and preserves a successful send on release err
       expect(preludeRequest).not.toHaveBeenCalled()
 
       command
+        .mockImplementationOnce(async () => 0)
         .mockImplementationOnce(async () => 'OK')
         .mockImplementationOnce(offline)
       expect(yield* create(phone)).toBe('sent')
@@ -177,10 +215,12 @@ it('fails closed on a claim error and preserves a successful send on release err
 it('rejects a claim that arrives after its deadline', async () => {
   const now = jest.spyOn(performance, 'now').mockReturnValue(0)
   try {
-    command.mockImplementationOnce(async () => {
-      now.mockReturnValue(2_001)
-      return 'OK'
-    })
+    command
+      .mockImplementationOnce(async () => 0)
+      .mockImplementationOnce(async () => {
+        now.mockReturnValue(2_001)
+        return 'OK'
+      })
     await run(
       Effect.gen(function* () {
         expect(yield* create(phone)).toBe('Other')

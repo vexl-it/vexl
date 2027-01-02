@@ -8,20 +8,26 @@ const blockedReasons = Schema.Literal(
   'invalid_phone_number'
 )
 
-const outcomes = Schema.Literal(
+const providerOutcomes = Schema.Literal(
   ...blockedReasons.literals,
   'success',
   'retry',
   'blocked_other',
-  'error',
+  'error'
+)
+export type ProviderOutcome = typeof providerOutcomes.Type
+
+const outcomes = Schema.Literal(
+  ...providerOutcomes.literals,
   'cooldown',
+  'ip_cooldown',
   'guard_error'
 )
 
 export const providerOutcome = (result: {
   status: string
   reason?: string
-}): typeof outcomes.Type => {
+}): ProviderOutcome => {
   if (result.status === 'success' || result.status === 'retry')
     return result.status
   if (result.status !== 'blocked') return 'error'

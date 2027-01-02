@@ -44,6 +44,8 @@ export const initPhoneVerificationAtom = atom(
     phoneNumber: E164PhoneNumber
   ): Effect.Effect<InitPhoneVerificationResponse, string, never> => {
     const {t} = get(translationAtom)
+    const tooManyAttempts = (): Effect.Effect<never, string> =>
+      Effect.fail(t('loginFlow.phoneNumber.errors.tooManyLoginAttempts'))
     const failWithSmsProviderErrorDialog = (
       subtitle: string
     ): Effect.Effect<never, string> =>
@@ -132,9 +134,7 @@ export const initPhoneVerificationAtom = atom(
                 t('loginFlow.v2.phoneNumber.errors.doesNotLookRight')
               )
             case 'MaxAttemptsReached':
-              return Effect.fail(
-                t('loginFlow.phoneNumber.errors.tooManyLoginAttempts')
-              )
+              return tooManyAttempts()
             case 'AntiFraudBlock':
             case 'AntiFraudBlock12h':
             case 'AntiFraudBlockGeo':
@@ -163,8 +163,8 @@ export const initPhoneVerificationAtom = atom(
               )
           }
         },
-        TooManyLoginAttemptsError: () =>
-          Effect.fail(t('loginFlow.phoneNumber.errors.tooManyLoginAttempts')),
+        RateLimitedError: tooManyAttempts,
+        TooManyLoginAttemptsError: tooManyAttempts,
       }),
       Effect.catchAll((e) => {
         if (isString(e)) return Effect.fail(e)

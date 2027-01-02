@@ -8,6 +8,7 @@ type Endpoint = RateLimitSnapshot['endpoints'][number] &
   Decisions & {
     readonly label: string
     readonly serviceLabel: string
+    readonly hasActivityData: boolean
   }
 
 type Column = 'label' | 'limit' | 'usage' | 'checked' | 'near' | 'blocked'
@@ -117,7 +118,7 @@ export function EndpointLimits({
             <Td className="max-md:col-span-4">
               <div className="flex flex-wrap items-center gap-2 font-semibold">
                 {row.label}
-                {row.samples.at(-1) === null && (
+                {!!row.hasActivityData && row.samples.at(-1) === null && (
                   <Badge tone="warning">Last seen earlier</Badge>
                 )}
               </div>
@@ -140,13 +141,17 @@ export function EndpointLimits({
               <span className="block text-xs font-medium text-ink-muted md:hidden">
                 Checked
               </span>
-              {formatNumber(Math.round(row.checked))}
+              {row.hasActivityData
+                ? formatNumber(Math.round(row.checked))
+                : '—'}
             </Td>
             <Td align="right" className="tabular-nums">
               <span className="block text-xs font-medium text-ink-muted md:hidden">
                 Near
               </span>
-              {row.near > 0 ? (
+              {!row.hasActivityData ? (
+                '—'
+              ) : row.near > 0 ? (
                 <Badge tone="warning">
                   {formatNumber(Math.round(row.near))}
                 </Badge>
@@ -158,7 +163,9 @@ export function EndpointLimits({
               <span className="block text-xs font-medium text-ink-muted md:hidden">
                 Blocked
               </span>
-              {row.blocked > 0 ? (
+              {!row.hasActivityData ? (
+                '—'
+              ) : row.blocked > 0 ? (
                 <Badge tone="danger">
                   {formatNumber(Math.round(row.blocked))}
                 </Badge>

@@ -88,11 +88,13 @@ export function RateLimitDashboard({
     Array.map((e) => ({
       ...e,
       ...sum(e.samples),
+      hasActivityData: Array.some(e.samples, (s) => s !== null),
       label: operationName(e.operation),
       serviceLabel: serviceName(e.service),
     }))
   )
   const {allowed, near, blocked} = sum(rows)
+  const hasActivityData = Array.some(rows, (row) => row.hasActivityData)
   const total = allowed + blocked
   const chart = Array.map(data.times, (time, i) => {
     const samples = Array.map(rows, (e) => e.samples[i])
@@ -163,14 +165,15 @@ export function RateLimitDashboard({
         <>
           {!!partial && (
             <Alert tone="warning">
-              Some intervals have no samples. Totals include only reported data.
-              Older limits may appear during a rollout.
+              {hasActivityData
+                ? 'Some intervals have no samples. Totals include only reported data. Older limits may appear during a rollout.'
+                : 'No activity samples yet. Peak usage is shown where available.'}
             </Alert>
           )}
           <div className="grid gap-3 grid-cols-2 xl:grid-cols-4">
             <StatCard
               label="Requests checked"
-              value={count(total)}
+              value={hasActivityData ? count(total) : '—'}
               hint={
                 rows.length === 1
                   ? '1 endpoint limit'
@@ -179,14 +182,14 @@ export function RateLimitDashboard({
             />
             <StatCard
               label="Allowed"
-              value={count(allowed)}
+              value={hasActivityData ? count(allowed) : '—'}
               hint="Includes near limit"
             />
             <StatCard
               label="Near limit"
               value={
                 <span className={near > 0 ? 'text-focus' : undefined}>
-                  {count(near)}
+                  {hasActivityData ? count(near) : '—'}
                 </span>
               }
               hint="80–100% of limit"
@@ -195,13 +198,15 @@ export function RateLimitDashboard({
               label="Blocked"
               value={
                 <span className={blocked > 0 ? 'text-danger-ink' : undefined}>
-                  {count(blocked)}
+                  {hasActivityData ? count(blocked) : '—'}
                 </span>
               }
               hint={
-                total > 0
-                  ? `${((100 * blocked) / total).toFixed(2)}% of requests`
-                  : 'No traffic'
+                !hasActivityData
+                  ? 'No samples'
+                  : total > 0
+                    ? `${((100 * blocked) / total).toFixed(2)}% of requests`
+                    : 'No traffic'
               }
             />
           </div>

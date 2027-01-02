@@ -90,7 +90,7 @@ jobs:
           pnpm exec sentry-cli releases set-commits --auto "$VERSION" \
             || echo "::warning::set-commits failed — check that the GitHub repo is linked in Sentry (Settings -> Integrations -> GitHub)"
           pnpm exec sentry-cli releases finalize "${projects[@]}" "$VERSION"
-          pnpm exec sentry-cli releases deploys "$VERSION" new -e "$SENTRY_ENV" || true
+          pnpm exec sentry-cli releases deploys "$VERSION" new "${projects[@]}" -e "$SENTRY_ENV" || true
 
   geocoding-refresh:
     if: ${{ inputs.services == 'all' }}

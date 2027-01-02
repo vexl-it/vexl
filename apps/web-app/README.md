@@ -17,7 +17,21 @@ pnpm --filter web-app dev
 pnpm --filter web-app build
 ```
 
-`BE_ENV` is resolved at runtime by the Next.js server and defaults to `stage` unless `BE_ENV=prod` is set.
+## Internal backend connections
+
+The image checks both server settings before starting Next.js. Set
+`USER_API_INTERNAL_URL` and `CONTACT_API_INTERNAL_URL` to the corresponding
+Kubernetes HTTP service origins on port 8080. Deploy the web app configuration
+in each environment before rolling out this image. Missing, empty or public
+destinations stop startup. The web app never falls back to public APIs or
+follows backend redirects. For local development, use a trusted connection to
+the internal services and supply both settings to the server.
+
+All user and contact requests use the single visitor address from
+`CF-Connecting-IP` for rate limiting. The web app requires trusted Cloudflare
+ingress and trusted internal networking. It rejects missing or invalid visitor
+addresses before calling either service. The user service also sends the
+address to Prelude for fraud prevention when starting deletion verification.
 
 Turnstile protection for SMS initiation uses:
 
@@ -27,20 +41,6 @@ Turnstile protection for SMS initiation uses:
 
 ## Account deletion rate limit
 
-Set `USER_API_INTERNAL_URL` on the Next.js server to the user service's
-in-cluster HTTP origin on port 8080. For deletion starts only, the server sends
-the single visitor IP from Cloudflare's `CF-Connecting-IP` header to that
-service. The user service uses it for the rolling per-IP limit (100 starts per
-24 hours by default) and sends it to Prelude for fraud prevention. Visitors
-sharing a public IP still share that allowance.
-
-Only enable this route behind trusted ingress that supplies the Cloudflare
-header and on a trusted cluster network. The internal request contains the
-phone number, Turnstile token and visitor IP. The web app rejects missing or
-invalid visitor addresses and does not follow redirects. Code submission and
-other API calls keep their existing routes.
-
-If the setting is absent, the web app uses the public API without forwarding
-the header. This preserves local development and allows rollback, but visitors
-can share the web server's allowance. Check **Start account deletion** in
-Backoffice under **Insights → Rate limits** after rollout.
+The default limit is 100 deletion starts per IP per rolling 24 hours.
+Visitors sharing a public IP still share that allowance. Watch **Start account
+deletion** in Backoffice under **Insights → Rate limits** after rollout.

@@ -40,9 +40,9 @@ export async function submitDeleteAccount1(
       deleteAccount1FormSchema,
       formData
     )
-    const [{startAccountDeletion}, {E164PhoneNumber}, {TurnstileToken}] =
+    const [{createWebApis}, {E164PhoneNumber}, {TurnstileToken}] =
       await Promise.all([
-        import('@/src/server/userApi'),
+        import('@/src/server/apiCommon'),
         import('@vexl-next/domain/src/general/E164PhoneNumber.brand'),
         import('@vexl-next/rest-api/src/services/user/contracts'),
       ])
@@ -58,13 +58,18 @@ export async function submitDeleteAccount1(
       }
     }
 
-    const result = await startAccountDeletion({
-      phoneNumber,
-      turnstileToken: decodedTurnstileToken.right,
-    })
-    if (!result) {
+    const api = await createWebApis()
+    if (!api) {
       return {error: 'Unable to start verification. Please try again later.'}
     }
+    const result = await Effect.runPromise(
+      Effect.either(
+        api.user.initEraseUser({
+          phoneNumber,
+          turnstileToken: decodedTurnstileToken.right,
+        })
+      )
+    )
 
     if (Either.isLeft(result)) {
       if (

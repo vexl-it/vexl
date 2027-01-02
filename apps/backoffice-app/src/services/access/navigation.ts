@@ -12,6 +12,7 @@ export type NavigationItemId =
   | 'shortLinks'
   | 'analytics'
   | 'diagnostics'
+  | 'rateLimits'
   | 'admins'
 
 export interface NavigationItem {
@@ -88,6 +89,12 @@ export const NAVIGATION: readonly NavigationGroup[] = [
         name: 'Analytics',
         href: '/analytics',
         section: 'analytics',
+      },
+      {
+        id: 'rateLimits',
+        name: 'Rate limits',
+        href: '/rate-limits',
+        section: 'rateLimits',
       },
       {
         id: 'diagnostics',

@@ -7,6 +7,7 @@ import {
   CalendarIcon,
   cx,
   FileTextIcon,
+  GaugeIcon,
   LinkIcon,
   LogOutIcon,
   ScaleIcon,
@@ -37,6 +38,7 @@ const NAV_ICONS: Record<NavigationItemId, Icon> = {
   productNotifications: BellIcon,
   shortLinks: LinkIcon,
   analytics: BarChartIcon,
+  rateLimits: GaugeIcon,
   diagnostics: FileTextIcon,
   admins: ShieldIcon,
 }

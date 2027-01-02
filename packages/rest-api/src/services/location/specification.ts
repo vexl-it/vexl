@@ -68,7 +68,6 @@ const RootGroup = HttpApiGroup.make('root', {topLevel: true})
   .add(GetLocalizedAddressesEndpoint)
 
 export const LocationApiSpecification = HttpApi.make('Location Service')
-  .middleware(RateLimitingMiddleware)
-  .add(RootGroup)
+  .add(RootGroup.middlewareEndpoints(RateLimitingMiddleware))
   .addError(NotFoundError, {status: 404})
   .addError(UnexpectedServerError, {status: 500})

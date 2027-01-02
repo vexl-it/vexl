@@ -1,82 +1,37 @@
-import {HttpApi} from '@effect/platform/index'
+import {HttpApi, type HttpApiGroup} from '@effect/platform/index'
 import {MaxExpectedDailyCall} from '@vexl-next/rest-api/src/MaxExpectedDailyCountAnnotation'
-import {Context, MutableHashMap, Option} from 'effect/index'
+import {Context, Option} from 'effect/index'
 
-export const normalizePath = (path: string): string => {
-  // Remove query string and fragment
-  let clean = path.split(/[?#]/)[0] ?? ''
+export type RateLimitedApi<E> = HttpApi.HttpApi<
+  string,
+  HttpApiGroup.HttpApiGroup.Any,
+  E,
+  unknown
+>
 
-  // Ensure it starts with a slash
-  if (!clean.startsWith('/')) clean = '/' + clean
-
-  // Collapse multiple slashes into one
-  clean = clean.replace(/\/{2,}/g, '/')
-
-  // Remove trailing slash, unless it's just "/"
-  if (clean.length > 1 && clean.endsWith('/')) {
-    clean = clean.slice(0, -1)
-  }
-
-  return clean
+interface Route {
+  readonly method: string
+  readonly path: string
 }
 
-type RouteToKeyResult =
-  | {
-      _tag: 'hasLimit'
-      limit: number
-    }
-  | {_tag: 'noRouteFound'}
-  | {_tag: 'noLimitSpecified'}
+const routeKey = ({method, path}: Route): string => `${method} ${path}`
 
-export const buildRateLimitingLimitsForEndpoints = (
-  spec: HttpApi.HttpApi<any, any, any, any>,
+export const makeEndpointLimitLookup = <E>(
+  spec: RateLimitedApi<E>,
   rateLimitPerIpMultiplier: number
-): {
-  getEndpointLimit: (method: string, url: string) => RouteToKeyResult
-} => {
-  const routeToKey = (method: string, url: string): string =>
-    `${method.toUpperCase()} ${normalizePath(url)}`
-
-  const routeToMaxSpecifiedDailyCount: MutableHashMap.MutableHashMap<
-    string,
-    RouteToKeyResult
-  > = MutableHashMap.empty()
-
-  // fill the routeToMaxSpecifiedDailyCount from the api specification
-
+): ((route: Route) => number | undefined) => {
+  const limits = new Map<string, number>()
   HttpApi.reflect(spec, {
     onGroup: () => {},
     onEndpoint: ({endpoint}) => {
-      const url = endpoint.path
-      const method = endpoint.method
-      const key = routeToKey(method, url)
-      Context.getOption(endpoint.annotations, MaxExpectedDailyCall).pipe(
-        Option.match({
-          onNone: () => {
-            MutableHashMap.set(routeToMaxSpecifiedDailyCount, key, {
-              _tag: 'noLimitSpecified',
-            })
-          },
-          onSome: (MaxExpectedDailyCall) => {
-            MutableHashMap.set(routeToMaxSpecifiedDailyCount, key, {
-              _tag: 'hasLimit',
-              limit: MaxExpectedDailyCall * rateLimitPerIpMultiplier,
-            })
-          },
-        })
+      const count = Context.getOption(
+        endpoint.annotations,
+        MaxExpectedDailyCall
       )
+      if (Option.isSome(count)) {
+        limits.set(routeKey(endpoint), count.value * rateLimitPerIpMultiplier)
+      }
     },
   })
-
-  return {
-    getEndpointLimit: (method: string, url: string): RouteToKeyResult =>
-      MutableHashMap.get(
-        routeToMaxSpecifiedDailyCount,
-        routeToKey(method, url)
-      ).pipe(
-        Option.getOrElse(() => {
-          return {_tag: 'noRouteFound' as const}
-        })
-      ),
-  }
+  return (route) => limits.get(routeKey(route))
 }

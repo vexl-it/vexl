@@ -11,13 +11,10 @@ import * as NodeHttpServer from '@effect/platform-node/NodeHttpServer'
 import {RateLimitedError} from '@vexl-next/domain/src/general/commonErrors'
 import {MaxExpectedDailyCall} from '@vexl-next/rest-api/src/MaxExpectedDailyCountAnnotation'
 import {RateLimitingMiddleware} from '@vexl-next/rest-api/src/rateLimititing'
-import {Effect, Either, Layer} from 'effect/index'
-import {RateLimitingService} from '.'
-import {rateLimitPerIpMultiplierConfig} from '../commonConfigs'
+import {Effect, Layer} from 'effect/index'
 import {expectErrorResponse} from '../tests/expectErrorResponse'
 import {mockedRateLimitingLayer} from '../tests/mockedRateLimitingLayer'
 import {rateLimitingMiddlewareLayer} from './rateLimitngMiddlewareLayer'
-import {normalizePath} from './utils'
 
 const TestEndpoint = HttpApiEndpoint.post(
   'testEndpoint',
@@ -27,9 +24,9 @@ const TestEndpoint = HttpApiEndpoint.post(
 const TestGroup = HttpApiGroup.make('testGroup', {topLevel: true}).add(
   TestEndpoint
 )
-const TestApiSpecification = HttpApi.make('Test API')
-  .add(TestGroup)
-  .middleware(RateLimitingMiddleware)
+const TestApiSpecification = HttpApi.make('Test API').add(
+  TestGroup.middlewareEndpoints(RateLimitingMiddleware)
+)
 
 const ApiLive = HttpApiBuilder.api(TestApiSpecification).pipe(
   Layer.provide(
@@ -42,64 +39,33 @@ const ApiLive = HttpApiBuilder.api(TestApiSpecification).pipe(
 
 const TestServerLive = HttpApiBuilder.serve().pipe(
   Layer.provide(ApiLive),
-  Layer.provideMerge(NodeHttpServer.layerTest)
+  Layer.provideMerge(NodeHttpServer.layerTest),
+  Layer.provide(mockedRateLimitingLayer)
 )
-const Client = HttpApiClient.make(TestApiSpecification, {
-  transformClient: HttpClient.mapRequest(
-    HttpClientRequest.setHeader('cf-connecting-ip', '0.0.0.0')
-  ),
-})
 
-const runPromiseInMocked = async (
-  e: Effect.Effect<void, unknown, HttpClient.HttpClient | RateLimitingService>
-): Promise<void> => {
-  const result = await Effect.runPromise(
-    e.pipe(
-      Effect.provide(
-        TestServerLive.pipe(Layer.provideMerge(mockedRateLimitingLayer))
-      ),
-      Effect.either
-    )
-  )
-  expect(Either.isRight(result)).toBe(true)
-}
-
-beforeEach(async () => {
-  await runPromiseInMocked(
-    Effect.gen(function* () {
-      const rateLimiting = yield* RateLimitingService
-      yield* rateLimiting.clearRateLimitState
-    })
-  )
-})
+const call = (
+  path: string
+): Effect.Effect<void, unknown, HttpClient.HttpClient> =>
+  HttpApiClient.make(TestApiSpecification, {
+    transformClient: HttpClient.mapRequestInput((request) =>
+      request.pipe(
+        HttpClientRequest.setUrl(path),
+        HttpClientRequest.setHeader('cf-connecting-ip', '0.0.0.0')
+      )
+    ),
+  }).pipe(Effect.flatMap((client) => client.testEndpoint()))
 
 describe('Rate Limiting Middleware', () => {
-  it('uses the same route key for query string variants', () => {
-    expect(normalizePath('/api/v1/test?nonce=1')).toEqual('/api/v1/test')
-    expect(normalizePath('/api/v1/test?nonce=2#fragment')).toEqual(
-      '/api/v1/test'
-    )
-  })
-
-  it('Blocks requests over the rate limit', async () => {
-    await runPromiseInMocked(
+  it('counts requests to the same matched endpoint together', async () => {
+    await Effect.runPromise(
       Effect.gen(function* () {
-        yield* Effect.log(yield* rateLimitPerIpMultiplierConfig)
+        yield* call(TestEndpoint.path)
+        yield* call(TestEndpoint.path + '?nonce=1')
+        yield* call(TestEndpoint.path.toUpperCase())
+        const result = yield* Effect.either(call(TestEndpoint.path))
 
-        const client = yield* Client
-        const callTestEither = Effect.either(client.testEndpoint())
-        const results = yield* Effect.all([
-          callTestEither,
-          callTestEither,
-          callTestEither,
-          callTestEither, // Should fail
-        ])
-
-        expect(Either.isRight(results[0])).toBe(true)
-        expect(Either.isRight(results[1])).toBe(true)
-        expect(Either.isRight(results[2])).toBe(true)
-        expectErrorResponse(RateLimitedError)(results[3])
-      })
+        expectErrorResponse(RateLimitedError)(result)
+      }).pipe(Effect.provide(TestServerLive))
     )
   })
 })

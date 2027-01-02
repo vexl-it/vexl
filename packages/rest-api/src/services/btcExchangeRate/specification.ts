@@ -27,7 +27,6 @@ const RootGroup = HttpApiGroup.make('root', {topLevel: true}).add(
 export const BtcExchangeRateApiSpecification = HttpApi.make(
   'Btc exchange rate service'
 )
-  .middleware(RateLimitingMiddleware)
-  .add(RootGroup)
+  .add(RootGroup.middlewareEndpoints(RateLimitingMiddleware))
   .addError(NotFoundError)
   .addError(UnexpectedServerError)

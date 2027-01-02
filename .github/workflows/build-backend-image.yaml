@@ -43,9 +43,16 @@ on:
         required: true
         type: string
       service:
-        description: "Service to build (or all)"
+        description: "Comma-separated services to build (or all)"
         required: true
         type: string
+    outputs:
+      services:
+        description: "Space-separated service names in build order"
+        value: ${{ join(fromJSON(jobs.services.outputs.matrix).*.service, ' ') }}
+      images:
+        description: "Space-separated image names in build order"
+        value: ${{ join(fromJSON(jobs.services.outputs.matrix).*.image, ' ') }}
 
 jobs:
   services:
@@ -61,7 +68,17 @@ jobs:
         # dockerfile build the root Dockerfile with APP/SERVICE_DISPLAY_NAME
         # build args; apps/* entries build their own Dockerfile.
         run: |
-          matrix=$(jq -c --arg s "$SERVICE" '[.[] | select($s == "all" or .service == $s)]' <<'EOF'
+          matrix=$(jq -c --arg services "$SERVICE" '
+            if $services == "all" then .
+            else
+              ($services | split(",") | map(gsub("^\\s+|\\s+$"; ""))) as $requested |
+              if $requested == [] or ($requested - map(.service)) != [] then
+                error("Expected all or a comma-separated list of: " + (map(.service) | join(", ")))
+              else
+                map(select(.service | IN($requested[])))
+              end
+            end
+          ' <<'EOF'
           [
             {"service": "btc-exchange-rate-service", "image": "bitcoin-rate-service", "display": "BTC exchange rate service"},
             {"service": "chat-service", "image": "chat-ms", "display": "Chat service"},
@@ -79,10 +96,6 @@ jobs:
           ]
           EOF
           )
-          if [ "$(printf '%s' "$matrix" | jq length)" -eq 0 ]; then
-            echo "::error::unknown service: $SERVICE"
-            exit 1
-          fi
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   build-and-push:

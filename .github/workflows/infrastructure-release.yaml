@@ -7,6 +7,9 @@ on:
         description: Backend environment (stage or prod) or website name
         type: string
         required: true
+      backend_images:
+        description: Space-separated backend image names or all
+        type: string
       image_ref:
         description: Full image reference for a website's first deployment
         type: string
@@ -23,6 +26,7 @@ jobs:
     environment: infrastructure-release
     env:
       TARGET: ${{ inputs.target }}
+      BACKEND_IMAGES: ${{ inputs.backend_images }}
     steps:
       - name: Authenticate infrastructure release App via OIDC
         id: app
@@ -45,6 +49,7 @@ jobs:
         run: |
           case "$TARGET" in
             stage|prod)
+              : "${BACKEND_IMAGES:?Missing backend image selection}"
               export IMAGE_TAG="$TARGET-$GITHUB_SHA"
               shopt -s nullglob
               manifests=("$TARGET"/manifests/*/deployment.yaml)
@@ -52,7 +57,16 @@ jobs:
                 echo "::error::No deployment manifests found for $TARGET"
                 exit 1
               fi
+              declare -A matched
               for manifest in "${manifests[@]}"; do
+                if [[ $BACKEND_IMAGES != all ]]; then
+                  image="$(yq -r '.spec.template.spec.containers[0].image' "$manifest")"
+                  name="${image##*/}"
+                  [[ $name == *:* ]] || continue
+                  name="${name%:*}"
+                  [[ " $BACKEND_IMAGES " == *" $name "* ]] || continue
+                  matched[$name]=1
+                fi
                 # $image is a yq variable shared by containers with the same image.
                 # shellcheck disable=SC2016
                 yq -i '
@@ -61,6 +75,15 @@ jobs:
                     |= sub(":[^:/]+$"; ":" + strenv(IMAGE_TAG))
                 ' "$manifest"
               done
+              if [[ $BACKEND_IMAGES != all ]]; then
+                read -ra images <<< "$BACKEND_IMAGES"
+                for name in "${images[@]}"; do
+                  if [[ -z ${matched[$name]} ]]; then
+                    echo "::error::No deployment manifest for $name in $TARGET"
+                    exit 1
+                  fi
+                done
+              fi
               ;;
             vexl-website|vexl-foundation|freedomstore)
               manifest="prod/manifests/websites/$TARGET/deployment.yaml"
@@ -93,8 +116,14 @@ jobs:
           short_sha="${GITHUB_SHA::7}"
           branch="release/$TARGET-$short_sha"
           case "$TARGET" in
-            stage) title="Release backends $short_sha to stage" ;;
-            prod) title="Release backends $short_sha to production" ;;
+            stage|prod)
+              scope=backends
+              if [[ $BACKEND_IMAGES != all ]]; then
+                branch+="-${BACKEND_IMAGES// /-}"
+                scope="${BACKEND_IMAGES// /, }"
+              fi
+              title="Release $scope $short_sha to ${TARGET/prod/production}"
+              ;;
             *) title="Release $TARGET $short_sha to production" ;;
           esac
           body="$(printf 'Updates deployment manifests for %s@%s.\n\nOpened by [%s](%s/%s/actions/runs/%s)' \

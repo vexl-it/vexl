@@ -6,7 +6,7 @@ import {
   MutableHashSet,
   Option,
 } from 'effect/index'
-import {RateLimitingService} from '../RateLimiting'
+import {type RateLimitingOperations, RateLimitingService} from '../RateLimiting'
 
 export const mockedRateLimitingLayer = Layer.effect(
   RateLimitingService,
@@ -18,8 +18,8 @@ export const mockedRateLimitingLayer = Layer.effect(
       clearRateLimitState: Effect.sync(() => {
         MutableHashMap.clear(rateLimitState)
       }),
-      incrementAndRateLimitIp: ({ip, route, method, limit}: any) => {
-        const key = `${ip}:${route}:${method}`
+      incrementAndRateLimitIp: ({ip, bucket, limit}) => {
+        const key = `${bucket}:${ip}`
         const currentCount =
           MutableHashMap.get(rateLimitState, key).pipe(
             Option.getOrElse(() => 0)
@@ -45,6 +45,6 @@ export const mockedRateLimitingLayer = Layer.effect(
           if (whitelisted) MutableHashSet.add(whitelistedIps, ip)
           else MutableHashSet.remove(whitelistedIps, ip)
         }),
-    }
+    } satisfies RateLimitingOperations
   })
 )

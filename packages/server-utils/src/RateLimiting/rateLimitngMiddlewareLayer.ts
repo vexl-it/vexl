@@ -65,16 +65,21 @@ export const rateLimitingMiddlewareLayer = <E>(
         }
 
         const {route} = yield* HttpRouter.RouteContext
-        const limit = getLimit(route)
-        if (limit === undefined) {
+        const policy = getLimit(route)
+        if (policy === undefined) {
           return yield* new UnexpectedServerError({
             message: `Could not determine rate limit for endpoint ${route.method} ${route.path}`,
           })
         }
 
-        const endpoint = {method: route.method, route: route.path, limit}
+        const endpoint = {
+          method: route.method,
+          route: route.path,
+          limit: policy.limit,
+        }
         const rateLimitResult = yield* rateLimiting.incrementAndRateLimitIp({
-          ...endpoint,
+          bucket: policy.bucket,
+          limit: policy.limit,
           ip: connectingIp,
         })
 

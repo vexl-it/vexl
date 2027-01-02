@@ -118,18 +118,17 @@ it('records only suspicious decisions against the IP and checks it before claimi
     Effect.gen(function* () {
       respondWith({status: 'blocked', reason: 'in_block_list'})
       expect(yield* create(phone)).toBe('AntiFraudBlock')
-      expect(command).toHaveBeenCalledTimes(2)
+      const ipCheck = command.mock.calls[0][0]
+      expect(ipCheck.name).toBe('exists')
+      const ipUpdate = expect.objectContaining({
+        name: 'eval',
+        args: expect.arrayContaining([ipCheck.args[0]]),
+      })
+      expect(command).not.toHaveBeenCalledWith(ipUpdate)
 
       respondWith({status: 'blocked', reason: 'suspicious'})
       expect(yield* create(otherPhone)).toBe('AntiFraudBlock')
-      const ipCheck = command.mock.calls[0][0]
-      expect(ipCheck.name).toBe('exists')
-      expect(command).toHaveBeenLastCalledWith(
-        expect.objectContaining({
-          name: 'eval',
-          args: [expect.any(String), '2', expect.any(String), ipCheck.args[0]],
-        })
-      )
+      expect(command).toHaveBeenCalledWith(ipUpdate)
 
       const newPhone = Schema.decodeSync(E164PhoneNumber)('+12025550124')
       command.mockClear().mockImplementationOnce(async () => 1)

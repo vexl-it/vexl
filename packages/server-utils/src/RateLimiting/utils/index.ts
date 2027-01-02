@@ -31,7 +31,7 @@ export const makeEndpointLimitLookup = <E>(
   rateLimitPerIpMultiplier: number,
   service: string
 ): Effect.Effect<(route: Route) => Policy | undefined, never, Scope.Scope> => {
-  const configured: Array<Route & {operation: string; limit: number}> = []
+  const limits = new Map<string, Policy>()
   HttpApi.reflect(spec, {
     onGroup: () => {},
     onEndpoint: ({endpoint}) => {
@@ -40,28 +40,20 @@ export const makeEndpointLimitLookup = <E>(
         MaxExpectedDailyCall
       )
       if (Option.isSome(count)) {
-        configured.push({
-          method: endpoint.method,
-          path: endpoint.path,
-          operation: endpoint.name,
-          limit: count.value * rateLimitPerIpMultiplier,
+        const bucket = routeKey(endpoint)
+        limits.set(bucket, {
+          bucket,
+          ...makeRateLimitMetrics({
+            service,
+            method: endpoint.method,
+            path: endpoint.path,
+            operation: endpoint.name,
+            limit: count.value * rateLimitPerIpMultiplier,
+          }),
         })
       }
     },
   })
-  const limits = new Map<string, Policy>()
-  for (const routes of Object.values(
-    Array.groupBy(configured, (r) => r.path)
-  )) {
-    for (const route of routes) {
-      const key = routeKey(route)
-      limits.set(key, {
-        // Preserve active windows where the path already identifies one endpoint.
-        bucket: routes.length === 1 ? route.path : key,
-        ...makeRateLimitMetrics({service, ...route}),
-      })
-    }
-  }
   const endpoints = Array.fromIterable(limits.values())
   return Effect.gen(function* () {
     yield* Effect.forEach(endpoints, (endpoint) => endpoint.initialize, {

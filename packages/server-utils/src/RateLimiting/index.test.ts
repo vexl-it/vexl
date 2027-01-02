@@ -11,7 +11,18 @@ import * as NodeHttpServer from '@effect/platform-node/NodeHttpServer'
 import {RateLimitedError} from '@vexl-next/domain/src/general/commonErrors'
 import {MaxExpectedDailyCall} from '@vexl-next/rest-api/src/MaxExpectedDailyCountAnnotation'
 import {RateLimitingMiddleware} from '@vexl-next/rest-api/src/rateLimititing'
-import {Effect, Layer, Metric, TestClock, TestContext} from 'effect/index'
+import {
+  ConfigProvider,
+  Effect,
+  Layer,
+  Metric,
+  TestClock,
+  TestContext,
+} from 'effect/index'
+import Redis from 'ioredis'
+import {randomBytes} from 'node:crypto'
+import {RateLimitingService} from '.'
+import {RedisConnectionService} from '../RedisConnection'
 import {expectErrorResponse} from '../tests/expectErrorResponse'
 import {mockedRateLimitingLayer} from '../tests/mockedRateLimitingLayer'
 import {rateLimitingMiddlewareLayer} from './rateLimitngMiddlewareLayer'
@@ -40,18 +51,18 @@ const ApiLive = HttpApiBuilder.api(TestApiSpecification).pipe(
 
 const TestServerLive = HttpApiBuilder.serve().pipe(
   Layer.provide(ApiLive),
-  Layer.provideMerge(NodeHttpServer.layerTest),
-  Layer.provide(mockedRateLimitingLayer)
+  Layer.provideMerge(NodeHttpServer.layerTest)
 )
 
 const call = (
-  path: string
+  path: string,
+  client = 'visitor'
 ): Effect.Effect<void, unknown, HttpClient.HttpClient> =>
   HttpApiClient.make(TestApiSpecification, {
     transformClient: HttpClient.mapRequestInput((request) =>
       request.pipe(
         HttpClientRequest.setUrl(path),
-        HttpClientRequest.setHeader('cf-connecting-ip', '0.0.0.0')
+        HttpClientRequest.setHeader('cf-connecting-ip', client)
       )
     ),
   }).pipe(Effect.flatMap((client) => client.testEndpoint()))
@@ -66,12 +77,54 @@ describe('Rate Limiting Middleware', () => {
         const result = yield* Effect.either(call(TestEndpoint.path))
 
         expectErrorResponse(RateLimitedError)(result)
-      }).pipe(Effect.provide(TestServerLive))
+      }).pipe(
+        Effect.provide(TestServerLive),
+        Effect.provide(mockedRateLimitingLayer)
+      )
+    )
+  })
+
+  it('keeps visitor addresses out of Redis commands and honors plaintext allowlist entries', async () => {
+    const redis = new Redis({lazyConnect: true})
+    let counters = 0
+    jest
+      .spyOn(redis, 'sendCommand')
+      .mockImplementation(async ({name, args}) => {
+        expect(
+          args.some((arg) => String(arg).includes('synthetic-visitor'))
+        ).toBe(false)
+        if (name === 'smembers') return ['allowed-client']
+        if (name === 'time') return ['1000', '0']
+        if (name === 'evalsha') {
+          counters++
+          return [1, 1, 0, 0]
+        }
+        throw new Error('Unexpected Redis command')
+      })
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        yield* call(TestEndpoint.path, 'allowed-client')
+        expect(counters).toBe(0)
+        yield* call(TestEndpoint.path, 'synthetic-visitor')
+        expect(counters).toBe(1)
+      }).pipe(
+        Effect.provide(TestServerLive),
+        Effect.provide(RateLimitingService.Live),
+        Effect.provideService(RedisConnectionService, redis),
+        Effect.withConfigProvider(
+          ConfigProvider.fromMap(
+            new Map([
+              ['SERVICE_NAME', 'test'],
+              ['SECRET_SERVER_HMAC_KEY', randomBytes(32).toString('base64')],
+            ])
+          )
+        )
+      )
     )
   })
 })
 
-it('separates methods only on paths with multiple endpoints', async () => {
+it('uses the method and matched path for every counter', async () => {
   const read = HttpApiEndpoint.get('read', '/shared').annotate(
     MaxExpectedDailyCall,
     1
@@ -85,7 +138,7 @@ it('separates methods only on paths with multiple endpoints', async () => {
     Effect.scoped(
       Effect.gen(function* () {
         const lookup = yield* makeEndpointLimitLookup(api, 1, 'Test')
-        expect(lookup(TestEndpoint)?.bucket).toBe(TestEndpoint.path)
+        expect(lookup(TestEndpoint)?.bucket).toBe(`POST ${TestEndpoint.path}`)
         expect(lookup(read)?.bucket).toBe('GET /shared')
         expect(lookup(write)?.bucket).toBe('POST /shared')
       })

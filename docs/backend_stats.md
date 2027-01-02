@@ -27,6 +27,32 @@ These are referred to as *common* in the tables below.
 | --- | --- | --- | --- |
 | `NUMBER_OF_USERS_BY_COUNTRY` | Total | `countryPrefix` (`none` if unknown) | Gauge, hourly (`REPORT_GAUGES_CRON`); count of rows in `users` per country. |
 | `NUMBER_OF_USERS` | Total | — | Gauge, hourly (`REPORT_GAUGES_CRON`); total count of users across all countries. |
+| `VERIFICATION_CREATE` | Increment | `outcome` only (see below) | One event per Prelude create outcome or local denial. A failed finalization also reports a separate `guard_error`. |
+
+### Verification protection
+
+Login, adding a phone and account deletion share one guard. It runs after validation and skips dummy flows and code checks. Only the following fixed outcomes are recorded. There are no common attributes, destinations, hashes, session identifiers, IPs, raw reasons or request headers.
+
+- `success` and `retry` are distinct Prelude statuses. Only success creates local verification state.
+- `suspicious` means Prelude returned both `blocked` and `suspicious`. Other blocks are `in_block_list`, `invalid_number`, `repeated_attempts` or `other_block`. `provider_error` covers transport failures, timeouts and unusable responses.
+- `in_flight` and `cooldown` count creates suppressed locally. Neither extends a timer. `guard_error` counts Redis admission or finalization problems, including lost ownership. Keep it separate from provider and suppression totals. These counters cannot establish delivery or actual charges.
+
+**Before deploying user-service**, provision `SECRET_VERIFICATION_HMAC_KEY` in the deployment secret store. Generate 32 random bytes, encode as base64 and use a separate secret per environment. All replicas must share the same secret, `REDIS_URL` and `REDIS_NAMESPACE_PREFIX`. The service rejects missing or short keys at startup. The committed dummy-login key is for local development only. Coordinate rotations across replicas. Changing the key starts fresh history and mixed keys split the guard.
+
+A 30-second Redis lease covers one create, with automatic SDK retries disabled and a 15-second deadline. Redis holds only a purpose-specific HMAC of the normalized destination in the key and an expiring ownership token or constant marker in the value. The first suspicious decision blocks creates for 60 seconds. Each new suspicious provider decision within ten minutes of the previous one blocks for five minutes and resets the ten-minute history. Contention, cooldown and unavailable admission return `MaxAttemptsReached` without a session. Failed finalization preserves the original provider result. The lease expires independently, but a failed write can lose a cooldown. Metrics delivery also depends on Redis.
+
+In backoffice, use **Admins → Edit sections** to grant **Verification** to authorized passkeys. Existing Analytics access alone does not grant access. Open **Verification** directly from the sidebar and select **Refresh** to reload the latest complete minute. The chart shows 24 hourly buckets in UTC. The table compares the last hour with the last 24 hours for every outcome. Counts below 20 appear as `<20` or gaps. This is a global view without country or platform filters. Use the alert for minute-scale spikes.
+
+### Activate the verification fraud alert
+
+Provisioning is external. In Grafana Alerting, create one rule per environment named **Prelude verification fraud spike**.
+
+1. Run [verification-fraud.sql](../apps/metrics-service/alerts/verification-fraud.sql) in code mode against the read-only metrics PostgreSQL data source. Choose Table format. The query returns one integer, `firing`. Set the condition to **above 0**, evaluate every 15 seconds, and set the pending period to zero.
+2. Route to the backend on-call contact. Group by rule and environment only, with a one-hour repeat interval. Use the summary “Prelude blocked at least 20 suspected-fraud creates in a rolling minute. Check verification outcomes and Redis health.” Route query errors to the monitoring owner.
+3. Preview the query, test the contact point and enable the rule. The query keeps one incident active for ten minutes after the last qualifying window. It checks every sequence of 20 suspicious decisions less than 60 seconds apart from first to last, including across minute boundaries. Local denials never trigger it. Ingestion delays over ten minutes can hide a spike.
+4. On alert, compare `suspicious` with `cooldown`, `in_flight`, `success` and `guard_error`. If suppression drops unexpectedly, check Redis health, replica rollout consistency and metrics queue lag. Escalate continued provider blocks to the abuse responder. Use aggregate counts only.
+
+For local integration tests, run a disposable Redis 6 on loopback port 16379 (`docker run --rm -p 127.0.0.1:16379:6379 redis:6`). Run `pnpm --filter @vexl-next/user-service test --runInBand verificationGuard` and, with the usual test PostgreSQL running, `pnpm --filter @vexl-next/metrics-service test --runInBand verificationFraudAlert`. Both use synthetic data.
 
 ## contact-service
 

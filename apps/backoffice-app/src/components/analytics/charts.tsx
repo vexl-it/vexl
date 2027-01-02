@@ -58,6 +58,11 @@ const POPULATION_BADGE: Record<Population, Badge & {className: string}> = {
     hint: 'Reported by the app, only from installs that opted in to usage statistics (off by default). One phone is one install; we never count people.',
     className: 'bg-indigo-50 text-indigo-700 ring-indigo-200',
   },
+  verification: {
+    text: 'Verification requests',
+    hint: 'Includes repeat requests and requests made before sign-in.',
+    className: 'bg-gray-100 text-gray-700 ring-gray-300',
+  },
   backend: {
     text: 'All users',
     hint: 'Counted on our servers, so it includes users with statistics off, which is the default. Never divided by "Installs with analytics on" numbers: the two groups differ.',

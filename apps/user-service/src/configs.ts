@@ -1,6 +1,14 @@
 import {E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {VersionCode} from '@vexl-next/domain/src/utility/VersionCode.brand'
-import {Config, ConfigError, Effect, Either, Schema, String} from 'effect'
+import {
+  Config,
+  ConfigError,
+  Effect,
+  Either,
+  type Redacted,
+  Schema,
+  String,
+} from 'effect'
 
 export {
   cryptoConfig,
@@ -44,13 +52,21 @@ export const feedbackServiceUrlToRedirectToConfig = Config.string(
 export const oldHmacKeyUsedForHashingNumbersConfig =
   Config.string('OLD_HMAC_KEY')
 
-export const backupHmacKeyConfig = Config.redacted(
-  Config.string('SECRET_BACKUP_HMAC_KEY').pipe(
-    Config.validate({
-      message: 'SECRET_BACKUP_HMAC_KEY must be at least 32 bytes',
-      validation: (key) => Buffer.byteLength(key, 'utf8') >= 32,
-    })
+const secretHmacKey = (
+  name: string
+): Config.Config<Redacted.Redacted<string>> =>
+  Config.redacted(
+    Config.string(name).pipe(
+      Config.validate({
+        message: `${name} must be at least 32 bytes`,
+        validation: (key) => Buffer.byteLength(key, 'utf8') >= 32,
+      })
+    )
   )
+
+export const backupHmacKeyConfig = secretHmacKey('SECRET_BACKUP_HMAC_KEY')
+export const verificationHmacKeyConfig = secretHmacKey(
+  'SECRET_VERIFICATION_HMAC_KEY'
 )
 
 export const preludeApiTokenConfig = Config.string('PRELUDE_API_TOKEN')

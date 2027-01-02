@@ -1,14 +1,19 @@
 import Prelude from '@prelude.so/sdk'
-import {type E164PhoneNumber} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
+import {
+  type E164PhoneNumber,
+  toE164PhoneNumber,
+} from '@vexl-next/domain/src/general/E164PhoneNumber.brand'
 import {type CommonHeaders} from '@vexl-next/rest-api/src/commonHeaders'
 import {
   UnableToSendVerificationSmsError,
   UnableToVerifySmsCodeError,
   type VerificationNotFoundError,
 } from '@vexl-next/rest-api/src/services/user/contracts'
-import {Context, Effect, Layer, Option, pipe, Schema} from 'effect/index'
+import {type VerificationProviderOutcome} from '@vexl-next/server-utils/src/metrics/verificationCreate'
+import {Context, Effect, Layer, Option, Schema} from 'effect/index'
 import {preludeApiTokenConfig} from '../configs'
 import {SmsVerificationSid} from './SmsVerificationSid.brand'
+import {makeVerificationGuard} from './verificationGuard'
 
 export interface PreludeOperations {
   createVerification: (
@@ -33,6 +38,49 @@ const checkHeadersIncludeAllAntispamFields = (
   Option.isSome(headers.deviceModelOrNone) &&
   Option.isSome(headers.osVersionOrNone)
 
+const verificationSignals = (
+  headers: CommonHeaders
+): Prelude.VerificationCreateParams['signals'] => ({
+  device_model: Option.getOrUndefined(headers.deviceModelOrNone),
+  os_version: Option.getOrUndefined(headers.osVersionOrNone),
+  ip: Option.getOrUndefined(headers['cf-connecting-ip']),
+  app_version: Option.getOrUndefined(headers.clientSemverOrNone),
+  device_platform: headers.clientPlatformOrNone.pipe(
+    Option.filter((a) => a === 'ANDROID' || a === 'IOS' || a === 'WEB'),
+    Option.map((a) => {
+      if (a === 'ANDROID') return 'android'
+      if (a === 'IOS') return 'ios'
+      return 'web'
+    }),
+    Option.getOrUndefined
+  ),
+})
+
+const classifyCreate = (
+  response: Prelude.VerificationCreateResponse
+): VerificationProviderOutcome => {
+  if (!response) return 'provider_error'
+  if (response.status === 'success' || response.status === 'retry')
+    return response.status
+  if (response.status !== 'blocked') return 'provider_error'
+  switch (response.reason) {
+    case 'suspicious':
+    case 'in_block_list':
+    case 'repeated_attempts':
+      return response.reason
+    case 'invalid_phone_line':
+    case 'invalid_phone_number':
+      return 'invalid_number'
+    default:
+      return 'other_block'
+  }
+}
+
+const sendError = (
+  reason: UnableToSendVerificationSmsError['reason']
+): UnableToSendVerificationSmsError =>
+  new UnableToSendVerificationSmsError({reason, status: 400})
+
 export class PreludeService extends Context.Tag('PreludeService')<
   PreludeService,
   PreludeOperations
@@ -42,86 +90,51 @@ export class PreludeService extends Context.Tag('PreludeService')<
     Effect.gen(function* () {
       const preludeApiToken = yield* preludeApiTokenConfig
       const preludeClient = new Prelude({apiToken: preludeApiToken})
+      const guard = yield* makeVerificationGuard
 
       const createVerification: PreludeOperations['createVerification'] = (
-        phoneNumber: E164PhoneNumber,
+        phoneNumber,
         headers
       ) =>
-        pipe(
-          Effect.succeed(headers),
-          Effect.filterOrFail(
-            checkHeadersIncludeAllAntispamFields,
-            () =>
-              new UnableToSendVerificationSmsError({
-                reason: 'AntiFraudBlock',
-                status: 400,
-              })
-          ),
-          Effect.zipRight(
-            Effect.tryPromise({
-              try: async () =>
-                await preludeClient.verification.create({
-                  target: {type: 'phone_number', value: phoneNumber},
-                  signals: {
-                    device_model: Option.getOrUndefined(
-                      headers.deviceModelOrNone
-                    ),
-                    os_version: Option.getOrUndefined(headers.osVersionOrNone),
-                    ip: Option.getOrUndefined(headers['cf-connecting-ip']),
-                    app_version: Option.getOrUndefined(
-                      headers.clientSemverOrNone
-                    ),
-                    device_platform: headers.clientPlatformOrNone.pipe(
-                      Option.filter(
-                        (a) => a === 'ANDROID' || a === 'IOS' || a === 'WEB'
-                      ),
-                      Option.map((a) => {
-                        if (a === 'ANDROID') return 'android'
-                        if (a === 'IOS') return 'ios'
-                        return 'web'
-                      }),
-                      Option.getOrUndefined
-                    ),
+        Effect.gen(function* () {
+          if (!checkHeadersIncludeAllAntispamFields(headers))
+            return yield* sendError('AntiFraudBlock')
+          const destination = toE164PhoneNumber(phoneNumber)
+          if (Option.isNone(destination))
+            return yield* sendError('InvalidPhoneNumber')
+
+          const outcome = yield* guard(
+            destination.value,
+            Effect.tryPromise(
+              async () =>
+                await preludeClient.verification.create(
+                  {
+                    target: {type: 'phone_number', value: phoneNumber},
+                    signals: verificationSignals(headers),
                   },
-                }),
-              catch: () =>
-                new UnableToSendVerificationSmsError({
-                  reason: 'Other',
-                  status: 400,
-                }),
-            }).pipe(
-              Effect.tapError((e) =>
-                Effect.logWarning('Got unexpected prelude error', e)
+                  {signal: AbortSignal.timeout(15000), maxRetries: 0}
+                )
+            ).pipe(
+              Effect.map(classifyCreate),
+              Effect.orElseSucceed(
+                (): VerificationProviderOutcome => 'provider_error'
               )
             )
-          ),
-          Effect.tap((result) =>
-            Effect.log('Verification created', {status: result.status})
-          ),
-          Effect.filterOrFail(
-            (result) => result.status === 'success',
-            (e) => {
-              const reason: UnableToSendVerificationSmsError['reason'] =
-                e.reason === 'in_block_list' || e.reason === 'suspicious'
-                  ? ('AntiFraudBlock' as const)
-                  : e.reason === 'invalid_phone_line' ||
-                      e.reason === 'invalid_phone_number'
-                    ? ('InvalidPhoneNumber' as const)
-                    : e.reason === 'repeated_attempts'
-                      ? 'MaxAttemptsReached'
-                      : ('Other' as const)
-
-              return new UnableToSendVerificationSmsError({
-                reason,
-                status: 400,
-              })
-            }
-          ),
-          Effect.zipRight(
-            Effect.succeed(Schema.decodeSync(SmsVerificationSid)(phoneNumber))
-          ),
-          Effect.withSpan('createPreludeVerification')
-        )
+          )
+          switch (outcome) {
+            case 'success':
+              return Schema.decodeSync(SmsVerificationSid)(phoneNumber)
+            case 'suspicious':
+            case 'in_block_list':
+              return yield* sendError('AntiFraudBlock')
+            case 'invalid_number':
+              return yield* sendError('InvalidPhoneNumber')
+            case 'repeated_attempts':
+              return yield* sendError('MaxAttemptsReached')
+            default:
+              return yield* sendError('Other')
+          }
+        }).pipe(Effect.withSpan('createPreludeVerification'))
 
       const checkVerification: PreludeOperations['checkVerification'] = ({
         code,
@@ -134,7 +147,6 @@ export class PreludeService extends Context.Tag('PreludeService')<
               target: {type: 'phone_number', value: sid},
             })
         ).pipe(
-          Effect.tap((result) => Effect.log('Verification checked', {result})),
           Effect.filterOrElse(
             (result) => result.status === 'success',
             (e) => {
@@ -152,7 +164,7 @@ export class PreludeService extends Context.Tag('PreludeService')<
               })
             }
           ),
-          Effect.map((r) => 'valid' as const),
+          Effect.as<'valid'>('valid'),
           Effect.withSpan('checkPreludeVerification')
         )
 

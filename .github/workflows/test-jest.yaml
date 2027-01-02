@@ -12,6 +12,15 @@ jobs:
     timeout-minutes: 15
     runs-on: ubuntu-latest
     services:
+      redis:
+        image: redis:6
+        ports:
+          - 16379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 5
       postgres:
         image: postgis/postgis:17-3.5
         env:

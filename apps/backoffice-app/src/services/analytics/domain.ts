@@ -90,7 +90,7 @@ export const rangeShown = ({
 }: Pick<AnalyticsFilters, 'period' | 'range'>): Range =>
   period === 'day' ? '3m' : range
 
-export type Population = 'client' | 'backend'
+export type Population = 'client' | 'backend' | 'verification'
 
 export interface SeriesPoint {
   readonly label: string

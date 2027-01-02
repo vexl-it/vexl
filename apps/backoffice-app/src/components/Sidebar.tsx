@@ -5,6 +5,7 @@ import {
   BarChartIcon,
   BellIcon,
   CalendarIcon,
+  CheckCircleIcon,
   cx,
   FileTextIcon,
   LinkIcon,
@@ -38,6 +39,7 @@ const NAV_ICONS: Record<NavigationItemId, Icon> = {
   shortLinks: LinkIcon,
   analytics: BarChartIcon,
   diagnostics: FileTextIcon,
+  verification: CheckCircleIcon,
   admins: ShieldIcon,
 }
 

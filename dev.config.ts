@@ -207,6 +207,7 @@ export const dummyLogin = {
   LOGIN_CODE_DUMMY_FOR_ALL: "222222",
   VERIFICATION_PROVIDER: "prelude",
   PRELUDE_API_TOKEN: "dummy-dev-token",
+  SECRET_VERIFICATION_HMAC_KEY: "local-only-verification-guard-key",
 };
 
 // ---------------------------------------------------------------------------

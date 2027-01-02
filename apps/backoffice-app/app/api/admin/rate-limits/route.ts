@@ -5,6 +5,9 @@ import {Option, Schema} from 'effect'
 import {NextResponse, type NextRequest} from 'next/server'
 
 const headers = {'Cache-Control': 'private, no-store'}
+const decodeScrapeSeconds = Schema.decodeUnknownOption(
+  Schema.NumberFromString.pipe(Schema.int(), Schema.between(1, 59))
+)
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const denied = await requireSection(request, 'rateLimits')
@@ -14,7 +17,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   )
   if (Option.isNone(hours)) return badRequest('Invalid time range')
   const {PROMETHEUS_URL, PROMETHEUS_NAMESPACE} = process.env
-  if (!PROMETHEUS_URL || !PROMETHEUS_NAMESPACE) {
+  const scrapeSeconds = decodeScrapeSeconds(
+    process.env.PROMETHEUS_SCRAPE_INTERVAL_SECONDS ?? '30'
+  )
+  if (
+    !PROMETHEUS_URL ||
+    !PROMETHEUS_NAMESPACE ||
+    Option.isNone(scrapeSeconds)
+  ) {
     return NextResponse.json(
       {error: 'Rate limit monitoring is not configured.'},
       {status: 503, headers}
@@ -24,7 +34,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const snapshot = await loadRateLimits(
       PROMETHEUS_URL,
       PROMETHEUS_NAMESPACE,
-      hours.value
+      hours.value,
+      scrapeSeconds.value
     )
     return NextResponse.json(snapshot, {headers})
   } catch {

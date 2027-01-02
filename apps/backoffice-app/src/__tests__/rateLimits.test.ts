@@ -19,12 +19,31 @@ it('requires the rate limits section before requesting metrics', async () => {
   expect(fetchMetrics).not.toHaveBeenCalled()
 })
 
+it.each(['0', '60', '120'])(
+  'rejects a %s-second scrape interval before querying Prometheus',
+  async (interval) => {
+    const browser = await signedInBrowser(['rateLimits'])
+    jest.replaceProperty(process, 'env', {
+      ...process.env,
+      PROMETHEUS_URL: 'http://prometheus.test',
+      PROMETHEUS_NAMESPACE: 'test',
+      PROMETHEUS_SCRAPE_INTERVAL_SECONDS: interval,
+    })
+    const fetchMetrics = jest
+      .spyOn(global, 'fetch')
+      .mockResolvedValue(Response.json({}))
+    expect((await browser.send(GET, 'GET', path)).status).toBe(503)
+    expect(fetchMetrics).not.toHaveBeenCalled()
+  }
+)
+
 it('returns only endpoint aggregates and distinguishes missing samples from zero traffic', async () => {
   const browser = await signedInBrowser(['rateLimits'])
   jest.replaceProperty(process, 'env', {
     ...process.env,
     PROMETHEUS_URL: 'http://prometheus.test',
     PROMETHEUS_NAMESPACE: 'test',
+    PROMETHEUS_SCRAPE_INTERVAL_SECONDS: '59',
   })
   const end = Math.floor(Date.now() / 60000) * 60
   jest.spyOn(Date, 'now').mockReturnValue(end * 1000)

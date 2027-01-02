@@ -47,7 +47,7 @@ function Monitor(): React.ReactElement {
           setData(undefined)
           setError(
             response.status === 503
-              ? 'Monitoring needs a Prometheus URL and namespace on the Backoffice server.'
+              ? 'Check the Prometheus URL and namespace on the Backoffice server. The scrape interval must match Prometheus and be between 1 and 59 seconds.'
               : response.status === 401 || response.status === 403
                 ? 'Sign in with a passkey that has Rate limits access.'
                 : 'Metrics unavailable. Retrying in one minute.'
